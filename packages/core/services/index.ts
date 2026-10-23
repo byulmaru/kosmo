@@ -23,6 +23,7 @@ export {
   deleteRepostNotification,
 } from './notification';
 export { isNotificationSuppressed } from './notification-policy';
+export { ensureReactionNotificationGroups } from './notification-reaction-group';
 export { createPost, deletePost, repostPost } from './post';
 export { createPostEditedNotification } from './post-edited-notification';
 export type { AppliedPostQuoteConsent } from './post-quote-consent';
