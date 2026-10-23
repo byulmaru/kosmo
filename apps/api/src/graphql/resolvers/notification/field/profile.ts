@@ -11,7 +11,7 @@ import { Notification, NotificationConnection } from '../ref';
 import type { UserContext } from '@/context';
 import type { NotificationRow } from '../ref';
 
-const requireProfileNotificationMembership = async (ctx: UserContext, profileId: string) => {
+export const requireProfileNotificationMembership = async (ctx: UserContext, profileId: string) => {
   const membership = await viewerAccountProfileLoader(ctx).load(profileId);
 
   if (!membership) {
