@@ -66,6 +66,8 @@ COPY apps ./apps
 COPY packages ./packages
 COPY scripts ./scripts
 
+RUN pnpm rebuild --pending
+
 # Public client settings are selected from the channel configuration in the Web bundle.
 RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN,required=false \
   PNPM_CONFIG_STORE_DIR=/var/cache/pnpm/store pnpm build:sentry-artifacts
@@ -99,6 +101,7 @@ COPY --chown=app:app apps/fedify-consumer ./apps/fedify-consumer
 COPY --chown=app:app apps/worker ./apps/worker
 COPY --chown=app:app drizzle ./drizzle
 COPY --chown=app:app packages/core ./packages/core
+COPY --chown=app:app --from=app-build /app/packages/core/validation/reaction-emoji-values.json ./packages/core/validation/reaction-emoji-values.json
 COPY --chown=app:app packages/fedify ./packages/fedify
 COPY --chown=app:app apps/web/src/server ./apps/web/src/server
 COPY --chown=app:app --from=app-build /app/apps/admin/build ./apps/admin/build
