@@ -432,7 +432,7 @@ export const WithHelpAction: Story = {
   args: {
     query: '코스모',
     children: (
-      <IconButton accessibilityLabel="검색 도움말" onPress={fn()} targetSize={44} visualSize={44}>
+      <IconButton accessibilityLabel="검색 도움말" onPress={fn()} size={44}>
         <CircleQuestionMark size={20} strokeWidth={2} />
       </IconButton>
     ),
