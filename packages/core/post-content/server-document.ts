@@ -3,6 +3,7 @@ import { postBodyMaxLength } from '../validation/post-policy';
 import {
   getPostContentMediaIds,
   isPostContentMentionHandleUsernameWithinLimit,
+  normalizePostContentCustomEmojis,
   normalizePostContentHashtagId,
   normalizePostContentHashtagToken,
   normalizePostContentMentionHandle,
@@ -13,7 +14,6 @@ import {
   postContentSchemaVersion,
 } from './index';
 import { postContentSchema } from './schema';
-import { normalizeCustomEmojiUrl } from './schema/marks/custom-emoji';
 import { normalizeLinkHref } from './schema/marks/link';
 import type { Mark, Node as ProseMirrorNode } from 'prosemirror-model';
 import type {
@@ -54,6 +54,7 @@ function canonicalizePostContentBody(
   assertPostContentJsonKeys(body);
   const parsed = postContentSchema.nodeFromJSON(canonicalizeDuplicateLinkMarks(body));
   parsed.check();
+  const customEmojis = normalizePostContentCustomEmojis(parsed.attrs.customEmojis ?? []);
 
   const blocks: ProseMirrorNode[] = [];
   let paragraphCount = 0;
@@ -104,12 +105,21 @@ function canonicalizePostContentBody(
   }
 
   const canonical = postContentSchema.nodes.doc.create(
-    { sensitiveMedia: parsed.attrs.sensitiveMedia },
+    {
+      ...(parsed.attrs.sensitiveMedia ? { sensitiveMedia: true } : {}),
+      ...(customEmojis.length > 0 ? { customEmojis } : {}),
+    },
     blocks,
   );
   canonical.check();
   const json = JSON.parse(JSON.stringify(canonical.toJSON())) as PostContentBodyDocumentV1;
-  return json.attrs?.sensitiveMedia ? json : { type: json.type, content: json.content };
+  const attrs = {
+    ...(json.attrs?.sensitiveMedia ? { sensitiveMedia: true } : {}),
+    ...(customEmojis.length > 0 ? { customEmojis } : {}),
+  };
+  return Object.keys(attrs).length > 0
+    ? { type: json.type, attrs, content: json.content }
+    : { type: json.type, content: json.content };
 }
 
 export function postContentDocumentToText(
@@ -250,9 +260,24 @@ function assertPostContentJsonKeys(value: unknown): void {
       if (!isRecord(value.attrs)) {
         throw new TypeError('Node attrs must be an object');
       }
-      assertOnlyKeys(value.attrs, ['sensitiveMedia']);
-      if (typeof value.attrs.sensitiveMedia !== 'boolean') {
+      assertOnlyKeys(value.attrs, ['customEmojis', 'sensitiveMedia']);
+      if ('sensitiveMedia' in value.attrs && typeof value.attrs.sensitiveMedia !== 'boolean') {
         throw new TypeError('Sensitive Media must be a boolean');
+      }
+      if (
+        value.attrs.customEmojis !== undefined &&
+        value.attrs.customEmojis !== null &&
+        !Array.isArray(value.attrs.customEmojis)
+      ) {
+        throw new TypeError('Custom Emojis must be an array');
+      }
+      if (Array.isArray(value.attrs.customEmojis)) {
+        for (const emoji of value.attrs.customEmojis) {
+          if (!isRecord(emoji)) {
+            throw new TypeError('Custom Emoji must be an object');
+          }
+          assertOnlyKeys(emoji, ['shortcode', 'url']);
+        }
       }
     }
     if (value.content !== undefined && !Array.isArray(value.content)) {
@@ -303,7 +328,7 @@ function assertPostContentJsonKeys(value: unknown): void {
         }
         assertOnlyKeys(mark, ['type', 'attrs']);
         if (isRecord(mark.attrs)) {
-          assertOnlyKeys(mark.attrs, mark.type === 'custom_emoji' ? ['url'] : ['href']);
+          assertOnlyKeys(mark.attrs, ['href']);
         }
       }
     }
@@ -350,9 +375,6 @@ function canonicalizeDuplicateLinkMarks(value: unknown): unknown {
 
   const parsedMarks = value.marks.map((mark) => postContentSchema.markFromJSON(mark));
   const linkMarks = parsedMarks.filter((mark) => mark.type === postContentSchema.marks.link);
-  const customEmojiMarks = parsedMarks.filter(
-    (mark) => mark.type === postContentSchema.marks.custom_emoji,
-  );
   const hrefs = new Set(linkMarks.map((mark) => normalizeLinkHref(mark.attrs.href)));
   if (hrefs.size > 1) {
     throw new TypeError('Text cannot contain different nested links');
@@ -360,14 +382,7 @@ function canonicalizeDuplicateLinkMarks(value: unknown): unknown {
   const href = hrefs.values().next().value;
   return {
     ...value,
-    marks: [
-      ...(href ? [postContentSchema.marks.link.create({ href }).toJSON()] : []),
-      ...customEmojiMarks.map((mark) =>
-        postContentSchema.marks.custom_emoji
-          .create({ url: normalizeCustomEmojiUrl(mark.attrs.url) })
-          .toJSON(),
-      ),
-    ],
+    marks: [...(href ? [postContentSchema.marks.link.create({ href }).toJSON()] : [])],
   };
 }
 
