@@ -9,7 +9,7 @@ import {
   useState,
 } from 'react';
 import { Platform, Text } from 'react-native';
-import type { EffectCallback, PropsWithChildren, ReactNode } from 'react';
+import type { PropsWithChildren, ReactNode } from 'react';
 
 export type Href = string | { params?: Record<string, string | undefined>; pathname: string };
 
@@ -112,10 +112,6 @@ export function useSegments() {
 
 export function useIsFocused() {
   return true;
-}
-
-export function useFocusEffect(effect: EffectCallback) {
-  useEffect(effect, [effect]);
 }
 
 export function useLocalSearchParams<T extends Record<string, string | undefined>>() {

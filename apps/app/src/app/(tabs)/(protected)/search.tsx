@@ -11,7 +11,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { graphql, useFragment, useLazyLoadQuery, usePaginationFragment } from 'react-relay';
 import { trackAnalytics } from '@/analytics/client';
 import { useCoachmarkController } from '@/components/coachmark/CoachmarkController';
@@ -498,7 +498,7 @@ function SearchScreen() {
       targetSize={44}
       visualSize={44}
     >
-      <CircleQuestionMark color={theme.textSecondary} size={20} strokeWidth={2} />
+      <Icon icon={CircleQuestionMark} size={20} tone="secondary" />
     </IconButton>
   );
 
