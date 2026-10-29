@@ -16,7 +16,15 @@
 - 이전·다음·닫기·다시 보기는 실제 팔로우·반응·게시를 실행하지 않는다. 작성 내용·검색어·선택을 유지하며, 기능 사용이나 다른 페이지 방문을 완료 조건으로 요구하지 않는다.
 - 표시 후 저장 실패 또는 두 기기의 동시 최초 진입에서는 중복 자동 안내가 발생할 수 있다. 서버 저장 완료 전까지 기기 간 정확히 한 번 표시를 보장하지 않는다.
 
-자동 안내 이력은 로그인한 Account에 안내별로 기록한다.
+### 게시글 상세 안내 · PROD-1205
+
+- 게시글 상세의 `POST` 안내는 현재 게시글에서 보이고 사용할 수 있는 항목만 다음 순서로 안내한다: 반응 버튼 → 게시글에 이미 붙은 반응 이모지 요약 → 재게시 → 북마크 → 답글.
+- 게시글에 양수 반응이 없으면 반응 요약 단계를 제외해 4단계로 표시한다. 첫 유효 단계가 실제로 표시되면 반응 요약 단계의 생략 여부와 관계없이 `coachmark.post.shown`에 게시글 안내 전체를 본 것으로 기록한다. 4단계 진행 표시는 `1/4`부터 시작한다.
+- 생략된 단계는 다른 게시글·프로필·thread 행·기기에서 자동으로 보충하지 않는다. 수동 다시 보기는 요청한 시점에 현재 상세에서 보이고 사용할 수 있는 대상과 권한으로 단계 배열을 다시 만든다.
+- 로딩·오류·빈 대상이거나 현재 대상이 아직 측정되지 않았으면 안내를 열거나 `coachmark.post.shown`을 기록하지 않는다. ancestor·reply 행이 아닌 현재 상세 게시글의 action만 anchor로 사용한다.
+- 안내의 이전·다음·건너뛰기·완료·다시 보기는 반응·재게시·북마크·답글 게시를 실행하지 않는다. 안내를 탐색하거나 닫아도 선택 상태와 작성 중 draft를 초기화하지 않는다.
+
+자동 안내 이력은 로그인한 Account에 안내별로, 다음 Account metadata로 기록한다.
 
 - 안내 단위는 `timeline`, `search`, `tag`, `profile`, `post`, `composer`다.
 - 첫 단계가 실제로 표시된 뒤 해당 안내를 본 것으로 기록하고, 같은 안내를 다시 기록하면 값을 갱신한다.
@@ -66,3 +74,46 @@ PROD-1200은 공통 노출·다시 보기 기반을 소유한다. 화면별 단�
 Web Storybook은 짧은 제목과 본문의 단일 안내를 기본 상태로 두고, 긴 문장·단계 이동·극단적으로 긴 내용을 대표 상태로 함께 둔다. 320×568, 360×800, 390×844 Web viewport와 작은 높이에서 접근성 이름, 완료와 건너뛰기의 분리, 안내 진입 focus, 배경 차단, 단계 이동·완료, 경계와 가로 overflow, 긴 내용의 스크롤과 action 접근을 검토한다. 320px 폭에서 본문의 font-size와 line-height만 200%로 늘린 reflow probe도 함께 둔다.
 
 Storybook 증거는 Web presentation·interaction 범위이며 iOS·Android runtime 또는 실제 화면 연결 완료를 의미하지 않는다. 자동 a11y의 전역 color-contrast 제외는 유지되므로 전체 WCAG 적합성이나 대비 검증 완료를 뜻하지 않는다. Native 실기기·VoiceOver·TalkBack·Dynamic Type 검증과 VoiceOver·TalkBack의 진행률 발화는 별도다.
+
+`KOSMO/Patterns/Coachmark/Tests`는 기본 안내의 접근성 이름과 완료·건너뛰기의 분리 및 안내 진입 focus, 배경 차단, 단계 이동·완료, 모바일 3개 폭의 경계·가로 overflow, 긴 내용의 스크롤·action 접근, 작은 높이의 배치를 검증한다. `TextScaleContract`는 320px Web viewport에서 본문 font-size·line-height만 200%로 늘려 reflow와 완료를 검사하는 자동화 전용 probe다. Native Dynamic Type 검증을 대신하지 않는다.
+
+### Web 검증 기록 · 2026-10-15
+
+- 내장 Browser의 320×568 viewport에서 제목을 복원한 두 번째 단계 예시는 256×124 CSS px였다. 단계 표시의 줄 영역과 오른쪽 이동 버튼 묶음은 surface 하단에서 각각 9px(하단 padding 8 + border 1) 떨어져 있으며 가로 overflow가 없었다.
+- 리뷰 반영 후 관련 Storybook 18개 테스트, TypeScript, ESLint, Prettier, 정적 Storybook 빌드를 통과했다. 제목 없는 안내의 fallback 접근성 이름, 단계 이동·완료·중단, 같은 ref의 대상 교체·안내 진입 및 다음 action focus, 문자열·숫자 0 표시, 모바일 세 폭·작은 높이·본문 200% 확대를 포함한다.
+- 전체 Storybook은 929개 중 928개 통과, 변경하지 않은 `Posts / Composer Before Unload Contract` 1개가 실패했다. 해당 테스트 단독 재실행은 통과했으며 전체 재통과는 확인하지 않았다.
+- Native 실기기·VoiceOver·TalkBack·Dynamic Type 검증은 별도다. Web 결과를 Native runtime 검증으로 간주하지 않는다.
+
+### Web 검증 기록 · 2026-10-16
+
+- 화면 위·아래로 벗어난 대상과 긴 내용의 배치가 안전 영역 안에 머무는지 단위 테스트로 검증한다. 높이 320, 상단 inset 12·하단 inset 20에서는 말풍선의 최대 높이 256, 상단 28·하단 284 경계를 사용한다.
+- `CompactViewportContract`는 320×240 viewport 아래에 남은 대상과 긴 안내를 사용한다. 상하 16px 경계 안의 표면, 내부 스크롤, 키보드로 마지막 완료 action에 접근하여 종료하는 동작을 검증한다.
+
+### 공통 제어 검증 기록 · 2026-10-23
+
+- AppProviders·공통 제어·Coachmark 단위 테스트 27개, overlay motion 단위 테스트 3개, 두 Coachmark Web Storybook 파일의 테스트 19개를 통과했다. 계정 전환 시 화면 유지·안내 초기화, 이전 계정 취소 핸들의 격리, 활성 안내 중 요청 거절과 종료 후 명시 재요청, 이전·다음·완료 후 첫 단계 재시작, 대상 미준비 시 표시·기록 보류, 실제 표시 callback과 종료 후 지정 대상 포커스 복귀를 확인했다.
+- 닫기·완료 시 같은 안내 인스턴스를 `visible=false`로 유지하여 기존 퇴장 애니메이션을 사용하며, 퇴장 완료 후 다음 명시 요청을 받는다. 대상 측정 전에는 진입 모션을 시작하지 않는지 단위 테스트로 확인했다. 요청 effect 유지, 같은 처리 안의 취소·재요청, 초기 숨김·숨김 상태 재렌더와 미준비 대상·재진입 종료 callback 횟수도 검증했다. 실제 action이 활성화된 뒤 Web 진입 포커스를 받고, 단계 이동·종료 후 포커스 복귀를 확인했다. TypeScript, ESLint, Prettier와 정적 Storybook 빌드를 통과했다.
+- 화면별 대상 준비 신호와 이탈 시 취소 연결 및 Native 실기기 검증은 PROD-1201~1206의 화면 통합 범위다.
+
+### 진행 표시 검증 기록 · 2026-10-23
+
+- `progress`의 현재/전체 숫자·분할 막대와 단계 이동, 단일 단계·잘못된 값의 숨김을 포함해 관련 단위 테스트 31개와 Coachmark Storybook 테스트 19개를 통과했다. Web progressbar의 현재·최소·최대 값도 확인했다.
+- 내장 Browser에서 320×568의 밝은·어두운 테마 배치와 단계 이동을 확인했다. 앱 Relay·TypeScript 검사, ESLint, Prettier와 정적 Storybook 빌드를 통과했다.
+- Native 실기기·VoiceOver·TalkBack의 진행률 발화는 확인하지 않았다.
+
+### Account metadata 전환 검증 · 2026-10-27
+
+- 빈 임시 DB에 마이그레이션을 적용한 뒤 API 통합 테스트 5개와 마이그레이션 재실행을 통과했다. 본인 계정 접근, 일반 문자열 key/value 조회, 입력 경계와 동시 중복 생성의 최초 값·시각 보존을 검증했다.
+- 관련 앱 단위 테스트 32개, Coachmark Storybook 19개, API 스키마·TypeScript와 앱 Relay·TypeScript 검사를 통과했다. Native 실기기와 운영 환경은 별도 검증 대상이다.
+
+### Account metadata 설정 계약 검증 · 2026-10-28
+
+- 값 갱신을 허용하는 계약으로 변경한 뒤, 빈 임시 DB 마이그레이션과 API 통합 테스트 5개 및 마이그레이션 재실행을 통과했다. 본인 계정 접근 제한, 기본 빈 객체, 요청한 키만 조회, 같은 키 덮어쓰기와 서로 다른 키의 동시 갱신 보존을 확인했다.
+- 관련 앱 단위 테스트 32개, API 스키마·TypeScript, 앱 Relay·TypeScript, ESLint·Prettier 검사를 통과했다. 이번 변경에서 Storybook·Native 실기기·운영 환경 검증은 수행하지 않았다.
+
+### 게시글 상세 연결 검증 · 2026-10-29
+
+- `CoachmarkController`, `PostDetailCoachmark`, Post action·bookmark·thread·Media viewer 집중 테스트 58개와 POST Tests Storybook 16개가 통과했다. 현재 대상 단계 계산, 반응 요약 단계 생략, positive reaction의 unseen 자동 5단계, 대상 준비 후 자동 시작, 수동 다시 보기와 계정 metadata rerender 중 focus lifecycle을 포함한다.
+- 앱·Web TypeScript 검사, 변경 파일 targeted ESLint·Prettier 검사와 Relay compiler를 통과했다. Storybook Web에서 게시글 도움말 진입, 다섯 단계 완료 후 다시 보기, 반응 없음 4단계 자동 안내, 첫 실제 반응 이모지 anchor와 종료 후 도움말 trigger focus 복귀를 확인했다. 내장 Browser의 390px Light·Dark viewport에서 `1/5 → 2/5` 이동과 첫 실제 반응 이모지 anchor도 확인했다.
+- 비활성·처리 중인 액션을 안내 대상에서 제외하고 기존 picker·menu·답글 focus ref를 보존한다. 최종 앱 단위 테스트 1,331개와 기존 Posts Storybook 117개가 통과했다. Web export와 정적 Storybook 빌드도 통과했다.
+- 이번 변경에서는 Native 실기기, VoiceOver/TalkBack, 운영 환경 검증을 수행하지 않았다. Web Storybook 결과를 Native runtime 통과로 간주하지 않는다.
