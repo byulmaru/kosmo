@@ -5,7 +5,8 @@ import { match } from 'ts-pattern';
 import { NavigationLink } from '@/components/shell/NavigationLink';
 import { PressableSurface } from '@/components/ui/PressableSurface';
 import { Text } from '@/components/ui/Text';
-import { spacing } from '@/theme/tokens';
+import { fontSizes, spacing } from '@/theme/tokens';
+import { PostContentEmoji } from './PostContentEmoji';
 import { PostContentMention } from './PostContentMention';
 import { PostContentPrivacyBoundary } from './PostContentPrivacyBoundary';
 import { PostContentWarning } from './PostContentWarning';
@@ -28,6 +29,8 @@ type PostContentMark = NonNullable<PostContentTextNode['marks']>[number];
 
 interface RenderContext {
   readonly bodyVariant: 'contentM' | 'contentL';
+  readonly emojiByShortcode: ReadonlyMap<string, string>;
+  readonly emojiFontSize: number;
   readonly interactive: boolean;
   readonly mentionedProfiles: ReadonlyMap<string, PostContentMentionProfile>;
   readonly numberOfLines?: number;
@@ -87,6 +90,8 @@ export function PostContentRenderer({
   ) : (
     renderNode(document, 'body', {
       bodyVariant,
+      emojiByShortcode: new Map(),
+      emojiFontSize: size === 'lg' ? fontSizes[20] : fontSizes[16],
       interactive,
       mentionedProfiles: mentionedProfilesById,
       numberOfLines,
@@ -147,23 +152,29 @@ type PostContentNode = PostContentBodyDocumentV1 | PostContentBlockNode | PostCo
 
 function renderNode(node: PostContentNode, key: Key, context: RenderContext): ReactNode {
   return match(node)
-    .with({ type: 'doc' }, (document) => (
-      <Text
-        key={key}
-        numberOfLines={context.numberOfLines}
-        selectable
-        variant={context.bodyVariant}
-      >
-        {document.content
-          .filter((child) => child.type === 'paragraph')
-          .map((child, index) => (
-            <Fragment key={`${key}.${index}`}>
-              {index > 0 ? '\n\n' : null}
-              {renderNode(child, `${key}.${index}`, context)}
-            </Fragment>
-          ))}
-      </Text>
-    ))
+    .with({ type: 'doc' }, (document) => {
+      const documentContext = {
+        ...context,
+        emojiByShortcode: readCustomEmojiMap(document),
+      };
+      return (
+        <Text
+          key={key}
+          numberOfLines={context.numberOfLines}
+          selectable
+          variant={context.bodyVariant}
+        >
+          {document.content
+            .filter((child) => child.type === 'paragraph')
+            .map((child, index) => (
+              <Fragment key={`${key}.${index}`}>
+                {index > 0 ? '\n\n' : null}
+                {renderNode(child, `${key}.${index}`, documentContext)}
+              </Fragment>
+            ))}
+        </Text>
+      );
+    })
     .with({ type: 'paragraph' }, (paragraph) => (
       <Fragment key={key}>
         {(paragraph.content ?? []).map((child, index) =>
@@ -207,9 +218,10 @@ function renderNode(node: PostContentNode, key: Key, context: RenderContext): Re
 }
 
 function renderMarks(node: PostContentTextNode, key: Key, context: RenderContext): ReactNode {
+  const linked = context.interactive && (node.marks ?? []).some((mark) => mark.type === 'link');
   return (node.marks ?? []).reduceRight<ReactNode>(
     (content, mark, index) => renderMark(mark, content, node.text, `${key}.mark.${index}`, context),
-    node.text,
+    renderCustomEmojiText(node.text, key, !linked, context),
   );
 }
 
@@ -241,6 +253,66 @@ function renderMark(
       </Text>
     ))
     .otherwise(() => content);
+}
+
+function renderCustomEmojiText(
+  text: string,
+  key: Key,
+  accessible: boolean,
+  context: RenderContext,
+): ReactNode {
+  const shortcodes = Array.from(text.matchAll(/:[^:\s]+:/g));
+  if (shortcodes.length === 0) {
+    return text;
+  }
+
+  const content: ReactNode[] = [];
+  let end = 0;
+  shortcodes.forEach((match, index) => {
+    const start = match.index ?? end;
+    if (start > end) {
+      content.push(text.slice(end, start));
+    }
+    const url = context.emojiByShortcode.get(match[0]);
+    content.push(
+      url ? (
+        <PostContentEmoji
+          accessible={accessible}
+          fontSize={context.emojiFontSize}
+          key={`${key}.emoji.${index}.${url}`}
+          shortcode={match[0]}
+          url={url}
+        />
+      ) : (
+        match[0]
+      ),
+    );
+    end = start + match[0].length;
+  });
+  if (end < text.length) {
+    content.push(text.slice(end));
+  }
+  return content;
+}
+
+function readCustomEmojiMap(document: PostContentBodyDocumentV1): ReadonlyMap<string, string> {
+  const entries = document.attrs?.customEmojis;
+  if (!Array.isArray(entries)) {
+    return new Map();
+  }
+
+  const emojiByShortcode = new Map<string, string>();
+  for (const entry of entries) {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      continue;
+    }
+    const shortcode = (entry as { shortcode?: unknown }).shortcode;
+    const url = (entry as { url?: unknown }).url;
+    if (typeof shortcode === 'string' && typeof url === 'string') {
+      emojiByShortcode.set(shortcode, url);
+    }
+  }
+  return emojiByShortcode;
 }
 
 const styles = StyleSheet.create({
