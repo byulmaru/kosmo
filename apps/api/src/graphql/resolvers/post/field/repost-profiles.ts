@@ -6,7 +6,7 @@ import { resolveCursorConnection } from '@pothos/plugin-relay';
 import { and, asc, desc, eq, getColumns, gt, isNull, lt, or } from 'drizzle-orm';
 import { parse as parseUuid } from 'uuid';
 import { builder } from '@/graphql/builder';
-import { Profile, ProfileConnection } from '@/graphql/resolvers/profile';
+import { Profile, ProfileConnection } from '@/graphql/resolvers/profile/ref';
 import { directPostAccessWhere } from '../access';
 import { Post } from '../ref';
 

@@ -7,6 +7,7 @@ import {
   isNativeDrawerSwipeEnabled,
   isSettingsRoute,
   isTimelineRoute,
+  isWebMobileRouteOwnedHeader,
 } from './shellLayout';
 
 describe('getShellLayout', () => {
