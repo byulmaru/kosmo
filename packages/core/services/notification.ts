@@ -1,7 +1,6 @@
-import { and, eq, inArray, isNotNull, isNull, ne } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, ne } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import {
-  db,
   getDatabaseConnection,
   Instances,
   Notifications,
@@ -13,10 +12,6 @@ import {
 } from '../db';
 import { InstanceKind, InstanceState, NotificationKind, PostState, ProfileState } from '../enums';
 import { materializeNotification } from './notification-policy';
-import {
-  assignReactionNotificationGroups,
-  withReactionNotificationGroupTransaction,
-} from './notification-reaction-group';
 import type { Database } from '../db';
 import type { NotificationEventCollector } from '../notification/events';
 
@@ -117,7 +112,7 @@ export const createReactionNotification = async (
   handle?: Database,
   eventCollector?: NotificationEventCollector,
 ): Promise<string[]> =>
-  withReactionNotificationGroupTransaction(handle ?? db, async (tx) => {
+  getDatabaseConnection(handle).transaction(async (tx) => {
     const source = await tx
       .select({
         actorAccountId: Reactions.actorAccountId,
@@ -147,7 +142,7 @@ export const createReactionNotification = async (
       return [];
     }
 
-    const notificationIds = await materializeNotification(
+    return materializeNotification(
       tx,
       {
         actorAccountId: source.actorAccountId,
@@ -158,27 +153,6 @@ export const createReactionNotification = async (
       },
       eventCollector,
     );
-
-    if (notificationIds.length > 0) {
-      const recipientScopes = await tx
-        .select({
-          recipientAccountId: Notifications.recipientAccountId,
-          recipientProfileId: Notifications.recipientProfileId,
-        })
-        .from(Notifications)
-        .where(inArray(Notifications.id, notificationIds));
-
-      for (const scope of recipientScopes) {
-        if (scope.recipientProfileId !== null) {
-          await assignReactionNotificationGroups(tx, {
-            recipientAccountId: scope.recipientAccountId,
-            recipientProfileId: scope.recipientProfileId,
-          });
-        }
-      }
-    }
-
-    return notificationIds;
   });
 
 export const createRepostNotification = async (

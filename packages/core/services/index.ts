@@ -25,6 +25,12 @@ export {
 export { isNotificationSuppressed } from './notification-policy';
 export { ensureReactionNotificationGroups } from './notification-reaction-group';
 export { createPost, deletePost, repostPost } from './post';
+export type {
+  ActivityPubPostInput,
+  LocalPostInput,
+  PostCreateInput,
+  RemoteMediaCandidate,
+} from './post';
 export { createPostEditedNotification } from './post-edited-notification';
 export type { AppliedPostQuoteConsent } from './post-quote-consent';
 export { isLocalQuoteAllowedByPolicy } from './post-quote-consent';
