@@ -1,8 +1,8 @@
 import { encodeGlobalId } from '@kosmo/core/global-id';
 import { builder } from '@/graphql/builder';
-import { Post } from '@/graphql/resolvers/post';
 import { ReactionCount } from '@/graphql/resolvers/post/field/post';
-import { Profile } from '@/graphql/resolvers/profile';
+import { Post } from '@/graphql/resolvers/post/ref';
+import { Profile } from '@/graphql/resolvers/profile/ref';
 import { Reaction } from '@/graphql/resolvers/reaction/ref';
 import { ReactionNotificationGroup } from '../group-ref';
 

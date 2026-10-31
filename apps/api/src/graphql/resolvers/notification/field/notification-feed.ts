@@ -5,7 +5,7 @@ import { resolveCursorConnection } from '@pothos/plugin-relay';
 import { and, count, eq, inArray, ne, sql } from 'drizzle-orm';
 import { parse as parseUuid } from 'uuid';
 import { builder } from '@/graphql/builder';
-import { Profile } from '@/graphql/resolvers/profile';
+import { Profile } from '@/graphql/resolvers/profile/ref';
 import { visibleViewerNotificationWhere } from '../access/visibility';
 import { NotificationFeedConnection, NotificationFeedItem } from '../feed-ref';
 import {
