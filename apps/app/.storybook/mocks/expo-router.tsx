@@ -110,10 +110,6 @@ export function useSegments() {
   return useContext(RouterContext).segments;
 }
 
-export function useIsFocused() {
-  return true;
-}
-
 export function useFocusEffect(effect: EffectCallback) {
   useEffect(effect, [effect]);
 }

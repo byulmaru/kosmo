@@ -685,7 +685,12 @@ test('쿠키 없는 루트는 상세 이동 중 pagination을 멈추고 복귀 �
     window.dispatchEvent(new Event('scroll'));
     window.dispatchEvent(new Event('resize'));
   });
-  await page.waitForTimeout(100);
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
   expect(nextPageRequests).toBe(0);
 
   await page.goBack();
