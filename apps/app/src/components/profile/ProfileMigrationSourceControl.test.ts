@@ -3,6 +3,7 @@ import { afterEach, before, describe, it, mock } from 'node:test';
 import { createElement, useState } from 'react';
 import { act, create } from 'react-test-renderer';
 import { colors, elevations } from '@/theme/tokens';
+import type { ReactNode } from 'react';
 import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import type { ProfileMigrationSourceControl as ProfileMigrationSourceControlExport } from './ProfileMigrationSourceControl';
 
@@ -87,6 +88,14 @@ mockModule(new URL('../ui/Button.tsx', import.meta.url), {
 mockModule(new URL('../ui/TextField.tsx', import.meta.url), {
   TextField: (props: Record<string, unknown>) => createElement('TextField', props),
 });
+mockModule(new URL('../ui/ModalSheet.tsx', import.meta.url), {
+  ModalSheet: (props: Record<string, unknown>) =>
+    props.visible ? createElement('ModalSheet', props, props.children as ReactNode) : null,
+});
+mockModule(new URL('../ui/ConfirmationContent.tsx', import.meta.url), {
+  ConfirmationContent: (props: Record<string, unknown>) =>
+    createElement('ConfirmationContent', props, props.children as ReactNode),
+});
 mockModule('@/theme/ThemeProvider', {
   useElevation: () => elevations.light,
   useTheme: () => colors.light,
@@ -118,6 +127,24 @@ afterEach(async () => {
 });
 
 describe('ProfileMigrationSourceControl', () => {
+  it('등록 해제 action은 확인 전 mutation을 보내지 않는다', async () => {
+    profile.hasMigrationSource = true;
+    profile.migrationSource = {
+      displayName: '원격 원본',
+      id: 'profile-source',
+      relativeHandle: '@source@remote.example',
+    };
+    await render(true);
+
+    await act(async () => rendered('Button')[0].props.onPress());
+
+    assert.equal(mutationConfigs.length, 0);
+    assert.equal(rendered('ModalSheet')[0].props.role, 'alertdialog');
+    assert.equal(rendered('ConfirmationContent')[0].props.confirmLabel, '등록 해제');
+    await act(async () => rendered('ConfirmationContent')[0].props.onCancel());
+    assert.equal(rendered('ModalSheet').length, 0);
+  });
+
   it('Owner가 기존 계정을 등록하고 선택된 Profile의 qualified destination 주소를 보여준다', async () => {
     await render(true);
 
@@ -179,7 +206,7 @@ describe('ProfileMigrationSourceControl', () => {
           textContent(node) ===
           '등록을 해제하면 남은 팔로워 이전이 중단될 수 있어요. 이미 옮겨온 팔로워는 유지돼요.',
       ),
-      true,
+      false,
     );
     assert.equal(
       rendered('Text').filter((node) => textContent(node) === '기존 계정을 등록했어요.').length,
@@ -193,7 +220,9 @@ describe('ProfileMigrationSourceControl', () => {
     );
     assert.equal(
       rendered('Text').some(
-        (node) => textContent(node) === '이제 기존 서비스에서 아래 주소로 이전을 시작하세요.',
+        (node) =>
+          textContent(node) ===
+          '아직 이전하지 않았다면, 기존 서비스에서 아래 주소로 이전을 시작하세요.',
       ),
       true,
     );
@@ -256,6 +285,7 @@ describe('ProfileMigrationSourceControl', () => {
     );
 
     await act(async () => rendered('Button')[0].props.onPress());
+    await act(async () => rendered('ConfirmationContent')[0].props.onConfirm());
     assert.deepEqual(
       rendered('Button').map((button) => button.props.accessibilityLabel),
       ['기존 계정 등록 해제'],
@@ -387,7 +417,7 @@ describe('ProfileMigrationSourceControl', () => {
           textContent(node) ===
           '등록을 해제하면 남은 팔로워 이전이 중단될 수 있어요. 이미 옮겨온 팔로워는 유지돼요.',
       ),
-      true,
+      false,
     );
   });
 
@@ -402,6 +432,7 @@ describe('ProfileMigrationSourceControl', () => {
 
     const unregister = rendered('Button')[0];
     await act(async () => unregister.props.onPress());
+    await act(async () => rendered('ConfirmationContent')[0].props.onConfirm());
     assert.equal(
       mutationConfigs[0].operationName,
       'ProfileMigrationSourceControlUnregisterMutation',
@@ -443,6 +474,7 @@ describe('ProfileMigrationSourceControl', () => {
     await render(true);
 
     await act(async () => rendered('Button')[0].props.onPress());
+    await act(async () => rendered('ConfirmationContent')[0].props.onConfirm());
     await act(async () => mutationConfigs[0].onError(new Error('server detail')));
 
     assert.equal(rendered('Button')[0].props.accessibilityLabel, '기존 계정 등록 해제');
@@ -453,7 +485,7 @@ describe('ProfileMigrationSourceControl', () => {
           textContent(node) ===
           '등록을 해제하면 남은 팔로워 이전이 중단될 수 있어요. 이미 옮겨온 팔로워는 유지돼요.',
       ),
-      true,
+      false,
     );
     assert.equal(
       rendered('Text').some(
@@ -464,6 +496,7 @@ describe('ProfileMigrationSourceControl', () => {
       true,
     );
     await act(async () => rendered('Button')[0].props.onPress());
+    await act(async () => rendered('ConfirmationContent')[0].props.onConfirm());
     assert.deepEqual(mutationConfigs[1].variables, {});
     assert.equal(profile.migrationSource?.relativeHandle, '@source@remote.example');
   });
@@ -478,6 +511,7 @@ describe('ProfileMigrationSourceControl', () => {
     await render(true);
 
     await act(async () => rendered('Button')[0].props.onPress());
+    await act(async () => rendered('ConfirmationContent')[0].props.onConfirm());
     await act(async () =>
       mutationConfigs[0].onCompleted({
         unregisterProfileMigrationSource: { profile: { id: 'another-profile' } },
@@ -544,16 +578,19 @@ describe('ProfileMigrationSourceControl', () => {
           textContent(node) ===
           '등록을 해제하면 남은 팔로워 이전이 중단될 수 있어요. 이미 옮겨온 팔로워는 유지돼요.',
       ),
-      true,
+      false,
     );
     assert.equal(
       rendered('Text').some(
-        (node) => textContent(node) === '이제 기존 서비스에서 아래 주소로 이전을 시작하세요.',
+        (node) =>
+          textContent(node) ===
+          '아직 이전하지 않았다면, 기존 서비스에서 아래 주소로 이전을 시작하세요.',
       ),
-      false,
+      true,
     );
 
     await act(async () => rendered('Button')[0].props.onPress());
+    await act(async () => rendered('ConfirmationContent')[0].props.onConfirm());
     profile.hasMigrationSource = false;
     await act(async () =>
       mutationConfigs[0].onCompleted({
