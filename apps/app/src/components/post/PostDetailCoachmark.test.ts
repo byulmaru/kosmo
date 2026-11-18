@@ -33,6 +33,9 @@ mockModule(require.resolve('lucide-react-native'), {
   CircleHelp: () => createElement('CircleHelp'),
 });
 mockModule('react-native', {});
+mockModule('@/components/ui/Icon', {
+  Icon: (props: Record<string, unknown>) => createElement('Icon', props),
+});
 mockModule('@/components/ui/IconButton', {
   IconButton: ({ children, ...props }: { children?: unknown; [key: string]: unknown }) =>
     createElement('IconButton', props, children as never),

@@ -2,8 +2,8 @@ import { useFocusEffect } from 'expo-router';
 import { CircleHelp } from 'lucide-react-native';
 import { useCallback, useEffectEvent, useRef, useState } from 'react';
 import { useCoachmarkController } from '@/components/coachmark/CoachmarkController';
+import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
-import { useTheme } from '@/theme/ThemeProvider';
 import { createPostDetailCoachmarkSteps } from './PostDetailCoachmarkSteps';
 import type { View as NativeView } from 'react-native';
 import type { CoachmarkController_account$key } from '@/components/coachmark/CoachmarkController';
@@ -18,7 +18,6 @@ type Props = Readonly<{
 }>;
 
 export function PostDetailCoachmark({ account, ready, summaryAvailable, targets }: Props) {
-  const theme = useTheme();
   const helpTriggerRef = useRef<NativeView>(null);
   const getSteps = useCallback(() => createPostDetailCoachmarkSteps(targets), [targets]);
   const controller = useCoachmarkController({
@@ -54,10 +53,9 @@ export function PostDetailCoachmark({ account, ready, summaryAvailable, targets 
       accessibilityLabel="게시글 도움말"
       controlRef={helpTriggerRef}
       onPress={openHelp}
-      targetSize={44}
-      visualSize={44}
+      size={44}
     >
-      <CircleHelp color={theme.foregroundPrimary} size={22} strokeWidth={2} />
+      <Icon icon={CircleHelp} size={24} />
     </IconButton>
   );
 }
