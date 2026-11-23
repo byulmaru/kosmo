@@ -5,6 +5,7 @@ import { match } from 'ts-pattern';
 import { NavigationLink } from '@/components/shell/NavigationLink';
 import { PressableSurface } from '@/components/ui/PressableSurface';
 import { Text } from '@/components/ui/Text';
+import { resolveAppLink } from '@/lib/appLink';
 import { spacing } from '@/theme/tokens';
 import { PostContentMention } from './PostContentMention';
 import { PostContentPrivacyBoundary } from './PostContentPrivacyBoundary';
@@ -225,21 +226,38 @@ function renderMark(
       (value) => value.type === 'link' && !context.interactive,
       () => content,
     )
-    .with({ type: 'link' }, (link) => (
-      <Text
-        accessibilityLabel={`${accessibilityLabel}, ${link.attrs.href}`}
-        accessibilityRole="link"
-        key={key}
-        onPress={(event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          void Linking.openURL(link.attrs.href);
-        }}
-        tone="link"
-      >
-        {content}
-      </Text>
-    ))
+    .with({ type: 'link' }, ({ attrs }) => {
+      const target = resolveAppLink(attrs.href);
+      if (!target) {
+        return content;
+      }
+
+      const text = (
+        <Text
+          accessibilityLabel={`${accessibilityLabel}, ${attrs.href}`}
+          accessibilityRole="link"
+          key={key}
+          onPress={(event) => {
+            event.stopPropagation();
+            if (target.kind === 'external') {
+              event.preventDefault();
+              void Linking.openURL(target.href);
+            }
+          }}
+          tone="link"
+        >
+          {content}
+        </Text>
+      );
+
+      return target.kind === 'internal' ? (
+        <NavigationLink key={key} href={target.href}>
+          {text}
+        </NavigationLink>
+      ) : (
+        text
+      );
+    })
     .otherwise(() => content);
 }
 
