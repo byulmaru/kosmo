@@ -44,6 +44,30 @@ Production image는 별도 build가 아니다. `main`의 canonical Docker Build�
 7. Argo source revision, preflight 고정 GHCR digest, migration Job과 모든 활성화 workload가 일치하고 Healthy인지 확인한다.
 8. [Production migration 실행 경계](./production-migrations.md)의 migration postflight와 [OpenPanel 제품 분석 운영](./openpanel.md), [Sentry 오류 수집 운영](./sentry.md)의 배포 후 검증과 public smoke를 실행한다.
 
+## 배포한 서버 이미지의 SBOM 조회
+
+`main`의 Docker Build는 최종 서버 이미지의 패키지 목록을 SPDX JSON으로 생성해 GHCR 이미지 인덱스에 함께 게시한다. 배포한 버전을 조사할 때는 해당 **Production Release → Validate SHA Tag Release → Canonical production preflight** 요약에서 `Runtime image` 값 전체를 복사한다. 동일 커밋을 재빌드해도 이 인덱스 digest로 당시 SBOM을 다시 조회할 수 있다.
+
+GHCR 읽기 권한으로 Docker에 로그인한 환경에서 Buildx와 jq로 다음 명령을 실행한다. 스크립트는 인덱스에서 `linux/arm64` 이미지 매니페스트를 찾고 attestation이 그 digest를 참조하는지 확인한다. 플랫폼 digest는 표준 오류에, 해당 플랫폼의 SPDX는 표준 출력에 쓴다. SBOM 도입 전 릴리스처럼 빌드 출처 기록만 있는 경우 조회가 실패한다.
+
+```sh
+image='ghcr.io/byulmaru/kosmo@sha256:<릴리스에 기록된 인덱스 digest 64자리>'
+bash scripts/read-image-sbom.sh "$image" > kosmo.spdx.json
+jq -r '.packages[] | select(.name == "libc6" or .name == "hono") | [.name, .versionInfo] | @tsv' kosmo.spdx.json
+```
+
+설치 버전을 대조하려면 ARM64 컨테이너를 실행할 수 있는 환경에서 같은 digest의 Debian 패키지 DB와 API의 실제 설치 경로를 읽는다.
+
+```sh
+docker run --rm --platform linux/arm64 --network none --entrypoint dpkg-query "$image" -W libc6
+docker run --rm --platform linux/arm64 --network none --entrypoint node "$image" \
+  -p "require('/app/apps/api/node_modules/hono/package.json').version"
+```
+
+PR의 `Verify image SBOM by digest` 실행 요약에 두 패키지의 대조 결과가 남는다. 같은 검사에서 Admin의 `devDependencies`에 선언된 `vitest`가 최종 이미지의 `apps/admin/node_modules`에 설치됐는지도 확인한다. 전체 `pnpm-lock.yaml`이 이미지에 복사되므로 lockfile에 이름이 있으면 실제 설치 경로까지 확인한다.
+
+서버 이미지에는 Debian·Node와 서버 운영 의존성, Web·Admin 빌드 산출물이 들어간다. 번들에 합쳐진 JS와 폰트는 개별 패키지 이름과 버전을 모두 식별하기 어렵다. 빌드·테스트 도구와 Actions는 [GitHub Dependency Graph](https://github.com/byulmaru/kosmo/network/dependencies)에서 조사한다. iOS·Android 앱, Expo OTA, 별도로 배포한 PostgreSQL·Redis는 각각의 배포물을 기준으로 조사한다.
+
 ## Production-first 변경
 
 Production branch 대상 PR을 별도 release 경로로 만들지 않는다. Main에 아직 반영되지 않은 긴급 수정은 이 workflow로 직접 build·배포할 수 없다. 먼저 변경을 `main`에 반영해 성공한 canonical Docker Build run과 `sha-<full SHA>` tag를 확보한 뒤, 그 full SHA를 `workflow_dispatch`의 `target_sha`로 선택해 preflight·승인을 거친다. Main merge 뒤에는 dev 자동 배포가 진행되고, production 반영이 필요할 때 `main` ref에서 workflow_dispatch를 실행한다. 직접 push, history rewrite, tag release와 직접 Argo sync는 허용하지 않는다.
