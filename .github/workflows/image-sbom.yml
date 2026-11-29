@@ -58,4 +58,4 @@ jobs:
             echo "Image index: \`$IMAGE\`"
             echo "- Debian \`libc6 $libc6\` and installed npm \`hono $hono\` match the SPDX package versions."
             echo "- Admin declares \`vitest $vitest\` as a dev dependency. Its package is absent from Admin's runtime node_modules."
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
