@@ -57,9 +57,9 @@ overrides:
   'ajv@8.20.0>fast-uri': 3.1.8
   # minimatch 11 accepts brace-expansion 5.x; keep older 3.x unchanged.
   'brace-expansion@^5.0.0': 5.0.12
-  # Keep all affected glob and minimatch lines on their first fixed releases.
   'glob@>=9.0.0': 14.0.2
-  'minimatch@>=7.0.0': 11.0.1
+  # 11.0.8 includes fixes for GHSA-cf2h-pxjq-68xw, GHSA-hqmv-qgp3-jx75 and GHSA-c859-jr93-m5j4.
+  'minimatch@>=7.0.0': 11.0.8
   # Expo Router exposes broad native peers; align every peer snapshot with SDK 56 / RN 0.85.
   '@react-native/metro-config': 0.85.3
   # eslint-react 5.11.3 accepts 8.62.1; avoid newer incomplete registry dependency graphs.
