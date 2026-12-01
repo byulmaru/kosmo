@@ -54,7 +54,7 @@ kubectl auth can-i update objectstores.barmancloud.cnpg.io/kosmo-postgres-backup
   --subresource=status \
   --namespace=kosmo-prod \
   --as=system:serviceaccount:kosmo-prod:kosmo-postgres-backup
-kubectl get externalsecret cnpg-backup-s3 -n kosmo-prod
+kubectl get externalsecret cnpg-backup -n kosmo-prod
 kubectl get secret cnpg-backup-s3 -n kosmo-prod
 kubectl logs deployment/plugin-barman-cloud -n cnpg-system --since=30m
 kubectl get pod -n kosmo-prod -l cnpg.io/cluster=kosmo-postgres \
@@ -68,7 +68,7 @@ kubectl logs -n kosmo-prod POD_NAME -c PLUGIN_SIDECAR_NAME --since=30m
 ```
 
 - `AccessDenied`: 공용 백업 사용자의 버킷 권한(인프라 소유), ObjectStore의 endpoint와 요청 경로를 확인한다.
-- 자격 증명 오류: `kosmo-prod` namespace의 라벨 `byulmaru.co/cnpg-backup: enabled`, ExternalSecret `cnpg-backup-s3` 상태와 Secret의 `ACCESS_KEY_ID`, `ACCESS_SECRET_KEY` 키 존재 여부를 확인한다.
+- 자격 증명 오류: `kosmo-prod` namespace의 라벨 `byulmaru.co/cnpg-backup: enabled`, ExternalSecret `cnpg-backup` 상태와 Secret의 `ACCESS_KEY_ID`, `ACCESS_SECRET_KEY` 키 존재 여부를 확인한다.
 - ObjectStore/plugin 연결 오류: `cnpg-system`의 plugin Deployment, client/server Certificate와 ObjectStore condition을 확인한다. `auth whoami`가 요청한 ServiceAccount가 아니라 관리자 identity를 반환하면 proxy가 impersonation을 무시한 것이므로 이어지는 `can-i`의 `yes`를 workload 권한 증거로 사용하지 않는다. 유효한 ServiceAccount identity에서 두 `can-i` 결과가 각각 `yes`인지 확인한다. 첫 번째는 정확한 `kosmo-postgres-backup` ObjectStore 본문 조회이고, 두 번째는 같은 이름의 `objectstores/status` recovery-window 상태 갱신이다. 본문 `update`·`patch`·`create`·`delete`나 다른 ObjectStore 이름에 대한 권한은 `no`여야 한다.
 - WAL archive 오류가 지속되면 새 base backup을 실행하기 전에 원인을 해결한다. WAL 연속성이 끊긴 기간은 복구 가능 시점에서 제외될 수 있다.
 
