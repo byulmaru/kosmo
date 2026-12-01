@@ -3,9 +3,12 @@ apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
   name: {{ include "kosmo.postgresName" . }}
-{{- if eq .Values.env "prod" }}
   annotations:
+{{- if eq .Values.env "prod" }}
     argocd.argoproj.io/sync-options: Prune=confirm
+{{- else }}
+    {{- /* Dev data is disposable, so it opts out of the shared missing-backup alert. */}}
+    byulmaru.co/backup: disabled
 {{- end }}
   labels:
     helm.sh/chart: {{ include "kosmo.chart" . }}

@@ -39,6 +39,7 @@ resource "argocd_application_set" "kosmo" {
             name          = "kosmo-dev"
             namespace     = "kosmo-dev"
             syncAutomated = "true"
+            cnpgBackup    = "false"
             values = yamlencode({
               env       = "dev"
               webDomain = "dev.kos.moe"
@@ -71,6 +72,7 @@ resource "argocd_application_set" "kosmo" {
             name          = "kosmo-prod"
             namespace     = "kosmo-prod"
             syncAutomated = "false"
+            cnpgBackup    = "true"
             values = yamlencode({
               env       = "prod"
               webDomain = "kos.moe"
@@ -130,14 +132,22 @@ resource "argocd_application_set" "kosmo" {
     }
 
     # Production sync stays manual; Production Release syncs after its approval gate.
+    # The shared CNPG backup credentials are synced only into namespaces carrying this label.
     template_patch = <<-EOT
-      {{- if eq .syncAutomated "true" }}
       spec:
         syncPolicy:
+          {{- if eq .syncAutomated "true" }}
           automated:
             prune: true
             selfHeal: true
-      {{- end }}
+          {{- end }}
+          {{- if eq .cnpgBackup "true" }}
+          syncOptions:
+            - CreateNamespace=true
+          managedNamespaceMetadata:
+            labels:
+              byulmaru.co/cnpg-backup: enabled
+          {{- end }}
     EOT
   }
 
