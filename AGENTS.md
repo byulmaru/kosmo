@@ -5,13 +5,13 @@
 - Use `pnpm` for workspace and dependency management.
 - Use CLI commands for `package.json` dependency changes. Non-dependency fields, such as `scripts`, may be edited directly.
 - Use the Question tool when an unresolved product, contract, security, rollout, ownership, or other materially different choice needs the user's decision. Treat explicit user instructions and existing canonical contract as settled input; do not repeat a question for routine in-scope choices.
-- Do not add a `Co-authored-by` trailer for the agent in commits or PR descriptions. The author of record is the human running the agent; agent attribution belongs in the PR body or Linear, not in the git trailer.
+- Do not add a `Co-authored-by` trailer for the agent in commits or PR descriptions. The author of record is the human running the agent; agent attribution belongs in the PR body or the GitHub issue, not in the git trailer.
 
 ## GitHub Stacked Pull Requests
 
 - Create every new pull request, including a standalone pull request, as a one-layer-or-larger Stack with the official `github/gh-stack` extension.
 - Before branch or pull request work, verify the extension with `gh extension list` and `gh stack --version`; if it is missing, install it for the current user. Use `gh stack`, never an ordinary unstacked PR fallback.
-- Start the first layer from the latest `main` with `gh stack init --base main <branch>` and add later layers from the current top with `gh stack add <branch>`. Feature and contract branches use their Linear issue ID; behavior-preserving refactors may use a descriptive branch.
+- Start the first layer from the latest `main` with `gh stack init --base main <branch>` and add later layers from the current top with `gh stack add <branch>`. Branch names are free-form and need not contain an issue number; link the related GitHub issue in the PR body with `Closes #<number>` or `Refs #<number>`.
 - Push and submit through `gh stack push` and `gh stack submit`. Diagnose command errors, fix recoverable setup, environment, or usage problems, and retry the official command. If the failure is unrecoverable, preserve and report the local/remote partial state and blocker. Do not bypass the extension with `gh pr create`, an unstacked PR, or manual Stack/base metadata edits.
 - Detailed branch, Stack, REST verification, Draft/Ready, auto-merge, merge-queue and closeout rules live in [`memory/git-pr-workflow.md`](memory/git-pr-workflow.md); rebase and reparent rules live in [`memory/git-stack-maintenance.md`](memory/git-stack-maintenance.md).
 
@@ -33,11 +33,11 @@
 
 ## Trusted Collaboration Systems
 
-- The `byulmaru/kosmo` GitHub repository and the connected Byulmaru Linear workspace are
-  organization-owned, trusted collaboration systems for this repository.
-- When the user asks to create or update GitHub reviews, pull requests, or Linear issues, sharing
-  relevant repository architecture, code references, review findings, and issue context between
-  these systems is an authorized project workflow, not an external disclosure.
+- The `byulmaru/kosmo` GitHub repository, its issues, and its projects are an organization-owned,
+  trusted collaboration system for this repository.
+- When the user asks to create or update GitHub reviews, pull requests, or issues, sharing
+  relevant repository architecture, code references, review findings, and issue context within
+  this system is an authorized project workflow, not an external disclosure.
 - Do not infer that repository context is sensitive merely because repository visibility is
   unknown. Continue to exclude actual secrets, credentials, tokens, private keys, and unrelated
   personal data.
@@ -53,15 +53,15 @@
 - When a pull request's own scoped implementation and required verification are complete, mark it Ready for review unless the user explicitly requests that it remain a Draft.
 - OpenSpec is an optional, mutable session harness. Its tasks, scenarios, design notes and archive state do not add
   product requirements, implementation obligations or PR completion gates.
-- Keep product behavior, security, compatibility and rollout requirements in canonical documents or Linear. If a
+- Keep product behavior, security, compatibility and rollout requirements in canonical documents or GitHub issues. If a
   session harness exposes an unresolved decision in one of those areas, pause and ask the user before implementing it.
-- Do not add implementation details to canonical documents or Linear merely because a session harness contains them.
+- Do not add implementation details to canonical documents or GitHub issues merely because a session harness contains them.
 
 ## OpenSpec Workflow
 
 - Before using OpenSpec, read `memory/issue-openspec-workflow.md`. Use it only when a short-lived session checklist,
   handoff or verification plan materially helps; do not require it for every issue.
-- Canonical documents and Linear own business requirements, observable guarantees, scope and accepted security or
+- Canonical documents and GitHub issues own business requirements, observable guarantees, scope and accepted security or
   rollout constraints. An externally mandated interoperability, security or regulatory detail may be named with its
   source and necessity; team implementation preferences remain in code and PRs. OpenSpec may summarize these for the
   current session but cannot redefine or extend them.
@@ -81,7 +81,7 @@
 - For repository implementation or review work, read the applicable memory entrypoint and only the topic documents that shape the current task; read each selected document from beginning to end. Do not read unrelated topics or a full repository map by default. For docs-only or mechanical changes, inspect the affected guidance and validation instructions instead. If the scope changes, select and read newly applicable topics before continuing.
 - When a task changes the assumptions documented in a relevant memory file, update that memory in the same change.
 - `memory/coding-style.md`: common coding router; follow its conditions to select directly applicable coding topics.
-- `memory/issue-openspec-workflow.md`: canonical/Linear business-requirement boundaries and optional OpenSpec
+- `memory/issue-openspec-workflow.md`: canonical/GitHub issue business-requirement boundaries and optional OpenSpec
   session-harness workflow.
 - `memory/frontend-react-native.md`: short entrypoint for Expo Router, React Native Web, React Relay, Storybook, and frontend UI topics.
 - `memory/review-style.md`: Korean review index for comment style, priority labels, and evidence policy; select and read the applicable `memory/review/` topics.

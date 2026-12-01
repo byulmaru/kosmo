@@ -42,7 +42,7 @@
   추론해 만들지 않고 결정한 사람에게 확인한다.
 - PR 본문에 기록한 구현 선택이나 OpenSpec session-harness 메모는 구현 맥락일 뿐 durable authority가 아니다.
   새로운 비즈니스·보안·호환성·rollout 결정이 필요해졌다면 PR이나 OpenSpec에만 남기지 말고 적용되는
-  canonical 문서와 Linear를 먼저 갱신한다.
+  canonical 문서와 GitHub issue를 먼저 갱신한다.
 - 새로 내린 중요한 결정이 없다면 `없음`이라고 명시한다. 세션 하네스의 메모를 적용했다는 형식적인 문구로
   사소한 구현 선택에 권위를 부여하지 않는다.
 - `어떻게 확인할 수 있는지`에는 CI 테스트와 check 상태, 수행한 수동 검증을 적고, 확인하지 못한 항목은 이유와 함께 명시한다. 테스트는 CI에서 실행하며 로컬 테스트 실행 명령을 PR 준비 조건으로 요구하지 않는다.
@@ -59,7 +59,7 @@
 - 고려한 대안: <비교한 실질적인 대안>
 - 이유: <이 선택이 현재 제약과 목표에 더 적합한 이유>
 - 감수한 결과: <포기한 장점, 추가된 제약 또는 후속 비용>
-- 관련 근거: <canonical 문서와 최신 Linear 링크; 필요하면 현재 session-harness 메모>
+- 관련 근거: <canonical 문서와 최신 GitHub issue 링크; 필요하면 현재 session-harness 메모>
 ```
 
 ## Draft PR Policy
