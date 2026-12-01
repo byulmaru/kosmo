@@ -19,5 +19,5 @@ Classify the task as implementation self-review or external PR review, then load
 
 - External PR review stays read-only until the user authorizes the exact GitHub action. A review request alone does not authorize publishing, replying, resolving, approving, or requesting changes.
 - Self-review may fix authorized in-scope findings but never approves the author's own PR.
-- Keep policy and authority decisions with the user and applicable canonical or Linear source; tests and agreement between code and artifacts do not substitute for upstream authority.
+- Keep policy and authority decisions with the user and applicable canonical or GitHub issue source; tests and agreement between code and artifacts do not substitute for upstream authority.
 - Finish the requested review by covering the relevant evidence, presenting the findings and proposed action, and carrying out only the action that is authorized.
