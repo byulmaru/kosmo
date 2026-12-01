@@ -144,29 +144,10 @@ resource "argocd_application_set" "kosmo" {
   lifecycle {
     # Destroying an ApplicationSet deletes the Applications it generated.
     prevent_destroy = true
-    # Adopted from the infrastructure Helm release; the Argo CD API merges annotations on upsert and cannot remove them.
-    ignore_changes = [metadata[0].annotations]
   }
 }
 
 import {
   to = argocd_application_set.kosmo
   id = "kosmo:argocd"
-}
-
-# These per-environment ApplicationSets are retired by orphan deletion so their Applications survive.
-removed {
-  from = argocd_application_set.kosmo_dev
-
-  lifecycle {
-    destroy = false
-  }
-}
-
-removed {
-  from = argocd_application_set.kosmo_prod
-
-  lifecycle {
-    destroy = false
-  }
 }
