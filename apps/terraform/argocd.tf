@@ -111,6 +111,11 @@ resource "argocd_application_set" "kosmo_dev" {
       }
     }
   }
+
+  lifecycle {
+    # Destroying an ApplicationSet deletes the Applications it generated.
+    prevent_destroy = true
+  }
 }
 
 resource "argocd_application_set" "kosmo_prod" {
@@ -211,6 +216,9 @@ resource "argocd_application_set" "kosmo_prod" {
   }
 
   lifecycle {
+    # Destroying an ApplicationSet deletes the Applications it generated.
+    prevent_destroy = true
+
     # Adopted from the infrastructure Helm release; the Argo CD API merges annotations on upsert and cannot remove them.
     ignore_changes = [metadata[0].annotations]
   }

@@ -16,6 +16,8 @@ OKE Argo CD의 ApplicationSet `kosmo-dev`(AppProject `kosmo-dev`)와 `kosmo-prod
 
 ApplicationSet plan에는 `metadata.resource_version`이 들어간다. ApplicationSet status가 바뀌면 이 값도 바뀌므로, ApplicationSet을 바꾸는 PR의 plan과 병합 뒤 main plan 사이에 배포가 있었다면 Terraform Apply가 plan 불일치로 중단된다. 이때는 PR plan을 다시 실행한 뒤 병합하거나, 병합 뒤 main에서 `workflow_dispatch`로 다시 적용한다.
 
+ApplicationSet을 destroy하면 생성된 Application도 삭제되므로 두 리소스에 `prevent_destroy`를 둔다. `metadata.name` 변경처럼 교체가 필요한 plan은 실패한다. 리소스 블록 자체를 지우면 `prevent_destroy`가 적용되지 않으므로 등록을 해제할 때는 `removed` 블록(`destroy = false`)으로 state에서만 뺀다.
+
 Firebase를 Google Cloud 프로젝트에 추가하는 작업은 되돌릴 수 없다. 앱 리소스에는 `PREVENT` 삭제 정책을 적용한다.
 
 iOS native 배포는 App Store Connect TestFlight 하나만 사용하며, native module 변경이 없는 업데이트는 OTA로 배포한다. 저장소의 Firebase App Distribution workflow와 Fastlane 경로는 제거했다. 해당 service account의 IAM 권한과 WIF provider는 이 설정에서 비활성화·제거했지만, App Distribution API와 `PREVENT` 리소스 선언은 Terraform state의 두 단계 정리를 위해 남아 있으며 외부 리소스 정리는 별도 reviewed plan으로 진행해야 한다.
