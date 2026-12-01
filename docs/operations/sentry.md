@@ -1,5 +1,7 @@
 # Sentry 오류 수집 운영
 
+Sentry는 셀프호스트 `https://sentry.byulma.run`의 `byulmaru` organization을 사용한다. 이미 설치된 Native 바이너리는 OTA나 스토어 업데이트 전까지 이전 sentry.io DSN으로 보낼 수 있다.
+
 Kosmo는 API, Web BFF, Fedify consumer, Web browser와 Android·iOS Native의 처리되지 않은 오류를 기본적으로 Sentry에 수집한다. Worker는 스마트 필터 (Home Natural Language Mute) Decision provider에 대해서만 명시적 telemetry를 보고한다. 앱은 승인된 처리된 실패도 공통 수집 진입점으로 명시적으로 보고할 수 있으며, 현재 적용 범위는 Post Composer와 Local Profile이 공유하는 이미지 업로드 경계와 Web Push 권한·Firebase 초기화·등록 경계다. BFF의 login/session 예외 보고 경로에서는 예상된 4xx 인증 거절을 제외하되 설정 누락·upstream 실패 같은 5xx 인증 경로 오류는 수집하고, Web에서는 외부 GraphQL 경계와 오류를 소비하는 내부 route·session 경계를 모두 수집한다. Web 자동 session tracking도 비활성화한다. Native Store build와 OTA export는 각 artifact의 full commit SHA를 Sentry release로 사용하고, 선택된 channel을 Sentry environment로 사용한다. Source maps와 Native debug symbols는 각각의 release workflow에서 업로드한다. Prometheus SLI/SLO, Session Replay와 사용자 행동 분석은 이 설정의 범위가 아니다. API와 Web BFF HTTP 요청 trace의 별도 범위와 운영 조건은 아래 Request tracing 정책을 따른다.
 
 피드백 본문·선택적 이미지도 기존 SDK를 통해 User Feedback으로 접수한다. 제출 결과와 Slack 알림의 운영 조건은 [피드백 Sentry 접수 운영](./feedback-sentry.md)을 따른다.
@@ -8,16 +10,16 @@ Kosmo는 API, Web BFF, Fedify consumer, Web browser와 Android·iOS Native의 �
 
 브라우저의 공개 Sentry DSN은 코드 공개 설정표로 관리하고, 선택된 `dev`·`prod` 채널의 Sentry environment와 함께 사용한다. API, Web BFF, Fedify consumer와 Worker의 server runtime은 기존 일반 Vault 객체와 `env` Kubernetes Secret의 `EXPO_PUBLIC_SENTRY_DSN`을 사용한다. 두 경계는 같은 공개 ingest DSN을 사용할 수 있지만 client bundle 설정과 server runtime Secret의 수명·전달 경계는 분리한다. API, Web BFF, Fedify consumer, Worker, Web browser와 Android·iOS Native는 Sentry의 `kosmo` project 하나를 공유하고 `runtime` tag로 구분하며 Native platform context를 함께 기록한다. `main` push의 canonical Docker Build가 `sha-<full SHA>` tag와 동일한 full commit SHA release의 Web image와 source map을 한 번 생성·업로드한다. Native Store release workflow는 build의 full `GITHUB_SHA`를 release로 사용해 JavaScript source map과 native debug symbol을 업로드한다. Native OTA는 caller가 승인한 bare full source SHA를 release로 사용해 각 platform export job의 전용 uploader step에서 JavaScript source map을 업로드한다. `byulmaru/kosmo`의 `main` ref `workflow_dispatch` production release는 성공한 main push Docker Build run을 확인한 뒤 GHCR SHA tag digest를 preflight에서 조회·고정하고, `prod` Environment 승인 뒤 그 digest만 배포한다. Production release에서 target image를 다시 build하거나 Web source map을 다시 upload·tag/digest를 재조회하지 않는다. SHA tag가 재빌드되면 Dev와 Production의 조회 digest가 달라질 수 있지만, Production은 preflight digest를 유지한다. `target_sha`를 입력하면 해당 SHA를, 비워 두면 preflight가 확정한 최신 `main` SHA를 target으로 사용한다. 승인 전에는 production source checkout·credential 접근·build를 하지 않으며, tag push와 `production` branch push는 production release를 선택하지 않는다. Web source map upload metadata와 token은 canonical Docker Build에, Native Store source map/debug symbol metadata와 token은 Android·iOS Release build에, Native OTA source map metadata는 platform export job에, token은 전용 uploader step에 workflow가 접근할 수 있는 GitHub Actions variables와 repository secret으로 주입한다.
 
-| 이름                     | 저장 위치                             | 용도                                                                                           |
-| ------------------------ | ------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `SENTRY_ORG`             | GitHub Actions variable               | Sentry organization slug                                                                       |
-| `SENTRY_PROJECT`         | GitHub repository variable            | Web·Native source map/debug symbol project slug                                                |
-| `SENTRY_URL`             | GitHub repository variable            | Web·Native source map/debug symbol 업로드 대상 Sentry 서버 URL. 미설정 시 `https://sentry.io/` |
-| browser Sentry DSN       | 코드 공개 설정표의 공용값             | Web bundle의 공개 ingest DSN                                                                   |
-| `EXPO_PUBLIC_SENTRY_DSN` | 기존 환경별 Vault 객체와 `env` Secret | API/Web BFF/Fedify consumer/Worker server runtime ingest DSN                                   |
-| `SENTRY_AUTH_TOKEN`      | GitHub repository secret              | Web·Native map/debug symbol 업로드 token                                                       |
+| 이름                     | 저장 위치                             | 용도                                                                                                   |
+| ------------------------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `SENTRY_ORG`             | GitHub repository variable            | Sentry organization slug                                                                               |
+| `SENTRY_PROJECT`         | GitHub repository variable            | Web·Native source map/debug symbol project slug                                                        |
+| `SENTRY_URL`             | GitHub repository variable            | Web·Native source map/debug symbol 업로드 대상 Sentry 서버 URL. 미설정 시 `https://sentry.byulma.run/` |
+| browser Sentry DSN       | 코드 공개 설정표의 공용값             | Web bundle의 공개 ingest DSN                                                                           |
+| `EXPO_PUBLIC_SENTRY_DSN` | 기존 환경별 Vault 객체와 `env` Secret | API/Web BFF/Fedify consumer/Worker server runtime ingest DSN                                           |
+| `SENTRY_AUTH_TOKEN`      | GitHub repository secret              | Web·Native map/debug symbol 업로드 token                                                               |
 
-Canonical Docker Build와 Native Store Release workflow는 공개 client 설정을 Vault나 GitHub Variables에서 읽거나 Docker build arg로 주입하지 않는다. 코드 설정표가 Web bundle과 Native bundle에 포함되고, GitHub Actions variables의 `SENTRY_ORG`·`SENTRY_PROJECT`는 source map/debug symbol upload metadata로 사용한다. `SENTRY_PROJECT`는 repository variable이며, `SENTRY_ORG`의 GitHub Actions variable scope는 확인되지 않았다. Web Docker build의 `SENTRY_AUTH_TOKEN`은 canonical `secret-envs`를 통한 BuildKit secret으로, Native Store token은 실제 Release build step에서만 전달하며, OTA token은 platform export job의 전용 uploader step에서만 전달한다. 브라우저·Native DSN은 공개 ingest endpoint이므로 bundle에 포함될 수 있지만 client secret이나 upload credential은 포함하지 않는다.
+Canonical Docker Build와 Native Store Release workflow는 공개 client 설정을 Vault나 GitHub Variables에서 읽거나 Docker build arg로 주입하지 않는다. 코드 설정표가 Web bundle과 Native bundle에 포함되고, GitHub Actions variables의 `SENTRY_ORG`·`SENTRY_PROJECT`는 source map/debug symbol upload metadata로 사용한다. `SENTRY_PROJECT`는 repository variable이며, `SENTRY_ORG`와 `SENTRY_URL`도 repository variable이다. Web Docker build의 `SENTRY_AUTH_TOKEN`은 canonical `secret-envs`를 통한 BuildKit secret으로, Native Store token은 실제 Release build step에서만 전달하며, OTA token은 platform export job의 전용 uploader step에서만 전달한다. 브라우저·Native DSN은 공개 ingest endpoint이므로 bundle에 포함될 수 있지만 client secret이나 upload credential은 포함하지 않는다.
 
 GitHub repository secret `SENTRY_AUTH_TOKEN`에는 source map/debug symbol 업로드와 release artifact 생성 권한만 가진 organization token을 둔다. Web token은 canonical artifact build의 해당 `RUN`에서 환경 변수 secret mount로만 보이며 layer에 복사하지 않는다. Native Store token은 Android Gradle 또는 iOS Xcode Release build step의 환경 변수로만 보이고 generated `android/`·`ios/` 프로젝트와 bundle/artifact에 기록하지 않는다. OTA upload token은 platform export job의 Sentry uploader step에서만 보인다. Organization·project slug는 공개 build metadata이지만 token과 함께 runtime image·Native artifact에는 포함하지 않는다.
 
@@ -177,7 +179,7 @@ actionlint .github/workflows/expo-ota.yml .github/workflows/deploy-dev.yml .gith
 
 ## Triage
 
-새 Sentry issue를 확인한 운영자는 environment와 release를 먼저 확인해 현재 배포인지 판단한다. stack의 첫 Kosmo source frame으로 owning runtime과 영역을 식별하고 재현 가능성, 영향 사용자 여정과 발생량을 기록해 프로덕트 팀 Linear issue를 만든다. Linear issue에는 Sentry issue URL, 최초·최근 발생 시각, environment/release/runtime, redacted stack 위치와 재현 절차를 첨부한다. 인증 정보, request payload, 사용자 콘텐츠를 Linear로 복사하지 않는다.
+새 Sentry issue를 확인한 운영자는 environment와 release를 먼저 확인해 현재 배포인지 판단한다. stack의 첫 Kosmo source frame으로 owning runtime과 영역을 식별하고 재현 가능성, 영향 사용자 여정과 발생량을 기록해 프로덕트 팀 GitHub issue를 만든다. GitHub issue에는 Sentry issue URL, 최초·최근 발생 시각, environment/release/runtime, redacted stack 위치와 재현 절차를 첨부한다. 인증 정보, request payload, 사용자 콘텐츠를 GitHub issue로 복사하지 않는다.
 
 이미 담당 issue가 있으면 새 issue를 만들지 않고 Sentry link와 최신 release 증거를 기존 issue에 추가한다. 오류가 예상 도메인 실패이거나 중복 경계 보고라면 SDK 필터·경계 회귀로 분류한다.
 

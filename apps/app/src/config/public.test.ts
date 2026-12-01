@@ -68,7 +68,7 @@ describe('공개 client 설정', () => {
       assert.equal(getPublicConfig('oidcClientId'), '01KQM0S7HGTVJNZA6TTTK8T5NM');
       assert.equal(
         getPublicConfig('sentryDsn'),
-        'https://07f92d1f243d540b91a3edb9e22eafa2@o4507210007117824.ingest.us.sentry.io/4507210010329088',
+        'https://3e7c55d51f4a39c51e572c19cf24bf46@sentry.byulma.run/2',
       );
     } finally {
       if (originalWindow) {
