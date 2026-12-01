@@ -97,15 +97,17 @@ metadata:
 spec:
   configuration:
     {{- if $oke }}
-    destinationPath: s3://byulmaru-kosmo-prod-backup/kosmo-prod/
+    destinationPath: s3://byulmaru-cnpg-backup/kosmo-prod/
     endpointURL: https://ax1l6f331yog.compat.objectstorage.ap-chuncheon-1.oci.customer-oci.com
     s3Credentials:
       accessKeyId:
-        name: kosmo-postgres-backup-s3
+        name: cnpg-backup-s3
         key: ACCESS_KEY_ID
       secretAccessKey:
-        name: kosmo-postgres-backup-s3
+        name: cnpg-backup-s3
         key: ACCESS_SECRET_KEY
+    wal:
+      compression: gzip
     {{- else }}
     destinationPath: s3://byulmaru-kosmo-prod-postgresql-backups-822638974464/kosmo-prod/
     s3Credentials:
