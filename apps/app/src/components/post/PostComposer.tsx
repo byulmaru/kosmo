@@ -907,7 +907,11 @@ export function MobileFullscreenComposerShellCandidate({
                 submitting ? theme.stateDisabledForeground : theme.foregroundMuted
               }
               ref={bodyRef ?? bodyInputRef}
-              scrollEnabled={bodyUsesTrailingContentLayout ? false : undefined}
+              // Native input grows with its content, so it must not scroll itself; otherwise
+              // caret-follow stays inside the input and never scrolls the outer ScrollView.
+              scrollEnabled={
+                shouldAutoSizeBody && !bodyUsesTrailingContentLayout ? undefined : false
+              }
               {...(mentionInput.selection ? { selection: mentionInput.selection } : {})}
               style={[
                 styles.mobileBody,
