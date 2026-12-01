@@ -129,7 +129,7 @@ runtimeVersion, export root 기준 `expo_client_path: expo-client.json`을 publi
 export artifact를 upload한 뒤 고정 버전의 공식 Sentry uploader를 pnpm dlx로 실행한다.
 `SENTRY_AUTH_TOKEN`은 uploader step에만 전달한다.
 Uploader는 `SENTRY_ORG`, `SENTRY_PROJECT`, caller의 bare full `source_sha`를 `SENTRY_RELEASE`로,
-`https://sentry.io/`를 `SENTRY_URL`로 사용한다. Sentry upload 실패는 해당 export job을 실패시켜 기존
+GitHub variable `SENTRY_URL`(미설정 시 `https://sentry.io/`)을 업로드 대상으로 사용한다. Sentry upload 실패는 해당 export job을 실패시켜 기존
 `needs`에 따라 그 platform의 OTA publish를 막는다. 이미 성공한 Argo/server 배포는 영향을 받지 않는다.
 
 Publisher는 Expo Metro `metadata.json`과 참조된 파일을 읽어 export를 검증하고, 실제 bundle과 asset
