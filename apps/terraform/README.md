@@ -12,11 +12,11 @@
 - Terraform plan/apply가 공유하는 GitHub Actions WIF 서비스 계정
 - GitHub에서 직접 관리하는 Actions environment와 변수 (`terraform-apply`, 승인형 `prod` release)
 
-OKE Argo CD의 ApplicationSet `kosmo-dev`(AppProject `kosmo-dev`)와 `kosmo-prod`(AppProject `kosmo-prod`)는 이 Terraform이 Argo CD API로 관리한다. AppProject, namespace와 Argo CD RBAC는 `byulmaru/infrastructure`가 관리한다. Terraform plan과 apply는 Tailscale로 Argo CD에 접속하고 GitHub Actions OIDC를 Dex 토큰으로 교환한다. PR plan은 읽기 권한만 쓰고, apply는 `terraform-apply` environment subject의 ApplicationSet create/update 권한을 쓴다. `Deploy Dev`와 `Production Release`는 생성된 Application의 `targetRevision`과 Helm `parameters`를 갱신하며, ApplicationSet은 두 필드의 차이를 무시하므로 배포 설정이 유지된다. 그래서 Terraform의 두 필드 값은 최초 등록 시점의 값이며 현재 배포 리비전이 아니다. 배포 상태는 Argo CD의 sync와 rollout 결과에서 확인한다.
+OKE Argo CD의 ApplicationSet `kosmo`는 이 Terraform이 Argo CD API로 관리한다. 이 ApplicationSet이 AppProject `kosmo` 안에 Application `kosmo-dev`와 `kosmo-prod`를 만든다. 환경별 values와 sync 정책은 generator 원소와 `templatePatch`로 나눈다. dev만 자동 sync하고 prod는 `Production Release`가 승인 뒤 sync한다. AppProject, namespace와 Argo CD RBAC는 `byulmaru/infrastructure`가 관리한다. Terraform plan과 apply는 Tailscale로 Argo CD에 접속하고 GitHub Actions OIDC를 Dex 토큰으로 교환한다. PR plan은 읽기 권한만 쓰고, apply는 `terraform-apply` environment subject의 ApplicationSet create/update 권한을 쓴다. `Deploy Dev`와 `Production Release`는 Application의 `targetRevision`과 Helm `parameters`를 직접 설정하며, ApplicationSet은 두 필드의 차이를 무시한다. 템플릿의 두 필드 값은 Application을 새로 만들 때만 쓰인다. 배포 상태는 Argo CD의 sync와 rollout 결과에서 확인한다.
 
-ApplicationSet plan에는 `metadata.resource_version`이 들어간다. ApplicationSet status가 바뀌면 이 값도 바뀌므로, ApplicationSet을 바꾸는 PR의 plan과 병합 뒤 main plan 사이에 배포가 있었다면 Terraform Apply가 plan 불일치로 중단된다. 이때는 PR plan을 다시 실행한 뒤 병합하거나, 병합 뒤 main에서 `workflow_dispatch`로 다시 적용한다.
+ApplicationSet plan에는 `metadata.resource_version`이 들어간다. ApplicationSet status가 바뀌면 이 값도 바뀌므로, ApplicationSet을 바꾸는 PR의 plan과 병합 뒤 main plan 사이에 배포가 있었다면 Terraform Apply가 plan 불일치로 중단된다. 이때는 PR plan을 다시 실행한 뒤 병합한다.
 
-ApplicationSet을 destroy하면 생성된 Application도 삭제되므로 두 리소스에 `prevent_destroy`를 둔다. `metadata.name` 변경처럼 교체가 필요한 plan은 실패한다. 리소스 블록 자체를 지우면 `prevent_destroy`가 적용되지 않으므로 등록을 해제할 때는 `removed` 블록(`destroy = false`)으로 state에서만 뺀다.
+ApplicationSet을 destroy하면 생성된 Application도 삭제되므로 `prevent_destroy`를 둔다. `metadata.name` 변경처럼 교체가 필요한 plan은 실패한다. 리소스 블록 자체를 지우면 `prevent_destroy`가 적용되지 않으므로 등록을 해제할 때는 Application을 남기도록 ApplicationSet을 `kubectl delete --cascade=orphan`으로 지우고 Terraform에서는 `removed` 블록(`destroy = false`)으로 state에서만 뺀다.
 
 Firebase를 Google Cloud 프로젝트에 추가하는 작업은 되돌릴 수 없다. 앱 리소스에는 `PREVENT` 삭제 정책을 적용한다.
 
