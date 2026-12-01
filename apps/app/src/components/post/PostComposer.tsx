@@ -907,7 +907,10 @@ export function MobileFullscreenComposerShellCandidate({
                 submitting ? theme.stateDisabledForeground : theme.foregroundMuted
               }
               ref={bodyRef ?? bodyInputRef}
-              scrollEnabled={bodyUsesTrailingContentLayout ? false : undefined}
+              // Let the outer ScrollView keep the caret above the keyboard.
+              scrollEnabled={
+                shouldAutoSizeBody && !bodyUsesTrailingContentLayout ? undefined : false
+              }
               {...(mentionInput.selection ? { selection: mentionInput.selection } : {})}
               style={[
                 styles.mobileBody,
