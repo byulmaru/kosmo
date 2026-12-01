@@ -1,5 +1,5 @@
 import { createE2ESession, resetE2EDatabase, setE2ESessionCookie } from './db-fixtures';
-import { expect, sentryHost, test } from './fixtures';
+import { expect, isSentryIngestUrl, test } from './fixtures';
 
 test.beforeEach(async () => {
   await resetE2EDatabase();
@@ -219,7 +219,7 @@ test('첨부 draft를 보호하고 Sentry 피드백 성공 후 입력을 초기�
   await setE2ESessionCookie(context, viewer.token);
   const sentryPayloads: string[] = [];
   page.on('request', (request) => {
-    if (new URL(request.url()).host === sentryHost) {
+    if (isSentryIngestUrl(new URL(request.url()))) {
       sentryPayloads.push(request.postData() ?? '');
     }
   });
