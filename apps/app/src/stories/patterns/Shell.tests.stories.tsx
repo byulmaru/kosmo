@@ -280,6 +280,13 @@ export const UniversalMobileProfilePickerKeyboard: Story = {
 
     await userEvent.click(menuButton);
     await page.findByRole('navigation', { name: '주요 메뉴' });
+    // 셸 데이터가 도착하기 전까지 트리거는 비활성이라 Enter가 열지 못한다.
+    await waitFor(() =>
+      expect(page.getByRole('button', { name: '프로필 목록' })).not.toHaveAttribute(
+        'aria-disabled',
+        'true',
+      ),
+    );
     const profileTrigger = page.getByRole('button', { name: '프로필 목록' });
 
     profileTrigger.focus();

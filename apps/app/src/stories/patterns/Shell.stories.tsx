@@ -3126,6 +3126,13 @@ export const ResponsiveProfilePickerCompact: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    // 셸 데이터가 도착하기 전까지 트리거는 비활성(pointer-events: none)으로 보인다.
+    await waitFor(() =>
+      expect(canvas.getByRole('button', { name: '프로필 목록' })).not.toHaveAttribute(
+        'aria-disabled',
+        'true',
+      ),
+    );
     let trigger = canvas.getByRole('button', { name: '프로필 목록' });
 
     await userEvent.click(trigger);
