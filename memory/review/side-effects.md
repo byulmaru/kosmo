@@ -21,4 +21,4 @@
 - 후속 fan-out이나 sibling 기능을 전제한 scenario와 내부 helper 세부사항은 비즈니스 요구사항이나 public
   contract로 승격하지 않는다.
 - scenario가 현재 결과에 필요하지 않으면 제거하거나 `Not needed`로 남긴다. 실제 계약을 바꾼 경우에만
-  canonical·Linear를 갱신하고, 하네스의 archive 동기화는 별도 completion gate로 만들지 않는다.
+  canonical·GitHub Issue를 갱신하고, 하네스의 archive 동기화는 별도 completion gate로 만들지 않는다.

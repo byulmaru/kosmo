@@ -41,13 +41,13 @@
 
 ## Branch Policy
 
-- 기능·계약 변경 브랜치 이름은 관련 Linear 이슈 ID를 그대로 사용한다.
-- 별도 접두어나 설명어를 붙이기보다 이슈 추적성과 연결성을 우선한다.
+- 브랜치 이름은 자유롭게 정하며 이슈 번호를 반드시 포함할 필요는 없다.
+- 관련 GitHub issue는 PR 본문에 `Closes #<번호>`(작업으로 해결) 또는 `Refs #<번호>`(참조만)로 연결한다.
 - 이미 열린 이슈의 완료 과정에서 발견된 작은 후속 수정·hotfix가 같은 목표와 검증 책임 안에 있으면 새
-  Linear 이슈를 만들지 않고 `<issue-id>-<short-description>` 브랜치를 사용한다. 새 deliverable, 독립된
+  GitHub issue를 만들지 않고 같은 PR 본문에서 기존 이슈를 `Closes #`로 연결한다. 새 deliverable, 독립된
   우선순위·소유권 또는 별도 완료 조건이 생긴 경우에만 이슈를 분리한다.
-- 행동을 보존하는 단순 리팩터링은 PR을 만들기 위해 Linear 이슈를 생성하지 않고 설명적인 브랜치 이름을 사용할 수 있다.
-- 이슈가 있는 작업은 하나의 브랜치가 하나의 Linear 이슈에 대응시키는 것을 기본으로 한다.
+- 행동을 보존하는 단순 리팩터링은 PR을 만들기 위해 GitHub issue를 생성하지 않아도 된다.
+- 이슈가 있는 작업은 하나의 PR이 하나의 GitHub issue에 대응하는 것을 기본으로 한다.
 - PR 설명과 커밋 맥락도 같은 이슈를 중심으로 정렬한다.
 
 ## Create A Branch
@@ -60,7 +60,7 @@
 - 후속 PR 브랜치는 current top에서만 Stack에 추가한다.
   - `gh stack top`
   - `gh stack add <branch>`
-- `gh stack add`는 현재 HEAD에서 새 branch를 만들고 Stack top으로 checkout한다. 기능·계약 변경은 Linear issue ID를, 행동 보존 단순 리팩터링은 설명적인 branch 이름을 명시한다.
+- `gh stack add`는 현재 HEAD에서 새 branch를 만들고 Stack top으로 checkout한다. branch 이름은 자유롭게 정하고, 관련 GitHub issue는 PR 본문의 `Closes #`/`Refs #`로 연결한다.
 
 ## Adopt Existing Branches Or Pull Requests
 

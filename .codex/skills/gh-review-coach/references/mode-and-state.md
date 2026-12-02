@@ -22,11 +22,11 @@ Use evidence in this order:
 
 1. the user’s explicit intent;
 2. whether the current thread implemented the change;
-3. the assignee of the linked Linear implementation issue;
+3. the assignee of the linked GitHub implementation issue;
 4. the PR author and authenticated GitHub user;
 5. branch name, commit authorship, and prior task context.
 
-Resolve the linked Linear issue from explicit references, branch name, PR title, or PR body. Treat PR author and Linear assignee as ownership evidence, not absolute truth: bots, pair work, delegated publication, and shared branches can differ. If ownership signals conflict and the mode changes whether code may be edited or GitHub feedback may be published, ask the user which role they intend.
+Resolve the linked GitHub issue from the PR body's `Closes #N` or `Refs #N`, the PR's linked issues (`gh pr view --json closingIssuesReferences`), the PR title, or an explicit reference in the thread. Treat PR author and issue assignee as ownership evidence, not absolute truth: bots, pair work, delegated publication, and shared branches can differ. If ownership signals conflict and the mode changes whether code may be edited or GitHub feedback may be published, ask the user which role they intend.
 
 State the selected mode and evidence. Do not infer that a user wants external review publication merely because a PR exists.
 
@@ -34,7 +34,7 @@ State the selected mode and evidence. Do not infer that a user wants external re
 
 For implementation self-review:
 
-1. Identify the intended base or parent PR and the owned Linear issue.
+1. Identify the intended base or parent PR and the owned GitHub issue.
 2. Capture committed changes from the merge base plus staged, unstaged, and relevant untracked files.
 3. Include changed specs, decisions, repository memory, generated artifacts, and validations in the snapshot.
 4. Record an exact snapshot identity and prefer to keep it stable while delegated review is running.
