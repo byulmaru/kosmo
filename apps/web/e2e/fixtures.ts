@@ -1,6 +1,9 @@
 import { expect, test as base } from '@playwright/test';
 import { closeE2EDatabase } from './db-fixtures';
 
+export const isSentryIngestUrl = (url: URL): boolean =>
+  /^\/api\/\d+\/(envelope|store)\/$/.test(url.pathname);
+
 type E2EWorkerFixtures = {
   e2eDatabase: void;
 };
@@ -42,7 +45,7 @@ export const test = base.extend<E2ETestFixtures, E2EWorkerFixtures>({
   ],
   sentryNetwork: [
     async ({ page }, use) => {
-      await page.route('**sentry.io/**', (route) => route.fulfill({ status: 200, body: '{}' }));
+      await page.route(isSentryIngestUrl, (route) => route.fulfill({ status: 200, body: '{}' }));
       await use();
     },
     { auto: true },

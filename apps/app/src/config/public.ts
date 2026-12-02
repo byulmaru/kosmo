@@ -26,8 +26,7 @@ export type PublicConfig = {
 const commonPublicConfig = {
   oidcClientId: '01KQM0S7HGTVJNZA6TTTK8T5NM',
   oidcIssuer: 'https://id.byulmaru.co',
-  sentryDsn:
-    'https://07f92d1f243d540b91a3edb9e22eafa2@o4507210007117824.ingest.us.sentry.io/4507210010329088',
+  sentryDsn: 'https://3e7c55d51f4a39c51e572c19cf24bf46@sentry.byulma.run/2',
   webPush: {
     apiKey: 'AIzaSyBDuX-H9OHs2qYgGulLD8PFxukdzqw-mYI',
     appId: '1:923646593571:web:a80a73956feb357bc2bf96',

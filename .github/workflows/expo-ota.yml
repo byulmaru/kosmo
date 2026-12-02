@@ -121,7 +121,7 @@ jobs:
           SENTRY_ORG: ${{ vars.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
           SENTRY_RELEASE: ${{ inputs.source_sha }}
-          SENTRY_URL: ${{ vars.SENTRY_URL || 'https://sentry.io/' }}
+          SENTRY_URL: ${{ vars.SENTRY_URL || 'https://sentry.byulma.run/' }}
         run: |
           set -euo pipefail
 

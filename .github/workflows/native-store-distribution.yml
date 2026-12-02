@@ -60,7 +60,7 @@ jobs:
       KOSMO_OTA_PLATFORM: android
       SENTRY_ORG: ${{ vars.SENTRY_ORG }}
       SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
-      SENTRY_URL: ${{ vars.SENTRY_URL || 'https://sentry.io/' }}
+      SENTRY_URL: ${{ vars.SENTRY_URL || 'https://sentry.byulma.run/' }}
       SENTRY_RELEASE: ${{ github.sha }}
       EXPO_PUBLIC_SENTRY_RELEASE: ${{ github.sha }}
 
@@ -389,7 +389,7 @@ jobs:
       KOSMO_OTA_PLATFORM: ios
       SENTRY_ORG: ${{ vars.SENTRY_ORG }}
       SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
-      SENTRY_URL: ${{ vars.SENTRY_URL || 'https://sentry.io/' }}
+      SENTRY_URL: ${{ vars.SENTRY_URL || 'https://sentry.byulma.run/' }}
       SENTRY_RELEASE: ${{ github.sha }}
       EXPO_PUBLIC_SENTRY_RELEASE: ${{ github.sha }}
 

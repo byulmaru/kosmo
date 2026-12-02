@@ -17,11 +17,11 @@ Web은 이미지 준비 후 Sentry 서버의 성공 응답을 기다리고, 성�
 
 Android·iOS는 기존 SDK capture 후 초기화 계약을 유지한다. 이벤트 ID 반환은 Sentry 서버 접수 완료를 보장하지 않으며 이후 네트워크 전송은 SDK 기본 동작에 맡긴다. 모든 플랫폼에서 입력 검증·이미지 읽기·SDK 초기화 등 준비 오류는 draft를 보존한다. 별도 자동 재전송 큐·Slack fallback은 제공하지 않는다.
 
-## Slack 알림과 요금제
+## Slack 알림과 보관 용량
 
 Slack 알림은 필요하지만 공식 연동·요금제 선택은 이번 코드 전환과 별도의 운영 결정이다. Sentry User Feedback을 대상으로 알림 규칙을 설정하면 Slack에서 알림을 발견하고 Sentry 상세 화면에서 본문·이미지를 확인하는 흐름을 사용할 수 있다. 실제 알림 설정·도착은 아직 검증하지 않았다.
 
-2026-09-29 확인한 [공식 요금표](https://sentry.io/pricing/)에서 Developer는 이용 인원 1명, 첨부 용량 1GB와 이메일 알림을 제공하며, 공식 Slack 등 타사 연동은 Team 이상이다. 소마 종료 이후 유료 유지 여부를 결정할 때 이 조건을 다시 확인한다. [피드백 자체는 이벤트 할당량에 포함되지 않지만](https://sentry.zendesk.com/hc/en-us/articles/40888938184091-Do-User-Feedback-reports-count-towards-my-quota), [스크린샷은 첨부 할당량을 사용한다](https://sentry.io/changelog/user-feedback-widget-screenshots/).
+셀프호스트 Sentry를 사용하므로 sentry.io 요금제와 이벤트·첨부 할당량은 적용되지 않는다. 첨부(스크린샷 포함) 보관 용량은 셀프호스트 서버의 저장소가 정한다. Slack 알림은 셀프호스트 서버에 Slack 연동을 설정해야 하며, 아직 설정하거나 검증하지 않았다.
 
 ## 전환과 설정 정리
 

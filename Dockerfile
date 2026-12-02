@@ -48,7 +48,7 @@ FROM deps AS app-build
 
 ARG SENTRY_ORG
 ARG SENTRY_PROJECT
-ARG SENTRY_URL=https://sentry.io/
+ARG SENTRY_URL=https://sentry.byulma.run/
 ARG SENTRY_RELEASE
 ARG SENTRY_UPLOAD_REQUIRED=0
 
