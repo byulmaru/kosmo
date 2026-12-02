@@ -156,8 +156,3 @@ resource "argocd_application_set" "kosmo" {
     prevent_destroy = true
   }
 }
-
-import {
-  to = argocd_application_set.kosmo
-  id = "kosmo:argocd"
-}

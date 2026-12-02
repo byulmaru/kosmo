@@ -7,7 +7,7 @@
 
 ## Infrastructure
 
-AWS Terraform root is documented in [apps/terraform/README.md](apps/terraform/README.md).
+The application Terraform root is documented in [apps/terraform/README.md](apps/terraform/README.md).
 
 ## Local Development
 
