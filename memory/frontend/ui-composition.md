@@ -2,7 +2,7 @@
 
 Read this entire file when changing shared React Native presentation, layout, accessibility, post content, UI copy, or action/composition ownership.
 
-UI contract enforcement의 검사 범위, consumer와 feature PR의 경계, legacy migration 및 정적 분석의 한계는 [Frontend: UI Contract Enforcement](./ui-contract-enforcement.md)에서 관리한다. 이 문서는 조합·상태·소유권 원칙을 유지하며 enforcement snapshot의 세부사항을 복제하지 않는다.
+UI contract enforcement의 consumer와 feature PR의 경계, legacy migration 및 정적 분석의 한계는 [Frontend: UI Contract Enforcement](./ui-contract-enforcement.md)에서 관리한다. 이 문서는 조합·상태·소유권 원칙을 유지하며 enforcement snapshot의 세부사항을 복제하지 않는다.
 
 ## UI Composition And State Ownership
 
@@ -16,6 +16,7 @@ UI contract enforcement의 검사 범위, consumer와 feature PR의 경계, lega
 - 공용 primitive, `children`, 조합 지점은 공유하되 화면·목록 전체를 재사용하려고 `mode`/`options` prop으로 자식의 세부 상태를 노출하지 않는다. route에만 필요한 heading·screen-reader announcement·Bio 표현은 조합 지점이 좁은 presentation prop 또는 `children`으로 선택하며, 다른 modal/list 사용처의 기존 표시 기본값은 유지한다.
 - Storybook-first presentation은 production caller보다 먼저 제공할 수 있다. caller가 없다는 이유만으로 표시 UI를 삭제하지 않는다.
 - `open`·`disabled`·`quote`·`reply`처럼 서로 관련된 상태의 유효한 조합은 기존 coordinator·type·정규화로 보장한다. 실제 전이 복잡도나 별도 계약이 생긴 근거 없이 새 state machine을 필수로 도입하지 않는다.
+- Composer는 작성 중 새 원격 actor를 resolve/fetch하지 않는다.
 
 ## React Native Components And Styles
 
@@ -23,10 +24,10 @@ UI contract enforcement의 검사 범위, consumer와 feature PR의 경계, lega
 - 프레임워크·라이브러리가 공통 prop을 플랫폼별로 처리하거나 안전하게 무시해 필요한 동작을 유지한다면, 컴포넌트에서 `Platform.OS` 분기를 덧붙이지 않고 동일한 prop을 사용한다. 필요한 분기의 기준과 경계는 [Frontend: Route And Platform](./route-platform.md#route-and-platform-boundaries)을 따른다.
 - system bar·viewport edge까지 backdrop을 확장하는 Web·iOS·Android overlay는 바깥 backdrop이 네 방향 safe area를 한 번만 소유한다. scrim은 끝까지 칠하고 interactive surface만 inset 안에 두며, fullscreen·centered·drawer 같은 presentation 분기는 기본 여백과 배치만 결정한다. Native `Modal`은 system bar 아래까지 backdrop을 확장한 뒤 같은 경계에서 inset을 소비하고, surface 안에 `SafeAreaView`를 중첩해 다시 소비하지 않는다.
 - 색상, spacing, radius, typography, breakpoint는 `apps/app/src/theme` token을 사용한다. 일회성 raw hex/숫자로 Foundation 값을 복제하지 않는다.
-- UI 텍스트는 `fontFamilies.ui`(`SUIT Variable`), 포스트 본문과 긴 입력은 `fontFamilies.content`(`Pretendard Variable`)를 사용한다. React Native에는 CSS 상속이 없으므로 공용 primitive 또는 각 `Text`/`TextInput` style에서 family를 명시한다. `apps/app/src/app/_layout.tsx`는 Native에서 Variable TTF를, Web에서 Variable WOFF2를 `useFonts`에 제공한다. Android config plugin은 같은 패키지의 400/600/700/800 정적 face를 consumer family name에 등록하므로 Expo는 runtime load를 건너뛰고, 플러그인 전 바이너리는 기존 runtime fallback을 유지한다. iOS 등록 key(`SUIT`, `Pretendard`)는 consumer family name과 분리한다.
-- 접근성 목표와 target은 [`docs/design/accessibility.md`](../../docs/design/accessibility.md)를 따른다. Web은 적용 가능한 WCAG 2.2 A·AA와 24×24 CSS px 최소 target·공식 예외를 사용하고, iOS는 기본 44×44 pt hit region, Android는 48×48 dp touch target을 사용한다. 기존 component-specific 강화 계약은 전역 기준보다 우선한다. Profile Tag 제거 action은 시각 크기 32×32, 실제 입력 target Web 32×32 CSS px, iOS 44×44pt, Android 48×48dp를 사용한다. `accessibilityRole`, `accessibilityLabel`, `accessibilityState`를 실제 동작과 맞추고 선택 tab, disabled/loading button, modal/drawer 상태를 시각 표현만으로 전달하지 않는다.
+- UI 텍스트는 `fontFamilies.ui`, 포스트 본문과 긴 입력은 `fontFamilies.content`를 사용한다. React Native에는 CSS 상속이 없으므로 공용 primitive 또는 각 `Text`/`TextInput` style에서 family를 명시한다.
+- 접근성 목표와 target은 [`docs/design/accessibility.md`](../../docs/design/accessibility.md)를 따른다. `accessibilityRole`, `accessibilityLabel`, `accessibilityState`를 실제 동작과 맞추고 선택 tab, disabled/loading button, modal/drawer 상태를 시각 표현만으로 전달하지 않는다.
 - `useWindowDimensions`로 layout 단계를 고르되 product breakpoint 값은 token에서 읽는다. render 중 플랫폼 전역 `window`를 직접 읽지 않는다.
-- 게시글 canonical read 계약은 schema version이 식별된 ProseMirror document JSON이다. composer는 trim된 Plain Text를 `CreatePostInput.bodyText`로 제출하며, 선택된 Profile Mention의 identity와 본문 occurrence 범위를 함께 보낼 수 있다. 제안 검색은 현재 작성 Profile과 활성 token을 사용하고 원격 resolve를 끈 DB 조회만 수행하며, bare `@`에는 검색을 요청하지 않는다. 직접 입력된 handle은 Composer에서 선택 identity/range를 만들지 않지만 제출 시 서버가 기존 Local Profile 또는 이미 저장된 Remote Profile과 일치하는 적격 handle token을 해석할 수 있다. 명시적으로 선택된 target과 range 검증은 유지하며, 작성 중 새 원격 actor를 resolve/fetch하지 않는다. PostContent V1 Media block node는 Media global ID projection과 문서 순서를 제공하고, 실제 Media GraphQL Node가 URL, Media Type과 nullable Alt Text를 소유하며 document root의 optional Sensitive Media attr는 생략 시 false다. 현재 Composer 이미지 업로드는 ordered Media item을 create input에 함께 제출하되 앱에서 ProseMirror document를 만들지 않는다. 앱의 native-safe JSON read projection은 알려진 paragraph/text/hard-break/link/Mention/Hashtag node를 렌더링하고, 알 수 없는 block·inline node와 자손은 생략해 알려진 형제, Content Warning, 알려진 Media와 Sensitive Media 상태를 유지한다. 알 수 없는 node 내용은 표시하지 않으며, malformed known structure·unsafe href·unsupported schema version은 기존 `bodyText` fallback을 유지한다. Media 목록·상세는 별도 renderer가 소유한다. `prosemirror-model` 검증/canonicalization은 server-only subpath에 두고 앱 bundle에는 TipTap, ProseMirror runtime/editor/view 또는 WebView editor를 포함하지 않는다.
+- 게시글 canonical read 계약은 ProseMirror document JSON이지만 앱 bundle에는 TipTap, ProseMirror runtime/editor/view 또는 WebView editor를 포함하지 않는다. `prosemirror-model` 검증/canonicalization은 server-only subpath에 둔다.
 
 ## UI And Copy
 

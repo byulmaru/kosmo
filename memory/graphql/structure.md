@@ -46,7 +46,6 @@ resolvers/<module>/
 `ref.ts`는 GraphQL object ref와 기본 필드만 정의한다.
 
 - `createObjectRef(name, load)`를 사용한다.
-- `createObjectRef`는 concrete GraphQL typename의 loadable Node ref를 등록한다.
 - `implement` 안에는 다른 GraphQL 오브젝트를 참조하지 않는 필드만 둔다.
 - 다른 Node를 참조하는 필드, viewer 의존 필드, connection 필드는 `field/` 아래로 분리한다.
 - `authScopes`는 해당 오브젝트의 기본 조회 가능성만 표현한다.
