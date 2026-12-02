@@ -47,8 +47,8 @@ Discord 커뮤니티 운영 여부와 관계없이 앱·웹 안에서 본문과 
 - 현재 호환 page 소유: `PageHeader`, page padding, document scroll, 중앙 콘텐츠 폭
 - overlay 소유: dialog/sheet 제목, 닫기 action, 크기와 위치, backdrop, `Escape`, focus trap·복원, 배경 차단
 
-Form은 `{dirty, submitting}` 상태만 presentation에 알리고 overlay, navigation, confirmation이나 URL을 알지
-않는다. Overlay의 명시적 닫기 경로는 하나의 `requestClose` 경계를 사용한다.
+Form은 draft 변경 여부와 제출 중 여부만 presentation에 알리고 overlay, navigation, confirmation이나 URL을 알지
+않는다. Overlay의 명시적 닫기 경로는 모두 하나의 닫기 요청 경계를 지난다.
 
 현재 Android와 iOS는 기존 `/feedback` route와 page surface를 유지한다. 이는 overlay-only Target의 완료
 증거가 아니며 Native 이관 전까지의 runtime 호환 동작이다.
@@ -56,7 +56,7 @@ Form은 `{dirty, submitting}` 상태만 presentation에 알리고 overlay, navig
 ## Web Overlay
 
 - 로그인한 사용자가 Web full sidebar, compact icon rail 또는 mobile drawer의 `피드백 보내기` 버튼을 실행하면
-  `UniversalShell`의 로컬 상태가 현재 route 위 단일 overlay를 연다.
+  앱 셸이 현재 화면 위에 단일 overlay를 연다.
 - 열기와 닫기는 pathname, query, browser history entry를 추가하거나 변경하지 않는다. URL의
   `feedback=open`은 overlay 진입 계약이 아니며 직접 접근·새로고침 시 무시한다.
 - overlay는 shell root와 나란한 단일 인스턴스로 sidebar, 중앙 route, right rail과 mobile chrome 전체를
@@ -75,7 +75,7 @@ Form은 `{dirty, submitting}` 상태만 presentation에 알리고 overlay, navig
 - Mobile Target evidence는 기존 [`Idle bottom sheet`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6665-56255)와
   [`Error · Draft retained`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6773-11567)이다.
   두 frame은 `04 Screens - Mobile`의 `01 Mobile Web exceptions`에 격리하며 Native baseline으로 세지 않는다.
-  Error consumer는 host·scrim·sheet·PageHeader를 보존하고 `FeedbackForm`만 existing Error source
+  Error consumer는 host·scrim·sheet·PageHeader를 보존하고 폼 영역만 기존 Error source
   `1931:2409`로 교체한다. Native direct page는 현재 호환 runtime route이지 누락된 canonical screen이 아니다.
   Native overlay/sheet와 route 제거는 Product handoff이며, dirty-close confirmation은 runtime lifecycle로
   검증한다.
@@ -88,12 +88,12 @@ Form은 `{dirty, submitting}` 상태만 presentation에 알리고 overlay, navig
 - idle은 기본 `좋아요` 종류와 빈 본문으로 시작하며 유효한 본문 전에는 제출을 비활성화한다.
 - pending은 종류, 본문, 이미지 선택·제거와 제출 action의 중복 입력을 차단한다. Web은 서버 응답을 기다리는 동안에도 pending을 유지한다.
 - Web은 Sentry 서버의 성공 응답 후에만 안내 문구를 표시하고 종류·본문·첨부를 초기화한다.
-- 입력 검증·이미지 읽기·SDK 초기화 등 준비 실패와 Web 전송 실패·응답 시간 초과는 오류, 재시도 action, 종류·본문·첨부를 유지한다.
-- Android·iOS는 기존 SDK capture 후 초기화 계약을 유지하며 서버 접수 완료를 보장하지 않는다.
+- 입력 검증·이미지 읽기·전송 준비 등 로컬 준비 실패와 Web 전송 실패·응답 시간 초과는 오류, 재시도 action, 종류·본문·첨부를 유지한다.
+- Android·iOS는 기존대로 피드백을 전송 대기에 넘긴 직후 폼을 초기화하며 서버 접수 완료를 보장하지 않는다.
 - route와 인증 경계, radio·status·busy semantics를 유지한다. 첨부 유무와 관계없이 Sentry User Feedback으로 접수한다.
 - 전송 본문 첫 줄에 선택한 종류의 폼 문구를 대괄호로 표시하고 빈 줄 뒤에 사용자 본문을 이어 붙인다.
   예: `[아쉬워요]` 다음에 사용자 본문. 종류 태그도 함께 유지하며 입력 draft와 본문 길이 검증에는 이 표시를 포함하지 않는다.
-- 재현 환경을 별도 입력 필드로 추가하지 않는다. 기존 Sentry SDK의 기본 진단 context를 사용하며 자동 breadcrumb·Session Replay 수집은 추가하지 않는다.
+- 재현 환경을 별도 입력 필드로 추가하지 않는다. 기존 Sentry의 기본 진단 정보를 사용하며 자동 breadcrumb·Session Replay 수집은 추가하지 않는다.
 
 ## 선택적 이미지 첨부
 
@@ -105,10 +105,10 @@ Form은 `{dirty, submitting}` 상태만 presentation에 알리고 overlay, navig
 - 제출 전 이미지는 선택된 상태이며 업로드 완료로 표시하거나 읽히지 않는다. 피드백에는 컴포저의
   ALT·민감 이미지 편집 기능을 노출하지 않는다. 미리보기의 접근 가능한 이름과 제거 action은 제공한다.
 - KOSMO DB와 미디어 저장소에 첨부를 영속 저장하지 않는다. 본문과 이미지는 Sentry에서 보관·확인한다.
-- 로컬에서 모든 이미지 준비가 끝난 뒤 본문과 함께 SDK에 제출한다. 준비 실패 시 본문만 대신 제출하지 않는다.
-- Web은 서버 성공 응답을 확인하고 실패 시 사용자가 같은 draft로 다시 시도할 수 있다. 별도 자동 재전송 큐·Slack fallback은 두지 않는다.
-- 서버 성공 응답은 Sentry의 스팸 분류나 Slack 알림 도착을 보장하지 않는다.
-- Slack 알림의 요금제·연동 설정은 별도 운영 결정으로 관리한다. [운영 문서](../operations/feedback-sentry.md)를 따른다.
+- 로컬에서 모든 이미지 준비가 끝난 뒤 본문과 함께 한 번에 제출한다. 준비 실패 시 본문만 대신 제출하지 않는다.
+- Web은 서버 성공 응답을 확인하고 실패 시 사용자가 같은 draft로 다시 시도할 수 있다. 별도 자동 재전송 큐·다른 채널 fallback은 두지 않는다.
+- 서버 성공 응답은 Sentry의 스팸 분류나 알림 도착을 보장하지 않는다.
+- 운영자는 셀프호스트 Sentry의 Discord 연동으로 알림을 받는다. 자세한 내용은 [운영 문서](../operations/feedback-sentry.md#discord-알림과-보관-용량)를 따른다.
 
 ## 검증
 
@@ -118,14 +118,14 @@ Form은 `{dirty, submitting}` 상태만 presentation에 알리고 overlay, navig
 - Web E2E에서 shell 버튼 open/close 동안 URL 불변, `feedback=open` 직접 query 무시, `/feedback` fallback,
   guest 비노출, dirty 확인, submitting 차단, success 연속 제출, focus·scroll 복원을 검증한다.
 - overlay-only migration에서는 Web 직접 URL·새로고침과 Android·iOS 기존 route 진입이 새 overlay/sheet 계약으로
-  수렴하고, 제거된 route로 별도 page가 렌더링되지 않는지 별도 Product 검증을 추가한다.
+  수렴하고, 제거된 route로 별도 page가 표시되지 않는지 별도 Product 검증을 추가한다.
 - `390px` sheet, `900px`·`1400px` dialog geometry와 body 내부 scroll을 실제 Web runtime에서 확인한다.
 - keyboard focus trap, `Escape`, backdrop, background 차단을 확인한다.
 - 자동화는 실제 Web reflow, focus indicator, contrast와 keyboard/document scroll 관찰을 대신하지 않는다.
 
 ## DSN-51 제외 범위
 
-- `submitFeedback` mutation, Slack delivery payload와 인증 경계 변경
+- 피드백 제출 요청, 알림 전달 내용과 인증 경계 변경
 - `/feedback` route 제거와 Android/iOS overlay·sheet runtime 구현
 - browser Back/Forward, reload, 주소 이동과 tab close의 dirty/submitting 이탈 보호
 - URL 기반 overlay 복원 또는 deep link

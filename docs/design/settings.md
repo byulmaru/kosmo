@@ -89,11 +89,10 @@ entry로 둔다. 이 진입점은 Byulmaru ID가 소유하는 기존 Account Set
   notice data 중 원문이 제공된 package를 보여 준다. 표시된 entry에서 원문을 펼쳐 선택할 수 있고, 제공된
   출처 link를 함께 표시한다. 한 번에 펼쳐 두는 entry는 하나다.
 - `/settings/developer`는 `/settings/info`를 명시적 parent로 갖는 nested detail destination이다. Web에서는
-  `getPublicConfig('channel')`로 확인한 channel을 읽기 전용 행으로 표시한다. Android/iOS Native에서는 기존
-  `NativeChannelSettings`를 사용해 `dev`·`prod` channel selector를 제공하고, 현재 실행에 대한 `현재 updateId`,
-  `runtimeVersion`, `실행 유형`, `생성 시각`, `업데이트 상태`를 읽기 전용 진단 행으로 표시한다.
-  `checkError`와 `downloadError`는 실제 값이 있을 때만 각각 optional 진단 행으로 표시하며 Web에서 Expo OTA
-  값을 임의로 채우지 않는다.
+  현재 channel을 `채널` 읽기 전용 행으로 표시한다. Android/iOS Native에서는 `dev`·`prod` channel selector를
+  제공하고, 현재 실행에 대한 `현재 업데이트 ID`, `런타임 버전`, `실행 유형`, `생성 시각`, `업데이트 상태`를
+  읽기 전용 진단 행으로 표시한다. `업데이트 확인 오류`와 `업데이트 다운로드 오류`는 실제 오류가 있을 때만
+  각각 진단 행으로 표시하며 Web에서 OTA 값을 임의로 채우지 않는다.
 - 인증된 Android/iOS Native Settings의 `앱` 그룹은 `화면` 다음에 `알림` action을 제공한다. 이 action은 OS 알림
   설정으로 이동한다. Web에서는 새 action을 만들지 않고 기존 알림 flag만 유지한다.
 - `뮤트 및 차단`은 `뮤트한 프로필`과 `차단한 프로필`을 각각 별도 destination으로 제공한다.
@@ -154,15 +153,15 @@ entry로 둔다. 이 진입점은 Byulmaru ID가 소유하는 기존 Account Set
   `별마루 ID`, link accessible name은 `별마루 ID 계정 설정 외부 서비스로 이동`, canonical destination은
   `https://id.byulmaru.co`다. Kosmo는 Account 데이터, 현재 값, 입력 form, 저장 action 또는 Account 관리 기능을
   구현하지 않는다.
-- Account 진입점은 모든 플랫폼에서 Expo Router의 실제 external `Link`와 canonical HTTPS `href`를 사용한다.
+- Account 진입점은 모든 플랫폼에서 canonical HTTPS 주소로 가는 실제 외부 링크를 사용한다.
   브라우저 또는 OS가 외부 navigation을 소유하며 URL 지원 확인, navigation 성공·실패,
-  loading·error·retry·lock 상태를 Kosmo가 소유하지 않는다. Web에서는 기존 `target="_blank"` 동작으로 외부
+  loading·error·retry·lock 상태를 Kosmo가 소유하지 않는다. Web에서는 기존대로 외부
   Account Settings를 새 탭으로 열어 현재 Kosmo 설정 탭을 보존하고 사용자가 그 탭으로 돌아올 수 있게 한다.
   Native에서는 기존 OS 외부
   navigation을 유지한다. 외부 navigation은 PROD-645가, Web 탭 보존 동작은 PROD-1133이 소유한다.
 - `/settings/profile`의 nav label과 detail `PageHeader`는 `일반`이다. 기존 Settings root의 full Web detail도
   `일반`을 title로 사용한다. Profile detail은 현재 선택된 Local Profile을 기본 대상으로 사용하고 표시 이름과
-  `relativeHandle`, `게시물 기본 공개 범위`를 포함한다. 현재 Profile identity는 detail에서 계속 식별할 수 있게
+  핸들, `게시물 기본 공개 범위`를 포함한다. 현재 Profile identity는 detail에서 계속 식별할 수 있게
   표시하고 중복 `Profile 전환` button은 두지 않는다. selected Profile이 없을 때는 기존 Profile 선택·생성 흐름으로
   recovery action을 제공한다. Profile 데이터
   조회·입력·저장은 Kosmo 내부 기능으로만 제공한다.
@@ -179,7 +178,7 @@ entry로 둔다. 이 진입점은 Byulmaru ID가 소유하는 기존 Account Set
   `먼저 기존 연합우주 계정을 등록한 뒤, 기존 계정에서 이전을 시작하세요.`다. 이 상태에서는 선택된 프로필의 신원을
   별도 영역이나 보조 문구로 표시하지 않으며 등록 해제 action과 결과 안내도 표시하지 않는다. 준비 관계가 있으면 Owner의 등록 form과 등록 action을 숨기고, source가 표시되지 않아도 Owner에게만
   `기존 계정 등록 해제` action과 결과 안내를 제공한다. 결과 안내는 남은 팔로워 이전이 중단될 수 있지만 이미 이전된
-  팔로워는 유지된다는 내용을 보존한다. 이 action은 선택한 Profile에 대한 기존 idempotent mutation을 사용한다.
+  팔로워는 유지된다는 내용을 보존한다. 이 action은 같은 Profile에 대해 여러 번 실행해도 결과가 같다.
   등록에 성공해 관계가 생기면 등록된 상태를 표시하고, 해제에 성공해 관계가 없어지면 기존 빈 등록 form으로 돌아간다.
   control은 flat field·button layout과 기존 accessible
   error·busy·success 표현을 사용한다. Web에서 `breakpoints.compact`(`768px`) 이상은 주소 입력과 등록 action을
@@ -230,7 +229,7 @@ entry로 둔다. 이 진입점은 Byulmaru ID가 소유하는 기존 Account Set
 확인·취소·요청 중·오류·재시도와 성공 후 서버 상태 반영은 [PROD-943](https://linear.app/byulmaru/issue/PROD-943/settings%EC%97%90%EC%84%9C-local-profile-%EB%B9%84%ED%99%9C%EC%84%B1%ED%99%94%EB%A5%BC-%EC%8B%A4%EC%A0%9C-%EA%B8%B0%EB%8A%A5%EC%97%90-%EC%97%B0%EA%B2%B0%ED%95%9C%EB%8B%A4)가 소유한다.
 사용자에게 보이는 Profile 삭제는 기존 소프트 딜리트 동작을 사용해 Lifecycle State를 `Deactivated`로 바꾸며, 해당 Profile은 더 이상 선택·사용할 수 없다. 사용 가능한 Profile 목록과 navigation은 서버 상태를 반영한다. 이 Settings 흐름에는 별도 비활성화, 재활성화, Owner 영구 삭제 action이 없다.
 30일 후 물리 파기는 별도 [PROD-1110](https://linear.app/byulmaru/issue/PROD-1110/%EB%B9%84%ED%99%9C%EC%84%B1%ED%99%94%EB%90%9C-local-profile%EC%9D%98-30%EC%9D%BC-%ED%9B%84-%EC%8B%9C%EC%8A%A4%ED%85%9C-%ED%8C%8C%EA%B8%B0%EB%A5%BC-%EA%B5%AC%ED%98%84%ED%95%9C%EB%8B%A4)가 다룬다. 실제 파기 동작이 구현되기 전까지 Settings UI는 30일 뒤 자동 삭제를 약속하지 않는다.
-자세한 presentation 계약은 [Profile lifecycle](./profile-lifecycle.md)을 따른다. 이 조립은 기존 `SettingsProfileDetail`과 Profile Edit의 게시 설정 저장·route를 교체하지 않는다.
+자세한 presentation 계약은 [Profile lifecycle](./profile-lifecycle.md)을 따른다. 이 조립은 기존 `/settings/profile` 화면과 Profile 편집의 게시 설정 저장·경로를 교체하지 않는다.
 
 ## Kosmo Account 탈퇴
 
@@ -257,11 +256,11 @@ entry로 둔다. 이 진입점은 Byulmaru ID가 소유하는 기존 Account Set
 - 공통 presentational `SettingsItem`은 Mobile Figma 설정 cell을 기준으로 행 높이·padding·divider를
   제공하고, 필수 label과 선택적 leading content·description·trailing content·selected presentation을
   조합한다.
-- `SettingsItem`은 부모 container의 가용 폭을 채우며 `minWidth: 0`과 text reflow를 보존한다. master 목록,
+- `SettingsItem`은 부모 container의 가용 폭을 채우며 좁아지면 넘치지 않고 줄어들어 text가 reflow된다. master 목록,
   하위 목록과 독립 중앙 화면은 같은 행 문법을 사용하되 각 container가 실제 폭과 정보 밀도를 결정한다.
-- 새로 승인된 navigation·value·toggle·status·identity 행은 `SettingsItem` 구현을 수정하거나 feature 이름별
-  분기를 추가하지 않고 같은 조합 API로 만들 수 있어야 한다.
-- Link·Pressable·focus·accessible name과 feature 상태·조회·저장·persistence semantics는 각 사용처가
+- 새로 승인된 navigation·value·toggle·status·identity 행은 `SettingsItem`을 고치거나 기능 이름별
+  분기를 추가하지 않고 같은 조합만으로 만들 수 있어야 한다.
+- 링크·누름 동작·focus·accessible name과 기능 상태·조회·저장·저장 유지 의미는 각 사용처가
   소유한다. `SettingsItem`은 destination이나 interaction을 추론하지 않는다.
 - chevron이나 현재 값 같은 trailing content는 실제 동작과 정보에 맞을 때만 사용한다. 내부 detail과 외부
   destination은 이동을 전달할 수 있지만, 현재 화면에서 값을 바꾸는 control에는 장식용 chevron을 붙이지
@@ -278,17 +277,17 @@ border의 네 변을 구분선에 가리지 않고 표시한다. 기존 색상 �
 
 - 인증된 Android/iOS Native `설정 → 정보 → 개발 정보`에서만 `dev`·`prod` channel selector를 제공한다. 로그인
   화면에는 채널 선택기를 두지 않으며, 로그인하지 못한 사용자는 앱 내부에서 채널을 되돌릴 수 없다. Web의
-  `설정 → 정보 → 개발 정보`는 `getPublicConfig('channel')`의 현재 channel을 읽기 전용으로 표시한다.
+  `설정 → 정보 → 개발 정보`는 현재 channel을 읽기 전용으로 표시한다.
 - 선택한 값은 API·Web·OIDC·Sentry·OTA의 하나의 environment로 해석한다. 고정 OTA URL과 persistent header는
   [Expo OTA 운영](../operations/expo-ota.md)의 계약을 따른다.
-- Android/iOS Native `개발 정보`는 읽기 전용으로 현재 실행 중인 Expo `expo-updates`의 전체 `updateId`,
-  `runtimeVersion`, 실행 유형(내장 번들 또는 OTA), `createdAt`, 업데이트 상태를 표시한다. 현재 실행 중인
+- Android/iOS Native `개발 정보`는 현재 실행 중인 업데이트의 전체 `현재 업데이트 ID`, `런타임 버전`,
+  `실행 유형`(내장 번들 또는 OTA), `생성 시각`, `업데이트 상태`를 읽기 전용으로 표시한다. 현재 실행 중인
   값을 기준으로 하며 다운로드 대기 중인 업데이트 ID를 현재 실행 ID로 표시하지 않는다. Web에는 이 OTA
   전용 행을 표시하지 않는다.
-- `checkError`와 `downloadError`는 각 오류가 존재할 때만 진단 행으로 표시하고, 오류가 없는 정상 상태에는
-  빈 오류 행이나 placeholder를 만들지 않는다. 값이 없는 `updateId`·`runtimeVersion`·`createdAt`은
-  `식별 불가`로 표시한다.
-- `expo-updates` `updateId`가 없는 Native local development 또는 disabled 환경에서는 `식별 불가`로 표시하며,
+- `업데이트 확인 오류`와 `업데이트 다운로드 오류`는 각 오류가 존재할 때만 진단 행으로 표시하고, 오류가 없는
+  정상 상태에는 빈 오류 행이나 placeholder를 만들지 않는다. 값이 없는 `현재 업데이트 ID`·`런타임 버전`·
+  `생성 시각`은 `식별 불가`로 표시한다.
+- 업데이트 ID를 확인할 수 없는 Native 로컬 개발 또는 업데이트 비활성 환경에서는 `식별 불가`로 표시하며,
   다운로드 대기 중인 업데이트 ID를 현재 실행 ID로 표시하지 않는다.
 - 취소·현재 값 재선택은 no-op이다. 다른 값은 호환 signed update의 확인·download가 성공한 뒤 login 삭제와
   reload를 수행하고, 404·검증·download 실패에서는 원래 channel과 실행 가능한 fallback을 유지한다.
@@ -311,17 +310,17 @@ border의 네 변을 구분선에 가리지 않고 표시한다. 기존 색상 �
 - 세 항목 아래에는 `테마 설정은 이 기기에만 적용되며 다른 기기와 동기화되지 않아요.` 안내를 보조 텍스트로
   한 번만 표시한다.
 - 선택은 별도 `저장` action 없이 즉시 화면에 반영하고 같은 기기의 클라이언트 로컬 저장소에 유지한다.
-  server·DB에 저장하거나 계정 및 다른 기기로 동기화하지 않으며 성공 feedback도 표시하지 않는다.
+  서버에 저장하거나 계정 및 다른 기기로 동기화하지 않으며 성공 feedback도 표시하지 않는다.
 - 로컬 저장에 실패해도 이미 적용한 선택을 rollback하지 않고 현재 세션의 화면, root 현재값과 radio 선택
   상태에 유지하며 기존 `Toast`로 실패만 알린다. 다음 실행은 마지막으로 성공 저장된 preference를 사용하고,
   성공 저장값이 없으면 `시스템`으로 시작한다.
 - 앱 시작 시 로컬 선택값 확인이 끝나기 전에는 기존 Splash를 유지해 잘못된 테마가 잠깐 노출되지 않게 한다.
-  저장소 read가 예외로 실패하면 preference를 `시스템`으로 fallback해 hydration을 완료하고 Splash를 해제하며,
+  저장값 읽기가 실패하면 preference를 `시스템`으로 되돌려 초기 적용을 끝내고 Splash를 해제하며,
   기존 `Toast`로 실패를 알린다. 이 실패 경로에서는 저장소 재쓰기를 시도하지 않는다.
 - preference를 실제 Light/Dark `resolved theme`로 해석해 앱 화면, Native `StatusBar` foreground style과 Web
   `theme-color`가 같은 mode를 사용하게 한다. `시스템`은 OS mode 변경을 함께 따르고, 명시적 `라이트`·`다크`는
   OS mode와 무관하게 system chrome에도 동일하게 반영한다.
-- Native의 `시스템`은 `apps/app/app.config.ts`의 Expo `userInterfaceStyle`을 `automatic`으로 이관한 build에서
+- Native의 `시스템`은 앱이 OS 색상 모드를 따르도록 설정한 build에서
   활성화한다. PROD-812는 Native rebuild 후 Android/iOS 각각에서 OS Light/Dark 전환이 resolved theme에
   반영되는지 검증한다.
 - 이 detail은 Primary Color를 변경하지 않는다. Primary Color가 별도 범위로 승인되면 root의 독립 항목으로
@@ -331,7 +330,7 @@ border의 네 변을 구분선에 가리지 않고 표시한다. 기존 색상 �
 
 ## Full Web Settings workspace
 
-- `full` Web에서는 전역 Kosmo sidebar를 유지하고, settings route family에서 일반 `RightRail`의 Composer와
+- `full` Web에서는 전역 Kosmo sidebar를 유지하고, settings route family에서 일반 오른쪽 레일의 Composer와
   개인정보 처리방침 링크를 표시하지 않는다.
 - 기존 중앙 column과 우측 rail이 사용하던 영역을 Settings 전용 wide workspace로 사용한다. workspace는
   약 `320px` master pane과 남은 폭을 채우는 detail pane으로 나누고 theme border로 경계를 표시한다.
@@ -355,13 +354,13 @@ border의 네 변을 구분선에 가리지 않고 표시한다. 기존 색상 �
   앱 내부 이동으로 돌아가며 문서와 세션을 다시 로드하지 않는다. 설정 내부에서 진입한 뒤 돌아간 경우
   브라우저의 앞으로 가기는 방금 본 detail을 다시 연다.
 - `< compact` mobile Web의 root에서는 route가 메뉴 action과 `설정` heading을 가진 공용
-  [PageHeader](./page-header.md)를 렌더링한다. 내부 category·detail destination에서는 각 route가 back action과
-  현재 destination heading을 렌더링하고 route 본문은 같은 heading을 복제하지 않는다.
+  [PageHeader](./page-header.md)를 표시한다. 내부 category·detail destination에서는 각 route가 back action과
+  현재 destination heading을 표시하고 route 본문은 같은 heading을 복제하지 않는다.
 - Android·iOS와 compact Web에서는 root 또는 category·detail destination route가 자기 text `PageHeader`를
-  scroll content의 첫 heading으로 렌더링한다. category·detail header는 back action을 제공하고 Native safe
+  scroll content의 첫 heading으로 표시한다. category·detail header는 back action을 제공하고 Native safe
   area는 mobile shell이 소유한다.
-- Android·iOS one-pane route는 `PageHeader`부터 root·category·detail content 전체를 하나의 platform vertical
-  `ScrollView`에 둔다. compact·mobile·full Web은 기존 document scroll을 계속 사용한다.
+- Android·iOS one-pane route는 `PageHeader`부터 root·category·detail content 전체를 하나의 플랫폼 세로
+  scroll 영역에 둔다. compact·mobile·full Web은 기존 document scroll을 계속 사용한다.
 - full Web에서는 master pane의 `설정` heading과 detail pane의 현재 화면 heading을 각각 노출한다. 같은 pane
   안에 중복 heading을 만들지 않으며, 내부 경로에서는 detail heading에서 바로 위 부모로 돌아간다.
 - 모든 layout은 기존 `compact=768`, `full=1280` breakpoint를 사용한다. text scaling과 reflow에서도 행의
@@ -378,16 +377,16 @@ border의 네 변을 구분선에 가리지 않고 표시한다. 기존 색상 �
 - Profile detail과 `/settings/profile-migration`의 각 section은 기존 Profile identity·loading·error·empty·content와
   재시도 상태를 유지한다. Migration entry는 항상 표시하며, 기존 권한 조건에 따라 제공되는 control에 generic
   unavailable 상태를 표시하지 않는다. 기존 `/settings/following-import` direct link는
-  `/settings/profile-migration`으로 이동하고 Settings parent/back destination은 `/settings`를 유지한다. Profile query
-  오류에는 backend 원문이 아닌 안전한 한국어 설명과 재시도 action을 제공한다.
-- `/settings/natural-language-mute`는 기존 Settings의 selected Local Profile 선택 state와 query loading/error 경계를
+  `/settings/profile-migration`으로 이동하고 Settings parent/back destination은 `/settings`를 유지한다. Profile 조회
+  오류에는 서버 원문이 아닌 안전한 한국어 설명과 재시도 action을 제공한다.
+- `/settings/natural-language-mute`는 기존 Settings의 selected Local Profile 선택 상태와 조회 loading·error 경계를
   사용한다. 선택된 Local Profile이 없으면 기존 Profile 선택 action을, Membership이 없으면 Rule 관리 권한 state를
   표시한다. 조회·저장·삭제 실패는 안전한 한국어 오류와 현재 입력값을 유지한다.
-- Profile 조회 중에는 확인되지 않은 값을 확정된 것처럼 표시하지 않고, 오류에는 backend 원문이 아닌 안전한
+- Profile 조회 중에는 확인되지 않은 값을 확정된 것처럼 표시하지 않고, 오류에는 서버 원문이 아닌 안전한
   한국어 설명과 재시도 action을 제공한다.
 - Profile 전환 중에는 새 대상의 identity와 데이터가 일치할 때까지 이전 Profile 설정 control을 새 대상의
   값처럼 표시하지 않는다. 세부 request 상태와 늦은 응답 격리는 PROD-667 Profile 기능이 소유한다.
-- 테마 선택에는 저장 버튼·dirty·saving·success 화면을 만들지 않는다. 초기 local hydration은 기존 Splash가,
+- 테마 선택에는 저장 버튼·dirty·saving·success 화면을 만들지 않는다. 초기 로컬 값 확인은 기존 Splash가,
   local persistence 실패 feedback은 기존 `Toast`가 소유한다.
 - Profile 게시 설정의 자동 저장 상태는 Profile detail이 소유하며 page shell로 끌어올리지 않는다.
 
@@ -431,7 +430,7 @@ border의 네 변을 구분선에 가리지 않고 표시한다. 기존 색상 �
 - `다른 서비스에서 이전` destination에서는 `계정 이전` 다음 `팔로잉 가져오기` heading을 읽는다. Following import
   section은 파일 선택 control과 선택한 파일명, 시작 action, 같은 group의 안내 문구 순으로 읽는다.
   선택된 프로필 신원 영역을 읽기 순서에 포함할 필요는 없다. 파일 선택과 시작 action은 각각 accessible name과 disabled·busy
-  상태를 제공하고, file·mutation 오류는 alert, accepted 시작 확인은 polite live region으로 한 번 알린다.
+  상태를 제공하고, 파일 오류와 제출 오류는 alert, 접수된 시작 확인은 polite live region으로 한 번 알린다.
 - Native channel selector는 선택된 `dev`·`prod`와 busy/error 상태를 보조기술에
   전달한다. 확인·download 중에는 selector를 중복 실행할 수 없고, 취소·현재 channel 재선택은 별도
   announcement나 상태 변경을 만들지 않는다. Web `/settings/info`는 세 policy link 다음에 `오픈소스 라이선스`,
@@ -454,16 +453,16 @@ border의 네 변을 구분선에 가리지 않고 표시한다. 기존 색상 �
   유지하며, `/settings/labs`는 기존 스마트 필터 route로 가는 호환 경로로 남긴다.
 - PROD-1336의 current IA는 기존 root ordering과 nav label을 대체한다. 아래의 feature owner 설명은 기존 소유 범위를
   보존한다.
-- PROD-645는 시각 label `계정 설정`, Byulmaru ID 외부 Account Settings accessible name과 canonical `href`를
-  가진 Expo Router external `Link` child 및 그 기능 계약을 소유한다. 브라우저·OS navigation 결과와
+- PROD-645는 시각 label `계정 설정`, Byulmaru ID 외부 Account Settings accessible name과 canonical 주소를
+  가진 외부 링크 및 그 기능 계약을 소유한다. 브라우저·OS navigation 결과와
   loading·error·retry·lock은 소유하지 않는다.
 - PROD-667은 Profile 선택 대상, 기본 게시 공개 범위의 저장·권한·상태와 Composer 연결 및 해당 기능 검증을
-  소유한다. PROD-648은 Backend DB·GraphQL 계약을 소유한다.
+  소유한다. PROD-648은 서버 저장과 API 계약을 소유한다.
 - PROD-743은 위 Profile Migration source control의 Settings 시각 조립과 UI 검증을 소유한다.
 - PROD-531은 두 게시 설정의 항목별 자동 저장, `/settings/profile` 연결과 Profile 편집의 Follow Approval 제어
   이전 및 중복 저장 제거를 소유한다. 기존 PROD-667의 Composer 초기값 계약을 유지한다.
 - `뮤트 및 차단`의 Figma IA·source·대표 consumer는 DSN-53이 소유한다. runtime의 Mute 진입점·목록·통합
-  검증은 PROD-814, Block 진입점·목록과 Relay 수렴은 PROD-823, Block의 종단 간 검증·archive는 PROD-813이
+  검증은 PROD-814, Block 진입점·목록과 목록 상태 수렴은 PROD-823, Block의 종단 간 검증·archive는 PROD-813이
   소유한다. 이 범위를 완료된 PROD-685·PROD-684에 소급해 귀속하지 않는다.
 - PROD-814·PROD-823은 기존 UI로 공통 `뮤트 및 차단` 진입점과 각 destination의 실제 기능을 구현·검증한다.
   먼저 구현한 이슈의 공통 source를 후행 이슈가 재사용하고, 완성된 destination만 공개한다. 두 목록의 순서는
@@ -473,13 +472,13 @@ border의 네 변을 구분선에 가리지 않고 표시한다. 기존 색상 �
   [Profile Mute·Block 디자인 계약](./profile-mute-block.md#기존-ui-구현과-후속-교체)을 따른다.
 - DSN-54는 Settings root/master의 `테마` 현재값 행, `/settings/theme`의 System·Light·Dark 선택 화면,
   Light/Dark 시각 상태와 client-local handoff를 소유한다. PROD-812는 preference 초기값·정규화, 선택값 상태,
-  기기 로컬 persistence와 read/write 실패 semantics, 초기 hydration, app-wide ThemeProvider 적용, Native Expo
-  `userInterfaceStyle` build config·`StatusBar`, Web `theme-color` 적용, 남은 route·shell·domain consumer의
+  기기 로컬 저장과 읽기·쓰기 실패 의미, 초기 적용, 앱 전체 테마 적용, Native의 OS 색상 모드 따라가기
+  build 설정·`StatusBar`, Web `theme-color` 적용, 남은 route·shell·domain consumer의
   semantic token 이관·예외 정리와 지원 플랫폼의 대표 Light/Dark 화면·주요 interaction state·system chrome
   검증을 소유한다.
 - PROD-685의 통합 검증은 자식 기능의 세부 테스트를 반복하지 않는다. 지원 navigation surface, root/category/detail
   전환, full workspace, 외부/내부 소유 경계, 반응형 heading·focus·reflow가 함께 동작하는지 확인한다.
-- PROD-889는 `/settings/info` direct destination과 세 public policy route link의 배치, 기존 landing·RightRail
+- PROD-889는 `/settings/info` direct destination과 세 public policy route link의 배치, 기존 landing·오른쪽 레일의
   개인정보 처리방침 보존, Sidebar·mobile drawer 정책 링크 비노출을 소유한다. `/settings/info`는 새 정책 내용이나
   Account 관리 기능을 구현하지 않는다.
 - PROD-970은 Settings root/master 마지막의 `코스모 탈퇴` 행과 `/settings/account-deletion` detail의
@@ -493,57 +492,50 @@ border의 네 변을 구분선에 가리지 않고 표시한다. 기존 색상 �
 
 ## Switch·SearchField 재사용 매핑 (PROD-895)
 
-Figma 이름마다 public component를 추가하지 않는다. Switch는 기존 `react-native` Switch를 사용하고,
-SearchField는 Production `TextField`·`IconButton`을 합성한다. Playground의 얇은 consumer fixture가
-입력 상태와 clear 뒤 입력 focus 복귀를 소유하며, route·검색 결과·debounce 정책은 포함하지 않는다.
+Figma 이름마다 공용 컴포넌트를 추가하지 않는다. Switch는 플랫폼 기본 Switch를 사용하고,
+SearchField는 공용 `TextField`와 `IconButton`을 합성한다. Playground는 입력 상태와 clear 뒤 입력 focus
+복귀만 보여 주며, 화면 경로·검색 결과·debounce 정책은 포함하지 않는다.
 
-| Figma source                                                                               | Production 구현·consumer                                   | Storybook 표면                                                                            |
-| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| [Switch](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=3324-22405)     | `react-native` Switch                                      | `KOSMO/Components/Switch` Playground·RepresentativeStates·Tests                           |
-| 같은 Switch                                                                                | `ProfilePostingSettings.tsx`의 Follow Approval             | `screens/ProfileSettings.stories.tsx`의 게시 설정 조합                                    |
-| 같은 Switch                                                                                | `PostComposerMediaControls.tsx`의 `PostComposerMediaItems` | `patterns/Posts.stories.tsx`의 `ComposerMediaStates`·`ComposerReplyMediaMutationContract` |
-| [SearchField](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=3899-1389) | `ui/TextField.tsx`·`ui/IconButton.tsx` 합성                | `KOSMO/Patterns/Search Field` Playground·RepresentativeStates·Tests                       |
+| Figma source                                                                               | 공용 구현·사용처                            | Storybook 표면                                                          |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------- | ----------------------------------------------------------------------- |
+| [Switch](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=3324-22405)     | 플랫폼 기본 Switch                          | `KOSMO/Components/Switch` Playground·RepresentativeStates·Tests         |
+| 같은 Switch                                                                                | Profile 게시 설정의 `팔로우 요청 자동 승인` | Profile 설정 화면의 게시 설정 조합                                      |
+| 같은 Switch                                                                                | Post Composer의 `민감한 이미지`             | Posts 패턴의 `ComposerMediaStates`·`ComposerReplyMediaMutationContract` |
+| [SearchField](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=3899-1389) | `TextField`·`IconButton` 합성               | `KOSMO/Patterns/Search Field` Playground·RepresentativeStates·Tests     |
 
-- Switch는 Off/On·Disabled와 boolean `onValueChange`를 유지한다. Figma의 40×20은 의도 표현이며
+- Switch는 Off/On·Disabled와 켜짐·꺼짐 두 값만 유지한다. Figma의 40×20은 의도 표현이며
   Web·iOS·Android의 native 렌더 크기·모양·색상 차이를 허용한다. `OPEN`/`APPROVAL_REQUIRED` 변환은
-  Profile 게시 설정 consumer의 계약이다. 민감한 이미지 Switch는 별도의 boolean 값을 전달한다.
+  Profile 게시 설정 사용처의 계약이다. 민감한 이미지 Switch는 별도의 켜짐·꺼짐 값을 전달한다.
 - SearchField는 TextField의 44px 높이·테마·focus ring을 재사용하며 Empty/Filled와
   Default/Focused/Disabled를 표현한다. Filled라도 disabled이면 clear를 숨긴다. Focused는 실제 입력
-  focus로 도달하며 테스트 전용 state prop을 추가하지 않는다. Web 입력은 `searchbox`, Native 입력은
+  focus로만 도달하며 테스트 전용 상태 값을 추가하지 않는다. Web 입력은 `searchbox`, Native 입력은
   `search` 접근성 역할을 사용한다. clear는 선택 상태가 없는 버튼이며 기존 IconButton의 플랫폼 target
-  보정을 사용한다. 입력 callback과 clear callback은 별도 Actions로 관찰한다.
+  보정을 사용한다. 입력과 clear 동작은 Storybook Actions로 각각 관찰한다.
 - `SearchToolbar`는 별도의 toolbar다. 기존 48px 입력·Filled+Disabled의 비활성 clear 표시와
   leading action·route focus lifecycle을 유지한다. SearchField로 rename하거나 치환하지 않는다.
 - Light/Dark는 공용 toolbar로 전환한다. 대표 상태는 disabled Off/On, Empty/Filled, 긴 label/value를
   제공하며 자동 interaction은 Controls가 비활성화된 `*.tests.stories.tsx`에서 실행한다.
 
-2026-09-07 검증: `pnpm --filter @kosmo/app check`, 변경 story ESLint·Prettier,
-`pnpm --filter @kosmo/app build-storybook` 통과. `vitest run --project=storybook`으로 Switch·SearchField의
-main/Tests 파일 4개에서 8개 테스트와 위 표의 기존 consumer 테스트 4개가 통과했다. 기존
-`TextField.test.ts`·`IconButton.test.ts`의 단위 테스트 14개도 통과했다. 내장 Browser에서 Light/Dark,
-긴 label/value, disabled 상태와 Playground Controls·Actions를 확인했다. 기존 Posts consumer 검증에는
-Relay mock의 누락 field 경고가 남는다.
-
-Storybook의 자동 a11y 검사는 `color-contrast`를 제외하며 실제 screen reader나 Android/iOS runtime QA를
+Storybook의 자동 접근성 검사는 색상 대비를 확인하지 않으며 실제 screen reader나 Android/iOS runtime QA를
 의미하지 않는다. 해당 Settings runtime QA 소유자는 PROD-727이다. Tailnet serve는 범위에서 제외한다.
 
 ## Checkbox·SegmentedControl 매핑 (PROD-893)
 
 Checkbox와 SegmentedControl은 실제 Settings route나 저장 정책에 연결하지 않고 재사용 가능한 Production
-공용 UI로 제공한다. 두 컴포넌트의 controlled value와 callback까지만 소유하며 label 배치, group summary의
-데이터 lifecycle과 제품별 선택 정책은 consumer가 소유한다.
+공용 UI로 제공한다. 두 컴포넌트는 현재 선택값과 선택 변경까지만 소유하며 label 배치, group summary의
+데이터 흐름과 제품별 선택 정책은 사용처가 소유한다.
 
-| Figma source                                                                                      | Production 구현                      | Storybook 표면                                                             |
-| ------------------------------------------------------------------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------- |
-| [Checkbox](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=3435-7529)           | `ui/Checkbox.tsx`                    | `KOSMO/Components/Checkbox` Playground·RepresentativeStates·Tests          |
-| [SegmentedControl/2](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=3455-7525) | `ui/SegmentedControl.tsx`의 2개 옵션 | `KOSMO/Components/Segmented Control` Playground·RepresentativeStates·Tests |
-| [SegmentedControl/3](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=3457-7465) | 같은 컴포넌트의 3개 옵션             | 같은 표면                                                                  |
-| [SegmentedControl/4](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=3459-7609) | 같은 컴포넌트의 4개 옵션             | 같은 표면                                                                  |
+| Figma source                                                                                      | 공용 구현                     | Storybook 표면                                                             |
+| ------------------------------------------------------------------------------------------------- | ----------------------------- | -------------------------------------------------------------------------- |
+| [Checkbox](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=3435-7529)           | `Checkbox`                    | `KOSMO/Components/Checkbox` Playground·RepresentativeStates·Tests          |
+| [SegmentedControl/2](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=3455-7525) | `SegmentedControl`의 2개 옵션 | `KOSMO/Components/Segmented Control` Playground·RepresentativeStates·Tests |
+| [SegmentedControl/3](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=3457-7465) | 같은 컴포넌트의 3개 옵션      | 같은 표면                                                                  |
+| [SegmentedControl/4](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=3459-7609) | 같은 컴포넌트의 4개 옵션      | 같은 표면                                                                  |
 
 - Checkbox는 `false`·`true`·`mixed` checked 상태와 필수 accessible name을 제공한다. `mixed`는
   indeterminate/group summary 전용이며 activation은 `true`를 요청한다. 32×32 root와 20×20 indicator를
   유지하고 Native host 자체는 iOS 44×44pt·Android 48×48dp target을 제공한다.
-- SegmentedControl은 타입에서 2–4개 option만 받고, 유효하지 않은 controlled value도 첫 option으로
+- SegmentedControl은 2–4개 option만 받고, 유효하지 않은 선택값도 첫 option으로
   정규화해 정확히 하나의 radio를 선택한다. Web은 선택 항목 하나만 Tab stop으로 두고 방향키가 focus와
   선택을 함께 순환 이동한다. 320px × 48px root 안에서 option은 같은 폭을 나누고 긴 label은 줄인다.
   selected는 항목마다 border를 다시 만들지 않고 하나의 pill이 이동 방향으로 최대 8px만 60ms 동안
@@ -552,12 +544,7 @@ Checkbox와 SegmentedControl은 실제 Settings route나 저장 정책에 연결
   pill 위치를 즉시 표시한다.
 - Light/Dark는 semantic theme token과 Storybook toolbar를 사용한다. Storybook 자동화와 Web 시각 검토는
   실제 screen reader, iOS·Android touch/focus 또는 Settings runtime 완료 증거가 아니며 PROD-727이 해당
-  runtime QA를 계속 소유한다.
-
-2026-09-09 검증: `pnpm --filter @kosmo/app test`로 Relay·TypeScript 검사, 단위 테스트 498개,
-Storybook static build와 Storybook 테스트 707개가 통과했다. 내장 Browser에서 SegmentedControl의 320×48
-root, 3개 option 균등 폭, 선택 이동과 최종 pill 위치를 확인했다. 실제 screen reader, iOS·Android
-touch·focus, 빠른 연속 입력의 중간 frame은 확인하지 않았으며 PROD-727 runtime QA 범위로 남긴다.
+  runtime QA를 계속 소유한다. 빠른 연속 입력 중의 중간 frame 확인도 그 범위에 포함한다.
 
 ## 제외 범위
 
@@ -566,10 +553,10 @@ touch·focus, 빠른 연속 입력의 중간 frame은 확인하지 않았으며 
 - Profile 목록·Profile action·Membership 정리 또는 Profile 삭제 흐름의 변경
 - `/settings/account-deletion`과 별도인 public `/account-deletion` page의 layout·design·action 및 Settings UI와
   무관한 public route 구현
-- Profile 기본 게시 공개 범위의 DB, GraphQL, Relay와 Composer 계약
+- Profile 기본 게시 공개 범위의 서버 저장, API와 Composer 계약
 - 홈 또는 다른 주요 route의 테마 toggle과 임시 진입점
-- 테마 선택값의 server·DB 저장, 계정 동기화와 기기 간 동기화
+- 테마 선택값의 서버 저장, 계정 동기화와 기기 간 동기화
 - Primary Color 변경과 아직 필요하지 않은 `화면 설정`·`테마 설정` 중간 category
 - 아직 승인되지 않은 설정 category·placeholder
 - 미래 category 전체를 위한 범용 registry나 현재 승인되지 않은 destination route
-- settings 밖 기존 route의 전역 shell·RightRail 동작 변경
+- settings 밖 기존 route의 전역 shell·오른쪽 레일 동작 변경

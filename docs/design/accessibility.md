@@ -57,7 +57,7 @@ CSS px, pt, dp는 서로 다른 플랫폼 단위다. 저장소의 공통 목표�
 ### 4. 가독성과 색상
 
 - 텍스트·아이콘·상태 표현은 적용 가능한 WCAG 2.2 A·AA 대비와 비색상 정보 전달 기준을 목표로 한다. 디자인 token이나 Figma 값이 존재한다는 사실만으로 대비를 통과한 것으로 보지 않는다.
-- 현재 `apps/app/.storybook/preview.tsx`는 Storybook a11y를 `error` 모드로 실행하지만 `color-contrast` 규칙을 명시적으로 제외한다. 따라서 Storybook a11y 통과는 semantic·검출 가능한 일부 규칙의 증거이며 색상 대비를 포함한 전체 AA 준수 증거가 아니다. 이 문서는 해당 debt를 수정하지 않고 검증 공백으로 기록한다.
+- 현재 Storybook 접근성 검사는 오류 모드로 실행하지만 `color-contrast` 규칙을 명시적으로 제외한다. 따라서 Storybook a11y 통과는 semantic·검출 가능한 일부 규칙의 증거이며 색상 대비를 포함한 전체 AA 준수 증거가 아니다. 이 문서는 해당 debt를 수정하지 않고 검증 공백으로 기록한다.
 
 ### 5. 시간과 motion
 
@@ -65,7 +65,7 @@ CSS px, pt, dp는 서로 다른 플랫폼 단위다. 저장소의 공통 목표�
 - KOSMO의 duration, easing과 component별 대체 규칙은 [motion.md](./motion.md)를 따른다. 프로덕션 계약은 OS reduced-motion 설정만 입력으로 사용하며, 구현 전환은 DSN-19가 소유한다. slide·scale·ripple·rotation loop를 제거하되 focus, loading, success, error, selected와 announcement 의미는 유지한다.
 - reduced-motion loading은 회전 spinner를 정지 화면으로 남기지 않고 정적 `···`로 대체한다. 기존에 보이던 consumer 문구는 그대로 유지하며, 접근성 이름만으로 새 문구를 만들지 않는다.
 
-PROD-1043의 loading consumer는 정상 모드에서 플랫폼 `ActivityIndicator`의 accessible name과 busy 상태를 유지하고, OS reduced-motion에서는 호출자가 숨기지 않은 경우 정적 `···`가 같은 accessible name을 유지한다. 기존에 보이던 consumer 문구와 live-region은 그대로 유지하고, 접근성 이름만으로 새 visible copy를 만들지 않는다. 작은 upload tile·icon action은 slot geometry를 유지하고, outer action name·busy 또는 parent live-region을 유지한다. Storybook presentation과 React test renderer는 표시·name·busy·live-region 계약을 확인하는 자동화 증거로 분류하며, 실제 iOS·Android timing, VoiceOver·TalkBack announcement와 Native navigation·scroll 동작은 별도 runtime 증거로 기록한다. 앱이 직접 요청하는 Viewer·Composer scroll은 각 호출의 `animated` 값과 reduced-motion 분기를 앱 코드가 소유하고, user gesture와 framework default navigation은 이 loading 증거로 대체하지 않는다.
+PROD-1043의 loading consumer는 정상 모드에서 플랫폼 indicator의 accessible name과 busy 상태를 유지하고, OS reduced-motion에서는 호출자가 숨기지 않은 경우 정적 `···`가 같은 accessible name을 유지한다. 기존에 보이던 consumer 문구와 live-region은 그대로 유지하고, 접근성 이름만으로 새 visible copy를 만들지 않는다. 작은 upload tile·icon action은 slot geometry를 유지하고, outer action name·busy 또는 parent live-region을 유지한다. Storybook presentation과 자동화 테스트는 표시·name·busy·live-region 계약을 확인하는 자동화 증거로 분류하며, 실제 iOS·Android timing, VoiceOver·TalkBack announcement와 Native navigation·scroll 동작은 별도 runtime 증거로 기록한다. 앱이 직접 요청하는 Viewer·Composer scroll은 reduced-motion에서 즉시 이동하도록 앱이 소유하고, user gesture와 framework 기본 화면 전환은 이 loading 증거로 대체하지 않는다.
 
 ### 6. Visual geometry와 interactive target
 
@@ -95,8 +95,8 @@ library에 종속하지 않고 icon, glyph, 짧은 기호 문자 또는 loading 
 - Web target은 렌더된 interactive element에서 pointer와 keyboard focus로 검증할 수 있어야 하며, React Native
   `hitSlop`만으로 Web floor 충족을 주장하지 않는다. 기존 `hitSlop` 기반 target을 공용 target으로 옮길 때는
   effective input region을 줄이거나 이중 확장하지 않는다.
-- pressed, disabled, pending, busy, expanded 상태와 focus ref, `onPressIn` 같은 event handler는 각 action의
-  기존 제품 동작을 유지하도록 전달한다. 공통 `IconButton`은 원형 state surface로 Web hover와 Web·Native pressed를
+- pressed, disabled, pending, busy, expanded 상태와 focus 대상, 누름 시작 시점의 반응은 각 action의
+  기존 제품 동작을 유지한다. 공통 `IconButton`은 원형 state surface로 Web hover와 Web·Native pressed를
   표시하고, disabled에서는 surface를 숨기며 공통 disabled opacity를 사용한다. 기존 selected·base background,
   border·shadow·focus 표시와 target geometry는 보존한다.
 - Outer `style`이 press state를 받는 함수라면 Native layout과 `hitSlop` 계산에 사용할 안정적인 크기로
@@ -114,10 +114,10 @@ library에 종속하지 않고 icon, glyph, 짧은 기호 문자 또는 loading 
 ### ModalSheet
 
 - Web `ModalSheet`의 `alertdialog` 경로는 native `<dialog>` 하나만 `alertdialog` role과 `aria-modal`을
-  소유하고, 기본 `dialog` 경로는 기존 React Native Web `Modal` 하나가 이를 소유한다. 두 경로 모두 inner
-  React Native surface에는 중복 role이나 modal semantics를 만들지 않는다. Android·iOS는 기존 Native Modal과
-  inner dialog semantics를 유지한다.
-- `onAccessibilityEscape`는 `dismissDisabled`가 false일 때만 `onClose`로 이어진다. backdrop, 닫기 button과
+  소유하고, 기본 `dialog` 경로는 기존 Web modal host 하나가 이를 소유한다. 두 경로 모두 안쪽
+  surface에는 중복 role이나 modal semantics를 만들지 않는다. Android·iOS는 기존 Native modal host와
+  안쪽 dialog semantics를 유지한다.
+- 보조 기술의 접근성 닫기 제스처는 닫기가 허용된 경우에만 닫는다. backdrop, 닫기 button과
   platform back도 같은 dismiss 경계를 사용하며 pending 중에는 닫히지 않는다.
 - ModalSheet·Native ActionMenu는 취소·닫힘이 확정되면 닫힘 애니메이션 동안 남은 surface의 추가 입력을
   차단한다. 포인터·키보드·접근성 활성화에 같은 결과를 적용하고, 정상적으로 선택한 action과 기존 focus 복귀는 유지한다.
@@ -154,7 +154,7 @@ Reaction/Repost notification links use compact Web-sized geometry on iOS and And
   Web 목록·Web Profile Hero·Mobile 소비처는 모두 Default `96×40`을 사용한다. 이 기준을 Profile Hero와
   Profile 목록·Post Activity·Reaction People의 consumer에 적용할 때 iOS·Android의 실제 target은 visual 높이 `40`과
   별개로 각각 최소 `44pt`, `48dp`를 충족하고 인접 action과 겹치지 않아야 한다.
-- Reaction Quick Picker와 Reaction 요약 token은 [reactions.md](./reactions.md)의 Web 32×32 CSS px geometry를 사용한다. 이 값은 SC 2.5.8의 24×24 CSS px minimum을 자체 크기로 충족하며, `apps/app/src/stories/patterns/Reactions.stories.tsx`의 Web exact-size assertion도 32×32로 맞춘다.
+- Reaction Quick Picker와 Reaction 요약 token은 [reactions.md](./reactions.md)의 Web 32×32 CSS px geometry를 사용한다. 이 값은 SC 2.5.8의 24×24 CSS px minimum을 자체 크기로 충족하며, Web 자동 검증의 exact-size 확인도 32×32로 맞춘다.
 - Reaction selector와 icon+count summary token은 Native에서 기존 44 logical unit을 유지하므로 Android 48×48dp baseline을 충족하지 않는다. 공통 `IconButton` 대상인 More만 visual 44를 유지한 채 Android 부족분을 공용 `hitSlop` mapping으로 보충한다. Native 출시 전 selector·summary token과 Profile tab을 포함한 모든 target을 실제 iOS 44pt·Android 48dp touch/focus boundary와 assistive technology에서 검증한다. Web 검증은 이 출시 gate를 대체하지 않는다.
 - 순수 Repost의 `{displayName}님이 재게시함` Profile link는 독립 icon button이 아니라 attribution 문장 전체에 적용된 text link다. Web에서는 SC 2.5.8의 inline target 예외를 사용해 14/20 line box를 유지하며 role, accessible name, keyboard focus와 navigation을 보존한다. Native 출시 전에는 이 링크의 44pt·48dp target, focus boundary와 바로 아래 Source Author link 비중첩을 runtime에서 다시 검증한다.
 - 기존 컴포넌트별 강화 계약은 이 전역 문서만으로 축소하거나 폐기하지 않는다. exact contract를 바꾸려면 해당 컴포넌트의 canonical 디자인 문서와 Linear·OpenSpec·검증을 먼저 정렬한다.
@@ -194,5 +194,4 @@ PR과 이슈에는 실행한 자동화, 실제 관찰한 platform·viewport·입
 - FollowButton·뮤트/차단 해제 행 action·ConfirmationContent는 공용 높이를 사용한다. 관계 및 관리 행 action은
   `96px` 폭으로 통일한다.
   좁은 해제 버튼은 문구가 줄바꿈되지 않게 수평 padding을 제거한다. 공용 Button은 consumer의 더 작은 숫자 minHeight를 플랫폼 최소값으로 올리고 더 큰 값은 유지한다.
-- 이는 기존 32/40 visual box를 유지하던 Native 보정에서 변경한 구현 결정이다. Figma 원본은 변경하지 않았으며
-  Native의 실제 parent clipping·VoiceOver·TalkBack 검증은 별도다.
+- Figma 원본은 변경하지 않았으며 Native의 실제 parent clipping·VoiceOver·TalkBack 검증은 별도다.

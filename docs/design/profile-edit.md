@@ -3,14 +3,13 @@
 ## 목적
 
 선택된 Local Profile의 Owner가 Web·Android·iOS에서 같은 정보 구조로 표현 속성을 수정할 수 있는 화면을
-제공한다. 화면의 presentation과 실제 권한·조회·저장 연결을 분리해, API가 연결되기 전 UI가 저장 가능한 것처럼
+제공한다. 화면 표시와 실제 권한·조회·저장 연결을 분리해, 저장이 연결되기 전 UI가 저장 가능한 것처럼
 보이거나 권한 없는 사용자가 직접 URL로 편집 화면에 접근하지 않게 한다.
 
 ## 출시와 검증 범위
 
 - 현재 Profile edit 제품 출시와 일반 수동 runtime QA 범위는 Web이다.
-- 공용 React Native 구현과 자동화 검증은 Web·Android·iOS가 같은 정보 구조와 저장 계약을 유지하도록 계속
-  적용한다.
+- Web·Android·iOS는 같은 정보 구조와 저장 계약을 유지하며 자동화 검증도 이 기준을 계속 따른다.
 - iOS·Android 실제 기기·simulator runtime QA는 현재 Profile edit 제품 출시 완료 조건과 `PROD-527` PR
   readiness에서 제외하고 Native 출시 gate에서 별도로 수행한다. 공용 코드와 자동화가 플랫폼별 target 계약을
   유지하더라도 이를 Native runtime 완료 증거로 사용하지 않는다.
@@ -50,7 +49,7 @@ DSN-45 Figma Candidate는 프로필 태그 다음에 `프로필 추가 정보`�
   제공하며, 다른 field가 이미 Ready라면 실패한 field만 다시 업로드한다.
 - header와 avatar button 중앙에는 반투명 원형 scrim 위의 흰색 camera icon을 표시하고, press 중에는 이미지
   전체에 옅은 veil을 더한다. camera icon과 scrim은 장식 요소이며 별도의 focus target이나 중첩 button이 아니다.
-  편집 callback이 없거나 form이 disabled/saving 상태면 preview 전체 button을 disabled로 표현한다.
+  편집 동작이 연결되지 않았거나 form이 disabled/saving 상태면 preview 전체 button을 disabled로 표현한다.
 - header 이미지 변경 영역은 모든 지원 폭에서 항상 가로:세로 `3:1`을 유지한다. avatar overlap과 편집
   control을 담는 hero wrapper는 이 비율에 포함하지 않으며 header preview의 높이를 고정값으로 두어 비율을
   왜곡하지 않는다.
@@ -66,99 +65,89 @@ DSN-45 Figma Candidate는 프로필 태그 다음에 `프로필 추가 정보`�
 
 ### Presentation
 
-- `ProfileEditScreen`과 `ProfileEditForm`은 route나 Relay Environment를 직접 읽지 않는다.
-- 값, validation, 이미지 상태, 저장 상태와 callback을 controlled prop으로 받는다.
-- 제출 callback이 없거나 초기값에서 바뀐 draft가 없으면 저장 action을 disabled로 표현한다. 사용자가 원하는
-  field만 편집하면 해당 draft가 dirty가 되고, 저장은 현재 draft 전체를 제출한다. 성공을 가장하거나 임시 local
-  persistence를 만들지 않는다.
-- UI 선제작 단계에서는 표시 이름·bio와 Profile Tag의 로컬 입력, 추가·제거, client validation을
+- 편집 화면은 값, validation, 이미지 상태, 저장 상태와 동작을 바깥에서 받아 표시만 담당하고, 화면 경로나
+  데이터 조회를 직접 읽지 않는다.
+- 제출 동작이 연결되지 않았거나 초기값에서 바뀐 draft가 없으면 저장 action을 disabled로 표현한다. 사용자가
+  원하는 field만 편집하면 해당 draft가 dirty가 되고, 저장은 현재 draft 전체를 제출한다. 성공을 가장하거나
+  임시 로컬 저장을 만들지 않는다.
+- UI 선제작 단계에서는 표시 이름·bio와 Profile Tag의 로컬 입력, 추가·제거, 저장 전 입력 검증을
   동작하게 한다.
-- dirty, validation, 이미지 업로드 대기·오류, saving, failure와 retry는 production 연결 전에는
-  Storybook의 controlled state로 검증한다.
+- dirty, validation, 이미지 업로드 대기·오류, saving, failure와 retry는 실제 저장이 연결되기 전에는
+  상태 카탈로그에서 확인한다.
 - 이미지 업로드 오류는 [공통 이미지 업로드 오류 안내](./media-upload-errors.md)의 단계·원인 분류와 안전한
   한국어 문구를 사용하고 현재 image draft를 보존한다. `{subject}`는 `아바타 이미지` 또는 `헤더 이미지`로
   한정하며 Storage Service 원문 message나 caller가 제공한 임의 문구를 사용자에게 그대로 표시하지 않는다.
 
 ### Production route와 저장
 
-- 공개 Profile 화면은 `viewerState.isSelf`이고 `viewerState.membership.role`이 `OWNER`이며 현재 Account와
-  Profile이 Active, Profile의 Instance가 Local·non-Suspended일 때만 편집 button을 렌더한다. guest, 유효한
-  viewer Profile이 없는 session과 Membership이 없는 Account에는 viewer state 또는 membership이 GraphQL
-  authorization error 없이 nullable 결과를 반환하며 disabled placeholder를 표시하지 않는다.
-- sidebar ProfileSwitcher는 `currentSession.selectedProfile`의 Instance가 Local이고
-  `viewerState.membership.role`이 `OWNER`일 때만 selected Profile 요약의 작은 노란 `편집` action을 표시하고
-  canonical `/profile-edit` route를 연다. full Web sidebar와 mobile drawer의 위치·geometry·current
-  semantics·close 동작, compact icon rail과 bottom tab 제외는 [레이아웃 브레이크포인트](./breakpoints.md)가
-  소유한다. 공개 Profile의 기존 편집 button은 유지하며, shell은 별도의 fallback route를 만들지 않는다.
+- 공개 Profile 화면은 보는 사람이 자신이고 그 Profile의 Owner이며 현재 Account와 Profile이 Active, Profile의
+  Instance가 Local·non-Suspended일 때만 편집 button을 표시한다. guest, 유효한 viewer Profile이 없는 session과
+  Membership이 없는 Account에는 오류 화면을 띄우지 않고 편집 button만 표시하지 않으며 disabled placeholder도
+  두지 않는다.
+- sidebar ProfileSwitcher는 현재 선택된 Profile의 Instance가 Local이고 내가 그 Profile의 Owner일 때만
+  selected Profile 요약의 작은 노란 `편집` action을 표시하고 canonical `/profile-edit` 화면을 연다. full Web
+  sidebar와 mobile drawer의 위치·geometry·current semantics·close 동작, compact icon rail과 bottom tab
+  제외는 [레이아웃 브레이크포인트](./breakpoints.md)가 소유한다. 공개 Profile의 기존 편집 button은 유지하며, shell은 별도의 대체 진입 경로를 만들지 않는다.
   Figma의 future multi-profile cluster는 위치 provenance일 뿐이며, 현재 production에 없는 thumbnail
   visual·data·전환 interaction은 이 진입점 복원 범위에서 추가하지 않는다.
-- 실제 `/profile-edit` protected route는 `currentSession.selectedProfile.viewerState.membership`을 사용해
-  현재 Account가 Active이고 selected Profile이 Active이며 Profile의 Instance가 Local·non-Suspended이고
-  Membership role이 `OWNER`인지 server-authoritative하게 확인한 뒤에만 화면을 제공한다. 직접 URL이나 stale
-  link로 진입했지만 편집할 수 없으면 form 대신
+- 보호된 `/profile-edit` 화면은 현재 Account가 Active이고 선택된 Profile이 Active이며 Profile의 Instance가
+  Local·non-Suspended이고 내가 그 Profile의 Owner인지 서버에서 확인한 뒤에만 편집 화면을 제공한다. 직접
+  URL이나 오래된 링크로 진입했지만 편집할 수 없으면 form 대신
   `이 프로필을 수정할 수 없어요`와 `프로필로 돌아가기` action을 가진 StateView를 표시한다.
-- `Profile.viewerState.membership`은 현재 session Account와 조회 중인 Profile 사이의 실제 nullable
-  `AccountProfile` 관계만 제공한다. 다른 Account의 Membership이나 role을 노출하지 않으며 Profile 목록에서도
-  현재 Account로 scope된 batch 경계를 유지한다.
-- selected Profile id, `Profile.instance.kind` 또는 Membership role 하나만으로 Owner 또는 편집 권한을
-  추측하지 않는다.
-- mutation은 `Profile.viewerState.membership`을 권한 증거로 재사용하지 않는다. action 시작 시 selected
-  Profile, Owner Membership과 Account의 현재 eligibility를 server-authoritative하게 다시 확인하되 명시적인
-  `FOR UPDATE`, shared lock 또는 atomic guard로 해당 상태를 commit까지 고정하지 않는다. 확인 뒤 동시에
-  eligibility가 바뀌더라도 이미 승인된 실행 중 요청은 완료될 수 있고, 이후 요청부터 거부한다.
-- route가 selected Profile의 초기값 조회, 제출 callback, Media 선택·업로드, Relay 갱신, 공개 Profile
-  avatar/header·Tag 표시, 성공 navigation과 production 진입점을 연결한다.
-- `Profile.viewerState.isSelf`, `follow`, `followRequest`와 FollowButton의 self·follow·pending 동작은 변경하지
+- 보는 사람에게 알려 주는 Membership은 현재 로그인한 Account와 보고 있는 Profile 사이의 실제 관계뿐이며, 없을 수 있다. 다른 Account의
+  Membership이나 역할은 노출하지 않으며, Profile 목록에서도 현재 Account 범위를 벗어나지 않는다.
+- 선택된 Profile, Instance 종류 또는 Membership 역할 하나만으로 Owner 또는 편집 권한을 추측하지 않는다.
+- 저장 요청은 화면을 열 때 확인한 권한을 그대로 믿지 않는다. action을 시작할 때 선택된 Profile, Owner
+  Membership과 Account의 현재 자격을 서버에서 다시 확인한다. 확인 뒤 자격이 동시에 바뀌더라도 이미 승인된
+  실행 중 요청은 완료될 수 있고, 이후 요청부터 거부한다.
+- 실제 편집 화면이 선택된 Profile의 초기값 조회, 제출, 이미지 선택·업로드, 저장 뒤 화면 갱신, 공개 Profile의
+  avatar/header·Tag 표시, 성공 뒤 이동과 진입점을 연결한다.
+- 자기 Profile 여부 판단, 팔로우·팔로우 요청과 FollowButton의 self·follow·pending 동작은 변경하지
   않는다.
-- production route는 현재 Profile Tag를 초기 draft로 조회해 기존 editor를 렌더하고 다른 Profile 값과 전체 Tag
-  목록을 같은 update input으로 제출한다. server validation은 Tag field에 연결하고 성공 payload의 Hashtag Node
-  목록으로 편집 baseline과 공개 Profile Relay record를 동기화한다.
+- 실제 편집 화면은 현재 Profile Tag를 초기 draft로 불러 같은 편집 영역에 표시하고, 다른 Profile 값과 전체
+  Tag 목록을 한 번의 저장으로 함께 제출한다. 서버 검증 결과는 Tag field에 연결하고, 저장이 성공하면 서버가
+  확정한 Tag 목록으로 편집 기준값과 공개 Profile 표시를 함께 맞춘다.
 
 ### Media 관계와 공개 표시
 
-- Profile과 Media의 avatar/header 연결은 `profile_media` 관계로 저장한다. 관계는 UUIDv7 identity,
-  `profile_id`, `media_id`, `AVATAR | HEADER` kind와 생성 시각을 가지며 Profile마다 kind 하나만 존재한다.
-  Profile 삭제는 관계만 cascade하고 Media row/blob은 삭제하지 않는다. 기존 Profile backfill은 수행하지 않는다.
-- update input에서 avatar/header field 생략은 관계 유지, Media global ID는 교체, `null`은 해당 kind 관계 제거다.
-  요청에 포함된 두 Media를 먼저 모두 검증한 뒤 displayName, bio와 관계 upsert/delete를 하나의
-  transaction에서 반영한다. 하나라도 존재하지 않거나 다른 Profile 소유, Remote 또는 Ready가 아니면 전체를
-  rollback한다.
-- Profile 연결은 `PROD-581`이 완료 시 저장한 공개 URL과 media type persistence를 소비한다. 공개 Profile
-  projection은 렌더링에 필요한 Media identity와 URL만 추가하며 media type GraphQL field는 이 범위에 포함하지
-  않는다. Profile edit는 Storage byte·MIME을 다시 검증하거나 Media upload 인프라를 복제하지 않는다.
-- 공개 `Profile.avatar`와 `Profile.header`는 해당 Profile 조회 정책을 통과한 viewer에게 Profile 관계를 통해
-  Media identity와 표시 URL을 제공한다. 일반 Media Node의 owner-only loader 정책은 넓히지 않는다. 초기 query와
-  update payload는 같은 Media `id`와 표시 field를 선택해 Relay가 같은 record를 정규화하며 `ProfileHero`가 실제
-  avatar/header를 표시한다. 공개 header의 비율과 crop은 [공개 Profile Hero 디자인](./profile-hero.md)을 따른다.
+- Profile은 avatar와 header 이미지를 각각 최대 하나 연결한다. Profile을 삭제해도 연결만 끊고 이미지 자체는
+  삭제하지 않으며, 기존 Profile의 이미지를 일괄 보정하지 않는다.
+- 저장할 때 avatar·header를 건드리지 않으면 현재 이미지를 유지하고, 새 이미지를 보내면 교체하며, 비우면 해당
+  이미지를 제거한다. 두 이미지를 먼저 모두 검증한 뒤 표시 이름, 소개와 이미지 변경을 원자적으로 함께
+  반영한다. 하나라도 존재하지 않거나 다른 Profile 소유, Remote 또는 업로드 완료 상태가 아니면 저장 전체를
+  적용하지 않는다.
+- Profile 연결은 `PROD-581`이 업로드 완료 시 저장한 공개 이미지 주소를 그대로 사용한다. 공개 Profile 표시에는
+  화면을 그리는 데 필요한 이미지 식별과 주소만 더하고 이미지 형식 정보는 이 범위에 포함하지 않는다. Profile
+  편집에서 업로드 내용을 다시 검증하거나 별도의 업로드 수단을 만들지 않는다.
+- 공개 Profile의 avatar와 header는 그 Profile을 조회할 수 있는 사람에게 보인다. 이미지를 직접 조회하는 경로의 소유자 전용 정책은 넓히지 않는다. 다른 사람은 Profile을 통해서만 avatar·header를 본다. 초기 조회와 저장 결과가 같은 이미지를 가리키므로
+  `ProfileHero`가 저장한 avatar/header를 바로 표시한다. 공개 header의 비율과 crop은
+  [공개 Profile Hero 디자인](./profile-hero.md)을 따른다.
 
 ### Upload, 실패 복구와 navigation
 
-- route wrapper가 각 field의 local asset, preview URI, upload generation과 Ready Media global ID를 소유한다.
-  선택 즉시 local preview를 표시하고 `issueMediaUploadUrl → PUT → completeMediaUpload`을 실행한다. field가
-  교체되거나 route가 unmount된 뒤 도착한 stale completion은 draft에 반영하지 않으며 Web object preview는
-  교체·삭제·unmount 때 해제한다.
+- 이미지를 고르면 바로 미리보기를 표시하고 업로드를 시작한다. 같은 field를 다시 고르거나 편집 화면을 떠난
+  뒤 늦게 도착한 업로드 결과는 현재 draft에 반영하지 않는다.
 - 업로드 중이거나 실패한 field가 있으면 저장을 disabled로 둔다. 업로드 실패는 text와 다른 image draft를
-  보존하고 `updateProfile`을 호출하지 않는다. `다시 시도`는 실패한 field의 upload sequence만 다시 수행한다.
-  Profile 저장 실패는 이미 Ready인 Media ID를 포함한 전체 draft를 보존하므로 저장 재시도에서 재업로드하지 않는다.
-- dirty draft에서 route navigation, Web browser back과 Android hardware back을 시도하면 공통 confirmation UI로
+  보존하고 저장 요청을 보내지 않는다. `다시 시도`는 실패한 field의 업로드만 다시 수행한다.
+  Profile 저장 실패는 이미 업로드를 마친 이미지까지 포함한 전체 draft를 보존하므로 저장 재시도에서 다시
+  업로드하지 않는다.
+- dirty draft에서 앱 내 화면 이동, Web browser back과 Android hardware back을 시도하면 공통 confirmation UI로
   `변경사항을 버릴까요?`, `계속 편집`, `버리기`를 표시한다. `버리기`는 원래 navigation action을 한 번만
   재실행한다. 저장 중에는 navigation을 차단하고 확인 UI를 열지 않는다.
-- 저장 성공 시 dirty guard를 먼저 해제하고 mutation payload를 Relay에 정규화한 뒤, 갱신된
-  `Profile.relativeHandle` route로 `router.replace`한다. 별도 성공 toast나 presentation 성공 문구는 표시하지 않는다.
-- Web `router.replace`의 동기 return은 실제 route state commit이 아니다. 성공 저장은 Relay normalization으로
-  제출 draft를 clean baseline에 맞추고 `saving`을 terminal 상태로 끝낸 render에서 성공 REPLACE를 one-shot으로
-  실행한다. clean baseline이 유지되는 동안에는 permission callback이 return한 뒤에도 dirty·saving guard가
-  비활성 상태이므로 비동기 `beforeRemove`가 성공 REPLACE를 다시 막지 않는다.
-- 실제 route commit 전에 사용자가 새 draft를 만들면 그 입력의 보호가 성공 REPLACE보다 우선한다. route는
-  dirty guard를 다시 활성화해 대기 중인 REPLACE를 공통 discard confirmation으로 가로채며, 새 입력을 버리고
-  강제로 이동하지 않는다.
-- 성공 REPLACE가 no-op이거나 완료되지 않아도 편집 화면은 잠금 상태에 남지 않으며 현재 text와 Ready
-  avatar/header Media ID를 보존한다. mutation 자동 재전송이나 이미지 자동 재업로드는 실행하지 않는다.
-- 표시 이름은 client omission에 의존하지 않는다. 서버는 기존 저장 원문과 정확히 같은 40 code point 초과
-  displayName을 허용하고, 원문과 달라진 값에만 Unicode code point 기준 1~40 규칙을 적용한다. Remote Profile
-  materialization이 공유하는 validation 계약은 변경하지 않는다.
+- 저장에 성공하면 변경사항 확인을 먼저 해제하고 서버가 확정한 값으로 화면을 맞춘 뒤, 갱신된 핸들의 Profile
+  화면으로 현재 화면을 대체하며 이동한다. 별도 성공 Toast나 성공 문구는 표시하지 않는다.
+- 성공 뒤 이동은 제출한 draft가 서버 확정 값과 같아지고 저장이 끝난 뒤에 한 번만 실행한다. 이때는 변경사항
+  확인과 저장 중 차단이 모두 꺼져 있으므로 뒤늦게 동작하는 이탈 확인이 성공 뒤 이동을 다시 막지 않는다.
+- 실제 이동이 끝나기 전에 사용자가 새 draft를 만들면 그 입력의 보호가 성공 뒤 이동보다 우선한다. 변경사항
+  확인을 다시 켜서 대기 중인 이동을 공통 discard confirmation으로 가로채며, 새 입력을 버리고 강제로 이동하지
+  않는다.
+- 성공 뒤 이동이 아무 일도 하지 않거나 끝나지 않아도 편집 화면은 잠긴 상태로 남지 않으며 현재 text와
+  업로드를 마친 avatar/header를 보존한다. 저장 자동 재요청이나 이미지 자동 재업로드는 하지 않는다.
+- 표시 이름 규칙은 클라이언트가 값을 생략했는지에 의존하지 않는다. 기존에 저장된 원문과 정확히 같은 40 code
+  point 초과 표시 이름은 그대로 허용하고, 원문과 달라진 값에만 Unicode code point 기준 1~40 규칙을 적용한다.
+  Remote Profile이 함께 쓰는 검증 규칙은 바꾸지 않는다.
 
-- 위 권한·조회·저장 계약이 준비되기 전에는 route 파일과 production 편집 버튼을 만들거나 활성화하지 않는다.
+- 위 권한·조회·저장 계약이 준비되기 전에는 편집 화면 경로와 실제 편집 버튼을 만들거나 활성화하지 않는다.
 
 권한과 route 경계의 durable decision은
 [ADR 0021](../domain/decisions/0021-profile-edit-selected-owner-route-boundary.md)을 따른다.
@@ -169,7 +158,7 @@ DSN-45 Figma Candidate는 프로필 태그 다음에 `프로필 추가 정보`�
 - 태그를 추가하거나 기존 TagChip을 제거할 수 있다. 개수 상한을 두지 않으며 순서 변경
   control이나 drag gesture를 제공하지 않는다.
 - 추천, 자동완성, trend, 검색 link를 표시하지 않는다.
-- 저장과 서버 validation, Relay 동기화는 production route가 같은 presentation component를 재사용해 제공한다.
+- 저장과 서버 검증, 저장 뒤 상태 반영은 실제 편집 화면이 같은 편집 영역을 재사용해 제공한다.
   별도의 태그 편집기를 다시 만들지 않는다.
 
 ## Profile 추가 정보 Figma Candidate
@@ -188,8 +177,8 @@ DSN-45 Figma Candidate는 프로필 태그 다음에 `프로필 추가 정보`�
 
 - avatar와 header에 crop 영역, pan/zoom과 선택적 alt text 입력을 제공하는 초안을 둔다. 두 이미지와
   Center/Mobile을 조합한 Crop·Description 대표 상태만 유지한다.
-- 현재 production의 교체·삭제·업로드 대기·오류 계약은 그대로 유효하다. Candidate UI만으로 Media·GraphQL·DB
-  계약이나 출시 상태를 주장하지 않으며 제품 동작은 `PROD-794`가 소유한다.
+- 현재 제품의 교체·삭제·업로드 대기·오류 계약은 그대로 유효하다. Candidate UI만으로 이미지 저장 계약이나
+  출시 상태를 주장하지 않으며 제품 동작은 `PROD-794`가 소유한다.
 
 ## 반응형 레이아웃
 
@@ -199,7 +188,7 @@ DSN-45 Figma Candidate는 프로필 태그 다음에 `프로필 추가 정보`�
   content 높이는 정확히 `64px`로 유지한다. Web route는 이를 inline sticky header로 렌더링하고, mobile Web shell은
   fallback header를 생략하며 route top safe-area inset을 한 번 제공한다. Web sticky offset은 같은 inset을 사용한다.
   Loading, query error, 권한 거부 상태도 같은 제목·뒤로가기 header를 유지하며 저장은 disabled다. Native는 같은
-  header를 Stack에 등록하고 `PageHeader`가 safe-area inset을 적용한다. Native Stack header는 viewport 전체 폭을 사용하며 편집 surface는
+  header를 화면 전환 header로 사용하고 `PageHeader`가 safe-area inset을 적용한다. Native header는 viewport 전체 폭을 사용하며 편집 surface는
   최대 `600px`를 유지한다. 뒤로가기 action은 `44×44` layout target 안의 canonical `ArrowLeft` `24px`를 사용하고
   제목은 `UI/Heading/M`(`24/27.6/700`)으로 좌우 `80px` side slot 안에서 정중앙에 두며, Web 저장 action은
   `64×40`으로 같은 행 안에서 정렬한다. iOS·Android의 실제 입력 target은 공용 `IconButton`·`Button`의
@@ -221,8 +210,8 @@ DSN-45 Figma Candidate는 프로필 태그 다음에 `프로필 추가 정보`�
   바꾸지 않는다.
 - Web `< compact`와 Android/iOS는 mobile header·safe area·하단 tab chrome을 유지하며 form은 전체 너비를
   사용한다.
-- form component는 presentation-independent하게 유지해 후속에서 modal wrapper가 필요해도 필드와 상태
-  로직을 재작성하지 않게 한다. 현재 production UX는 전용 route다.
+- form은 특정 배치에 묶이지 않게 유지해 후속에서 modal 배치가 필요해도 필드와 상태를 다시 만들지 않게
+  한다. 현재 제품 UX는 전용 화면이다.
 
 ## 접근성과 상태 표현
 
@@ -233,15 +222,15 @@ DSN-45 Figma Candidate는 프로필 태그 다음에 `프로필 추가 정보`�
 - 저장, 태그 제거와 header·avatar 각각의 이미지 전체 button은 대상과 상태를 포함한 accessibility label/state를
   제공한다. camera icon은 접근성 tree에서 숨기고 preview button 하나만 focus target으로 노출한다.
 - validation, disabled, saving과 failure를 색만으로 구분하지 않는다.
-- presentation은 저장 성공 문구를 남기지 않는다. production route가 성공 payload로 갱신된 Profile을 확보한 뒤
-  해당 Profile로 복귀한다.
-- presentation 상태 카탈로그와 production route는 실패 뒤 표시 이름·bio·Profile Tag·이미지 선택 상태를
-  보존한다. production은 text·Tag·Ready image draft를 같은 저장 action으로 다시 제출할 수 있게 한다.
+- 편집 화면은 저장 성공 문구를 남기지 않는다. 저장이 성공하면 서버가 확정한 Profile을 확보한 뒤 해당
+  Profile로 복귀한다.
+- 상태 카탈로그와 실제 편집 화면은 실패 뒤 표시 이름·bio·Profile Tag·이미지 선택 상태를 보존한다. 글·Tag와
+  업로드를 마친 이미지를 같은 저장 action으로 다시 제출할 수 있게 한다.
 - 긴 표시 이름·bio, 빈 값, 여러 개·긴 태그, 이미지 없음과 오류, compact/desktop 폭을 상태 카탈로그에서
   확인한다.
-- Storybook `KOSMO/Screens/Profile Edit/Catalog`는 실제 Production component의 수동 Playground와 Mobile
-  `390` Light clean, Compact `1024` Light clean, Full `1440` Dark dirty 대표 상태를 제공한다. 자동
-  interaction·geometry 계약은 Controls를 비활성화한 `KOSMO/Screens/Profile Edit/Tests`에서 실행한다.
+- 상태 카탈로그는 실제 제품 화면을 쓰는 수동 Playground와 Mobile `390` Light clean, Compact `1024` Light
+  clean, Full `1440` Dark dirty 대표 상태를 제공한다. 자동 interaction·geometry 검증은 Controls를 비활성화한
+  별도 묶음에서 실행한다.
 
 ## Figma 대응
 
@@ -285,16 +274,16 @@ DSN-45 Figma Candidate는 프로필 태그 다음에 `프로필 추가 정보`�
 - `DSN-48`: `프로필 추가 정보`의 공개 Profile 표시 UI.
 - `PROD-514`: 임의 label:value 저장·검증·상한과 API 제품 계약.
 - `PROD-794`: avatar/header crop·pan/zoom·alt text의 제품 동작 계약.
-- `PROD-491`: route 없는 presentation component, 로컬 입력·validation·태그 추가·제거 UI, 이미지 controlled
-  state와 Storybook 상태 카탈로그.
-- `PROD-492`: `PROD-581` 위에서 Profile Media 관계, protected route와 entrypoint, 초기값, submit/Relay,
-  Media picker·upload, 공개 ProfileHero 이미지와 성공 navigation을 연결한 기존 결과를 소유한다.
-- `PROD-527`: `PROD-491`의 Profile Tag editor를 재사용한 저장·서버 오류·Relay 연결과 공개 Profile 표시.
+- `PROD-491`: 데이터 연결이 없는 편집 화면 표시, 로컬 입력·검증·태그 추가·제거 UI, 이미지 상태 표현과
+  상태 카탈로그.
+- `PROD-492`: `PROD-581` 위에서 Profile 이미지 연결, 보호된 편집 화면과 진입점, 초기값, 제출과 저장 뒤 반영,
+  이미지 선택·업로드, 공개 ProfileHero 이미지와 성공 뒤 이동을 연결한 기존 결과를 소유한다.
+- `PROD-527`: `PROD-491`의 Profile Tag 편집 영역을 재사용한 저장·서버 오류 표시·저장 뒤 반영과 공개
+  Profile 표시.
 - `PROD-531`: `/settings/profile`에 Follow Approval Policy 제어를 이전하고 Profile 편집과의 중복 저장
   소유권을 제거한다. 프로필 편집 화면 전체의 Settings 이관은 포함하지 않는다.
 - `PROD-490`: 두 Profile 편집 slice의 통합 검증, OpenSpec 정합성 확인과 archive.
-- `PROD-705`: `Profile.viewerState.membership`의 account-scoped 관계 projection, 기존 공개 Profile route와
-  protected `ProfileEditRoute` 전환, `selectedProfileForEdit` 제거와 관련 schema·Relay·테스트·문서 정합성을
-  소유한다.
-- `PROD-660`: PROD-705 선행 migration 뒤 PR #529의 ProfileSwitcher sidebar consumer를 새 projection에 맞춘다.
+- `PROD-705`: 현재 Account 범위로 한정한 Membership 관계 표현, 기존 공개 Profile 화면과 보호된 편집 화면의
+  전환, 이전 편집 전용 조회 경로 제거와 관련 계약·테스트·문서 정합성을 소유한다.
+- `PROD-660`: PROD-705 선행 변경 뒤 PR #529의 ProfileSwitcher sidebar 사용처를 새 관계 표현에 맞춘다.
   노란 편집 action의 geometry·배치·접근성·navigation은 PROD-660 범위로 유지한다.

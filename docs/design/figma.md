@@ -134,7 +134,7 @@ migration은 해당 Product 계약에서 별도로 추적한다.
 | 영역                  | 확정한 Compact/공통 계약                                                                                                                                                                                        |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Profile Home          | resolved 상태는 뒤로가기와 `displayName`을 가진 `TextEllipsis` PageHeader를 Hero 위에 표시하고, 긴 이름은 한 줄 tail ellipsis로 줄인다. missing 상태는 빈 제목 PageHeader를 유지하고 상태 본문만 중앙 정렬한다. |
-| Recoverable error     | cache가 있으면 마지막 성공 content와 persistent retry Toast를 유지하고, cache가 없으면 skeleton과 Toast를 사용한다. spinner는 실제 retry 중에만 표시한다.                                                       |
+| Recoverable error     | 저장된 내용이 있으면 마지막 성공 content와 persistent retry Toast를 유지하고, 없으면 skeleton과 Toast를 사용한다. spinner는 실제 retry 중에만 표시한다.                                                         |
 | Followers / Following | Profile detail에 붙이지 않고 `~님의 팔로워`·`~님의 팔로잉` PageHeader와 `팔로워`·`팔로잉` tab을 가진 독립 route로 표시한다. Compact와 Full의 기존 URL frame을 재사용한다.                                       |
 | Post thread           | row는 vertical Auto Layout/Hug으로 쌓고 인접한 N개 row 사이 N-1 divider만 실제 row 경계에 둔다.                                                                                                                 |
 | Reply                 | Compact Post 상세의 기본 frame은 closed thread다. Reply action은 기존 600×720 modal pattern을 사용하며 inline Composer나 별도 Reply route frame을 만들지 않는다.                                                |
@@ -165,7 +165,7 @@ migration은 해당 Product 계약에서 별도로 추적한다.
   `x=15`, `y=696`, `360×52`로 배치한다. 문구는 `팔로워 요청을 불러오지 못했어요`, action은 `다시 시도`다.
   pagination과 승인·거절 row 실패는 이번 Figma Target 범위에서 변경하지 않는다.
 - PROD-940 Current 구현은 이 Target을 `/follow-requests` 최초 조회 오류에 연결해 기존 PageHeader와
-  시각 skeleton을 유지하고, loading polite announcement 없이 persistent Danger Toast에서 같은 query를 재시도한다.
+  시각 skeleton을 유지하고, loading polite announcement 없이 persistent Danger Toast에서 같은 목록을 다시 불러온다.
   성공·재실패·route/selected Profile 수명주기 정리는 route와 Storybook Tests에서 별도로 확인하며,
   실제 Web·iOS·Android runtime 완료 판정은 이 기록에서 대신하지 않는다.
 - [`PostListItem`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=1924-1992)의
@@ -254,8 +254,8 @@ DSN-51의 플랫폼별 완료 판정은 다음처럼 Figma 확인과 runtime 검
   Web은 canonical URL로 이동하고 Android/iOS는 현재 route 파라미터와 콘텐츠만 바꿔 Stack 전환을 만들지 않는다.
 - Mobile [`followers`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=1943-1852)·[`following`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=1943-1998)은
   ProfileHero 없이 `~님의 팔로워`·`~님의 팔로잉` PageHeader와 Android `팔로워 / 팔로잉` TabList를 가진 독립 route다.
-  이 화면 구조는 PROD-785가 공용 Expo Web·Android·iOS route에 이관하며, Relay connection·pagination lifecycle은
-  기존 Production 계약을 유지한다.
+  이 화면 구조는 PROD-785가 공용 Web·Android·iOS route로 이관하며, 목록을 불러오고 다음 페이지를 이어 붙이는
+  동작은 기존 Production 계약을 유지한다.
 - [`Profile content tabs consumers`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6713-10042)는
   Default와 Pinned Light/Dark에 `게시물 / 답글 / 미디어` TabList를 추가한 Target 복제본이다. 기존 Pinned
   Light [`4843:4813`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4843-4813)·Dark
@@ -292,7 +292,7 @@ DSN-51의 플랫폼별 완료 판정은 다음처럼 Figma 확인과 runtime 검
 - PROD-861 Storybook의 `blocking` 표현은 2026-09-08 사용자 승인에 따라 Legacy
   [`Profile / Blocked 348:3910`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=348-3910)을 사용한다.
   ProfileHero·수치·탭을 유지하고 FollowButton 자리에 차단 해제, 게시물 영역에 안내를 둔다.
-  2026-09-09 임시 mutation callback 제거에 따라 해당 화면 fixture는 제거했으며 위 내용은 시각 참고 계약이다.
+  해당 화면의 Storybook 표본은 제거했으며 위 내용은 시각 참고 계약이다.
   현재 메뉴·목록 presentation과 후속 실제 action 구현의 경계는 [Profile Mute·Block 계약](profile-mute-block.md#prod-861-storybook-표현의-범위)을 따른다.
 - 같은 section의 Mobile [`blocking 7580:14180`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=7580-14180)은
   기존 Android Dark Profile route chrome 안의 identity-free `StateView`와 Secondary `차단 해제` 조립을 물리적 참고
@@ -328,7 +328,7 @@ Reaction People route로 세지 않는다.
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Post Activity           | [`05 Screens - Web` Target section](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6312-16233)과 [`04 Screens - Mobile` Social activity section](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6312-21917)에 Reposts·Quotes 6개 FRAME이 있다.                                                                                                                                                                                                                                                                                                                | Full·Compact·Mobile의 canonical Screen gap은 닫혔다. URL·Back fallback, data·empty·error·pagination·scroll restoration은 Product/runtime 범위다. |
 | Reaction People         | 같은 Web Target section과 Mobile Social activity section에 Full·Compact·Mobile `Default selected` 3개 FRAME이 있고 DSN-60의 collapsed filter source를 재사용한다.                                                                                                                                                                                                                                                                                                                                                                                                                                   | canonical Screen gap은 닫혔다. expanded/collapsed interaction, URL·focus·loading·error·pagination은 Product/runtime에서 검증한다.                |
-| Mute·Block 설정         | Web Target section과 [`04 Screens - Mobile` Moderation settings section](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6571-7604)에 `뮤트한 프로필`·`차단한 프로필` loaded list가 Full·Compact·Mobile 각 1개씩 총 6개 FRAME으로 있다. Full 두 화면의 Settings master는 두 destination의 하위 목록을 직접 제공하고, Compact category FRAME [`6338:1641`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6338-1641)과 Mobile category FRAME [`6393:8193`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6393-8193)이 같은 순서를 제공한다. | Full·Compact·Mobile의 category→destination Screen gap은 닫혔다. loading·empty·error·pagination과 해제 mutation은 runtime state coverage다.       |
+| Mute·Block 설정         | Web Target section과 [`04 Screens - Mobile` Moderation settings section](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6571-7604)에 `뮤트한 프로필`·`차단한 프로필` loaded list가 Full·Compact·Mobile 각 1개씩 총 6개 FRAME으로 있다. Full 두 화면의 Settings master는 두 destination의 하위 목록을 직접 제공하고, Compact category FRAME [`6338:1641`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6338-1641)과 Mobile category FRAME [`6393:8193`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6393-8193)이 같은 순서를 제공한다. | Full·Compact·Mobile의 category→destination Screen gap은 닫혔다. loading·empty·error·pagination과 해제 동작은 runtime state coverage다.           |
 | PostMediaViewer         | [`Compact Web open`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6316-25262)과 [`Mobile compact lifecycle`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6571-7605)의 Open Light/Dark·Loading·Error·Unavailable consumer가 image stage와 `PostLayout` detail panel을 세로 Auto Layout으로 조립한다. Android-baseline `390×844` 비키보드 Figma consumer는 stage/detail `654px` anchor와 `182px` HUG panel을 공유하고 Media Error는 공용 Danger Action Toast를 사용한다.                                                                                   | route로 세지 않는 overlay coverage다. safe-area를 반영한 geometry와 실제 modal lifecycle은 후속 범위다.                                          |
 | ReplyComposer           | `03 Patterns`의 Web modal은 기존 source를 유지하고, [`Mobile composer and overlay consumers`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6665-56043)는 전역 Mobile Composer의 Focused/Keyboard·Initial anchor와 Parent upward-scroll reveal consumer를 사용한다. 기존 Mobile ReplyComposer fullscreen 조립은 제거했다.                                                                                                                                                                                                                                                       | 독립 route FRAME이나 Mobile 전용 Composer source를 추가하지 않는다. 실제 upward-scroll·keyboard·dismiss·focus runtime은 Product에서 검증한다.    |
 | Profile target selector | `ProfileLifecycleScreen` source가 [`Mobile`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4867-13083), [`Compact`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4868-38112), [`Full`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6312-45172) `TargetSelectorOpen`을 제공하고 Full consumer [`6316:48437`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6316-48437)가 연결된다.                                                                                                                                | viewport별 lifecycle source gap은 닫혔다. selector의 실제 선택·저장·focus·dismiss 동작은 runtime 완료 증거가 아니다.                             |
@@ -393,9 +393,8 @@ Collapsed·Revealed 시각은 유지한다. 새 `Reason=Muted`는 canonical `Vol
 사용해 작성자·시간·Action Bar를 유지하고 본문만 기본 접힘 처리하도록 조립돼 있다. 이 조립은 2026-09-04의
 직접 Profile 정상 표시 결정으로 대체됐으며 현재 Target이나 runtime 구현 근거로 사용하지 않는다.
 
-2026-09-21 PROD-990의 실제 GraphQL Local·Remote Home 경고와 Local Home↔detail 상태 공유, Web Light
-390·1024·1440 검증 결과는 `add-local-content-warning` task에 기록한다. Production `AppProviders`는
-`mode='light'`이므로 Production Dark는 결정 대기다. Native runtime과 실제 federation 수신은 미검증이다.
+PROD-990 범위에서 Production은 현재 Light 테마만 제공하므로 Production Dark는 결정 대기다. Native runtime과
+실제 federation 수신은 미검증이다.
 
 Search Popular·Media, Profile edit, Profile Replies·Media처럼 `Candidate`·`Product not implemented`로 이미
 inventory에 등록된 항목은 누락 화면으로 다시 세지 않는다. canonical route family의 광범위한 공백은 찾지
@@ -585,12 +584,12 @@ documentation·state specimen을 두 번째 행에 둔다.
   계약이 생기기 전까지 line-height를 기계적으로 bind하지 않는다. `ComposerMediaEditor`가 직접 소유한 text는
   Typography의 `MCP Preview` mode에서 family·size·weight를 bind하고, 중첩 공용 component의 text는 해당 source의
   variable binding을 상속해 로컬 override를 만들지 않는다.
-- PROD-797 Production adapter는 기존 일반 Post controller와 upload lifecycle을 유지한 채 공용 Rail·Overlay·모바일
-  presentation, Media gallery/editor와 shell 진입점을 연결한다. Poll·Emoji와 `Image Edit`는 숨기며 Composer 진입은
-  shell의 Rail·Overlay·Mobile action만 사용한다. Web component·Storybook interaction 검증은 완료했고 Android/iOS 실제 keyboard·back·safe
-  area·touch/focus 검증은 별도로 남아 있다.
-- Production Host의 일반 Web Overlay는 `640px` 폭으로 viewport 상단 `48px`에 배치한다. Desktop Rail·Overlay
-  외곽은 본문·Media·CW content를 따라 늘어난다. Rail에는 외곽 최대 높이를 두지 않고 본문 TextInput만 `300px`에서
+- PROD-797은 기존 작성·업로드 동작을 유지한 채 공용 Rail·Overlay·모바일 presentation, Media gallery·editor와
+  shell 진입점을 연결한다. Poll·Emoji와 `Image Edit`는 숨기며 Composer 진입은 shell의
+  Rail·Overlay·Mobile action만 사용한다. Android·iOS의 실제 keyboard·back·safe area·touch/focus 동작은
+  미검증이다.
+- Production의 일반 Web Overlay는 `640px` 폭으로 viewport 상단 `48px`에 배치한다. Desktop Rail·Overlay
+  외곽은 본문·Media·CW content를 따라 늘어난다. Rail에는 외곽 최대 높이를 두지 않고 본문 입력만 `300px`에서
   내부 scroll로 전환하며, `112px` Media gallery는 본문 scroller 밖 별도 영역에 두고 footer는 항상 표시한다.
   2026-09-21 PROD-994의 Web Overlay는 중첩 editor border를 제거한다. 원래의 정적 작성 Profile 정보와 공개 범위
   control을 작성 영역 첫 행 좌우에 두고, Reply Parent·Quote source·CW·본문·Media는 한 중앙 영역에서 함께 scroll한다.
@@ -598,7 +597,7 @@ documentation·state specimen을 두 번째 행에 둔다.
   viewport 높이를 상한으로 사용한다. 모바일은 header·공개 범위·footer를 고정하고 body와 media shelf가 남은 높이를
   채우되 짧은 viewport에서 함께 scroll한다. Media editor는 같은 제한 높이 안에서
   별도 내부 scroll을 사용한다.
-  editor 전환 시 composer와 upload owner를 유지해 복귀 focus와 breakpoint 전환 뒤 paste 경로를 보존한다.
+  editor로 전환해도 복귀 focus와 breakpoint 전환 뒤 붙여넣기를 보존한다.
   Figma `RightRail` source의 Composer editor outline과 개인정보 처리방침은 Rail 왼쪽에서 16px인 같은 기준선을
   사용한다. Production도 부모 Rail에 별도 왼쪽 inset을 중첩하지 않고 이 정렬을 유지한다. editor header의 공개
   범위와 Expand control은 본문 작성 영역의 좌우 기준선에 맞춘다. 현재 Figma Rail variant의 source geometry는
@@ -606,7 +605,7 @@ documentation·state specimen을 두 번째 행에 둔다.
   문서 정렬만 기록하며, source 수정·readback은 별도 승인 뒤 수행한다.
 - 2026-09-12 작성 화면 검토와 2026-09-16 Rail 정정에 따라 Rail·Overlay·모바일 본문, CW와 Media editor의 ALT 입력은 focus 시
   입력 자체에 별도 outline이나 두꺼워지는 border를 사용하지 않는다. 입력 caret·selection으로 현재 입력 위치를
-  표시하되, Rail 본문에 focus가 있으면 TextInput 대신 editor outline 전체를 primary 색으로 표시한다. Overlay·모바일
+  표시하되, Rail 본문에 focus가 있으면 입력 영역 대신 editor outline 전체를 primary 색으로 표시한다. Overlay·모바일
   본문과 CW·ALT에는 이 외곽 강조를 적용하지 않는다. 버튼·탭의 keyboard focus와 상위 Overlay의 focus lifecycle은
   유지하며, 이 예외를 공용 `TextField` 전체나 Reply presentation으로 확대하지 않는다. Figma 원본은 수정하지 않았다.
 
@@ -650,8 +649,8 @@ documentation·state specimen을 두 번째 행에 둔다.
   `Show supporting content=false`가 기본값이며, 필요할 때만 Message 아래·Actions 위에 체크박스·경고·세부 설명
   같은 흐름형 content를 넣는다. Slot content의 상태와 Confirm 활성화 조건은 consumer가 소유한다. action은
   `취소 → 확인` 순서의 `120×40` 두 개를 `space/8` 간격으로 우측 정렬한다. 이 `120×40`은 visual/layout
-  bounds다. Web은 같은 bounds를 실제 interaction target으로 사용한다. 2026-09-09 구현 결정으로 Native는 공용 Button 자체를
-  iOS 최소 `44pt`, Android 최소 `48dp` 높이로 표시한다. 별도 wrapper·hitSlop은 제거하며 Figma의 40px visual은 미수정이다. 서로 다른 action target의 overlap, parent clipping과 VoiceOver·TalkBack focus boundary는
+  bounds다. Web은 같은 bounds를 실제 interaction target으로 사용한다. Native는 공용 Button 자체를
+  iOS 최소 `44pt`, Android 최소 `48dp` 높이로 표시한다. 별도로 감싼 영역이나 hitSlop으로 target을 넓히지 않으며 Figma의 40px visual은 미수정이다. 서로 다른 action target의 overlap, parent clipping과 VoiceOver·TalkBack focus boundary는
   Product runtime에서 검증한다. Pending은 Cancel을 Disabled, Confirm을 같은 tone의 Loading으로 바꾼다.
   제목·scrim·닫기·centered max-width 420 surface는 canonical
   [`ModalSheet`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=1882-926)가 소유한다.
@@ -686,10 +685,10 @@ documentation·state specimen을 두 번째 행에 둔다.
 
 PROD-894는 다음 두 트리거를 Production 공용 UI와 Storybook으로 이관한다.
 
-| Figma source                                                                                               | Production component                           | Storybook                                                                   |
-| ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------- |
-| [SelectTrigger `3509:24655`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=3509-24655) | `apps/app/src/components/ui/SelectTrigger.tsx` | `KOSMO/Components/Select Trigger`의 Playground·RepresentativeStates와 Tests |
-| [ColorWell `3693:1271`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=3693-1271)       | `apps/app/src/components/ui/ColorWell.tsx`     | `KOSMO/Components/Color Well`의 Playground·RepresentativeStates와 Tests     |
+| Figma source                                                                                               | 공용 컴포넌트   | Storybook                                                                   |
+| ---------------------------------------------------------------------------------------------------------- | --------------- | --------------------------------------------------------------------------- |
+| [SelectTrigger `3509:24655`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=3509-24655) | `SelectTrigger` | `KOSMO/Components/Select Trigger`의 Playground·RepresentativeStates와 Tests |
+| [ColorWell `3693:1271`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=3693-1271)       | `ColorWell`     | `KOSMO/Components/Color Well`의 Playground·RepresentativeStates와 Tests     |
 
 - SelectTrigger는 48px 높이, 가변 폭, 한 줄 말줄임과 전체 접근 가능한 값을 제공한다. label과 현재 value 또는
   placeholder를 접근성 이름으로 조합하고, `error`가 있으면 오류 문구를 함께 렌더링해 Web의 `aria-describedby`와
@@ -701,6 +700,7 @@ PROD-894는 다음 두 트리거를 Production 공용 UI와 Storybook으로 이�
 - ColorWell은 기존 IconButton의 48×48 target과 40×40 interaction surface를 재사용하며 32×32 swatch만
   선택 색상으로 채운다. 기본 색상은 `actionPrimaryBase`이고 disabled에서도 선택 색상을 보존한다.
   이름과 색상 값을 함께 읽고 일반 button action으로 동작하며 selected·pressed toggle 상태를 노출하지 않는다.
+  pressed 뒤에는 hover 표시로 돌아간다.
   ColorPickerPanel의 기존 swatch는 패널 내부의 비대화형 현재값 표시이므로 이 트리거로 재사용하지 않는다.
 - Storybook Playground의 최소 consumer fixture는 ColorWell에서 기존 ColorPickerPanel을 열고, Cancel은
   draft를 버리며 Apply는 선택 색상을 ColorWell에 반영한다. 이 fixture 상태는 Production picker lifecycle의
@@ -709,11 +709,8 @@ PROD-894는 다음 두 트리거를 Production 공용 UI와 Storybook으로 이�
   disabled 콜백 차단, 키보드 활성화·focus와 open 연결을 검증한다. Light/Dark는 공용 toolbar를 사용한다.
   실제 popup/picker lifecycle, 설정 route·저장·API, Web screen reader·Android/iOS runtime QA는 이 이관의
   완료 증거가 아니며 실제 Settings runtime QA는 PROD-727에 남는다.
-- 2026-09-09 검증: 앱 Relay·TypeScript 검사, 변경 파일 ESLint·Prettier, Storybook static build와 관련
-  Storybook 4개 파일의 10개 테스트가 통과했다. Tests는 Light/Dark의 ColorWell 크기·색상·focus·pressed→hover 복귀와
-  Playground 적용·취소, SelectTrigger의 error+focus·open+focus·ARIA 연결과 disabled 콜백 차단을 다룬다. 내장
-  Browser에서 대표 Light/Dark·긴 값과 수동 open Controls·Actions를 확인했다. 실제 Native runtime과 screen reader는
-  미검증이며 자동 a11y에서 제외된 color-contrast를 포함한 전체 WCAG 적합성을 주장하지 않는다.
+- 실제 Native runtime과 screen reader 동작은 미검증이며, 자동 검사에서 제외된 색상 대비를 포함한 전체
+  WCAG 적합성은 주장하지 않는다.
 
 SearchField, Switch와 Tabs는 기존 공용 source를 재사용한다. 이 계약은 설정용 control의 조합 가능성까지만 다루며
 설정 IA, route, 저장 방식, frontend lifecycle은 포함하지 않는다.

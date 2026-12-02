@@ -14,12 +14,12 @@ Post 상세 thread는 API가 제공한 조상·현재·하위 Post 순서와 직
 ## 렌더링과 소유권
 
 - 조상과 하위 Reply는 기존 목록 Post와 같은 정보 밀도의 `PostListItem`으로 표시하고, 현재 Post는 기존 상세 `PostLayout`으로 앵커를 만든다.
-- `PostThreadLayout`은 caller가 공급한 item, role, 순서, direct connector metadata와 thread row boundary presentation을 소유한다.
-- caller는 API 결과, 관계 metadata, pagination, loading과 오류 상태를 소유한다. `PostThreadLayout`은 공급되지 않은 관계를 추론하거나 숨겨진 Post를 암시하지 않는다.
-- 각 Post renderer는 자신의 Profile·Post navigation과 nullable direct Repost Source presentation을 소유한다. thread layout은 Source를 별도로 선택하거나 중복 렌더링하지 않는다.
+- `PostThreadLayout`은 전달받은 행, 각 행의 역할, 순서, 직접 관계 connector와 thread row 경계 표현을 소유한다.
+- 조회 결과, 관계 정보, 다음 페이지, loading과 오류 상태는 thread를 띄운 화면이 소유한다. `PostThreadLayout`은 전달받지 않은 관계를 추론하거나 숨겨진 Post가 있다고 암시하지 않는다.
+- 각 행은 자신의 Profile·Post 이동과 직접 Repost Source 표시를 소유하며, Source가 없으면 표시하지 않는다. thread layout은 Source를 따로 골라 다시 표시하지 않는다.
 - 상세 thread는 조상·현재·하위 Reply의 관계를 이미 connector와 행 순서로 제공하므로, 일반 목록용
   `{displayName}님에게 답글` attribution을 어느 행에도 중복 표시하지 않는다. 조상과 하위가 공용
-  `PostListItem`을 사용하더라도 상세 thread caller가 이 목록 전용 metadata를 명시적으로 끈다.
+  `PostListItem`을 사용하더라도 상세 thread에서는 이 목록 전용 표시를 명시적으로 끈다.
 
 ## 상세 초기 표시 위치 · PROD-1033
 
@@ -31,7 +31,7 @@ Post 상세 thread는 API가 제공한 조상·현재·하위 Post 순서와 직
 ## Row boundary
 
 - current row와 마지막 row 뒤에는 generic thread 구분선을 표시하지 않는다. 그 외 row는 다음 row와의 경계에 구분선을 표시한다.
-- 구분선은 `theme.borderSubtle` 색상의 1px 선이며 왼쪽 64px, 오른쪽 8px inset을 사용한다.
+- 구분선은 semantic `borderSubtle` 색상의 1px 선이며 왼쪽 64px, 오른쪽 8px inset을 사용한다.
 - 왼쪽 64px은 connector와 겹치지 않는 thread row boundary inset이다. 현재 `PostLayout`의 Body·Engagement는
   48px Avatar가 있는 Header와 달리 current row의 왼쪽 8px에서 full width로 시작하므로 divider와 본문 시작선을
   일치시키지 않는다.
@@ -50,17 +50,17 @@ Post 상세 thread는 API가 제공한 조상·현재·하위 Post 순서와 직
 
 ## Connector
 
-- connector metadata는 caller가 공급하되 canonical Center thread는 조상 구간과 마지막 조상→현재 경계만
-  표시한다. 현재→첫 하위 Reply와 하위 Reply 사이에는 connector를 그리지 않는다.
+- connector 표시 범위는 thread를 띄운 화면이 정하되, canonical Center thread는 조상 구간과 마지막 조상→현재
+  경계만 표시한다. 현재→첫 하위 Reply와 하위 Reply 사이에는 connector를 그리지 않는다.
 - current row는 shell `mobile` presentation에서 왼쪽 16px·오른쪽 12px, `compact`·`full` presentation에서 왼쪽 8px·오른쪽 12px, 상하 16px/4px padding을 사용한다.
-  current Before connector는 공용 Post list inset과 48px Avatar 반지름에서 파생한 `mobile` x=40, `compact`·`full` x=32 중심선에 맞추고 supplied visibility 경계에서 종료한다.
+  current Before connector는 공용 Post list inset과 48px Avatar 반지름에서 파생한 `mobile` x=40, `compact`·`full` x=32 중심선에 맞추고 전달된 표시 범위의 경계에서 끝난다.
 - 조상·하위 목록 row의 connector도 같은 공용 metric을 사용한다. 따라서 Web 390/767과 Native phone·tablet은 list/current 모두 x=40, Web 768 이상은 list/current 모두 x=32를 사용한다.
 - 가로 구분선은 connector 오른쪽에서 시작하며 connector와 교차하지 않는다. current row에는 이 generic 구분선을
   추가하지 않고 Action Bar frame의 자체 border와 row 하단 4px padding을 유지한다.
 
 ## 검증과 rollout
 
-- Storybook에서 current·마지막 row 뒤 구분선 생략, 나머지 1px `theme.borderSubtle` 구분선과 64px/8px inset, current row의
+- Storybook에서 current·마지막 row 뒤 구분선 생략, 나머지 1px `borderSubtle` 구분선과 64px/8px inset, current row의
   `mobile` 16px/12px·`compact`·`full` 8px/12px 좌우 padding, 48px Avatar와 full-width Body·Engagement, metadata→Reaction Summary 8px,
   Reaction Summary→Action Bar frame border 4px, Summary가 없을 때 metadata→border 8px, Action Bar만 감싸는
   상·하 border·Web 12px(Native 기존8px) padding, 조상→현재 connector, descendant connector
@@ -68,7 +68,7 @@ Post 상세 thread는 API가 제공한 조상·현재·하위 Post 순서와 직
 - Reply 대상 attribution이 일반 목록에서는 유지되지만 상세 thread의 조상·현재·하위 모든 행에서는
   표시되지 않는지 검증한다.
 - Web Light·Dark 대표 Storybook에서 구분선 x=64, mobile 목록·current connector x=40~42와 compact·full x=32~34를 확인한다.
-- Native renderer에서 목록·current connector x=40~42를 확인한다. 실기기 paint와 입력 동작 확인은
+- Native 표시에서 목록·current connector x=40~42를 확인한다. 실기기 표시와 입력 동작 확인은
   출시 gate에 남긴다.
 - Figma `PostThreadLayout · canonical composition` 5개 상태는 목록 48px Avatar와 기존 Mobile `PostLayout`의
   40px Avatar 중심을 모두 x=40에 두고 connector를 같은 축에 맞춘다. Figma current 표현은 20px+40px/2,
