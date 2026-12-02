@@ -1,7 +1,6 @@
 # Admin Console 배포와 검증
 
-Admin Console은 Tailscale 접근 정책과 Operator Ingress를 유일한 진입 경계로 사용한다. Helm chart는 Admin
-workload를 별도 opt-in 값 없이 생성하며, hostname은 release name과 환경에서 파생한다.
+Admin Console은 Tailscale 접근 정책과 Operator Ingress를 유일한 진입 경계로 사용한다.
 
 ## 사전 조건
 
@@ -18,21 +17,9 @@ kubectl -n tailscale get pods \
   --show-labels
 ```
 
-## Repository 검증
-
-```sh
-pnpm --filter @kosmo/admin test
-mise exec -- helm lint apps/helm --set env=dev
-docker build --target runtime --tag kosmo-admin-smoke .
-pnpm exec openspec validate add-admin-console-foundation --strict
-```
-
-CI test workflow는 위 검증과 함께 Admin image boot 및 dev/prod Helm render와 HTTP smoke를 실행한다. Helm
-hostname은 release name과 환경에서 파생되며 tailnet 운영 설정은 repository 밖에서 관리한다.
-
 ## 배포
 
-별도 Admin Helm values는 설정하지 않는다. Tailscale 접근 정책의 principal이나 credential 값은 Helm values에
+Tailscale 접근 정책의 principal이나 credential 값은 Helm values에
 넣지 않는다. sync 뒤 Deployment, Service, Ingress, NetworkPolicy와 EndpointSlice를 확인하고 workload가 Ready가
 되기 전에 tailnet 접근 성공을 주장하지 않는다.
 

@@ -81,10 +81,6 @@ Account·membership·Profile visibility를 다시 조회하지 않는다. 그 co
 action 고유의 상태, 관계, 대상과 persistence 조건을 검증한다. Temporal-first Activity는 caller의 인증 증거를
 대신하지 않으며, transition에 필요한 domain state를 transaction 시점에 다시 확인한다.
 
-현재 Repost caller인 Local mutation은 session과 selected Profile membership을 검증한 뒤 core action에
-`actorProfileId`와 `sourcePostId`를 전달한다. 향후 ActivityPub Repost ingress가 생기면 signature와
-Remote actor 검증 뒤 같은 action을 재사용할 수 있지만, ingress와 delivery는 현재 Repost 범위가 아니다.
-
 ## GraphQL authorization과 DB 경계
 
 GraphQL 진입점은 caller 인증, Active Account, selected Profile Membership과 selected Profile 조회 가능
@@ -94,22 +90,10 @@ Temporal-first Activity는 필요한 stateful domain policy를 transaction 경�
 수 있다. 목록의 후보, 정렬과 pagination도 application query 계층이 계산한다.
 
 GraphQL의 요청별 가시성·owner policy는 PostgreSQL RLS나 session actor state로 계산하지 않는다.
-GraphQL application SQL은 표준 `PGHOST`/`PGPORT`/`PGUSER`/`PGDATABASE`/`PGPASSWORD`로 구성한 process
-shared DB access 경계를 사용한다. API, Web, Worker, Fedify consumer와 Admin의 ordinary `PG*` connection은
-하나의 shared non-owner runtime role과 transaction-mode read-write CloudNativePG Pooler를 사용한다. Production
-API, Web, Admin의 `PGREADHOST`는 read-only CloudNativePG Pooler를 가리킨다. Worker와 Fedify consumer 및
-standby가 없는 dev에는 `PGREADHOST`가 비어 있고, local에서는 생략한다. 따라서
 API, Web, Admin의 ordinary SELECT는 인증과 ACL 조회를 포함해 replica lag를 허용하지만, writes와
 transaction-bound queries, GraphQL Mutation의 즉시 nested response, durable effect가 의존하는 committed state
-reads는 primary의 최신 상태를 사용한다. Fedify MessageQueue의 별도 `FEDIFY_QUEUE_DATABASE_URL`과 migration
-owner의 `PGHOST`는 direct read-write Service를 사용한다. GraphQL operation 전용 DB session, actor GUC,
+reads는 primary의 최신 상태를 사용한다. GraphQL operation 전용 DB session, actor GUC,
 operation-scoped `ctx.db`와 `OPERATION_DATABASE_URL`은 target architecture에 포함하지 않는다.
-
-Temporal-first GraphQL mutation은 위 caller 인증·membership·visibility 검증과 입력 정규화를 마친 뒤
-serializable actor/domain input, exported `WorkflowDefinition`과 capability별 `mode`·conflict·reuse 옵션을
-generic `runWorkflow`에 한 번 전달한다. resolver가 transaction을 열거나 state-changing core service를 직접
-호출하지 않으며, task queue·deadline·native Temporal 호출은 `runWorkflow`가 중앙화한다. `WorkflowDefinition`이
-Workflow type과 stable ID 규칙을 함께 제공한다.
 
 Fedify MessageQueue의 별도 database/role과 migration owner 경계는 유지한다. Fedify inbound/delivery,
 Temporal Workflow/Activity와 worker의 기능·policy는 이 GraphQL authorization 결정으로 변경하지 않는다.
@@ -137,8 +121,7 @@ Temporal Workflow/Activity와 worker의 기능·policy는 이 GraphQL authorizat
   소유할 수 있다. Temporal-first capability에서는 Worker Activity가 transaction, persistence와 멱등성
   경계를 소유하며, 기존 core domain policy나 service는 필요할 때만 내부에서 재사용한다. 이때 caller는 DB
   handle이나 callback을 넘기지 않고 serializable command와 검증된 actor identity만 전달한다.
-- Local GraphQL `createPost`는 Temporal-first 경로를 사용하며 기존 non-Temporal/shared `createPost` action과
-  분리된다. 기존 shared action의 Post origin이나 lifecycle 계약은 transaction 인자의 존재 여부에서 추론하지
+- 기존 shared action의 Post origin이나 lifecycle 계약은 transaction 인자의 존재 여부에서 추론하지
   않는다. origin별 lifecycle을 소유하는 action이 caller transaction과 합류하면서 commit 이후 side effect까지
   보장해야 한다면 `tx` 유무만으로 side effect를 생략하거나 commit 전에 실행하지 말고, 실제 요구가 생긴 시점에
   명시적인 post-commit coordination 경계를 먼저 설계한다. capability 문서가 caller-owned transaction 경로의
@@ -149,37 +132,17 @@ Temporal Workflow/Activity와 worker의 기능·policy는 이 GraphQL authorizat
 - Update-with-Start의 공용 실행 경계는 transaction Activity가 반환한 committed domain result를 Update caller에
   먼저 전달한 뒤 Workflow의 post-commit effect queue를 drain한다. 이미 commit된 state는 effect failure로
   rollback하지 않으며, 이 순서와 오류 격리는 capability별 caller가 재조합하지 않는다.
-- Follow의 durable admission은 방향성을 가진 Profile pair Workflow가 소유한다. Workflow ID는
-  `profile-follow-pair:{followerProfileId}:{followeeProfileId}`로 결정하며, caller는 인증·actor/object 검증 뒤
-  exported `WorkflowDefinition`과 capability별 mode/conflict/reuse 옵션을 generic `runWorkflow`에 한 번 전달해
-  `FOLLOW`를 Update-with-Start admission한다. Open policy면 transaction commit 결과를 Update handler가 즉시
-  반환하고, Workflow는 FIFO effects를 drain한 뒤 종료한다. Approval Required면 Follow Request를 commit하고
-  Pending으로 남으며, `APPROVE`, remote `ACCEPT`, `REJECT`, `CANCEL`은 같은 pair Workflow의 Update로 처리한다.
-- Pair Workflow는 한 번에 하나의 lifecycle command만 admission한다. in-flight guard와 DB uniqueness/exact-row
-  조건으로 동시 명령을 제한하며, 승인·거절·취소와 관련된 protocol validation은 각각의 caller 경계에 남긴다.
-  inbound Follow의 직접 Accept delivery와 Follow effect의 ActivityPub no-echo 조건도 core Workflow가 가져오지
-  않는다.
-- Update handler는 transaction Activity의 commit 결과를 effects보다 먼저 반환한다. Pending 중 Request effect가
-  terminal failure가 되어도 실패를 Workflow state에 기록하고 terminal command 대기를 계속한다. terminal command가
-  commit되면 queued effects를 선언된 FIFO 순서로 drain하고, drain 뒤 terminal failure를 기록한 상태로 Workflow를
-  complete/fail한다. 이미 commit된 domain 결과는 side effect failure로 rollback하지 않는다.
+- Follow의 durable admission은 방향성을 가진 Profile pair Workflow가 소유한다.
+- Pair Workflow는 한 번에 하나의 lifecycle command만 admission한다. 승인·거절·취소와 관련된 protocol
+  validation은 각각의 caller 경계에 남긴다. inbound Follow의 직접 Accept delivery와 Follow effect의
+  ActivityPub no-echo 조건도 core Workflow가 가져오지 않는다.
 - Follow의 outbound protocol eligibility는 transaction Activity가 각 시도에서 현재 participant와 remote target
-  Instance 상태를 관찰해 반환할 effect plan에 기록한다. commit 전에 실패한 시도의 retry가
-  `ACTIVE → UNRESPONSIVE`를 관찰하면 delivery를 생략할 수 있고, `UNRESPONSIVE → ACTIVE`를 관찰하면 포함할 수
-  있다. commit 뒤 completion 응답이 유실되어 retry가 기존 create row를 관찰하면 create effect를 재구성하지
-  않는다. Workflow는 반환된 plan을 그대로 실행하며 effect Activity가 실행 시점의 mutable state로 delivery를
-  추가하거나 취소하지 않는다.
-  Worker Activity는 stable create source 또는 exact deleted source ID와 directed pair를 실행하며 actor/inbox
-  결손을 성공한 no-op으로 숨기지 않는다.
-- Pair command에는 random `operationId`나 operation receipt를 두지 않는다. create transition은 ID를 지정하지 않고
-  PostgreSQL `uuidv7()` column default로 Follow/Request를 insert하며 정상 Activity 완료 시 DB가 반환한 row ID를
-  결과와 create effect source로 사용한다. transaction Activity commit 뒤 completion 응답이 유실되면 retry는 기존
-  row를 중복 생성하지 않지만 이번 transition의 commit이라고 추론해 create effect를 재구성하지도 않는다.
-  Approve/Accept retry는 Workflow history의 exact pending Request ID가 command expected ID와 일치하고 현재
-  exact-pair Request가 없으며 Follow가 존재할 때 관계 상태를 `ESTABLISHED`로 수렴시키되 누락된 effects는 다시
-  만들지 않는다.
-  Temporal Update ID는 RPC deduplication metadata이며 domain ledger가 아니다. 실행 중인 pair에는 `USE_EXISTING`을,
-  완료된 lifecycle의 새 Follow에는 `ALLOW_DUPLICATE` reuse policy를 사용한다.
+  Instance 상태를 관찰해 반환할 effect plan에 기록한다. Workflow는 반환된 plan을 그대로 실행하며 effect
+  Activity가 실행 시점의 mutable state로 delivery를 추가하거나 취소하지 않는다.
+- Pair command에는 random `operationId`나 operation receipt를 두지 않는다. transaction Activity commit 뒤
+  completion 응답이 유실되면 retry는 기존 row를 중복 생성하지 않지만 이번 transition의 commit이라고 추론해
+  create effect를 재구성하지도 않는다. Temporal Update ID는 RPC deduplication metadata이며 domain ledger가
+  아니다.
 - 이 예외가 다른 capability의 retry 계약을 없애지는 않는다. 삭제 source identity나 effect plan을 DB 상태만으로
   재구성할 수 없는 별도 Temporal capability는 그 capability가 소유하는 최소 receipt를 같은 transaction에 기록할
   수 있지만, 이를 Follow pair Workflow의 공용 command ledger로 일반화하지 않는다.
@@ -205,7 +168,7 @@ Temporal Workflow/Activity와 worker의 기능·policy는 이 GraphQL authorizat
   contract를 검증한다.
 - 테스트만을 위해 production에 없는 우회 가능한 public contract를 추가하지 않는다.
 
-`docs/domain`은 도메인 계약, Linear는 전달 범위를 정의한다. OpenSpec은 필요할 때 현재 구현 slice를
+`docs/domain`은 도메인 계약, GitHub Issue는 전달 범위를 정의한다. OpenSpec은 필요할 때 현재 구현 slice를
 보조하지만 Temporal-first mutation의 필수 authority나 completion gate가 아니다. 조건을 core로 옮기기
 전에 모든 production caller에 공통인 domain invariant인지, 특정 caller의 인증 조건인지, 새 Temporal-first
 transition이라면 Activity가 소유해야 하는 실행 경계인지, core가 transport-specific 입력이나 반환값에

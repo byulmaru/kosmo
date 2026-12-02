@@ -15,7 +15,7 @@ Temporal history는 namespace 보존 기간 안에서만 조회할 수 있습니
 
 재전송은 모든 ActivityPub 서버에서 중복 안전하다고 가정하지 않습니다. 2026-10-23 확인한 Planet NodeInfo는 Mastodon 4.6.9를 표시했고, 그 버전의 Accept 처리 코드는 object ID로 pending FollowRequest를 찾은 뒤, embedded Follow의 actor/object 쌍으로도 pending 요청을 찾습니다. 승인 후 FollowRequest를 삭제하므로 동일 쌍에 새 pending 요청이 생기지 않았다면 같은 Accept의 반복 처리는 보통 no-op입니다. 다만 그 사이 같은 쌍의 새 요청이 생기면 actor/object fallback이 새 요청을 승인할 수 있습니다. 이 동작은 확인한 Planet 버전의 구현 근거이며 다른 서버에 일반화하지 않습니다. 복구 후보는 현재 승인된 정확한 관계 행과 sender/recipient actor pairing을 재확인하고, 상대 소프트웨어가 ID 포함 또는 ID 없는 Follow 처리에 적합한지 확인해야 합니다. 출처가 모호하거나 ID가 없던 두 과거 승인 건은 ID를 만들지 않는 ID-less Accept 검토 후보일 뿐이며, 상대 구현에 따라 효과가 불확실합니다.
 
-현재 `profile_follow_request` 행은 아직 승인되지 않은 요청이므로 이미 승인된 관계의 누락 Accept 후보와 구분합니다. 정상 승인 경로에서는 기존 generation guard를 유지합니다. 저장된 inbound `Follow` envelope가 있으면 원래 ID와 `published`를 보존하고, envelope가 없으면 승인된 정확한 pair의 actor/object만 담은 ID 없는 Follow를 Accept.object로 사용합니다. 없는 ID나 `published`를 request UUID 또는 생성 시각에서 만들지 않습니다. 이 fallback을 수신 서버가 처리하는지는 구현별로 다르므로, 이 runbook의 이미 승인된 관계 backfill과 pending request 승인을 혼동하지 않습니다.
+현재 `profile_follow_request` 행은 아직 승인되지 않은 요청이므로 이미 승인된 관계의 누락 Accept 후보와 구분합니다. 이 runbook의 이미 승인된 관계 backfill과 pending request 승인을 혼동하지 않습니다.
 
 ## Read-only history 조회
 
@@ -74,7 +74,7 @@ DB 조회 결과를 근거로 각 쌍의 Workflow history를 확인합니다. Wo
 
 ## 검토용 payload 준비
 
-`packages/fedify/scripts/prepare-follow-accept-payload.ts`는 검토가 필요한 단일 후보 JSON을 표준 입력으로 받아 실제 `sendAcceptFollowActivity` helper로 `Accept`를 구성합니다. helper의 `sendActivity`를 캡처 stub으로 바꿔 Activity를 저장하므로 실제 네트워크 요청은 하지 않습니다. 입력에는 현재 관계 ID와 쌍, Follow actor/object, 원격 actor/inbox, local canonical origin, `reviewRequired: true`가 필요합니다. Follow ID는 알고 있을 때만 넣으며, 모를 때는 새 ID를 만들지 않고 `Accept.object`에 actor/object만 담습니다. 스크립트는 profile ID와 URL scheme을 검사하고 Follow의 actor가 저장된 원격 actor와, object가 profile ID와 canonical origin에서 계산한 local actor와 정확히 일치하는지 확인합니다.
+`packages/fedify/scripts/prepare-follow-accept-payload.ts`는 검토가 필요한 단일 후보 JSON을 표준 입력으로 받아 `Accept`를 구성하며 실제 네트워크 요청은 하지 않습니다. 입력에는 현재 관계 ID와 쌍, Follow actor/object, 원격 actor/inbox, local canonical origin, `reviewRequired: true`가 필요합니다. Follow ID는 알고 있을 때만 넣으며, 모를 때는 새 ID를 만들지 않고 `Accept.object`에 actor/object만 담습니다.
 
 ```sh
 pnpm --filter @kosmo/fedify exec tsx scripts/prepare-follow-accept-payload.ts < candidate.json > accept-candidate.json

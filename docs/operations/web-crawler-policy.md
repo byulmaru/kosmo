@@ -6,8 +6,6 @@
 
 - 검토 기준일: 2026-08-27
 - 변경 소유자: `PROD-736` 담당자 / 프로덕트 팀
-- 저장소 source: `apps/app/public/robots.txt`
-- BFF delivery: `apps/web/src/server/routes/static.ts`
 - 실제 Cloudflare zone 적용 상태: 이 변경에서는 미확인
 - 최종 composite production 검증: `PROD-731`의 sitemap 배포와 Cloudflare 적용 증거 이후 수행
 
@@ -24,60 +22,17 @@
 
 ## Repository 정책
 
-`robots.txt`는 다음 보호 prefix를 제외한다.
+명시적으로 제외하지 않은 경로는 `robots.txt`의 wildcard 그룹에서 허용된다. 따라서 Active·Normal 공개 Profile, Public Post의 canonical Web URL, 정적 asset, WebFinger, actor·object·collection·follow·personal/shared inbox를 repository robots가 차단하지 않는다. robots 지시어는 인증이나 애플리케이션 권한을 대신하지 않는다.
 
-```text
-/bookmarks
-/feedback
-/follow-requests
-/hashtags/
-/local
-/home
-/notifications
-/profile-edit
-/search
-/settings
-/login
-/logout
-/graphql
-/health
-```
-
-명시적으로 제외하지 않은 경로는 이 파일의 wildcard 그룹에서 허용된다. 따라서 Active·Normal 공개 Profile, Public Post의 canonical Web URL, 정적 asset, WebFinger, actor·object·collection·follow·personal/shared inbox를 repository robots가 차단하지 않는다. robots 지시어는 인증이나 애플리케이션 권한을 대신하지 않는다.
-
-Sitemap 지시어는 다음 하나로 고정한다.
-
-```text
-Sitemap: https://kos.moe/sitemap.xml
-```
-
-해당 URL의 실제 XML 응답과 canonical URL 집합은 `PROD-731` 배포 뒤에만 완료 검증한다.
+Sitemap URL의 실제 XML 응답과 canonical URL 집합은 `PROD-731` 배포 뒤에만 완료 검증한다.
 
 ## TDM Reservation Protocol
 
-저장소의 TDM 권리 유보는 [TDM Reservation Protocol (TDMRep)](https://w3c-cg.github.io/tdm-reservation-protocol/spec/)의 origin 파일 방식으로 `/.well-known/tdmrep.json`에서 제공한다. 응답은 `apps/web/src/server/app.ts`의 BFF endpoint에서 생성하며 `GET`과 `HEAD`를 지원하고 `Cache-Control: public, max-age=86400`으로 24시간 캐시할 수 있다.
-
-```json
-[{ "location": "/", "tdm-reservation": 1 }]
-```
+저장소의 TDM 권리 유보는 [TDM Reservation Protocol (TDMRep)](https://w3c-cg.github.io/tdm-reservation-protocol/spec/)의 origin 파일 방식으로 `/.well-known/tdmrep.json`에서 제공한다.
 
 `/` 규칙은 각 origin의 모든 경로에 적용된다. 적용 대상은 Kosmo Web production `kos.moe`와 development `dev.kos.moe`이며, 두 origin에 각각 적용된다. 외부 Media service origin은 이 응답의 적용 범위에 포함되지 않는다. 이 표시는 AI 학습을 포함한 TDM 권리 유보를 기계 판독 가능하게 알리지만, 크롤링이나 학습을 기술적으로 차단하지 않는다. TDMRep은 이 endpoint의 JSON 응답으로 제공하며 TDM response header나 HTML metadata는 추가하지 않는다.
 
 이 문서는 저장소의 source와 적용 범위를 기록하며 production 또는 development의 실제 배포·live 응답을 검증했다는 뜻은 아니다. Cloudflare Managed robots content, WAF, federation 검증 및 위 `robots.txt` 경로 정책은 이 TDMRep 기록으로 변경되지 않는다.
-
-## 저장소 검증 기록
-
-검토 기준일인 2026-08-27에 다음 저장소 범위 검증을 통과했다.
-
-- `pnpm --filter @kosmo/app build`: passed
-- 앱 source와 export된 `robots.txt`의 SHA-256: 동일
-- `pnpm --filter @kosmo/web test:unit`: 35 tests passed
-- `apps/web` TypeScript check: passed
-- `apps/web/src/server/app.test.ts` ESLint: passed
-- 변경한 TypeScript·운영 문서 Prettier check: passed
-- `openspec validate define-web-crawler-policy --strict`: valid
-
-이 결과는 Cloudflare live action이나 production composite 응답의 증거가 아니다. 해당 증거는 아래 Cloudflare 적용 및 완료 게이트에서 별도로 수집한다.
 
 ## Cloudflare 적용 변경 패킷
 

@@ -44,12 +44,6 @@ PR Ready 전환은 merge·auto-merge·queue·production 배포·Replay 활성화
 
 A의 완료는 PROD-741 전체 완료나 Replay Rollout Gate PASS가 아니다. B에서 구현 결함이 발견되면 같은 A 세션으로 보완 책임을 돌리고 B를 재개한다. 코드 보완을 위한 세 번째 세션을 필수로 추가하지 않는다.
 
-## Superseded historical note (2026-09-22): A. Implement checkpoint
-
-A는 `apps/app/src/analytics/client.web.ts`의 명시적 `disable_session_recording` 차단을 제거하고 기존 analytics adapter의 표준 이벤트·identity·Native no-op·fail-open 경계를 유지했다. 자동 검증은 앱이 소유하는 초기화 config·identity 전환·동기 SDK 예외 격리와 canonical Post Content의 `ph-mask ph-no-capture` DOM marker에 한정한다.
-
-SDK recorder의 내부 bundle 경로·압축 payload·rrweb snapshot 구조와 기본 masking은 자동 테스트에서 재검증하지 않는다. 실제 recorder 전송·input/textarea 및 Post Content masking·autocapture 제외·recorder/network 장애 격리는 B의 Operational Verification에서 확인하므로 Replay Rollout Gate는 계속 pending이다.
-
 ## Superseded historical procedure (2026-09-22): Human-required Cloud 확인
 
 Operational Verification 세션은 실제 Replay 재활성화 직전에 반드시 멈춘다. Implement는 이 절차를 수행하지 않고 B에 인계한다. Codex가 해당 시점의 UI 경로와 캡처할 항목을 구체적으로 안내하면, 사용자가 `Kosmo Production` 프로젝트의 **저장된 설정 화면 screenshot**을 제공한다. Codex는 이미지를 직접 읽어 현재 값과 기대값을 대조한다. PROD-820 Done, 문서, 기본값이나 과거 screenshot만으로 통과시키지 않는다.

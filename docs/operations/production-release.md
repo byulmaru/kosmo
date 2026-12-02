@@ -1,10 +1,8 @@
 # Production release 운영
 
-이 문서는 `main`에 저장된 production release workflow의 운영 절차를 정의한다. `main` push마다 canonical Docker Build가 현재 단일 이미지를 한 번 build·push하고 `sha-<full 40-character Git SHA>` tag를 게시한다. Dev는 triggering Docker Build의 `head_sha`로 해당 SHA tag digest를 조회해 자동 배포한다. Production release는 merge·push event에서 시작하지 않고 `main` ref의 `workflow_dispatch`로만 요청하며, preflight가 target SHA에 해당하는 성공한 main push Docker Build와 GHCR SHA tag digest를 검증한다. `prod` GitHub Environment의 required reviewer가 승인한 뒤에는 preflight가 고정한 SHA와 digest를 Argo CD와 migration에 전달해 production 상태만 변경한다. Production에서 source checkout·image build·재-push·Sentry source map upload·tag/digest 재조회는 수행하지 않는다.
+이 문서는 `main`에 저장된 production release workflow의 운영 절차를 정의한다.
 
-Production image는 별도 build가 아니다. `main`의 canonical Docker Build가 Sentry release/source map upload와 함께 `sha-<full SHA>` tag를 게시한다. Dev와 Production은 각 시점에 해당 GHCR SHA tag의 digest를 조회하며, tag가 재빌드로 덮어써졌다면 두 조회 결과가 달라질 수 있다. Preflight는 target full SHA와 성공한 main push Docker Build run을 확인한 뒤 GHCR SHA tag digest를 승인 전에 고정하고, 승인 뒤 gated job은 해당 SHA와 digest만 Argo CD와 migration·workload에 전달한다.
-
-별도 production branch나 Git tag는 production source, approval, rollback selector가 아니다. Main에 저장된 production release workflow를 `main` ref에서 `workflow_dispatch`로 실행하면 `target_sha`를 선택적으로 입력할 수 있다. 입력하면 repository에 존재하는 정확한 40자리 commit SHA를 사용하고, 비워 두면 preflight가 실행 시점의 최신 `main` commit을 조회해 immutable target SHA로 고정한다. Preflight는 그 SHA의 성공한 main push Docker Build run을 확인한 뒤 `sha-<target SHA>` GHCR tag digest를 조회·고정하고, `prod` 승인 뒤에는 target을 다시 build하거나 tag/digest를 재조회하지 않고 고정된 digest를 배포한다. Workflow definition ref(`main`)와 release target SHA를 항상 구분해 기록한다.
+별도 production branch나 Git tag는 production source, approval, rollback selector가 아니다. Workflow definition ref(`main`)와 release target SHA를 항상 구분해 기록한다.
 
 `prod` Environment 승인은 해당 release를 시작하도록 허가하는 유일한 production 상태 변경 승인이다. 별도의 migration approval, dispatch 승인 또는 직접 Argo sync로 우회하지 않는다. `Prune=confirm` 리소스의 삭제 대상 확인은 이 release 승인을 대체하거나 새로운 release 권한을 부여하는 두 번째 승인이 아니라, 이미 승인된 release 안에서 보호 리소스의 정확한 삭제 범위를 확인하는 scoped confirmation이다. GitHub Environment, OIDC trust와 branch 폐기는 저장소 문서나 green CI가 아니라 live GitHub/Vault/API 결과로 확인한다.
 
@@ -21,28 +19,18 @@ Production image는 별도 build가 아니다. `main`의 canonical Docker Build�
 
 ## Release 계약
 
-- `main` push의 canonical Docker Build는 이미지를 한 번 push하고 `sha-<full SHA>` tag를 게시한다. Dev는 triggering build의 `head_sha`로 GHCR tag digest를 조회해 자동 배포한다. Production release는 `main` ref의 `workflow_dispatch`로만 요청하며, `target_sha`를 생략하면 preflight가 실행 시점의 최신 `main` commit을 target으로 고정한다.
-- Production workflow_dispatch의 preflight는 target SHA에 해당하는 성공한 main push Docker Build run을 확인한 뒤 `sha-<target SHA>` GHCR tag digest를 조회·검증한다. 승인 전에는 production source checkout, prod credential 접근과 image build를 하지 않으며, 승인 뒤 gated job은 preflight가 확정한 target SHA·digest를 checkout이나 재해석·재조회 없이 Argo CD와 migration·workload에 직접 전달한다.
-- Production Web build는 별도로 수행하지 않는다. Canonical Docker Build는 공개 client 설정을 Vault나 GitHub Variables에서 주입하지 않고 코드의 채널 설정표를 번들에 포함한다. Sentry organization·project, canonical build의 resolved target SHA 기반 release metadata와 upload credential도 canonical build에만 전달한다. Web runtime의 `ENVIRONMENT`는 Helm의 `dev`/`prod` 값에서 제공되고 BFF의 same-origin `/channel.js`가 이를 검증해 bundle보다 먼저 전달한다.
-- Dispatch release는 `main`에 저장된 workflow를 `main` ref에서 실행해야 한다. `target_sha`를 입력하면 repository에 존재하는 정확한 40자리 SHA를 사용하고, 비워 두면 최신 `main`의 full SHA를 사용한다. Preflight는 target의 성공한 canonical build run과 `sha-<target SHA>` GHCR tag digest를 승인 전에 검증하고, `prod` 승인 뒤에는 target SHA와 preflight가 고정한 immutable digest를 재빌드·재조회 없이 배포한다.
-- Production migration Job과 모든 활성화 workload는 해당 release의 preflight 고정 digest를 사용하고, Argo CD Helm source는 같은 release target full SHA를 사용한다. SHA tag가 재빌드되면 Dev가 조회한 digest와 Production digest가 달라질 수 있으며 이를 허용한다.
-- Canonical Docker Build만 GHCR에 image와 `sha-<full SHA>` tag를 push한다. Production release는 preflight가 조회·고정한 immutable GHCR digest를 Argo CD에 직접 전달하며, production에서 image를 재-push하지 않는다.
-- Production 배포는 `prod` Environment의 한 번의 required reviewer 승인으로 보호한다. 같은 승인 이후 wave 1 migration이 성공하면 Worker Deployment, Web Rollout·HPA와 나머지 background workload를 wave 2에서 적용하고, wave 2가 Healthy가 된 뒤 API Rollout과 API HPA를 wave 3에서 적용한다. Worker-first 순서는 새 API가 markerless Redis key를 쓰기 전에 새 Worker가 준비되게 한다. 상세 경계는 [Production migration 실행 경계](./production-migrations.md)를 따른다.
-- Migration은 현재 PostgreSQL Cluster의 generated `<cluster>-app` Secret으로 owner `kosmo`에 직접 로그인하고, active API·Web·Worker·Fedify workload는 `kosmo_runtime`를 사용한다. `kosmo_migration` role, migration Vault/VSO source, `DATABASE_MIGRATION_ROLE`과 `SET ROLE` 경계는 production release에 포함하지 않는다.
+- SHA tag가 재빌드되면 Dev가 조회한 digest와 Production digest가 달라질 수 있으며 이를 허용한다.
+- Worker-first 순서는 새 API가 markerless Redis key를 쓰기 전에 새 Worker가 준비되게 한다. 상세 경계는 [Production migration 실행 경계](./production-migrations.md)를 따른다.
 - Production migration preflight·postflight는 backup/WAL, active principal, CNPG/catalog와 workload readiness를 확인하는 별도 evidence gate다. 둘 중 어느 것도 `prod` Environment required reviewer의 별도 승인을 대체하지 않는다.
 - Git tag push, `production` branch push와 일반 branch push는 production release·승인·배포를 시작하지 않는다. Git tag나 mutable image tag를 source selector 또는 workload identity로 사용하지 않는다.
 - Workflow_dispatch production release는 공용 concurrency group을 사용한다. 실행 중인 release는 취소하지 않으며, 여러 pending release는 최신 pending release로 대체할 수 있다. 대체된 SHA·trigger는 Actions 취소 기록으로 식별하고 필요한 경우 다시 승인한다.
 
 ## Main dev build and workflow_dispatch production release
 
-1. `main` merge 후 canonical Docker workflow가 이미지를 한 번 build해 GHCR에 `sha-<full SHA>` tag로 push한다. 기존 `Deploy Dev` 경로는 triggering run의 `head_sha`로 SHA tag digest를 조회해 배포하며 production approval이나 production 배포를 시작하지 않는다. Production release는 `main`에 저장된 release workflow를 `main` ref에서 `workflow_dispatch`로 실행할 때만 시작한다.
-2. Dev 배포가 triggering build의 SHA tag digest를 사용하고, production dispatch를 실행하기 전에도 production source checkout, prod credential 접근과 production image build가 없어야 한다.
-3. `target_sha`를 입력하면 preflight가 정확한 40자리 repository commit인지 확인하고, 해당 SHA의 성공한 main push Docker Build run과 `sha-<target SHA>` GHCR tag digest를 조회·고정한다. 입력을 비워 두면 preflight가 실행 시점의 최신 `main` commit을 조회한 뒤 같은 검증을 수행한다. 두 경우 모두 target full SHA, build run, 조회·고정한 digest와 commit URL을 approval summary와 Environment 화면에 표시하고, dispatch의 `github.sha`나 mutable branch tag를 source selector로 사용하지 않는다.
-4. Reviewer는 workflow summary와 Environment 화면에서 workflow definition ref, preflight가 확정한 release full SHA·canonical build run·digest·chart diff·migration compatibility를 확인한 뒤 한 번 승인한다. 승인 전 preflight failure이면 production credential 접근·배포를 시작하지 않는다.
-5. 승인 job은 target source를 checkout하거나 image를 build·push하지 않는다. Preflight가 확정한 SHA와 production digest를 audit summary에 기록하고 production Argo CD credential을 사용해 그 digest를 지정한다.
-6. 승인 job은 preflight의 target SHA를 Argo source revision에, 고정한 digest를 migration·workload image에 각각 설정해 migration-gated sync를 수행한다. Migration 성공 뒤 Worker Deployment, Web Rollout·HPA와 나머지 background workload를 wave 2에서 적용한다. Wave 2가 Healthy가 된 뒤 controller가 API Rollout과 API HPA를 wave 3에서 적용하고 기본 activation한다.
-7. Argo source revision, preflight 고정 GHCR digest, migration Job과 모든 활성화 workload가 일치하고 Healthy인지 확인한다.
-8. [Production migration 실행 경계](./production-migrations.md)의 migration postflight와 [OpenPanel 제품 분석 운영](./openpanel.md), [Sentry 오류 수집 운영](./sentry.md)의 배포 후 검증과 public smoke를 실행한다.
+1. Production release는 `main`에 저장된 release workflow를 `main` ref에서 `workflow_dispatch`로 실행할 때만 시작한다.
+2. Reviewer는 workflow summary와 Environment 화면에서 workflow definition ref, preflight가 확정한 release full SHA·canonical build run·digest·chart diff·migration compatibility를 확인한 뒤 한 번 승인한다. 승인 전 preflight failure이면 production credential 접근·배포를 시작하지 않는다.
+3. Argo source revision, preflight 고정 GHCR digest, migration Job과 모든 활성화 workload가 일치하고 Healthy인지 확인한다.
+4. [Production migration 실행 경계](./production-migrations.md)의 migration postflight와 [Sentry 오류 수집 운영](./sentry.md)의 배포 후 검증과 public smoke를 실행한다.
 
 ## Production-first 변경
 
@@ -64,11 +52,11 @@ replicas=0인 controller-retained historical owner ReplicaSet은 수동 삭제�
 Release는 다음을 모두 확인해야 완료로 기록한다.
 
 - Trigger 종류, 요청자, workflow definition ref와 target full SHA가 확인된다.
-- Workflow_dispatch release에서는 canonical main build, triggering run의 Dev SHA tag digest 조회, preflight, approval과 승인 후 digest-only production deploy 결과가 구분된다. Workflow summary에는 requester, workflow definition ref, trigger, canonical build run·SHA tag·digest와 preflight가 확정한 resolved target full SHA를 기록하고, 명시적 `target_sha` 입력과 dispatch의 `github.sha` 구분은 Actions run/event metadata에서 확인한다. Build·Argo·release audit 기록에는 resolved target SHA와 preflight 고정 digest를 사용한다.
+- Workflow_dispatch release에서는 canonical main build, triggering run의 Dev SHA tag digest 조회, preflight, approval과 승인 후 digest-only production deploy 결과가 구분된다.
 - Argo source revision이 target full SHA이고, migration과 모든 활성화 production workload가 preflight가 고정한 canonical immutable digest를 사용한다. Dev가 다른 시점에 조회한 SHA tag digest와의 일치는 요구하지 않는다.
 - Migration Job이 성공하고 API·Web Rollout·HPA와 background Deployment가 Healthy다.
 - Migration preflight와 postflight가 각각 backup/WAL, owner 직접 연결, obsolete migration identity 부재와 active runtime principal을 확인한다.
-- Production smoke와 OpenPanel/Sentry 배포 후 검증 결과가 기록된다.
+- Production smoke와 Sentry 배포 후 검증 결과가 기록된다.
 - Git tag와 production branch가 source·approval·rollback 경계로 사용되지 않는다.
 
 Preflight 또는 승인 후 migration·sync가 실패하면 production 상태를 변경하지 않거나 기존 workload를 유지한다. 원인을 수정한 main PR, DB-compatible revert PR 또는 승인된 workflow_dispatch SHA release로 canonical build 뒤 새 forward release를 실행한다. Production에서 image를 재빌드·재-push하지 않으며, tag push, 임의 branch dispatch, 직접 Argo sync와 DB rollback으로 우회하지 않는다.

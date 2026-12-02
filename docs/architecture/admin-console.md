@@ -11,7 +11,7 @@ Post 변경은 허용하지 않는다.
 처리되는 구조를 정의한다. 객체별 허용 필드와 제외 필드는
 [Admin Console Read Policy](../domain/policies/admin-console-read.md), Admin Console Viewer와
 `Account.Operator`의 분리는 [ADR 0026](../domain/decisions/0026-admin-console-tailscale-access-boundary.md)가
-소유한다. 구체적인 route, GraphQL field, 저장 모델과 UI layout은 각 구현 slice에서 정한다.
+소유한다.
 
 ## 신뢰 경계
 
@@ -29,10 +29,6 @@ Capabilities나 객체별 action을 추가로 계산하지 않는다.
 - Kubernetes node 자체, kubelet과 node 권한을 가진 운영 주체의 node-origin 연결은 신뢰된 인프라로 보고
   이번 위협 모델의 차단 대상에서 제외한다.
 - public Gateway, Funnel 또는 외부 LoadBalancer는 Admin Console entry로 사용하지 않는다.
-
-Admin ingress가 제공하는 Tailscale identity wire header의 UTF-8 Q encoded-word는 transport 구현에서
-정규화한다. Q 인코딩 문법 또는 UTF-8 검증에 실패한 선택적 identity는 없는 것으로 취급하며 접근 결과를
-바꾸지 않는다. 도메인 정책은 transport header를 인가 입력으로 소비하지 않는다.
 
 ## 요청 처리 경계
 
