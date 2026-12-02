@@ -122,7 +122,7 @@ test('exports manual spans and errors with Worker runtime metadata', () => {
   assert.equal(span?.release, 'worker-test-release');
 });
 
-test('traces each Activity as its own root without reporting its failure', () => {
+test('traces each Activity as its own root without reporting failures or propagating headers', () => {
   const result = spawnSync(
     process.execPath,
     [
@@ -148,10 +148,14 @@ test('traces each Activity as its own root without reporting its failure', () =>
           return { statusCode: 200 };
         };
 
-        const server = createServer((_request, response) => response.end('ok'));
+        const requests = [];
+        const server = createServer((request, response) => {
+          requests.push({ path: request.url, sentryTrace: request.headers['sentry-trace'] ?? null });
+          response.end('ok');
+        });
         await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-        await (await fetch('http://127.0.0.1:' + server.address().port + '/health')).text();
-        await new Promise((resolve) => server.close(resolve));
+        const origin = 'http://127.0.0.1:' + server.address().port;
+        await (await fetch(origin + '/health')).text();
 
         const environment = new MockActivityEnvironment(
           { activityType: 'refreshHomeTimeline', workflowType: 'homeTimelineWorkflow' },
@@ -167,11 +171,20 @@ test('traces each Activity as its own root without reporting its failure', () =>
             throw new Error('worker activity failure');
           })
           .catch(() => undefined);
+        await new MockActivityEnvironment(
+          { activityType: 'fetchRemoteDocument', workflowType: 'remotePostLookupWorkflow' },
+          { interceptors: [activityTracingInterceptor] },
+        ).run(async () => {
+          await (await fetch(origin + '/remote')).text();
+        });
+        await new Promise((resolve) => server.close(resolve));
         if (!(await Sentry.flush(1_000))) throw new Error('Worker Sentry did not flush');
         await Sentry.close(0);
 
         console.log(
           JSON.stringify({
+            origin,
+            requests,
             types: [...new Set(items.map(({ type }) => type))],
             transactions: items
               .filter(({ type }) => type === 'transaction')
@@ -200,7 +213,9 @@ test('traces each Activity as its own root without reporting its failure', () =>
   );
 
   assert.equal(result.status, 0, result.stderr);
-  const { types, transactions } = JSON.parse(result.stdout.trim()) as {
+  const { origin, requests, types, transactions } = JSON.parse(result.stdout.trim()) as {
+    origin: string;
+    requests: Array<{ path: string; sentryTrace: string | null }>;
     types: string[];
     transactions: Array<{
       name: string;
@@ -244,8 +259,23 @@ test('traces each Activity as its own root without reporting its failure', () =>
         status: 'internal_error',
         workflowType: 'homeTimelineWorkflow',
       },
+      {
+        name: 'fetchRemoteDocument',
+        runtime: 'worker',
+        spans: [`GET ${origin}/remote`],
+        status: 'ok',
+        workflowType: 'remotePostLookupWorkflow',
+      },
     ],
     'only Activity roots are traced; the health request and its unparented fetch are not',
   );
-  assert.equal(new Set(transactions.map(({ traceId }) => traceId)).size, 3);
+  assert.equal(new Set(transactions.map(({ traceId }) => traceId)).size, 4);
+  assert.deepEqual(
+    requests,
+    [
+      { path: '/health', sentryTrace: null },
+      { path: '/remote', sentryTrace: null },
+    ],
+    'trace headers must not reach non-Kosmo origins',
+  );
 });

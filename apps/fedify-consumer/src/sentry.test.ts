@@ -82,7 +82,7 @@ test('does not initialize Sentry without complete deployment metadata', () => {
   assert.equal(result.stdout.trim(), 'false');
 });
 
-test('exports profiled queue traces without Fedify signatures, recipients, or health requests', () => {
+test('exports profiled queue traces without Fedify secrets, health requests, or remote trace headers', () => {
   const result = spawnSync(
     process.execPath,
     [
@@ -106,12 +106,16 @@ test('exports profiled queue traces without Fedify signatures, recipients, or he
           return { statusCode: 200 };
         };
 
-        const server = createServer((_request, response) => response.end('ok'));
+        const requests = [];
+        const server = createServer((request, response) => {
+          requests.push({ path: request.url, sentryTrace: request.headers['sentry-trace'] ?? null });
+          response.end('ok');
+        });
         await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-        await (await fetch('http://127.0.0.1:' + server.address().port + '/health')).text();
-        await new Promise((resolve) => server.close(resolve));
+        const origin = 'http://127.0.0.1:' + server.address().port;
+        await (await fetch(origin + '/health')).text();
 
-        Sentry.startSpan(
+        await Sentry.startSpan(
           {
             attributes: {
               'activitypub.activity.bcc': ['https://remote.example/users/bcc-marker'],
@@ -119,16 +123,18 @@ test('exports profiled queue traces without Fedify signatures, recipients, or he
             },
             name: 'activitypub.outbox',
           },
-          () => {
+          async () => {
             Sentry.startSpan({ name: 'http_signatures.sign' }, (span) => {
               span.setAttribute('http_signatures.signature', 'signature-marker');
               span.setAttribute('http_signatures.key_id', 'https://kosmo.example/ap/actor/1#main-key');
             });
+            await (await fetch(origin + '/inbox', { method: 'POST' })).text();
             // Keeps the profiler running long enough to record more than one sample.
             const busyUntil = Date.now() + 250;
             while (Date.now() < busyUntil);
           },
         );
+        await new Promise((resolve) => server.close(resolve));
         if (!(await Sentry.flush(2_000))) throw new Error('Fedify consumer Sentry did not flush');
         await Sentry.close(0);
 
@@ -137,6 +143,7 @@ test('exports profiled queue traces without Fedify signatures, recipients, or he
             profiles: items
               .filter(({ type }) => type === 'profile')
               .map(({ payload }) => payload.transaction.name),
+            requests,
             transactions: items
               .filter(({ type }) => type === 'transaction')
               .map(({ payload }) => payload),
@@ -157,8 +164,9 @@ test('exports profiled queue traces without Fedify signatures, recipients, or he
   );
 
   assert.equal(result.status, 0, result.stderr);
-  const { profiles, transactions } = JSON.parse(result.stdout) as {
+  const { profiles, requests, transactions } = JSON.parse(result.stdout) as {
     profiles: string[];
+    requests: Array<{ path: string; sentryTrace: string | null }>;
     transactions: Array<{
       contexts: { trace: { data: Record<string, unknown> } };
       spans: Array<{ data: Record<string, unknown>; description: string }>;
@@ -191,4 +199,12 @@ test('exports profiled queue traces without Fedify signatures, recipients, or he
     'signatures must not leave the process',
   );
   assert.deepEqual(profiles, ['activitypub.outbox']);
+  assert.deepEqual(
+    requests,
+    [
+      { path: '/health', sentryTrace: null },
+      { path: '/inbox', sentryTrace: null },
+    ],
+    'trace headers must not reach remote ActivityPub servers',
+  );
 });

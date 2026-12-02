@@ -143,7 +143,7 @@ describe('HTTP server tracing', () => {
   ];
 
   for (const { runtime, cwd, preload } of runtimes) {
-    it(`profiles ${runtime} requests without tracing health checks`, () => {
+    it(`profiles ${runtime} requests without tracing health checks or propagating headers`, () => {
       const result = spawnSync(
         process.execPath,
         [
@@ -167,15 +167,23 @@ describe('HTTP server tracing', () => {
               return { statusCode: 200 };
             };
 
-            const server = createServer((request, response) => {
-              // Keeps the profiler running long enough to record more than one sample.
-              const busyUntil = request.url === '/graphql' ? Date.now() + 250 : 0;
-              while (Date.now() < busyUntil);
+            const healthChecks = [];
+            const server = createServer(async (request, response) => {
+              if (request.url === '/health') {
+                healthChecks.push(request.headers['sentry-trace'] ?? null);
+              } else {
+                // An outgoing request inside a traced request must not carry trace headers.
+                await (await fetch(origin + '/health')).text();
+                // Keeps the profiler running long enough to record more than one sample.
+                const busyUntil = Date.now() + 250;
+                while (Date.now() < busyUntil);
+              }
               response.end('ok');
             });
             await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+            const origin = 'http://127.0.0.1:' + server.address().port;
             for (const path of ['/health', '/graphql']) {
-              await (await fetch('http://127.0.0.1:' + server.address().port + path)).text();
+              await (await fetch(origin + path)).text();
             }
             await new Promise((resolve) => server.close(resolve));
             if (!(await Sentry.flush(2_000))) throw new Error('Sentry did not flush');
@@ -183,6 +191,7 @@ describe('HTTP server tracing', () => {
 
             console.log(
               JSON.stringify({
+                healthChecks,
                 profiles: items
                   .filter(({ type }) => type === 'profile')
                   .map(({ payload }) => payload.transaction.name),
@@ -202,6 +211,7 @@ describe('HTTP server tracing', () => {
             ...process.env,
             ENVIRONMENT: 'test',
             EXPO_PUBLIC_SENTRY_DSN: 'https://public@example.invalid/1',
+            INTERNAL_API_ORIGIN: 'http://api.internal.invalid',
             SENTRY_RELEASE: `${runtime}-test`,
           },
           encoding: 'utf8',
@@ -210,6 +220,7 @@ describe('HTTP server tracing', () => {
 
       assert.equal(result.status, 0, result.stderr);
       assert.deepEqual(JSON.parse(result.stdout), {
+        healthChecks: [null, null],
         profiles: ['GET /graphql'],
         transactions: [{ name: 'GET /graphql', runtime }],
       });

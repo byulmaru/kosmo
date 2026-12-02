@@ -32,6 +32,8 @@ if (dsn && environment && release) {
     profilesSampleRate: sampleRate,
     release,
     sendDefaultPii: false,
+    // Trace headers go only to Kosmo origins, and the Worker calls none of them over HTTP.
+    tracePropagationTargets: [],
     tracesSampleRate: sampleRate,
   });
 }

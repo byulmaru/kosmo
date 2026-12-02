@@ -8,6 +8,7 @@ const environment = process.env.ENVIRONMENT;
 const release = process.env.SENTRY_RELEASE;
 const enabled = Boolean(dsn && environment && release);
 const sampleRate = environment === 'prod' ? 0.1 : 1;
+const internalApiOrigin = URL.parse(process.env.INTERNAL_API_ORIGIN ?? '')?.origin;
 
 if (enabled) {
   Sentry.init({
@@ -18,14 +19,20 @@ if (enabled) {
     environment,
     integrations: (integrations) => [
       ...integrations.filter(({ name }) => name !== 'Graphql' && name !== 'Http'),
-      // Liveness probes would otherwise outnumber real requests among sampled traces.
-      Sentry.httpIntegration({ ignoreIncomingRequests: (urlPath) => urlPath === '/health' }),
+      Sentry.httpIntegration({
+        // Liveness probes and metrics scrapes would otherwise outnumber real requests.
+        ignoreIncomingRequests: (urlPath) => urlPath === '/health' || urlPath === '/metrics',
+      }),
       nodeProfilingIntegration(),
     ],
     initialScope: { tags: { runtime: 'web-bff' } },
     profilesSampleRate: sampleRate,
     release,
     sendDefaultPii: false,
+    // Trace headers go only to Kosmo origins: the API behind the GraphQL proxy.
+    tracePropagationTargets: internalApiOrigin
+      ? [new RegExp(`^${RegExp.escape(internalApiOrigin)}/`, 'u')]
+      : [],
     tracesSampleRate: sampleRate,
   });
 }

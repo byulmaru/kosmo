@@ -47,7 +47,7 @@ Profile은 API, Web BFF, Fedify consumer, Worker와 Native에서 수집한다. P
 
 측정 결과를 해석할 때는 요청·환경·release, 관측 기간과 sampled trace 수를 함께 기록한다. Trace 수를 전체 요청 수로, DB round-trip 시간을 PostgreSQL 서버 실행 시간으로 표현하지 않는다. Query optimization은 이 범위에 포함하지 않는다.
 
-Trace 전파 header는 Kosmo 공개 설정의 API origin과 Web origin으로 보내는 요청에만 붙인다. Web·Native는 같은 origin으로 보내는 요청만 request span으로 기록하므로 서명된 upload URL 같은 외부 요청 URL은 trace에 남지 않는다. Web trace는 오류 event처럼 현재 페이지 URL을 포함할 수 있다. Native 화면 이동 trace는 route template만 기록하고 실제 경로와 route parameter 값은 기록하지 않는다.
+Trace 전파 header는 Kosmo 자체 origin으로 보내는 요청에만 붙인다. Web·Native는 Kosmo 공개 설정의 API origin과 Web origin, Web BFF는 GraphQL proxy가 호출하는 API에만 붙이며, API·Fedify consumer·Worker는 HTTP 요청에 붙이지 않는다. 원격 ActivityPub 서버, OIDC provider, 외부 API 같은 그 밖의 요청에는 붙이지 않는다. Fedify queue 메시지에는 같은 trace를 잇기 위한 trace context를 싣는다. Web·Native는 같은 origin으로 보내는 요청만 request span으로 기록하므로 서명된 upload URL 같은 외부 요청 URL은 trace에 남지 않는다. Web trace는 오류 event처럼 현재 페이지 URL을 포함할 수 있다. Native 화면 이동 trace는 route template만 기록하고 실제 경로와 route parameter 값은 기록하지 않는다.
 
 Trace에는 인증 정보나 불필요한 사용자 콘텐츠를 별도 custom attribute로 추가하지 않는다. GraphQL 문서·변수는 별도 custom attribute로 추가하지 않으며, SDK의 HTTP 요청 본문(`request.data`) 기본 수집은 유지한다. 따라서 SDK가 수집한 요청 본문에는 GraphQL 문서·변수가 포함될 수 있다. Worker Activity 실패는 trace의 span 상태로만 남고 오류 event를 만들지 않는다.
 

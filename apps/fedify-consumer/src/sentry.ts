@@ -23,6 +23,8 @@ if (dsn && environment && release) {
     profilesSampleRate: sampleRate,
     release,
     sendDefaultPii: false,
+    // Trace headers go only to Kosmo origins, and remote ActivityPub servers are not among them.
+    tracePropagationTargets: [],
     tracesSampleRate: sampleRate,
   });
 }
