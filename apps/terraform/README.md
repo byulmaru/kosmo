@@ -5,18 +5,20 @@
 ## 관리 범위
 
 - 기존 Firebase 활성화와 Android/iOS 앱 등록 (`moe.kos`)
-- Firebase Cloud Messaging API, 전용 keyless sender service account와 EKS·OKE Worker Workload Identity Federation
+- Firebase Cloud Messaging API, 전용 keyless sender service account와 OKE Worker Workload Identity Federation
 - Google Play Developer API 활성화, Android Publisher 전용 service account와 최소 WIF 권한
 - Native Store Distribution이 Firebase Android/iOS client config를 빌드 시점에 읽을 수 있는 전용 service account와 최소 WIF 권한
 - 각 store workflow에 필요한 GitHub Actions Workload Identity Federation. Native Store Distribution의 Android job은 `main`의 정확한 workflow와 기존 `prod` Environment만 허용한다.
 - Terraform plan/apply가 공유하는 GitHub Actions WIF 서비스 계정
 - GitHub에서 직접 관리하는 Actions environment와 변수 (`terraform-apply`, 승인형 `prod` release)
 
-OKE Argo CD의 ApplicationSet `kosmo`는 이 Terraform이 Argo CD API로 관리한다. 이 ApplicationSet이 AppProject `kosmo` 안에 Application `kosmo-dev`와 `kosmo-prod`를 만든다. 환경별 values와 sync 정책은 generator 원소와 `templatePatch`로 나눈다. dev만 자동 sync하고 prod는 `Production Release`가 승인 뒤 sync한다. prod namespace에는 `managedNamespaceMetadata`로 라벨 `byulmaru.co/cnpg-backup: enabled`를 붙여 인프라의 공용 CNPG 백업 자격 증명(Secret `cnpg-backup-s3`)을 받는다. prod는 수동 sync이므로 라벨은 다음 Production Release sync 때 적용된다. AppProject, `kosmo-dev` namespace와 Argo CD RBAC는 `byulmaru/infrastructure`가 관리하고, `kosmo-prod` namespace는 prod Application의 `CreateNamespace=true`로 Argo CD가 만든다. Terraform plan과 apply는 Tailscale로 Argo CD에 접속하고 GitHub Actions OIDC를 Dex 토큰으로 교환한다. PR plan은 읽기 권한만 쓰고, apply는 `terraform-apply` environment subject의 ApplicationSet create/update 권한을 쓴다. `Deploy Dev`와 `Production Release`는 Application의 `targetRevision`과 Helm `parameters`를 직접 설정하며, ApplicationSet은 두 필드의 차이를 무시한다. 템플릿의 두 필드 값은 Application을 새로 만들 때만 쓰인다. `argocd app set -p`는 지정한 parameter만 추가하거나 바꾸므로, chart가 더 이상 읽지 않는 parameter는 Application에 남는다. 이런 parameter는 `argocd app unset -p <name>`으로 지운다. 배포 상태는 Argo CD의 sync와 rollout 결과에서 확인한다.
+OKE Argo CD의 ApplicationSet `kosmo`와 그것이 만드는 Application `kosmo-dev`, `kosmo-prod`는 이 Terraform이 관리한다. AppProject `kosmo`, `kosmo-dev` namespace와 Argo CD RBAC는 `byulmaru/infrastructure`가 관리한다.
 
-ApplicationSet plan에는 `metadata.resource_version`이 들어간다. ApplicationSet status가 바뀌면 이 값도 바뀌므로, ApplicationSet을 바꾸는 PR의 plan과 병합 뒤 main plan 사이에 배포가 있었다면 Terraform Apply가 plan 불일치로 중단된다. 이때는 PR plan을 다시 실행한 뒤 병합한다.
+Application의 source revision과 Helm parameter는 `Deploy Dev`와 `Production Release`가 배포할 때 정하므로 ApplicationSet은 이 값을 덮어쓰지 않는다. `argocd app set -p`는 parameter를 추가하거나 바꾸기만 하므로, chart가 더 이상 읽지 않는 parameter는 `argocd app unset -p <name>`으로 직접 지운다.
 
-ApplicationSet을 destroy하면 생성된 Application도 삭제되므로 `prevent_destroy`를 둔다. `metadata.name` 변경처럼 교체가 필요한 plan은 실패한다. 리소스 블록 자체를 지우면 `prevent_destroy`가 적용되지 않으므로 등록을 해제할 때는 Application을 남기도록 ApplicationSet을 `kubectl delete --cascade=orphan`으로 지우고 Terraform에서는 `removed` 블록(`destroy = false`)으로 state에서만 뺀다.
+ApplicationSet plan에는 `metadata.resource_version`이 들어간다. ApplicationSet을 바꾸는 PR의 plan과 병합 뒤 main plan 사이에 배포가 있었다면 Terraform Apply가 plan 불일치로 중단된다. 이때는 PR plan을 다시 실행한 뒤 병합한다.
+
+ApplicationSet을 destroy하면 생성된 Application도 지워진다. 등록을 해제할 때는 ApplicationSet을 `kubectl delete --cascade=orphan`으로 지우고 Terraform에서는 `removed` 블록(`destroy = false`)으로 state에서만 뺀다.
 
 Firebase를 Google Cloud 프로젝트에 추가하는 작업은 되돌릴 수 없다. 앱 리소스에는 `PREVENT` 삭제 정책을 적용한다.
 
@@ -93,18 +95,7 @@ Web 클라이언트의 푸시 등록은 FID 기반 설치 API와 Worker의 FCM W
 
 ## Firebase Cloud Messaging Worker identity
 
-Worker는 OKE에서 실행된다. Terraform은 `kosmo-oke` Workload Identity pool의 `kosmo-worker` provider를 OKE ServiceAccount
-issuer와 저장소의 `kosmo-oke-jwks.json`으로 구성하고, `kosmo-dev/kosmo-worker`와 `kosmo-prod/kosmo-worker` subject만
-`firebase-fcm-sender` identity를 impersonate할 수 있게 한다. 이전 EKS cluster용 `kosmo-eks` pool도 아직 Terraform에 남아 있다.
-기존 GitHub Actions WIF pool과 Firebase native config identity는 별도 유지하며, 서비스 계정 key는 만들지 않는다.
-Sender에는 Firebase Cloud Messaging API Admin role을 부여한다. 이 role에는 FCM 메시지 전송과 FCM topic subscription
-관리 권한이 포함된다.
-
-Terraform은 ApplicationSet의 환경별 Helm values에 Firebase project ID, WIF provider resource name과 service account email을
-전달한다. Helm은 `worker.fcm` 설정이 있을 때만 non-secret external-account ADC 설정을 ConfigMap으로 만들고,
-projected ServiceAccount JWT와 `GOOGLE_APPLICATION_CREDENTIALS`를 Worker에 연결한다. JWT audience는 WIF provider URL이며,
-ADC 설정과 projected token이 같은 provider를 가리킨다. 기본 Helm values에서는 FCM 설정을 비워 두고,
-Kubernetes의 기본 ServiceAccount token 자동 mount도 계속 비활성으로 둔다.
+Worker는 서비스 계정 key 없이 OKE ServiceAccount token을 Workload Identity Federation으로 교환해 `firebase-fcm-sender`로 FCM에 인증한다. 이 identity는 GitHub Actions WIF pool이나 Firebase native config identity와 공유하지 않는다.
 
 그 뒤 `apps/terraform/**` 또는 Terraform workflow가 바뀐 PR에서는 GCP/Firebase/IAM/WIF plan을 실행해 PR comment와 artifact로 남긴다. Plan artifact는 저장소의 Actions 보존 기간만큼 유지하며 apply는 병합된 PR head와 일치하는 미만료 artifact만 선택한다.
 
