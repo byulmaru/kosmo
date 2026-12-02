@@ -1,4 +1,5 @@
-import { unstable_navigationEvents } from 'expo-router';
+// expo-router 58 no longer exports unstable_navigationEvents publicly; this internal emitter carries the same actionDispatched event.
+import { internalNavigationEvents } from 'expo-router/build/global-state/internalNavigationEvents';
 import {
   createContext,
   useCallback,
@@ -93,7 +94,7 @@ export function PostMediaViewerHostProvider({ children }: PropsWithChildren) {
   const lifecycleFallbackFocus = screenFallback ?? fallbackFocus;
 
   useEffect(
-    () => unstable_navigationEvents.addListener('actionDispatched', closeViewer),
+    () => internalNavigationEvents.addListener('actionDispatched', closeViewer),
     [closeViewer],
   );
 

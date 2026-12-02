@@ -83,9 +83,11 @@ mockModule('react-relay', {
 });
 mockModule('expo-router', {
   Link: ({ children }: { children: ReactNode }) => children,
-  unstable_navigationEvents: { addListener: () => () => undefined },
   useIsFocused: () => true,
   useRouter: () => ({ push: (href: string) => navigations.push(href) }),
+});
+mockModule('expo-router/build/global-state/internalNavigationEvents', {
+  internalNavigationEvents: { addListener: () => () => undefined },
 });
 mockModule('react-native', {
   Platform: { OS: 'ios' },

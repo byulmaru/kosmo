@@ -78,6 +78,12 @@ const config: StorybookConfig = {
           replacement: fileURLToPath(new URL('./mocks/expo-router.tsx', import.meta.url)),
         },
         {
+          find: /^expo-router\/build\/global-state\/internalNavigationEvents$/,
+          replacement: fileURLToPath(
+            new URL('./mocks/expo-router-internal-navigation-events.ts', import.meta.url),
+          ),
+        },
+        {
           find: /^expo-secure-store$/,
           replacement: fileURLToPath(new URL('./mocks/expo-secure-store.ts', import.meta.url)),
         },
