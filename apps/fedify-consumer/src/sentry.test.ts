@@ -81,3 +81,114 @@ test('does not initialize Sentry without complete deployment metadata', () => {
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout.trim(), 'false');
 });
+
+test('exports profiled queue traces without Fedify signatures, recipients, or health requests', () => {
+  const result = spawnSync(
+    process.execPath,
+    [
+      '--import',
+      'tsx',
+      '--import',
+      './src/sentry.ts',
+      '--input-type=module',
+      '-e',
+      `
+        import { createServer } from 'node:http';
+        import * as Sentry from '@sentry/node';
+
+        const transport = Sentry.getClient()?.getTransport();
+        if (!transport) throw new Error('Fedify consumer Sentry client was not initialized');
+        const items = [];
+        transport.send = async (envelope) => {
+          for (const [headers, payload] of envelope[1]) {
+            items.push({ type: headers.type, payload });
+          }
+          return { statusCode: 200 };
+        };
+
+        const server = createServer((_request, response) => response.end('ok'));
+        await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+        await (await fetch('http://127.0.0.1:' + server.address().port + '/health')).text();
+        await new Promise((resolve) => server.close(resolve));
+
+        Sentry.startSpan(
+          {
+            attributes: {
+              'activitypub.activity.bcc': ['https://remote.example/users/bcc-marker'],
+              'activitypub.activity.type': 'https://www.w3.org/ns/activitystreams#Create',
+            },
+            name: 'activitypub.outbox',
+          },
+          () => {
+            Sentry.startSpan({ name: 'http_signatures.sign' }, (span) => {
+              span.setAttribute('http_signatures.signature', 'signature-marker');
+              span.setAttribute('http_signatures.key_id', 'https://kosmo.example/ap/actor/1#main-key');
+            });
+            // Keeps the profiler running long enough to record more than one sample.
+            const busyUntil = Date.now() + 250;
+            while (Date.now() < busyUntil);
+          },
+        );
+        if (!(await Sentry.flush(2_000))) throw new Error('Fedify consumer Sentry did not flush');
+        await Sentry.close(0);
+
+        console.log(
+          JSON.stringify({
+            profiles: items
+              .filter(({ type }) => type === 'profile')
+              .map(({ payload }) => payload.transaction.name),
+            transactions: items
+              .filter(({ type }) => type === 'transaction')
+              .map(({ payload }) => payload),
+          }),
+        );
+      `,
+    ],
+    {
+      cwd,
+      env: {
+        ...process.env,
+        ENVIRONMENT: 'test',
+        EXPO_PUBLIC_SENTRY_DSN: dsn,
+        SENTRY_RELEASE: 'fedify-consumer-test',
+      },
+      encoding: 'utf8',
+    },
+  );
+
+  assert.equal(result.status, 0, result.stderr);
+  const { profiles, transactions } = JSON.parse(result.stdout) as {
+    profiles: string[];
+    transactions: Array<{
+      contexts: { trace: { data: Record<string, unknown> } };
+      spans: Array<{ data: Record<string, unknown>; description: string }>;
+      tags: Record<string, string>;
+      transaction: string;
+    }>;
+  };
+  assert.deepEqual(
+    transactions.map(({ transaction }) => transaction),
+    ['activitypub.outbox'],
+    'health requests must not create transactions',
+  );
+  const [outbox] = transactions;
+  assert.equal(outbox?.tags.runtime, 'fedify-consumer');
+  assert.equal(
+    outbox?.contexts.trace.data['activitypub.activity.type'],
+    'https://www.w3.org/ns/activitystreams#Create',
+  );
+  assert.equal(
+    outbox?.spans.find(({ description }) => description === 'http_signatures.sign')?.data[
+      'http_signatures.key_id'
+    ],
+    'https://kosmo.example/ap/actor/1#main-key',
+  );
+  const serialized = JSON.stringify(transactions);
+  assert.equal(serialized.includes('bcc-marker'), false, 'recipients must not leave the process');
+  assert.equal(
+    serialized.includes('signature-marker'),
+    false,
+    'signatures must not leave the process',
+  );
+  assert.deepEqual(profiles, ['activitypub.outbox']);
+});

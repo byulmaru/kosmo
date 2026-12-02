@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { describe, it, mock } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import * as Sentry from '@sentry/node';
 import type { Event } from '@sentry/node';
 
@@ -128,4 +130,89 @@ describe('API Sentry configuration', () => {
       send.mock.restore();
     }
   });
+});
+
+describe('HTTP server tracing', () => {
+  const runtimes = [
+    { runtime: 'api', cwd: new URL('..', import.meta.url), preload: './src/sentry.ts' },
+    {
+      runtime: 'web-bff',
+      cwd: new URL('../../web/', import.meta.url),
+      preload: './src/server/sentry.ts',
+    },
+  ];
+
+  for (const { runtime, cwd, preload } of runtimes) {
+    it(`profiles ${runtime} requests without tracing health checks`, () => {
+      const result = spawnSync(
+        process.execPath,
+        [
+          '--import',
+          'tsx',
+          '--import',
+          preload,
+          '--input-type=module',
+          '-e',
+          `
+            import { createServer } from 'node:http';
+            import * as Sentry from '@sentry/node';
+
+            const transport = Sentry.getClient()?.getTransport();
+            if (!transport) throw new Error('Sentry client was not initialized');
+            const items = [];
+            transport.send = async (envelope) => {
+              for (const [headers, payload] of envelope[1]) {
+                items.push({ type: headers.type, payload });
+              }
+              return { statusCode: 200 };
+            };
+
+            const server = createServer((request, response) => {
+              // Keeps the profiler running long enough to record more than one sample.
+              const busyUntil = request.url === '/graphql' ? Date.now() + 250 : 0;
+              while (Date.now() < busyUntil);
+              response.end('ok');
+            });
+            await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+            for (const path of ['/health', '/graphql']) {
+              await (await fetch('http://127.0.0.1:' + server.address().port + path)).text();
+            }
+            await new Promise((resolve) => server.close(resolve));
+            if (!(await Sentry.flush(2_000))) throw new Error('Sentry did not flush');
+            await Sentry.close(0);
+
+            console.log(
+              JSON.stringify({
+                profiles: items
+                  .filter(({ type }) => type === 'profile')
+                  .map(({ payload }) => payload.transaction.name),
+                transactions: items
+                  .filter(({ type }) => type === 'transaction')
+                  .map(({ payload }) => ({
+                    name: payload.transaction,
+                    runtime: payload.tags?.runtime,
+                  })),
+              }),
+            );
+          `,
+        ],
+        {
+          cwd: fileURLToPath(cwd),
+          env: {
+            ...process.env,
+            ENVIRONMENT: 'test',
+            EXPO_PUBLIC_SENTRY_DSN: 'https://public@example.invalid/1',
+            SENTRY_RELEASE: `${runtime}-test`,
+          },
+          encoding: 'utf8',
+        },
+      );
+
+      assert.equal(result.status, 0, result.stderr);
+      assert.deepEqual(JSON.parse(result.stdout), {
+        profiles: ['GET /graphql'],
+        transactions: [{ name: 'GET /graphql', runtime }],
+      });
+    });
+  }
 });
