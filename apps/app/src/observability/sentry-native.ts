@@ -16,6 +16,8 @@ const channel = getPublicConfig('channel');
 const dsn = getPublicConfig('sentryDsn');
 const release = process.env.EXPO_PUBLIC_SENTRY_RELEASE;
 const enabled = Boolean(dsn && channel && release);
+// Expo Router owns the navigation container, so the root layout registers it after mount.
+const navigationIntegration = Sentry.reactNavigationIntegration();
 
 type HandledErrorContext = Readonly<Record<string, string | number | boolean>>;
 
@@ -35,6 +37,7 @@ if (enabled) {
       Sentry.reactNativeTracingIntegration({
         shouldCreateSpanForRequest: (url) => ownOrigins.some((origin) => origin.test(url)),
       }),
+      navigationIntegration,
     ],
     profilesSampleRate: sampleRate,
     release,
@@ -43,6 +46,12 @@ if (enabled) {
     tracesSampleRate: sampleRate,
   });
 }
+
+export const registerNavigationContainer = (navigationContainerRef: unknown): void => {
+  if (enabled) {
+    navigationIntegration.registerNavigationContainer(navigationContainerRef);
+  }
+};
 
 export const captureReactError = (cause: unknown, info: ErrorInfo): void => {
   if (!enabled || cause instanceof RelayTransportError) {

@@ -40,6 +40,9 @@ if (enabled) {
   });
 }
 
+// Browser tracing follows the History API, so Web has no navigation container to register.
+export const registerNavigationContainer: (navigationContainerRef: unknown) => void = () => {};
+
 export const captureReactError = (cause: unknown, info: ErrorInfo): void => {
   if (enabled && !(cause instanceof RelayTransportError)) {
     Sentry.captureReactException(cause, info, {

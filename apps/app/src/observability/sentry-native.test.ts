@@ -16,6 +16,8 @@ type CaptureCall = {
 const initCalls: InitOptions[] = [];
 const captureCalls: CaptureCall[] = [];
 const feedbackCalls: Array<{ params: unknown; hint: unknown }> = [];
+const navigationRegistrations: Array<{ integration: unknown; navigationContainerRef: unknown }> =
+  [];
 let clientInitialized = false;
 let captureExceptionThrows = false;
 let captureMessageThrows = false;
@@ -46,6 +48,15 @@ mock.module('@sentry/react-native', {
       clientInitialized = true;
     },
     reactNativeTracingIntegration: (options: unknown) => ({ name: 'ReactNativeTracing', options }),
+    reactNavigationIntegration: () => {
+      const integration = {
+        name: 'ReactNavigation',
+        registerNavigationContainer: (navigationContainerRef: unknown) => {
+          navigationRegistrations.push({ integration, navigationContainerRef });
+        },
+      };
+      return integration;
+    },
     withScope: (
       callback: (scope: {
         setContext: (key: string, context: unknown) => void;
@@ -92,6 +103,7 @@ describe('Native app Sentry configuration', () => {
     initCalls.length = 0;
     captureCalls.length = 0;
     feedbackCalls.length = 0;
+    navigationRegistrations.length = 0;
     clientInitialized = false;
     captureExceptionThrows = false;
     captureMessageThrows = false;
@@ -99,12 +111,32 @@ describe('Native app Sentry configuration', () => {
 
   it('does not initialize or capture without a release', async () => {
     delete process.env.EXPO_PUBLIC_SENTRY_RELEASE;
-    const { captureHandledError, captureReactError } = await import(`${sentryModule}?disabled`);
+    const { captureHandledError, captureReactError, registerNavigationContainer } = await import(
+      `${sentryModule}?disabled`
+    );
 
     captureHandledError(new Error('not sent'), { operation: 'upload' });
     captureReactError(new Error('not sent'), { componentStack: '\n    at Screen' } as ErrorInfo);
+    registerNavigationContainer({ current: null });
     assert.equal(initCalls.length, 0);
     assert.equal(captureCalls.length, 0);
+    assert.equal(navigationRegistrations.length, 0);
+  });
+
+  it('registers the navigation container with the initialized navigation integration', async () => {
+    process.env.EXPO_PUBLIC_SENTRY_RELEASE = 'kosmo@abc123';
+    const { registerNavigationContainer } = await import(`${sentryModule}?navigation`);
+    const navigationContainerRef = { current: null };
+
+    registerNavigationContainer(navigationContainerRef);
+
+    const navigation = (initCalls[0]?.integrations as Array<{ name: string }>).find(
+      ({ name }) => name === 'ReactNavigation',
+    );
+    assert.ok(navigation, 'navigation tracing must be part of the initialized integrations');
+    assert.equal(navigationRegistrations.length, 1);
+    assert.strictEqual(navigationRegistrations[0]?.integration, navigation);
+    assert.strictEqual(navigationRegistrations[0]?.navigationContainerRef, navigationContainerRef);
   });
 
   it('initializes with release metadata and privacy settings', async () => {
