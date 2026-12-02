@@ -135,8 +135,13 @@ before(() => {
     mockModule(buildModule(path), {});
   }
   mockModule(buildModule('layouts/stack-utils/index.js'), {});
+  // stack-router.js wraps the base router with extendRouter from this module, so the mock must provide it.
+  const { extendRouter } = require(
+    join(buildDirectory, 'react-navigation/routers/extendRouter.js'),
+  ) as { extendRouter: unknown };
   mockModule(buildModule('react-navigation/native/index.js'), {
     StackRouter: baseStackRouter,
+    extendRouter,
   });
   mockModule(buildModule('utils/children.js'), {});
   mockModule(buildModule('views/Protected.js'), {});

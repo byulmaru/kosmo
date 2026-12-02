@@ -1,10 +1,20 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import { it } from 'node:test';
+import { it, mock } from 'node:test';
 
 const require = createRequire(import.meta.url);
 const buildDirectory = dirname(require.resolve('expo-router'));
+
+// global-state/utils.js reads react-native and expo-constants while it loads. The real react-native
+// entry uses Flow `import typeof`, which the tsx loader cannot transform, and this test only needs
+// the history modules, so both are replaced before the require calls below.
+mock.module('react-native', {
+  exports: { useColorScheme: () => 'light' },
+} as unknown as Parameters<typeof mock.module>[1]);
+mock.module('expo-constants', {
+  exports: { __esModule: true, default: { expoConfig: undefined } },
+} as unknown as Parameters<typeof mock.module>[1]);
 
 type NavigationState = {
   index: number;
