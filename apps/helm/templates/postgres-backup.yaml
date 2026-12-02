@@ -1,28 +1,5 @@
 {{- $oke := eq .Values.postgres.existingCluster "kosmo-postgres" }}
 {{- if and (eq .Values.env "prod") (or $oke (not .Values.postgres.existingCluster)) }}
-{{- if $oke }}
-apiVersion: secrets.hashicorp.com/v1beta1
-kind: VaultStaticSecret
-metadata:
-  name: kosmo-postgres-backup-s3
-  annotations:
-    argocd.argoproj.io/sync-wave: "-2"
-spec:
-  vaultAuthRef: vso-kubernetes-sync
-  mount: secret
-  type: kv-v2
-  path: kubernetes/kosmo/prod/postgres-backup
-  refreshAfter: 5m
-  destination:
-    name: kosmo-postgres-backup-s3
-    create: true
-    overwrite: true
-    transformation:
-      includes:
-        - "^ACCESS_KEY_ID$"
-        - "^ACCESS_SECRET_KEY$"
----
-{{- end }}
 apiVersion: v1
 kind: ServiceAccount
 metadata:

@@ -249,7 +249,3 @@ oci os bucket get --region ap-chuncheon-1 \
 ```
 
 `kosmo-prod`와 source S3 bucket은 유지되어야 한다. Restore 실패 시 원인을 기록하고 namespace를 정리한 뒤 같은 달 안에 재실행한다. 실제 backup과 최초 restore 증거가 없으면 `PROD-546` 또는 관련 OpenSpec을 완료·archive하지 않는다.
-
-## 공용 버킷 전환 기간
-
-2026-12에 ObjectStore를 전용 버킷 `byulmaru-kosmo-prod-backup`에서 공용 버킷으로 옮겼다. 전환 이전의 base backup과 WAL은 옛 버킷에만 있고, 새 경로의 복구 가능 시점은 전환 뒤 첫 base backup부터 시작한다. 옛 버킷과 OpenBao `secret/kubernetes/kosmo/prod/postgres-backup`, `VaultStaticSecret` `kosmo-postgres-backup-s3`는 새 경로 검증이 끝날 때까지 유지한다. 그 사이 전환 이전 시점으로 복구해야 하면 2단계 ObjectStore에 옛 버킷 경로와 옛 자격 증명을 쓴다.
