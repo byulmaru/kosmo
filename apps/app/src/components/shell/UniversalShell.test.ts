@@ -188,6 +188,8 @@ mockModule('@/components/ui/useSafeAreaPadding', {
 mockModule('@/relay/RelayActorProvider', {
   RelayActorBoundary: PassThrough,
   useRelayActorLifecycleKey: () => 'actor:0',
+  // 계정이 바뀌면 auth 키도 바뀐다. 실제로는 resetSession이 두 키를 함께 올린다.
+  useRelayAuthLifecycleKey: () => `auth:${accountId ?? 'guest'}`,
 });
 
 mockModule('@/components/notification/NotificationStreamUpdates', {
@@ -239,7 +241,12 @@ mockModule('./RightRail', {
     return null;
   },
   RightRailFooter: () => {
-    rightRailFooterCount++;
+    useEffect(() => {
+      rightRailFooterCount += 1;
+      return () => {
+        rightRailFooterCount -= 1;
+      };
+    }, []);
     return null;
   },
 });

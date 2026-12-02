@@ -98,7 +98,7 @@ export function SettingsNavigationList({
               setProfileFocusVisible(Boolean(target.matches?.(':focus-visible')));
             }}
             disabled={profileLoading}
-            onPress={shellChrome.openProfileSwitcher}
+            onPress={profileLoading ? undefined : shellChrome.openProfileSwitcher}
             onPointerDown={() => setProfileFocusVisible(false)}
             style={[
               styles.profileTrigger,

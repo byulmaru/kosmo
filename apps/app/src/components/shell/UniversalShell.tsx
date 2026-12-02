@@ -25,7 +25,11 @@ import { NotificationReadAllProvider } from '@/components/notification/Notificat
 import { NotificationStreamUpdates } from '@/components/notification/NotificationStreamUpdates';
 import { PostMediaViewerScreenFallbackProvider } from '@/components/post/PostMediaViewerHost';
 import { getBottomTabBarContentHeight } from '@/components/ui/navigationChrome';
-import { RelayActorBoundary, useRelayActorLifecycleKey } from '@/relay/RelayActorProvider';
+import {
+  RelayActorBoundary,
+  useRelayActorLifecycleKey,
+  useRelayAuthLifecycleKey,
+} from '@/relay/RelayActorProvider';
 import { useSession } from '@/session/SessionProvider';
 import { useTheme } from '@/theme/ThemeProvider';
 import { breakpoints, spacing } from '@/theme/tokens';
@@ -75,6 +79,7 @@ const ShellQuery = graphql`
 
 type LoadedShellData = {
   actorKey: string;
+  authKey: string;
   data: UniversalShellQuery['response'];
 };
 
@@ -84,6 +89,7 @@ type LoadedShellData = {
  */
 function ShellDataLoader({ onLoaded }: { onLoaded: (loaded: LoadedShellData) => void }) {
   const actorKey = useRelayActorLifecycleKey();
+  const authKey = useRelayAuthLifecycleKey();
   const data = useLazyLoadQuery<UniversalShellQuery>(
     ShellQuery,
     {},
@@ -91,10 +97,10 @@ function ShellDataLoader({ onLoaded }: { onLoaded: (loaded: LoadedShellData) => 
   );
 
   // Lift before paint so the shell does not render one frame without the loaded profile.
-  // The parent ignores entries whose actorKey no longer matches, so stale actor data never shows.
+  // The parent ignores entries whose actor or auth key no longer matches, so stale data never shows.
   useLayoutEffect(() => {
-    onLoaded({ actorKey, data });
-  }, [actorKey, data, onLoaded]);
+    onLoaded({ actorKey, authKey, data });
+  }, [actorKey, authKey, data, onLoaded]);
 
   return null;
 }
@@ -195,9 +201,14 @@ function UniversalShellContent({ children }: { children?: ReactNode }) {
     pendingDrawerHomeReselectionRef.current = true;
   }, []);
   const actorKey = useRelayActorLifecycleKey();
+  const authKey = useRelayAuthLifecycleKey();
   const [loadedShell, setLoadedShell] = useState<LoadedShellData | null>(null);
-  // Data loaded for a previous actor is not shown while the current actor's query is pending.
-  const data = loadedShell && loadedShell.actorKey === actorKey ? loadedShell.data : null;
+  // Data loaded for a previous actor or account is not shown while the current query is pending.
+  // accountId is read from the session without actor gating, so the auth key must gate it too.
+  const data =
+    loadedShell && loadedShell.actorKey === actorKey && loadedShell.authKey === authKey
+      ? loadedShell.data
+      : null;
   const profile = data?.currentSession?.selectedProfile ?? null;
   const web = Platform.OS === 'web';
   const publicContentRoute =

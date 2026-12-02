@@ -34,6 +34,7 @@ const queryModes: Record<QueryName, QueryMode> = {
 };
 const queryHistory: Array<{ fetchKey: unknown; query: QueryName }> = [];
 const pendingSessionQueries: Array<() => void> = [];
+const readyQueryResult = { action: 'ready' };
 const pendingRootRenders: Array<() => void> = [];
 const platform = { OS: 'web' };
 const routerReplacements: string[] = [];
@@ -278,7 +279,9 @@ mockModule('react-relay', {
         me: mockAccountId ? { id: mockAccountId, name: 'Account' } : null,
       };
     }
-    return { action: 'ready' };
+    // Relay는 store가 바뀌지 않으면 같은 참조를 돌려준다. 새 객체를 매번 만들면
+    // ShellDataLoader의 layout effect가 매 렌더마다 setState를 반복해 루프에 빠진다.
+    return readyQueryResult;
   },
 });
 mockModule(new URL('../analytics/client.ts', import.meta.url), {
