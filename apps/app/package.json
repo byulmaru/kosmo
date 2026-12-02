@@ -39,7 +39,7 @@
     "@react-native-firebase/app": "26.4.0",
     "@react-native-firebase/messaging": "26.4.0",
     "@sentry/react": "^10.66.0",
-    "@sentry/react-native": "^8.24.0",
+    "@sentry/react-native": "~8.28.1",
     "@sun-typeface/suit": "^2.0.5",
     "emoji-datasource-google": "16.0.0",
     "emojibase-data": "17.0.0",

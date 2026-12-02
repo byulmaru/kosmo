@@ -60,8 +60,9 @@ const toastCalls: Array<{
   message: string;
   options: { tone: 'danger' | 'info' | 'success' | 'warning' };
 }> = [];
-let preventRemoveCallback: ((options: { data: { action: NavigationAction } }) => void) | null =
-  null;
+let preventRemoveCallback:
+  | ((options: { data: { action: NavigationAction }; repeat: () => void }) => void)
+  | null = null;
 let preventRemoveEnabled = false;
 let discardDialogProps: DiscardDialogProps | null = null;
 let lastBackEvent: BeforeRemoveEvent | null = null;
@@ -173,10 +174,11 @@ mockModule('expo-router', {
 mockModule('expo-router/react-navigation', {
   usePreventRemove: (
     enabled: boolean,
-    callback: (options: { data: { action: NavigationAction } }) => void,
+    callback: (options: { data: { action: NavigationAction }; repeat: () => void }) => void,
   ) => {
     preventRemoveEnabled = enabled;
     preventRemoveCallback = callback;
+    return () => undefined;
   },
 });
 mockModule('react-native', {
@@ -311,7 +313,7 @@ function emitBeforeRemove(action: NavigationAction): BeforeRemoveEvent {
   if (preventRemoveEnabled) {
     assert.ok(preventRemoveCallback);
     event.preventDefault();
-    preventRemoveCallback({ data: { action } });
+    preventRemoveCallback({ data: { action }, repeat: () => undefined });
   }
   return event;
 }

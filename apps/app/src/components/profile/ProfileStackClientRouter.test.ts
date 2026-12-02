@@ -123,12 +123,10 @@ before(() => {
   });
   for (const path of [
     'Route.js',
-    'global-state/storeContext.js',
     'global-state/utils.js',
     'hooks/useCurrentRouteInfo.js',
     'link/zoom/ZoomTransitionEnabler.js',
     'link/zoom/zoom-transition-context-providers.js',
-    'navigationEvents/index.js',
     'primitives/index.js',
     'views/EmptyRoute.js',
     'views/SuspenseFallback.js',
@@ -136,7 +134,6 @@ before(() => {
   ]) {
     mockModule(buildModule(path), {});
   }
-  mockModule(buildModule('import-mode/index.js'), { default: () => undefined });
   mockModule(buildModule('layouts/stack-utils/index.js'), {});
   mockModule(buildModule('react-navigation/native/index.js'), {
     StackRouter: baseStackRouter,
@@ -144,7 +141,8 @@ before(() => {
   mockModule(buildModule('utils/children.js'), {});
   mockModule(buildModule('views/Protected.js'), {});
 
-  const { getSingularId } = require(join(buildDirectory, 'useScreens.js')) as {
+  // The stack router imports getSingularId from utils, not from useScreens.
+  const { getSingularId } = require(join(buildDirectory, 'utils/getSingularId.js')) as {
     getSingularId: (name: string, options?: { params?: { profileHandle?: string } }) => string;
   };
   dynamicRouteOptions = {
