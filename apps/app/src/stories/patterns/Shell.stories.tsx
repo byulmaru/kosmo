@@ -3165,6 +3165,13 @@ export const ResponsiveProfilePickerCompact: Story = {
     await userEvent.click(options[1]!);
     await waitFor(() => expect(canvas.queryByLabelText('프로필 전환')).toBeNull());
 
+    // 전환 뒤 셸 데이터를 다시 받는 동안 트리거가 비활성이므로 활성화될 때까지 기다린다.
+    await waitFor(() =>
+      expect(canvas.getByRole('button', { name: '프로필 목록' })).not.toHaveAttribute(
+        'aria-disabled',
+        'true',
+      ),
+    );
     trigger = await canvas.findByRole('button', { name: '프로필 목록' });
     await userEvent.click(trigger);
     await userEvent.click(await canvas.findByText('홈 타임라인'));

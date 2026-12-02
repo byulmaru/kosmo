@@ -305,6 +305,13 @@ export const UniversalMobileProfilePickerKeyboard: Story = {
     await userEvent.keyboard(' ');
     await waitFor(() => expect(profileTrigger).toHaveAttribute('aria-expanded', 'false'));
 
+    // 선택 뒤 셸 데이터를 다시 받는 동안 트리거가 비활성이므로 활성화될 때까지 기다린다.
+    await waitFor(() =>
+      expect(page.getByRole('button', { name: '프로필 목록' })).not.toHaveAttribute(
+        'aria-disabled',
+        'true',
+      ),
+    );
     profileTrigger.focus();
     await userEvent.keyboard('{Enter}');
     const reopenedPicker = await page.findByLabelText('프로필 전환');
