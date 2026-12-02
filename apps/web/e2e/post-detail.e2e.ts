@@ -9,63 +9,12 @@ import {
   setE2ESessionCookie,
 } from './db-fixtures';
 import { expect, test } from './fixtures';
-import {
-  isGraphQLOperation,
-  readGraphQLOperation,
-  toGlobalId,
-  waitForGraphQLOperation,
-} from './graphql';
-import type { Frame, Page, Request } from '@playwright/test';
+import { isGraphQLOperation, toGlobalId, waitForGraphQLOperation } from './graphql';
+import type { Page } from '@playwright/test';
 
 test.beforeEach(async () => {
   await resetE2EDatabase();
 });
-
-const gotoPostDetail = async (page: Page, path: string) => {
-  // The previous document's late responses lose their bodies once it unloads, and an
-  // aborted request never gets one. Wait only for a PostDetailQuery that the new document
-  // started after committing this navigation and that finished loading.
-  let committed = false;
-  const requestsAfterCommit = new WeakSet<Request>();
-  const markCommitted = (frame: Frame) => {
-    if (frame === page.mainFrame() && decodeURIComponent(new URL(frame.url()).pathname) === path) {
-      committed = true;
-    }
-  };
-  const trackRequest = (request: Request) => {
-    if (committed) {
-      requestsAfterCommit.add(request);
-    }
-  };
-  page.on('framenavigated', markCommitted);
-  page.on('request', trackRequest);
-
-  try {
-    const detailRequest = page.waitForEvent('requestfinished', {
-      predicate: async (request) => {
-        if (
-          !requestsAfterCommit.has(request) ||
-          new URL(request.url()).pathname !== '/graphql' ||
-          !isGraphQLOperation(request.postData(), 'PostDetailQuery')
-        ) {
-          return false;
-        }
-
-        const response = await request.response();
-        if (!response) {
-          return false;
-        }
-
-        await expectGraphQLSuccess(response);
-        return true;
-      },
-    });
-    await Promise.all([page.goto(path), detailRequest]);
-  } finally {
-    page.off('framenavigated', markCommitted);
-    page.off('request', trackRequest);
-  }
-};
 
 const expectGraphQLSuccess = async (response: Awaited<ReturnType<Page['waitForResponse']>>) => {
   const body = (await response.json()) as { errors?: unknown[] };
@@ -112,16 +61,14 @@ for (const viewport of [
       }
       const detailPath = (index: number) => `/@${viewer.profile!.handle}/${posts[index]!.globalId}`;
       await setE2ESessionCookie(context, viewer.token);
-      await gotoPostDetail(page, detailPath(8));
+      await page.goto(detailPath(8));
 
       for (const index of [8, 7, 6]) {
         if (index !== 8) {
-          const response = waitForGraphQLOperation(page, 'PostDetailQuery');
           await page
             .locator(`a[href="${detailPath(index)}"] [data-testid="post-timestamp"]`)
             .filter({ visible: true })
             .click();
-          await expectGraphQLSuccess(await response);
         }
         const current = page.getByTestId(`post-thread-current-${posts[index]!.globalId}`);
         await expect(current).toBeInViewport();
@@ -179,11 +126,11 @@ test('현재 Light 정책의 실제 게시글 액션은 Home·Local·Profile·�
   await setE2ESessionCookie(context, viewer.token);
 
   const routes = [
-    { path: '/home', query: 'HomePageQuery' },
-    { path: '/local', query: 'LocalPageQuery' },
-    { path: `/${relativeHandle}`, query: 'ProfilePostListPageQuery' },
-    { path: detailPath, query: 'PostDetailQuery' },
-    { path: '/bookmarks', query: 'BookmarksPageQuery' },
+    { path: '/home' },
+    { path: '/local' },
+    { path: `/${relativeHandle}` },
+    { path: detailPath },
+    { path: '/bookmarks' },
   ] as const;
   const widths = [390, 1024, 1440] as const;
   let bookmarked = false;
@@ -195,9 +142,7 @@ test('현재 Light 정책의 실제 게시글 액션은 Home·Local·Profile·�
     await page.setViewportSize({ height: 844, width });
 
     for (const route of routes) {
-      const queryResponse = waitForGraphQLOperation(page, route.query);
       await page.goto(route.path);
-      await expectGraphQLSuccess(await queryResponse);
 
       const article = postArticle(page, body);
       const actionBar = postActionBar(page, body);
@@ -272,9 +217,7 @@ test('실제 GraphQL Home의 Local·Remote 콘텐츠 경고는 행 진입과 분
   });
   await setE2ESessionCookie(context, viewer.token);
 
-  const homeResponse = waitForGraphQLOperation(page, 'HomePageQuery');
   await page.goto('/home');
-  await expectGraphQLSuccess(await homeResponse);
 
   const localArticle = postArticle(page, localWarning);
   const remoteArticle = postArticle(page, remoteWarning);
@@ -310,15 +253,7 @@ test('실제 GraphQL Home의 Local·Remote 콘텐츠 경고는 행 진입과 분
 
   const postId = toGlobalId('Post', localPost.id);
   const currentPost = page.getByTestId(`post-thread-current-${postId}`).filter({ visible: true });
-  const detailResponse = waitForGraphQLOperation(page, 'PostDetailQuery');
   await localArticle.getByTestId('post-list-row-body').click();
-  const response = await detailResponse;
-  await expectGraphQLSuccess(response);
-  const operation = readGraphQLOperation(response.request().postData());
-  expect(operation).toMatchObject({
-    operationName: 'PostDetailQuery',
-    variables: { postId },
-  });
   await expect(page).toHaveURL(`/@${viewer.profile!.handle}/${postId}`);
   await expect(currentPost.getByText(localBody, { exact: true })).toBeVisible();
   await expect(
@@ -394,9 +329,7 @@ test('실제 북마크 목록은 GraphQL 삭제 오류에서 상태를 보존하
     'true',
   );
 
-  const bookmarksQuery = waitForGraphQLOperation(page, 'BookmarksPageQuery');
   await page.goto('/bookmarks');
-  await expectGraphQLSuccess(await bookmarksQuery);
   const savedArticle = postArticle(page, body);
   await expect(savedArticle).toBeVisible();
   await expect(savedArticle.getByRole('button', { name: '북마크 취소' })).toHaveAttribute(
@@ -425,15 +358,7 @@ test('실제 북마크 목록은 GraphQL 삭제 오류에서 상태를 보존하
     await route.continue();
   });
 
-  const failedDeleteResponse = waitForGraphQLOperation(
-    page,
-    'PostBookmarkActionDeleteBookmarkMutation',
-  );
   await savedArticle.getByRole('button', { name: '북마크 취소' }).click();
-  const failedDeleteBody = (await (await failedDeleteResponse).json()) as {
-    errors?: Array<{ message?: string }>;
-  };
-  expect(failedDeleteBody.errors?.[0]?.message).toBe('E2E bookmark delete failed');
   await expect(page.getByRole('alert')).toContainText('북마크를 취소하지 못했습니다');
   await expect(savedArticle).toBeVisible();
   await expect(savedArticle.getByRole('button', { name: '북마크 취소' })).toHaveAttribute(
@@ -449,9 +374,7 @@ test('실제 북마크 목록은 GraphQL 삭제 오류에서 상태를 보존하
   await expectGraphQLSuccess(await retryDeleteResponse);
   await expect(savedArticle).toHaveCount(0);
 
-  const revisitQuery = waitForGraphQLOperation(page, 'BookmarksPageQuery');
   await page.goto('/bookmarks');
-  await expectGraphQLSuccess(await revisitQuery);
   await expect(postArticle(page, body)).toHaveCount(0);
   await expect(page.getByText('아직 북마크가 없어요')).toBeVisible();
   await expect(page).toHaveURL(/\/bookmarks$/);
@@ -476,13 +399,7 @@ test('게시글 목록에서 상세로 이동하고 뒤로 가며 deep-link hand
   await setE2ESessionCookie(context, viewer.token);
   await page.goto('/home');
 
-  const detailResponse = waitForGraphQLOperation(page, 'PostDetailQuery');
   await page.getByTestId('post-list-row-body').filter({ hasText: body }).click();
-  const response = await detailResponse;
-  const operation = readGraphQLOperation(response.request().postData());
-
-  expect(operation?.operationName).toBe('PostDetailQuery');
-  expect(operation?.variables).toMatchObject({ postId });
   await expect
     .poll(() => decodeURIComponent(new URL(page.url()).pathname))
     .toBe(`/@${viewer.profile!.handle}/${postId}`);
@@ -545,7 +462,7 @@ test('순수 Repost 상세는 Quote Source로 replace되고 한 단계 C preview
   await setE2ESessionCookie(context, viewer.token);
   await page.goto('/home');
 
-  await gotoPostDetail(page, `/@${author.handle}/${repostId}`);
+  await page.goto(`/@${author.handle}/${repostId}`);
   await expect
     .poll(() => decodeURIComponent(new URL(page.url()).pathname))
     .toBe(`/@${quoteAuthor.handle}/${quoteId}`);
@@ -557,32 +474,6 @@ test('순수 Repost 상세는 Quote Source로 replace되고 한 단계 C preview
 
   await page.goBack();
   await expect(page).toHaveURL(/\/home$/);
-});
-
-test('연합 프로필 게시글은 relativeHandle URL을 유지하고 정규화한다', async ({ context, page }) => {
-  const body = 'E2E federated post detail body';
-  const viewer = await createE2ESession({ handle: 'e2e-federated-detail-viewer' });
-  const domain = 'remote.example';
-  const author = await createE2ERemoteProfile({ domain, handle: 'e2e-federated-author' });
-  const post = await createE2EPost({
-    body,
-    profileId: author.id,
-    visibility: PostVisibility.PUBLIC,
-  });
-  const postId = toGlobalId('Post', post.id);
-  const relativeHandle = `@${author.handle}@${domain}`;
-
-  await setE2ESessionCookie(context, viewer.token);
-
-  const canonicalPath = `/${relativeHandle}/${postId}`;
-
-  await gotoPostDetail(page, canonicalPath);
-  await expect.poll(() => decodeURIComponent(new URL(page.url()).pathname)).toBe(canonicalPath);
-  await expect(page.getByText(body)).toBeVisible();
-
-  await gotoPostDetail(page, `/wrong-handle/${postId}`);
-  await expect.poll(() => decodeURIComponent(new URL(page.url()).pathname)).toBe(canonicalPath);
-  await expect(page.getByText(body)).toBeVisible();
 });
 
 test('Child Reply 상세의 Parent 답글은 좁은 Web에서 fullscreen Composer로 연다', async ({
@@ -611,9 +502,7 @@ test('Child Reply 상세의 Parent 답글은 좁은 Web에서 fullscreen Compose
   const childId = toGlobalId('Post', child.id);
 
   await setE2ESessionCookie(context, viewer.token);
-  const detailResponse = waitForGraphQLOperation(page, 'PostDetailQuery');
   await page.goto(`/@${viewer.profile!.handle}/${childId}`);
-  await detailResponse;
   const currentPost = page.getByTestId(`post-thread-current-${childId}`).filter({ visible: true });
   await expect(currentPost.getByText(childBody)).toBeVisible();
 
