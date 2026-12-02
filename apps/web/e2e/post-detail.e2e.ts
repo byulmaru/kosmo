@@ -476,6 +476,32 @@ test('순수 Repost 상세는 Quote Source로 replace되고 한 단계 C preview
   await expect(page).toHaveURL(/\/home$/);
 });
 
+test('연합 프로필 게시글은 relativeHandle URL을 유지하고 정규화한다', async ({ context, page }) => {
+  const body = 'E2E federated post detail body';
+  const viewer = await createE2ESession({ handle: 'e2e-federated-detail-viewer' });
+  const domain = 'remote.example';
+  const author = await createE2ERemoteProfile({ domain, handle: 'e2e-federated-author' });
+  const post = await createE2EPost({
+    body,
+    profileId: author.id,
+    visibility: PostVisibility.PUBLIC,
+  });
+  const postId = toGlobalId('Post', post.id);
+  const relativeHandle = `@${author.handle}@${domain}`;
+
+  await setE2ESessionCookie(context, viewer.token);
+
+  const canonicalPath = `/${relativeHandle}/${postId}`;
+
+  await page.goto(canonicalPath);
+  await expect.poll(() => decodeURIComponent(new URL(page.url()).pathname)).toBe(canonicalPath);
+  await expect(page.getByText(body)).toBeVisible();
+
+  await page.goto(`/wrong-handle/${postId}`);
+  await expect.poll(() => decodeURIComponent(new URL(page.url()).pathname)).toBe(canonicalPath);
+  await expect(page.getByText(body)).toBeVisible();
+});
+
 test('Child Reply 상세의 Parent 답글은 좁은 Web에서 fullscreen Composer로 연다', async ({
   context,
   page,
