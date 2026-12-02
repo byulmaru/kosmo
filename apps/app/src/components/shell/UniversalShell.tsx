@@ -1,5 +1,13 @@
 import { usePathname, useRouter, useSegments } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   BackHandler,
   PanResponder,
@@ -17,7 +25,7 @@ import { NotificationReadAllProvider } from '@/components/notification/Notificat
 import { NotificationStreamUpdates } from '@/components/notification/NotificationStreamUpdates';
 import { PostMediaViewerScreenFallbackProvider } from '@/components/post/PostMediaViewerHost';
 import { getBottomTabBarContentHeight } from '@/components/ui/navigationChrome';
-import { RelayActorBoundary } from '@/relay/RelayActorProvider';
+import { RelayActorBoundary, useRelayActorLifecycleKey } from '@/relay/RelayActorProvider';
 import { useSession } from '@/session/SessionProvider';
 import { useTheme } from '@/theme/ThemeProvider';
 import { breakpoints, spacing } from '@/theme/tokens';
@@ -64,6 +72,32 @@ const ShellQuery = graphql`
     }
   }
 `;
+
+type LoadedShellData = {
+  actorKey: string;
+  data: UniversalShellQuery['response'];
+};
+
+/**
+ * Loads the shell query under its own Suspense boundary so that an actor switch only
+ * suspends this loader, not the navigator frame that wraps it.
+ */
+function ShellDataLoader({ onLoaded }: { onLoaded: (loaded: LoadedShellData) => void }) {
+  const actorKey = useRelayActorLifecycleKey();
+  const data = useLazyLoadQuery<UniversalShellQuery>(
+    ShellQuery,
+    {},
+    { fetchPolicy: 'store-and-network' },
+  );
+
+  // Lift before paint so the shell does not render one frame without the loaded profile.
+  // The parent ignores entries whose actorKey no longer matches, so stale actor data never shows.
+  useLayoutEffect(() => {
+    onLoaded({ actorKey, data });
+  }, [actorKey, data, onLoaded]);
+
+  return null;
+}
 
 function getWebStickyRailStyle(insets: { bottom: number; top: number }) {
   return {
@@ -160,12 +194,11 @@ function UniversalShellContent({ children }: { children?: ReactNode }) {
   const queueDrawerHomeReselection = useCallback(() => {
     pendingDrawerHomeReselectionRef.current = true;
   }, []);
-  const data = useLazyLoadQuery<UniversalShellQuery>(
-    ShellQuery,
-    {},
-    { fetchPolicy: 'store-and-network' },
-  );
-  const profile = data.currentSession?.selectedProfile ?? null;
+  const actorKey = useRelayActorLifecycleKey();
+  const [loadedShell, setLoadedShell] = useState<LoadedShellData | null>(null);
+  // Data loaded for a previous actor is not shown while the current actor's query is pending.
+  const data = loadedShell && loadedShell.actorKey === actorKey ? loadedShell.data : null;
+  const profile = data?.currentSession?.selectedProfile ?? null;
   const web = Platform.OS === 'web';
   const publicContentRoute =
     pathname === '/' ||
@@ -185,7 +218,7 @@ function UniversalShellContent({ children }: { children?: ReactNode }) {
   });
   const invitationReservedHeight =
     invitationVisible && invitationPlacement.mode === 'fixed' ? invitationHeight : 0;
-  const availableProfileCount = data.me?.profiles.length;
+  const availableProfileCount = data?.me?.profiles.length;
   useEffect(() => {
     if (web && status === 'valid' && accountId && availableProfileCount !== undefined) {
       identifyAnalytics(accountId, availableProfileCount);
@@ -208,7 +241,7 @@ function UniversalShellContent({ children }: { children?: ReactNode }) {
     ? { paddingBottom: insets.bottom, paddingTop: insets.top }
     : null;
   const feedbackOverlayVisible =
-    web && pathname !== '/feedback' && feedbackOpen && data.currentSession != null;
+    web && pathname !== '/feedback' && feedbackOpen && data?.currentSession != null;
   const composerMode = showRightRail && !composerOpen ? 'rail' : mobile ? 'mobile' : 'overlay';
   const composerVisible = profile !== null && (composerMode === 'rail' || composerOpen);
   const composerOverlayVisible = composerMode !== 'rail' && composerVisible;
@@ -273,6 +306,10 @@ function UniversalShellContent({ children }: { children?: ReactNode }) {
   }, []);
 
   const openComposer = useCallback(() => {
+    // While the shell is loading, a guest-style redirect to /home would be wrong.
+    if (!data) {
+      return;
+    }
     if (!profile) {
       router.push('/home');
       return;
@@ -283,7 +320,7 @@ function UniversalShellContent({ children }: { children?: ReactNode }) {
     setComposerOpen(true);
     setDrawerOpen(false);
     setSwitcherOpen(false);
-  }, [profile, router, web]);
+  }, [data, profile, router, web]);
 
   const closeComposer = useCallback(
     (reason: 'created' | 'dismiss' = 'dismiss') => {
@@ -454,7 +491,7 @@ function UniversalShellContent({ children }: { children?: ReactNode }) {
             { borderColor: theme.borderSubtle },
           ]}
         >
-          {profile ? (
+          {data && profile ? (
             <RightRail
               fallbackFocusRef={screenFallbackRef as unknown as RefObject<HTMLElement | null>}
               onRequestClose={closeComposer}
@@ -515,12 +552,18 @@ function UniversalShellContent({ children }: { children?: ReactNode }) {
       openComposer={openComposer}
       openNavigationDrawer={openNavigationDrawer}
       openProfileSwitcher={openProfileSwitcher}
-      selectedProfile={profile}
+      // undefined tells settings screens that the actor is still loading, not that no profile exists.
+      selectedProfile={data ? profile : undefined}
       registerHomeReselection={registerHomeReselection}
       registerTabReselection={registerTabReselection}
       reselectTab={reselectTab}
       reselectHome={reselectHome}
     >
+      <Suspense fallback={null}>
+        <RelayActorBoundary>
+          <ShellDataLoader onLoaded={setLoadedShell} />
+        </RelayActorBoundary>
+      </Suspense>
       <PrimaryNavigationScrollReset pathname={pathname} />
       {nativeDrawer}
       <FeedbackOverlay

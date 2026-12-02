@@ -166,7 +166,7 @@ type Props = {
   onNavigate?: () => void;
   onOpenChange?: (open: boolean) => void;
   open?: boolean;
-  query: ProfileSwitcher_query$key;
+  query: ProfileSwitcher_query$key | null;
   surface: ProfileSwitcherSurface;
   triggerRef?: RefObject<View | null>;
 };
@@ -200,10 +200,12 @@ export function ProfileSwitcher({
     useMutation<ProfileSwitcherSelectProfileMutation>(SelectProfileMutation);
   const [commitCreate, creatingProfile] =
     useMutation<ProfileSwitcherCreateProfileMutation>(CreateProfileMutation);
-  const active = data.currentSession?.selectedProfile ?? null;
+  // A null query means the shell is still loading the current actor; the switcher stays inert until then.
+  const loading = data === null;
+  const active = data?.currentSession?.selectedProfile ?? null;
   const canEditSelectedProfile =
     active?.instance?.kind === 'LOCAL' && active.viewerState?.membership?.role === 'OWNER';
-  const profiles = data.me?.profiles ?? [];
+  const profiles = data?.me?.profiles ?? [];
   const otherHasUnread = profiles.some(
     (profile) => profile.id !== active?.id && (profile.unreadNotificationCount ?? 0) > 0,
   );
@@ -463,7 +465,7 @@ export function ProfileSwitcher({
         </>
       }
       menuFooter={
-        !creating && profiles.length === 0 ? (
+        !creating && !loading && profiles.length === 0 ? (
           <NavigationLink
             href="/first-profile/handle"
             onNavigate={() => {
@@ -525,7 +527,7 @@ export function ProfileSwitcher({
       <Text numberOfLines={1} style={[styles.triggerName, { color: theme.foregroundPrimary }]}>
         {active?.displayName ??
           active?.relativeHandle ??
-          (profiles.length ? '프로필 선택' : '프로필')}
+          (loading ? '프로필 불러오는 중' : profiles.length ? '프로필 선택' : '프로필')}
       </Text>
       <View style={styles.chevron}>
         <ProfileSwitcherUnreadIndicator compact={false} visible={!open && otherHasUnread} />
@@ -546,6 +548,7 @@ export function ProfileSwitcher({
       }
       accessibilityRole="button"
       accessibilityState={{ expanded: open }}
+      disabled={loading}
       onPress={() => (open ? dismissPicker() : setOpen(true))}
       style={({ pressed }) => [
         styles.trigger,
@@ -619,7 +622,11 @@ export function ProfileSwitcher({
     </>
   ) : (
     <Text style={[styles.emptyProfile, { color: theme.foregroundSecondary }]}>
-      {profiles.length ? '사용할 프로필을 선택해주세요.' : '새 프로필을 만들어 시작하세요.'}
+      {loading
+        ? '프로필을 불러오는 중입니다.'
+        : profiles.length
+          ? '사용할 프로필을 선택해주세요.'
+          : '새 프로필을 만들어 시작하세요.'}
     </Text>
   );
   const fullWebPicker =

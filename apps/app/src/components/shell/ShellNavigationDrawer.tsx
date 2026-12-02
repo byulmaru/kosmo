@@ -15,7 +15,7 @@ type SharedProps = {
   onFeedbackOpen: () => void;
   onClose: () => void;
   onSwitcherOpenChange: (open: boolean) => void;
-  query: SidebarNavigation_query$key;
+  query: SidebarNavigation_query$key | null;
   switcherOpen: boolean;
 };
 

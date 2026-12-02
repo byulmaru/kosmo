@@ -7,7 +7,7 @@ import {
 } from './db-fixtures';
 import { expect, test } from './fixtures';
 import { readGraphQLOperation, toGlobalId } from './graphql';
-import type { Page } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 
 test.beforeEach(async () => {
   await resetE2EDatabase();
@@ -289,11 +289,15 @@ test('Profile 전환 후 Local query가 새 selected Profile 응답에 수렴한
   await expect(page.getByText(secondBody, { exact: true })).toBeVisible();
 });
 
-test('Profile 전환 중 지연된 shell query 동안 탐색을 유지하고 이전 Profile을 보이지 않으며 응답 후 전환 전 주소로 수렴한다', async ({
-  context,
-  page,
-}) => {
-  await page.setViewportSize({ height: 900, width: 1440 });
+// 모바일에서는 프로필 전환기와 주요 메뉴가 drawer 안에 있으므로 먼저 drawer를 연다.
+async function runDelayedShellProfileSwitch(
+  page: Page,
+  context: BrowserContext,
+  viewport: 'desktop' | 'mobile',
+) {
+  await page.setViewportSize(
+    viewport === 'mobile' ? { height: 844, width: 390 } : { height: 900, width: 1440 },
+  );
   const actorA = await createE2ESession({
     displayName: 'E2E Shell Actor A',
     handle: 'e2e-shell-actor-a',
@@ -310,6 +314,9 @@ test('Profile 전환 중 지연된 shell query 동안 탐색을 유지하고 이
   await page.goto('/local');
   await expect(page).toHaveURL(/\/local$/);
   await expect(page.getByRole('progressbar')).toHaveCount(0);
+  if (viewport === 'mobile') {
+    await page.getByRole('button', { name: '메뉴 열기' }).click();
+  }
   await expect(sidebarProfileHandle(page, actorAHandle)).toBeVisible();
 
   // 전환 mutation 이후 새 actor가 보내는 UniversalShellQuery만 보류한다.
@@ -338,22 +345,41 @@ test('Profile 전환 중 지연된 shell query 동안 탐색을 유지하고 이
     // (1) shell 응답이 보류된 동안에도 주요 탐색이 계속 보인다.
     await expect(page.getByRole('navigation', { name: '주요 메뉴' })).toBeVisible();
 
-    // (2) 이전 Profile의 핸들과 표시 이름이 프로필 표시 영역과 본문 어디에도 없다.
+    // (2) 이전 Profile의 핸들과 표시 이름이 활성 프로필 영역과 주요 메뉴에 없다.
+    // 본문 전체는 보지 않는다. A가 Local feed에 쓴 글에는 A의 이름과 핸들이 정상적으로 나온다.
+    const activeProfileArea = page.getByLabel('활성 프로필', { exact: true });
+    const mainNavigation = page.getByRole('navigation', { name: '주요 메뉴' });
     await expect(sidebarProfileHandle(page, actorAHandle)).toHaveCount(0);
-    await expect(page.getByText(`@${actorAHandle}`, { exact: true })).toHaveCount(0);
-    await expect(page.getByText(actorADisplayName, { exact: true })).toHaveCount(0);
+    await expect(activeProfileArea.getByText(`@${actorAHandle}`, { exact: true })).toHaveCount(0);
+    await expect(activeProfileArea.getByText(actorADisplayName, { exact: true })).toHaveCount(0);
+    await expect(mainNavigation.getByText(`@${actorAHandle}`, { exact: true })).toHaveCount(0);
+    await expect(mainNavigation.getByText(actorADisplayName, { exact: true })).toHaveCount(0);
 
     // (3) 응답을 풀면 전환 전 주소가 유지되고 새 Profile로 수렴한다.
     shellGate.open();
     await expect(sidebarProfileHandle(page, actorB.handle)).toBeVisible();
     await expect(page.getByRole('progressbar')).toHaveCount(0);
     await expect(page).toHaveURL(/\/local$/);
-    await expect(page.getByRole('navigation', { name: '주요 메뉴' })).toBeVisible();
-    await expect(page.getByText(`@${actorAHandle}`, { exact: true })).toHaveCount(0);
+    await expect(mainNavigation).toBeVisible();
+    await expect(activeProfileArea.getByText(`@${actorAHandle}`, { exact: true })).toHaveCount(0);
   } finally {
     shellGate.open();
     await page.unroute('**/graphql');
   }
+}
+
+test('Profile 전환 중 지연된 shell query 동안 탐색을 유지하고 이전 Profile을 보이지 않으며 응답 후 전환 전 주소로 수렴한다', async ({
+  context,
+  page,
+}) => {
+  await runDelayedShellProfileSwitch(page, context, 'desktop');
+});
+
+test('모바일 viewport에서도 Profile 전환 중 지연된 shell query 동안 drawer 탐색을 유지하고 이전 Profile을 보이지 않는다', async ({
+  context,
+  page,
+}) => {
+  await runDelayedShellProfileSwitch(page, context, 'mobile');
 });
 
 test('Home no-data 오류는 actor revision 변경으로 새 actor query와 timeline을 복구한다', async ({

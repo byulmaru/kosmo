@@ -282,9 +282,11 @@ let SettingsNavigationList: ComponentType<{
 }>;
 let renderer: ReactTestRenderer | null = null;
 let environment: Environment | null = null;
-let selectedProfile: NonNullable<
-  NonNullable<UniversalShellQuery$data['currentSession']>['selectedProfile']
-> | null = null;
+// undefined is the shell's loading signal for the current actor; null means no profile is selected.
+let selectedProfile:
+  | NonNullable<NonNullable<UniversalShellQuery$data['currentSession']>['selectedProfile']>
+  | null
+  | undefined = null;
 let shellChromeAvailable = false;
 
 before(async () => {
@@ -439,6 +441,23 @@ describe('SettingsNavigationList', () => {
 
     await act(async () => picker.props.onPress());
     assert.equal(openProfileSwitcherCalls, 1);
+  });
+
+  it('shell이 actor를 불러오는 동안에는 Profile 선택 안내와 picker 동작을 표시하지 않는다', async () => {
+    shellChromeAvailable = true;
+    selectedProfile = undefined;
+    await render({ pathname: '/settings' });
+
+    assert.equal(
+      rendered('Text').some((node) => node.children[0] === 'Profile 선택하기'),
+      false,
+    );
+    const picker = rendered('Pressable').find(
+      (node) => node.props.accessibilityRole === 'button' && node.props.disabled === true,
+    );
+    assert.ok(picker);
+    await act(async () => picker.props.onPress?.());
+    assert.equal(openProfileSwitcherCalls, 0);
   });
 
   it('Web Push config가 없으면 provider 없이 설정 목록을 렌더링한다', async () => {
