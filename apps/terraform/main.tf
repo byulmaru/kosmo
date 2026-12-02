@@ -244,36 +244,6 @@ resource "google_service_account_iam_member" "firebase_native_config" {
   depends_on = [google_iam_workload_identity_pool_provider.firebase_native_config]
 }
 
-resource "google_iam_workload_identity_pool" "eks_kosmo" {
-  provider = google-beta
-  project  = local.firebase_project_id
-
-  workload_identity_pool_id = "kosmo-eks"
-  display_name              = "Kosmo EKS"
-  deletion_policy           = "DELETE"
-
-  depends_on = [google_project_service.required]
-}
-
-resource "google_iam_workload_identity_pool_provider" "kosmo_worker" {
-  provider = google-beta
-  project  = local.firebase_project_id
-
-  workload_identity_pool_id          = google_iam_workload_identity_pool.eks_kosmo.workload_identity_pool_id
-  workload_identity_pool_provider_id = "kosmo-worker"
-  display_name                       = "Kosmo Worker"
-  deletion_policy                    = "DELETE"
-
-  attribute_mapping = {
-    "google.subject" = "assertion.sub"
-  }
-  attribute_condition = "assertion.sub in ['system:serviceaccount:kosmo-dev:kosmo-worker', 'system:serviceaccount:kosmo-prod:kosmo-worker']"
-
-  oidc {
-    issuer_uri = "https://oidc.eks.ap-northeast-2.amazonaws.com/id/C24D412565C3ABBE4B0D047FF5AC1BC3"
-  }
-}
-
 resource "google_service_account" "firebase_fcm_sender" {
   provider = google-beta
   project  = local.firebase_project_id
