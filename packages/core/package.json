@@ -29,6 +29,7 @@
     "./profile/events": "./profile/events.ts",
     "./redis/pubsub": "./redis/pubsub.ts",
     "./search": "./search.ts",
+    "./sentry-trace": "./sentry-trace.ts",
     "./services": "./services/index.ts",
     "./session/events": "./session/events.ts",
     "./temporal/client": "./temporal/client.ts",
