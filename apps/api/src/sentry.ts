@@ -1,39 +1,32 @@
+import { scrubTransaction } from '@kosmo/core/sentry-trace';
 import * as Sentry from '@sentry/node';
+import { nodeProfilingIntegration } from '@sentry/profiling-node';
 
 const dsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
 const environment = process.env.ENVIRONMENT;
 const release = process.env.SENTRY_RELEASE;
 const enabled = Boolean(dsn && environment && release);
+const sampleRate = environment === 'prod' ? 0.1 : 1;
 
 if (enabled) {
   Sentry.init({
     beforeBreadcrumb: () => null,
-    beforeSendTransaction: (event) => {
-      if (!event.request) {
-        return event;
-      }
-
-      const request = { ...event.request };
-      if (request.headers) {
-        request.headers = Object.fromEntries(
-          Object.entries(request.headers).filter(
-            ([name]) =>
-              !['authorization', 'proxy-authorization', 'cookie'].includes(name.toLowerCase()),
-          ),
-        );
-      }
-      delete request.cookies;
-
-      return { ...event, request };
-    },
+    beforeSendTransaction: scrubTransaction,
     dsn,
     environment,
-    integrations: (integrations) =>
-      integrations.filter((integration) => integration.name !== 'Graphql'),
+    integrations: (integrations) => [
+      ...integrations.filter(({ name }) => name !== 'Graphql' && name !== 'Http'),
+      // Liveness probes would otherwise outnumber real requests among sampled traces.
+      Sentry.httpIntegration({ ignoreIncomingRequests: (urlPath) => urlPath === '/health' }),
+      nodeProfilingIntegration(),
+    ],
     initialScope: { tags: { runtime: 'api' } },
+    profilesSampleRate: sampleRate,
     release,
     sendDefaultPii: false,
-    ...(environment === 'prod' ? { tracesSampleRate: 0.1 } : {}),
+    // Trace headers go only to Kosmo origins, and the API calls none of them over HTTP.
+    tracePropagationTargets: [],
+    tracesSampleRate: sampleRate,
   });
 }
 

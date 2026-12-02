@@ -18,6 +18,7 @@
     "@kosmo/core": "workspace:*",
     "@kosmo/fedify": "workspace:*",
     "@sentry/node": "^10.66.0",
+    "@sentry/profiling-node": "10.66.0",
     "@temporalio/activity": "^1.25.0",
     "@temporalio/client": "^1.25.0",
     "@temporalio/nexus": "1.25.0",

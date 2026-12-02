@@ -37,13 +37,21 @@ Vault Secrets Operator는 환경별 Vault 객체 전체를 기존 `env` Kubernet
 
 ## Request tracing
 
-API와 Web BFF의 HTTP 요청은 Sentry Performance에서 trace로 관측한다. Production에서는 새로운 root trace를 10% 확률로 샘플링하며, SDK의 parent sampling decision을 따르는 자식 span은 같은 trace에 속한다. 샘플링된 요청 안에서 SDK가 관측하는 DB span도 함께 전송한다. 이는 서비스에서 관측한 DB round-trip 시간이며 PostgreSQL 서버의 순수 실행 시간으로 해석하지 않는다. Web BFF HTTP 요청 안에서 실행된 queue producer의 SQL도 해당 요청에 연결된 span으로 포함될 수 있다. 별도 DB query filter는 추가하지 않으며, SQL 값의 placeholder 처리는 기존 SDK SQL sanitizer에 따른다. 이는 모든 SQL 문법을 해석하는 별도 완전 정제 보장이 아니다.
+Kosmo는 모든 런타임의 trace를 Sentry Performance로 관측한다. API와 Web BFF는 HTTP 요청, Fedify consumer는 queue 메시지 처리, Worker는 Temporal Activity 실행을 root로 삼는다. Web browser는 페이지 load와 화면 이동, Native는 app start와 화면 이동을 root로 삼고, 그 안에서 Kosmo로 보낸 요청을 서버 trace와 연결한다. Health check와 metrics scrape 요청은 trace를 만들지 않는다.
 
-측정 결과를 해석할 때는 요청·환경·release, 관측 기간과 sampled trace 수를 함께 기록한다. Trace 수를 전체 요청 수로, DB round-trip 시간을 PostgreSQL 서버 실행 시간으로 표현하지 않는다. Trace에는 인증 정보나 불필요한 사용자 콘텐츠를 별도 custom attribute로 추가하지 않는다. GraphQL 문서·변수는 별도 custom attribute로 추가하지 않으며, SDK의 HTTP 요청 본문(`request.data`) 기본 수집은 유지한다. 따라서 SDK가 수집한 요청 본문에는 GraphQL 문서·변수가 포함될 수 있다. Local·test 실행은 기존 runtime metadata gate를 따르며 기본적으로 외부 trace를 전송하지 않는다.
+Profile은 API, Web BFF, Fedify consumer, Worker와 Native에서 수집한다. Profile은 표본 trace의 실행 구간에서 얻은 함수 호출 stack sample이며 표본 trace 중 일부에만 붙는다. Web browser profiling은 범위에 포함하지 않는다.
 
-API와 Web BFF의 Performance trace는 Sentry로 전송하기 전에 대소문자를 구분하지 않고 `Authorization`, `Proxy-Authorization`, `Cookie` 요청 헤더와 파싱된 `request.cookies`를 제거한다. 이 제거는 trace transaction에만 적용하며 URL, 그 밖의 요청 헤더, span 등 나머지 trace 정보를 유지한다. 기존 error event는 이 제거 대상이 아니며 기존 event 전달 정책을 따른다.
+셀프호스트 Sentry 자원에 맞춰 `prod`에서는 새로운 root trace를 낮은 비율로 표본 추출하고 profile은 그보다 더 낮은 비율로 수집한다. 런타임별 비율은 각 런타임의 Sentry 설정이 정한다. Web·Native와 상위 요청의 sampling decision은 Kosmo 서버 요청, Fedify queue 메시지와 같은 trace의 자식 span이 이어받으므로 한 trace는 통째로 수집되거나 빠진다. 그 밖의 환경은 기존 runtime metadata gate를 통과하면 모든 trace와 profile을 수집한다. Local·test 실행은 이 gate를 통과하지 않으므로 기본적으로 외부 trace와 profile을 전송하지 않는다.
 
-Worker의 background HTTP/DB 작업 trace, 별도 queue consumer, Fedify consumer runtime, Web·Native client tracing, profiling과 query optimization은 이 범위에 포함하지 않는다. Worker의 수동 Decision span만 관측하며, `prod`에서는 root span의 10%, 그 밖의 환경에서는 100%를 표본 수집한다. API와 Web BFF의 기존 production sampling은 변경하지 않는다.
+샘플링된 trace 안에서 SDK가 관측하는 DB span도 함께 전송한다. 이는 서비스에서 관측한 DB round-trip 시간이며 PostgreSQL 서버의 순수 실행 시간으로 해석하지 않는다. Web BFF HTTP 요청 안에서 실행된 queue producer의 SQL도 해당 요청에 연결된 span으로 포함될 수 있다. 별도 DB query filter는 추가하지 않으며, SQL 값의 placeholder 처리는 기존 SDK SQL sanitizer에 따른다. 이는 모든 SQL 문법을 해석하는 별도 완전 정제 보장이 아니다.
+
+측정 결과를 해석할 때는 요청·환경·release, 관측 기간과 sampled trace 수를 함께 기록한다. Trace 수를 전체 요청 수로, DB round-trip 시간을 PostgreSQL 서버 실행 시간으로 표현하지 않는다. Query optimization은 이 범위에 포함하지 않는다.
+
+Trace 전파 header는 Kosmo 자체 origin으로 보내는 요청에만 붙인다. Web·Native는 Kosmo 공개 설정의 API origin과 Web origin, Web BFF는 GraphQL proxy가 호출하는 API에만 붙이며, API·Fedify consumer·Worker는 HTTP 요청에 붙이지 않는다. 원격 ActivityPub 서버, OIDC provider, 외부 API 같은 그 밖의 요청에는 붙이지 않는다. Fedify queue 메시지에는 같은 trace를 잇기 위한 trace context를 싣는다. Web·Native는 같은 origin으로 보내는 요청만 request span으로 기록하므로 서명된 upload URL 같은 외부 요청 URL은 trace에 남지 않는다. Web trace는 오류 event처럼 현재 페이지 URL을 포함할 수 있다. Native 화면 이동 trace는 route template만 기록하고 실제 경로와 route parameter 값은 기록하지 않는다.
+
+Trace에는 인증 정보나 불필요한 사용자 콘텐츠를 별도 custom attribute로 추가하지 않는다. GraphQL 문서·변수는 별도 custom attribute로 추가하지 않으며, SDK의 HTTP 요청 본문(`request.data`) 기본 수집은 유지한다. 따라서 SDK가 수집한 요청 본문에는 GraphQL 문서·변수가 포함될 수 있다. Worker Activity 실패는 trace의 span 상태로만 남고 오류 event를 만들지 않는다.
+
+서버 런타임의 Performance trace는 Sentry로 전송하기 전에 대소문자를 구분하지 않고 `Authorization`, `Proxy-Authorization`, `Cookie` 요청 헤더와 파싱된 `request.cookies`를 제거한다. Fedify가 span에 기록하는 HTTP Signatures·Linked Data Signatures·Object Integrity Proofs 서명 값과 activity 수신자 목록도 제거한다. Fedify가 activity 본문을 기록하는 span event는 SDK가 전송하지 않는다. 이 제거는 trace transaction에만 적용하며 URL, 그 밖의 요청 헤더와 attribute 등 나머지 trace 정보를 유지한다. 기존 error event는 이 제거 대상이 아니며 기존 event 전달 정책을 따른다.
 
 ## Event 전달 정책
 

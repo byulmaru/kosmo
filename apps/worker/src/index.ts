@@ -8,6 +8,7 @@ import { NativeConnection, Worker } from '@temporalio/worker';
 import * as activities from './activities';
 import { mediaUploadServiceHandler } from './nexus/media-upload';
 import { runSchedules } from './schedule';
+import { activityTracingInterceptor } from './sentry';
 import { healthStatus, validateWorkerEnvironment } from './worker';
 
 if (import.meta.main) {
@@ -40,6 +41,7 @@ if (import.meta.main) {
       worker = await Worker.create({
         activities,
         connection,
+        interceptors: { activity: [activityTracingInterceptor] },
         nexusServices: [mediaUploadServiceHandler],
         namespace,
         taskQueue: KOSMO_TASK_QUEUE,

@@ -15,6 +15,8 @@ allowBuilds:
   '@firebase/util': false
   '@fission-ai/openspec': true
   '@sentry/cli': true
+  # Ships prebuilt binaries for every runtime platform; its install script only compiles fallbacks.
+  '@sentry/node-cpu-profiler': false
   '@swc/core': true
   '@tailwindcss/oxide': true
   core-js: true

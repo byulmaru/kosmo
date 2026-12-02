@@ -20,7 +20,7 @@ case "${1:-web}" in
     ;;
   fedify-queue)
     cd /app/apps/fedify-consumer
-    exec node --import tsx src/index.ts
+    exec node --import tsx --import ./src/sentry.ts src/index.ts
     ;;
   migrate)
     cd /app/packages/core

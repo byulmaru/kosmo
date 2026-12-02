@@ -45,6 +45,11 @@ mock.module('@sentry/react-native', {
       initCalls.push(options);
       clientInitialized = true;
     },
+    reactNativeTracingIntegration: () => ({ name: 'ReactNativeTracing' }),
+    reactNavigationIntegration: () => ({
+      name: 'ReactNavigation',
+      registerNavigationContainer: () => {},
+    }),
     withScope: (
       callback: (scope: {
         setContext: (key: string, context: unknown) => void;

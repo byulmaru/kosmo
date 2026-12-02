@@ -700,7 +700,10 @@ describe('GraphQL remote profile boundary', () => {
 
     await Sentry.withScope(async (scope) => {
       scope.addEventProcessor((event, hint) => {
-        capturedErrors.push(hint.originalException);
+        // Sampled transactions pass through scope processors too; only error events are reports.
+        if (event.type === undefined) {
+          capturedErrors.push(hint.originalException);
+        }
         return event;
       });
 
@@ -753,7 +756,10 @@ describe('GraphQL remote profile boundary', () => {
 
     await Sentry.withScope(async (scope) => {
       scope.addEventProcessor((event, hint) => {
-        capturedErrors.push(hint.originalException);
+        // Sampled transactions pass through scope processors too; only error events are reports.
+        if (event.type === undefined) {
+          capturedErrors.push(hint.originalException);
+        }
         return event;
       });
 
@@ -794,7 +800,10 @@ describe('GraphQL remote profile boundary', () => {
 
     await Sentry.withScope(async (scope) => {
       scope.addEventProcessor((event, hint) => {
-        capturedErrors.push(hint.originalException);
+        // Sampled transactions pass through scope processors too; only error events are reports.
+        if (event.type === undefined) {
+          capturedErrors.push(hint.originalException);
+        }
         return event;
       });
 

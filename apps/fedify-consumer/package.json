@@ -5,14 +5,15 @@
   "type": "module",
   "scripts": {
     "build": "tsc --noEmit",
-    "dev": "PORT=8082 HOST=127.0.0.1 node --import tsx src/index.ts",
-    "start": "node --import tsx src/index.ts",
+    "dev": "PORT=8082 HOST=127.0.0.1 node --import tsx --import ./src/sentry.ts src/index.ts",
+    "start": "node --import tsx --import ./src/sentry.ts src/index.ts",
     "test:unit": "pnpm build && TEMPORAL_ADDRESS=127.0.0.1:7233 TEMPORAL_NAMESPACE=test node --import tsx --test 'src/**/*.test.ts'"
   },
   "dependencies": {
     "@kosmo/core": "workspace:*",
     "@kosmo/fedify": "workspace:*",
     "@sentry/node": "^10.66.0",
+    "@sentry/profiling-node": "10.66.0",
     "tsx": "^4.22.4"
   }
 }

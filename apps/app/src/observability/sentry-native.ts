@@ -2,6 +2,7 @@ import * as Sentry from '@sentry/react-native';
 import { getPublicConfig } from '@/config/public';
 import { GraphQLHttpError } from '@/relay/network';
 import { RelayTransportError } from '@/relay/transportError';
+import { getOwnOriginPatterns } from './ownOrigins';
 import type { FeedbackKind } from '@kosmo/core/enums';
 import type { ErrorInfo } from 'react';
 
@@ -15,10 +16,15 @@ const channel = getPublicConfig('channel');
 const dsn = getPublicConfig('sentryDsn');
 const release = process.env.EXPO_PUBLIC_SENTRY_RELEASE;
 const enabled = Boolean(dsn && channel && release);
+// Expo Router owns the navigation container, so the root layout registers it after mount.
+const navigationIntegration = Sentry.reactNavigationIntegration();
 
 type HandledErrorContext = Readonly<Record<string, string | number | boolean>>;
 
 if (enabled) {
+  const ownOrigins = getOwnOriginPatterns();
+  const sampleRate = channel === 'prod' ? 0.1 : 1;
+
   Sentry.init({
     beforeBreadcrumb: () => null,
     dsn,
@@ -26,10 +32,26 @@ if (enabled) {
     enableTombstone: true,
     environment: channel,
     initialScope: { tags: { runtime: 'native' } },
+    integrations: [
+      // Spans record full URLs, so third-party requests such as signed uploads get none.
+      Sentry.reactNativeTracingIntegration({
+        shouldCreateSpanForRequest: (url) => ownOrigins.some((origin) => origin.test(url)),
+      }),
+      navigationIntegration,
+    ],
+    profilesSampleRate: sampleRate,
     release,
     sendDefaultPii: false,
+    tracePropagationTargets: ownOrigins,
+    tracesSampleRate: sampleRate,
   });
 }
+
+export const registerNavigationContainer = (navigationContainerRef: unknown): void => {
+  if (enabled) {
+    navigationIntegration.registerNavigationContainer(navigationContainerRef);
+  }
+};
 
 export const captureReactError = (cause: unknown, info: ErrorInfo): void => {
   if (!enabled || cause instanceof RelayTransportError) {
