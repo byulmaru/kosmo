@@ -27,14 +27,14 @@ File 표현, Local Media 생성 시점과 업로드 중 상태에 관한 결정�
 - 저장 참조를 알고 있다는 사실은 Local Media의 identity, 소유권, 조회 권한 또는 Post 연결 권한을 증명하지
   않는다. Post에 연결할 수 있는 Account 경계는 [ADR 0010](./0010-post-interaction-contracts.md)의 Upload
   Account 계약을 그대로 따른다.
-- Kosmo는 업로드 완료 확인 응답의 공개 URL과 media type을 Media의 persistence metadata로 저장한 뒤
-  Ready로 전환한다. 이후 read projection은 이 저장 결과를 사용하고 Media Storage Service를 다시 호출하지 않는다.
-- Media Storage Service의 완료 응답은 공개 표현의 최종 권위다. Kosmo는 응답을 persistence 가능한 구조로
-  읽기 위한 필드 존재·transport type만 확인하며 Media Type의 MIME 문법·지원 여부, byte와의 일치 또는
+- Kosmo는 업로드 완료 확인 응답의 공개 URL과 media type을 Media에 저장한 뒤
+  Ready로 전환한다. 이후 Media 조회는 이 저장 결과를 사용하고 Media Storage Service를 다시 호출하지 않는다.
+- Media Storage Service의 완료 응답은 공개 표현의 최종 권위다. Kosmo는 응답을 저장할 수 있는 구조로
+  읽기 위한 필드 존재와 값의 자료형만 확인하며 Media Type의 MIME 문법·지원 여부, byte와의 일치 또는
   표현의 의미를 독립적으로 재검증·정규화하지 않는다.
 - Post 조회나 ActivityPub Note delivery가 Media projection을 허용하면 저장된 공개 URL을 그대로 전달한다. 이
   URL은 획득 뒤 Kosmo viewer 인가를 다시 요구하지 않는 공개 표현이며 Post Visibility를 byte 제공 계층에서
-  재강제하지 않는다. `FOLLOWERS` Note의 delivery·역참조 제한은 전달된 URL의 재공유 방지를 보장하지 않는다.
+  재강제하지 않는다. Followers Only Post를 표현한 Note의 delivery·역참조 제한은 전달된 URL의 재공유 방지를 보장하지 않는다.
 - Media Storage Service의 endpoint, 저장 참조 형식, URL 조립 규칙, 구체 이미지 형식과 제한, 저장 위치와 cache
   정책은 Kosmo가 추론하거나 도메인 상수로 고정하지 않는다.
 

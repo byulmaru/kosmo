@@ -57,8 +57,8 @@ Reaction 삭제는 입력한 Post와 Reaction Type에서 행동 주체 Profile�
 
 ## ActivityPub 수신 투영
 
-- Remote `Like`와 `EmojiReact`의 발신 actor가 아직 저장되어 있지 않으면 해당 원격 계정을 확인·등록한 뒤
-  기존 Reaction 추가 조건을 적용한다. 확인할 수 없거나 사용할 수 없는 계정으로는 Reaction을 만들지 않는다.
+- Remote `Like`와 `EmojiReact`를 보낸 원격 Profile이 아직 저장되어 있지 않으면 그 원격 Profile을 확인·등록한 뒤
+  기존 Reaction 추가 조건을 적용한다. 확인할 수 없거나 사용할 수 없는 원격 Profile로는 Reaction을 만들지 않는다.
   대상은 파생 Local Note URI 또는 저장된 Remote Post URI로 식별되는 기존 Post다.
 - Activity의 `actor`는 저장된 Remote Profile actor URI와 일치해야 하고, `object`는 대상 Post의 ActivityPub
   identity와 일치해야 한다. `Like`와 `EmojiReact`의 `to`·`cc` 등 audience는 Post Visibility를 정의하지 않으며,
@@ -68,53 +68,48 @@ Reaction 삭제는 입력한 Post와 Reaction Type에서 행동 주체 Profile�
   Unicode, custom emoji shortcode 또는 tag를 사용하면 `❤️`로 투영하며 custom emoji 객체를 만들지 않는다.
 - `Like(content)`와 `EmojiReact(content)`는 같은 규칙을 사용한다. Legacy `EmojiReaction`과 Misskey
   `_misskey_reaction`은 수신 계약에 포함하지 않는다.
-- Remote activity URI와 materialize된 Reaction은 ActivityPub 전용 1:1 관계로 같은 transaction에 저장한다.
-  같은 URI와 같은 actor, object, Type의 재전달은 기존 관계를 유지한 채 멱등 성공한다. 같은 URI를 다른
-  actor, object 또는 Type으로 재사용한 전달은 기존 관계를 바꾸지 않는다.
-- `Undo`는 저장된 activity URI를 직접 가리키거나 같은 URI의 `Like` 또는 `EmojiReact`를 내장할 수 있다.
-  `Undo` actor가 원래 Reaction actor와 일치할 때만 저장된 mapping으로 정확한 Reaction과 mapping을 같은
-  transaction에서 제거한다. `Undo` 대상은 네트워크에서 역참조하지 않는다.
-- 새 Reaction이 실제 생성되거나 `Undo`로 실제 제거된 경우 기존 Reaction Notification 생성·정리 lifecycle을
-  적용한다. Notification 실패는 Reaction과 ActivityPub mapping 결과를 바꾸지 않는다.
+- 수신한 Activity의 URI와 그로 생성된 Reaction은 ActivityPub 전용 1:1 관계로 연결해 원자적으로 함께 저장한다.
+  같은 URI로 같은 원격 Profile, 대상 Post, Type을 다시 전달하면 기존 관계를 유지한 채 멱등 성공한다. 같은 URI를
+  다른 원격 Profile, 대상 Post 또는 Type으로 재사용한 전달은 기존 관계를 바꾸지 않는다.
+- `Undo`는 저장된 Activity URI를 직접 가리키거나 같은 URI의 `Like` 또는 `EmojiReact`를 내장할 수 있다.
+  `Undo`를 보낸 원격 Profile이 원래 Reaction을 보낸 원격 Profile과 일치할 때만, 저장된 연결로 찾은 정확한
+  Reaction과 그 연결을 원자적으로 함께 제거한다. `Undo` 대상을 원격 서버에서 다시 가져와 확인하지 않는다.
+- 새 Reaction이 실제 생성되거나 `Undo`로 실제 제거된 경우 기존 Reaction Notification 생성·정리 생명주기를
+  적용한다. Notification 실패는 Reaction과 ActivityPub 연결 결과를 바꾸지 않는다.
 
 ## ActivityPub 발신 투영
 
 - Local Profile의 application action으로 실제 생성된 `❤️` Reaction은 `content: "❤️"`를 가진 `Like`로
   전달한다. 실제 생성된 나머지 허용 Type은 정확한 Type을 `content`에 가진 `EmojiReact`로 전달한다.
   `Like`는 별도 canonical 좋아요 객체가 아니라 기본 Reaction인 `❤️`의 호환 표현이다.
-- Local Reaction activity URI는 immutable Reaction ID에서 `/ap/reaction/{reactionId}`로 파생한다. 같은
-  Reaction의 반복 직렬화는 activity type과 관계없이 같은 URI를 사용한다.
+- Local Reaction activity URI는 immutable Reaction ID에서 `/ap/reaction/{reactionId}`로 파생한다. 같은 Reaction의 반복 직렬화는 activity type과 관계없이 같은 URI를 사용한다.
 - Activity의 `actor`는 행동 주체 Local Profile의 canonical actor URI이고, `object`는 대상 Post의
   ActivityPub identity다. Local Post는 파생 Note URI를, 저장된 Remote Post는 기존 ActivityPub Post URI를
-  사용한다. actor와 activity URI, 서명 key identity는 행동 주체 Profile이 속한 LOCAL Instance의
-  canonical origin에서 파생하며, 배포에 configured된 단일 instance와의 일치 여부로 발신을 제한하지
-  않는다.
-- 발신 대상은 저장된 Remote Post Author actor다. 대상 Post Author actor를 `to`에 포함하고, 저장된 shared
-  inbox가 있으면 이를 우선하며 없으면 personal inbox로 직접 전달한다. 행동 주체의 followers collection에는
-  fan-out하지 않는다. Local Post 대상 Reaction과
-  Local actor identity를 소유하지 않는 Profile의 application action에는 outbound activity를 만들지 않는다.
-- Remote Post Author의 Profile과 Instance가 available하고 Instance State가 `Active`일 때만 delivery를
-  시도한다. `Unresponsive` 대상에는 현재 상태를 유지한 채 delivery를 시도하지 않으며 `Suspended` 대상은
+  사용한다. 행동 주체 Profile의 ActivityPub identity와 Activity URI, 서명 키 identity는 행동 주체 Profile이
+  속한 Local Instance의 canonical origin에서 정해지며, 서버에 설정된 단일 Instance와 일치하는지로 발신을
+  제한하지 않는다.
+- 발신 대상은 저장된 Remote Post Author다. 대상 Post Author를 `to`에 포함하고, 저장된 shared inbox가 있으면
+  이를 우선하며 없으면 personal inbox로 직접 전달한다. 행동 주체의 followers collection에는 전달하지 않는다.
+  Local Post 대상 Reaction과 Local ActivityPub identity를 소유하지 않는 Profile의 application action에는 원격으로
+  보낼 Activity를 만들지 않는다.
+- Remote Post Author의 Profile과 Instance가 available하고 Instance State가 `Active`일 때만 전달을
+  시도한다. `Unresponsive` 대상에는 현재 상태를 유지한 채 전달을 시도하지 않으며 `Suspended` 대상은
   기존 Post 조회 정책에 따라 Reaction 추가 대상이 아니다.
-- FOLLOWERS Remote Post의 새 `Like` 또는 `EmojiReact`는 delivery 시점에도 행동 주체가 Post Author를 Follow할
+- Followers Only Remote Post의 새 `Like` 또는 `EmojiReact`는 전달 시점에도 행동 주체가 Post Author를 Follow할
   때만 전달한다. 이전에 전달된 Reaction을 실제 삭제하는 `Undo`는 그 사이 Follow 관계가 사라져도 원격 상태를
   철회하기 위해 전달한다.
-- 같은 Profile/Post/Type의 멱등 추가는 기존 Reaction을 유지하고 새 activity delivery를 만들지 않는다.
-  Reaction이 실제 제거된 경우에만 원본 `Like` 또는 `EmojiReact`를 내장한 `Undo`를 전달한다. `Undo` URI는
-  원본 activity URI에 `#undo`를 결합하고, 원본 activity URI를 생성과 취소 delivery의 같은 ordering key로
-  사용한다.
+- 같은 Profile/Post/Type의 멱등 추가는 기존 Reaction을 유지하고 새 Activity 전달을 만들지 않는다.
+  Reaction이 실제 제거된 경우에만 원본 `Like` 또는 `EmojiReact`를 내장한 `Undo`를 전달한다. `Undo` URI는 원본 activity URI에 `#undo`를 결합하고, 원본 activity URI를 생성과 취소 delivery의 같은 ordering key로 사용한다.
 
 ## ActivityPub emojiReactions collection projection
 
 - Local Note가 광고한 FEP-c0e0 `emojiReactions` collection은 대상 Local Post에 현재 존재하는 Reaction 중
   ActivityPub identity로 표현할 수 있는 Local Profile과 Remote Profile의 Reaction을 모두 포함한다. 삭제되어
-  현재 존재하지 않는 Reaction, Profile actor/activity identity를 표현할 수 없는 Reaction과 unavailable Post의
-  Reaction은 item으로 노출하지 않는다.
+  현재 존재하지 않는 Reaction, Profile이나 Activity의 ActivityPub identity를 표현할 수 없는 Reaction과
+  unavailable Post의 Reaction은 item으로 노출하지 않는다.
 - `❤️` Reaction은 `content: "❤️"`를 가진 `Like` item으로, 나머지 허용 Reaction Type은 정확한 Type을
   `content`에 가진 `EmojiReact` item으로 표현한다. 각 item의 `object`는 대상 Local Note URI다.
-- Local Reaction item의 `actor` URI와 `/ap/reaction/{reactionId}` activity URI는 Reaction Profile이 속한 LOCAL
-  Instance의 canonical origin에서 파생한다. Remote Reaction item은 저장된 ActivityPub actor URI와 activity URI를
-  그대로 재사용하며, collection을 채우기 위해 Remote Profile이나 Note를 새로 fetch하거나 backfill하지 않는다.
+- Local Reaction item의 `actor` URI와 `/ap/reaction/{reactionId}` activity URI는 Reaction Profile이 속한 LOCAL Instance의 canonical origin에서 파생한다. Remote Reaction item은 저장된 ActivityPub actor URI와 activity URI를 그대로 재사용하며, collection을 채우기 위해 Remote Profile이나 Note를 새로 fetch하거나 backfill하지 않는다.
 - collection은 대상 Local Note와 동일한 Post Visibility, Post Eligibility와 Author Profile/Instance availability
   조회 조건을 적용한다. Mentioned Profiles처럼 Note 자체를 제공하지 않는 Visibility에는 collection도 제공하지 않는다.
 
@@ -147,5 +142,5 @@ Reaction 삭제는 입력한 Post와 Reaction Type에서 행동 주체 Profile�
 - 좋아요, 부스트 같은 별도 canonical term은 사용하지 않는다.
 - 허용 목록 밖 Unicode와 custom emoji Reaction 저장, legacy `EmojiReaction`, Misskey `_misskey_reaction`
   확장은 지원하지 않는다.
-- `emojiReactions` collection은 custom emoji, legacy `EmojiReaction`, Misskey extension 또는 remote Note fetch/backfill을
-  지원하지 않으며, GraphQL Reaction 계약을 변경하지 않는다.
+- `emojiReactions` collection은 custom emoji, legacy `EmojiReaction`, Misskey extension 또는 Remote Note를 새로
+  가져오거나 소급 수집하는 것을 지원하지 않으며, Reaction API 계약을 변경하지 않는다.

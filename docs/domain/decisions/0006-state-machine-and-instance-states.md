@@ -44,7 +44,7 @@ Accepted
 ## 2026-10-14 보충: Settings Profile 삭제
 
 - Settings에서 Owner에게 제공하는 단일 Profile lifecycle action은 `Profile 삭제`다. 이 action은 기존 소프트 딜리트 동작으로 Active Local Profile을 `Deactivated` 상태로 바꾼다. 이미 `Deactivated`인 Profile에 대한 권한 있는 재시도는 기존 idempotent 동작을 따른다.
-- 위의 이전 `Deactivated -> Deleted` Owner action 규칙은 더 이상 현재 사용자 action을 정의하지 않는다. Lifecycle enum과 기존 `Deactivated -> Active` 내부 전이는 유지하며, 이 Settings 흐름은 별도 재활성화 또는 영구 삭제 action을 제공하지 않는다.
+- 위의 이전 `Deactivated -> Deleted` Owner action 규칙은 더 이상 현재 사용자 action을 정의하지 않는다. Lifecycle 상태 값과 기존 `Deactivated -> Active` 내부 전이는 유지하며, 이 Settings 흐름은 별도 재활성화 또는 영구 삭제 action을 제공하지 않는다.
 - 30일 후 물리 파기는 별도 [PROD-1110](https://linear.app/byulmaru/issue/PROD-1110) 범위다. 이 보충은 파기 시점이나 동작을 보장하지 않는다.
 
 ## 2026-11-23 보충: Admin Console 정지

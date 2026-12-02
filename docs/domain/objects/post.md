@@ -65,7 +65,7 @@ Content가 없는 Announce/Repost ID는 이 규칙으로 바꾸지 않는다.
 
 Local Post의 ActivityPub Note는 이 정책을 `interactionPolicy.canQuote`에 광고한다. `모두`는
 `automaticApproval`에 ActivityStreams Public collection을, `팔로워`는 Author의 followers collection과
-Author Actor를, `본인만`은 Author Actor만 제공한다. Kosmo는 건별 수동 승인 기능을 제공하지 않으므로 세
+Author Profile의 canonical ActivityPub URI를, `본인만`은 Author Profile의 canonical ActivityPub URI만 제공한다. Kosmo는 건별 수동 승인 기능을 제공하지 않으므로 세
 정책 모두 `manualApproval`을 제공하지 않는다. 이 광고는 원격 서버의 예상 eligibility를 위한 힌트이며 개별
 QuoteAuthorization을 대신하지 않는다. 정책 변경 뒤에는 같은 Note identity의 갱신된 표현을 전달한다.
 
@@ -82,12 +82,12 @@ QuoteAuthorization을 대신하지 않는다. 정책 변경 뒤에는 같은 Not
 | Reaction          | [Reaction](./reaction.md)         | Post <- Reaction                      | 1 -> 0..N   | Reaction이 존재할 때                                                                 | Post 조회 정책 통과                                   | 없음             |
 | Bookmark          | [Bookmark](./bookmark.md)         | Post <- Bookmark                      | 1 -> 0..N   | Bookmark가 존재할 때                                                                 | 저장한 Profile의 개인 조회                            | `Bookmark.Owner` |
 
-Reply Parent가 Tombstone으로 전이되어도 저장된 직접 관계를 유지한다. 현재 Parent Post row를 물리적으로
-제거하는 행동은 제공하지 않지만, Reply Parent FK는 향후 실제 row 제거 시 Reply Post를 cascade 삭제하지 않고
-관계만 `null`로 만드는 참조 동작을 가진다.
+Reply Parent가 Tombstone으로 전이되어도 저장된 직접 관계를 유지한다. 현재 Parent Post를 물리적으로
+제거하는 행동은 제공하지 않지만, 향후 Parent Post가 실제로 제거되면 Reply Post는 함께 삭제되지 않고
+Reply Parent 관계만 사라진다.
 
 Post의 현재 Mentioned Profile 집합은 Post가 소유한다. 새 Local Post·Reply·Quote, 새 Remote Note 수신과 작성자 Post Content 수정은 실제 검증된
-Mention node가 가리키는 `profileId`만 현재 집합에 포함한다. 반복 node는 본문에 각각 남고 현재 집합에서는 중복을 제거한다.
+Mention node가 가리키는 Profile만 현재 집합에 포함한다. 반복 node는 본문에 각각 남고 현재 집합에서는 중복을 제거한다.
 기존 Post의 현재 집합은 저장된 관계 그대로 유지하며 기존 본문에서 다시 계산하지 않는다. 세부 계약은
 [ADR 0032](../decisions/0032-current-post-mentions-from-body-nodes.md)를 따른다.
 
@@ -110,25 +110,25 @@ Author Profile/Repost Source 조합에는 Lifecycle State가 Active이고 Conten
 
 ### Profile 고정 대상 자격
 
-- Local Profile pin mutation이 소비하는 Post state는 해당 Post가 Active이고 Current Content가 있으며 Visibility가
-  Public, Unlisted 또는 Followers Only인지와 Author Profile 관계를 제공한다.
+- Local Profile 고정 행동은 해당 Post가 Active이고 Current Content가 있으며 Visibility가
+  Public, Unlisted 또는 Followers Only인지와 Author Profile 관계를 Post에서 확인한다.
 - Mentioned Profiles Visibility, Content 없는 pure Repost와 다른 Profile이 작성한 Post는 Local Profile 고정 대상이
-  아니다. 고정 cardinality·Member 권한·mutation 결과는 [Profile 객체](./profile.md)의 행동 표가
-  소유하며, 이 문서는 Post eligibility 사실만 정의한다.
+  아니다. 고정 cardinality·Member 권한·행동 결과는 [Profile 객체](./profile.md)의 행동 표가
+  소유하며, 이 문서는 Post의 고정 대상 자격 사실만 정의한다.
 
 ## 행동
 
-| 행동                                | 행동 주체 Profile     | 대상 객체   | 입력값                                                                                                           | 권한                               | 조건                                                                                                                                                                                                                                                                                                                                           | 결과                                                                                                                                                                                                                                                                                                                   |
-| ----------------------------------- | --------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Post 작성                           | Profile               | Post        | 본문, Post Visibility, Content Warning, Sensitive Media, Media 목록, typed handle·선택 Mention 대상              | `Account.Active`, `Profile.Member` | 행동 주체는 선택된 Active/Normal Profile이며 이 행동은 Session의 active Profile을 변경하지 않는다. 본문과 Media가 모두 비어 있을 수 없으며 Media는 최대 4개다                                                                                                                                                                                  | Lifecycle=Active이고 Current Content가 있으며 Reply Parent와 Repost Source가 없는 Post, 첫 Post Content, Author 관계와 첫 revision의 Hashtag 관계, 본문 Mention node에서 파생된 현재 Mentioned Profile 집합이 원자적으로 생성된다                                                                                      |
-| Reply 작성                          | Profile               | Post        | Parent Post, 본문, Post Visibility, Content Warning, Sensitive Media, Media 목록, typed handle·선택 Mention 대상 | `Account.Active`, `Profile.Member` | 행동 주체는 선택된 Active/Normal Profile이고 Content가 있는 Parent를 볼 수 있다. Post Visibility는 Parent와 독립적으로 선택한다. 본문/Media 조건은 Post 작성과 같다                                                                                                                                                                            | Lifecycle=Active이고 Current Content와 입력 Reply Parent가 있으며 Repost Source가 없는 Post, 첫 Post Content, Author 관계와 첫 revision의 Hashtag 관계, 본문 Mention node에서 파생된 현재 Mentioned Profile 집합이 원자적으로 생성된다                                                                                 |
-| Quote 작성                          | Profile               | Post        | Source Post, 본문, Post Visibility, Content Warning, Sensitive Media, Media 목록, typed handle·선택 Mention 대상 | `Account.Active`, `Profile.Member` | 행동 주체는 선택된 Active/Normal Profile이고 Content가 있는 Source를 볼 수 있다. Source는 아래 Quote Source 조건을 통과하며, 인용 정책이 자동 승인하거나 원격 승인 요청을 허용한다. 원격 승인 대기는 작성 거부 조건이 아니다. Post Visibility는 Source와 독립적으로 선택하되 원문 접근 범위를 넓히지 않으며 본문/Media 조건은 Post 작성과 같다 | Lifecycle=Active이고 Current Content와 입력 Source의 인용 정보를 기록하며 Reply Parent가 없는 Post, 첫 Post Content, Author 관계와 첫 revision의 Hashtag 관계, 본문 Mention node에서 파생된 현재 Mentioned Profile 집합이 원자적으로 생성된다. 승인이 필요한 Source 관계는 승인 전까지 표시하지 않는다                 |
-| 인용 허용 정책 변경                 | Author Profile        | Post        | 모두, 팔로워 또는 본인만                                                                                         | `Account.Active`, `Post.Author`    | Content가 있는 Active Local Post다                                                                                                                                                                                                                                                                                                             | 이후 요청에 적용할 정책이 변경된다. 기존 QuoteAuthorization은 유지한다                                                                                                                                                                                                                                                 |
-| 인용 승인 철회                      | Source Author Profile | Source Post | 승인을 철회할 Quote                                                                                              | `Account.Active`, `Post.Author`    | 해당 Source를 대상으로 발급한 인용 승인이 존재한다                                                                                                                                                                                                                                                                                             | 해당 승인을 무효로 만들고 Quote 자체 Content를 유지한 채 Source를 비노출한다. 원격에는 승인 철회를 전달한다                                                                                                                                                                                                            |
-| Post Content 수정                   | Author Profile        | Post        | 본문, Content Warning, Sensitive Media, Media 목록                                                               | `Account.Active`, `Post.Author`    | Lifecycle State가 Active이고 Content가 있는 Local Post다. 새 document와 참조 Media가 [Post Content](./post-content.md)의 검증을 통과한다. 현재 revision이 이미 참조하는 Media는 Upload Account 조건 없이 유지할 수 있다                                                                                                                        | 새 document가 현재와 같으면 아무것도 바뀌지 않는다. 다르면 새 immutable revision, 본문 node에서 파생한 현재 Mentioned Profile 집합, Current Content pointer와 마지막 수정 시각이 같은 transaction에서 반영되고 수정 전·후 수신 범위에 대한 `Update(Note)` 전달이 예약된다. Post Visibility와 구조 관계는 바뀌지 않는다 |
-| Repost 작성                         | Profile               | Post        | Source Post                                                                                                      | `Account.Active`, `Profile.Member` | 행동 주체는 선택된 Active/Normal Profile이고 Content가 있는 입력 Source를 볼 수 있다. Source Visibility는 Public, Unlisted, Followers Only 중 하나이며 같은 Author Profile/Source 조합의 Active Repost가 없다. Followers Only Source는 Source Author만 Repost할 수 있다                                                                        | Lifecycle=Active이고 Content와 Reply Parent 없이 입력 Repost Source를 직접 참조하는 Post와 Author 관계가 생성된다. Visibility는 Public/Unlisted Source이면 Unlisted, Followers Only Source이면 Followers Only가 된다                                                                                                   |
-| Post 삭제 (Account 요청)            | Author Profile        | Post        | 없음                                                                                                             | `Account.Active`, `Post.Author`    | Lifecycle State가 Active다                                                                                                                                                                                                                                                                                                                     | Lifecycle State가 Tombstone이 되고 삭제 시각이 기록된다                                                                                                                                                                                                                                                                |
-| Post 삭제 (검증된 ActivityPub 요청) | Author Profile        | Post        | 없음                                                                                                             | `Post.Author`                      | Lifecycle State가 Active이고 Author Profile Origin이 Remote다. 서명 검증된 요청 Actor가 Author Profile에 연결된 저장 Actor와 같고, 요청 object가 Current Content를 가진 Post의 저장된 ActivityPub identity와 정확히 일치한다                                                                                                                   | Lifecycle State가 Tombstone이 되고 삭제 시각이 기록된다                                                                                                                                                                                                                                                                |
+| 행동                                | 행동 주체 Profile     | 대상 객체   | 입력값                                                                                                           | 권한                               | 조건                                                                                                                                                                                                                                                                                                                                           | 결과                                                                                                                                                                                                                                                                                                   |
+| ----------------------------------- | --------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Post 작성                           | Profile               | Post        | 본문, Post Visibility, Content Warning, Sensitive Media, Media 목록, typed handle·선택 Mention 대상              | `Account.Active`, `Profile.Member` | 행동 주체는 선택된 Active/Normal Profile이며 이 행동은 Session의 active Profile을 변경하지 않는다. 본문과 Media가 모두 비어 있을 수 없으며 Media는 최대 4개다                                                                                                                                                                                  | Lifecycle=Active이고 Current Content가 있으며 Reply Parent와 Repost Source가 없는 Post, 첫 Post Content, Author 관계와 첫 revision의 Hashtag 관계, 본문 Mention node에서 파생된 현재 Mentioned Profile 집합이 원자적으로 생성된다                                                                      |
+| Reply 작성                          | Profile               | Post        | Parent Post, 본문, Post Visibility, Content Warning, Sensitive Media, Media 목록, typed handle·선택 Mention 대상 | `Account.Active`, `Profile.Member` | 행동 주체는 선택된 Active/Normal Profile이고 Content가 있는 Parent를 볼 수 있다. Post Visibility는 Parent와 독립적으로 선택한다. 본문/Media 조건은 Post 작성과 같다                                                                                                                                                                            | Lifecycle=Active이고 Current Content와 입력 Reply Parent가 있으며 Repost Source가 없는 Post, 첫 Post Content, Author 관계와 첫 revision의 Hashtag 관계, 본문 Mention node에서 파생된 현재 Mentioned Profile 집합이 원자적으로 생성된다                                                                 |
+| Quote 작성                          | Profile               | Post        | Source Post, 본문, Post Visibility, Content Warning, Sensitive Media, Media 목록, typed handle·선택 Mention 대상 | `Account.Active`, `Profile.Member` | 행동 주체는 선택된 Active/Normal Profile이고 Content가 있는 Source를 볼 수 있다. Source는 아래 Quote Source 조건을 통과하며, 인용 정책이 자동 승인하거나 원격 승인 요청을 허용한다. 원격 승인 대기는 작성 거부 조건이 아니다. Post Visibility는 Source와 독립적으로 선택하되 원문 접근 범위를 넓히지 않으며 본문/Media 조건은 Post 작성과 같다 | Lifecycle=Active이고 Current Content와 입력 Source의 인용 정보를 기록하며 Reply Parent가 없는 Post, 첫 Post Content, Author 관계와 첫 revision의 Hashtag 관계, 본문 Mention node에서 파생된 현재 Mentioned Profile 집합이 원자적으로 생성된다. 승인이 필요한 Source 관계는 승인 전까지 표시하지 않는다 |
+| 인용 허용 정책 변경                 | Author Profile        | Post        | 모두, 팔로워 또는 본인만                                                                                         | `Account.Active`, `Post.Author`    | Content가 있는 Active Local Post다                                                                                                                                                                                                                                                                                                             | 이후 요청에 적용할 정책이 변경된다. 기존 QuoteAuthorization은 유지한다                                                                                                                                                                                                                                 |
+| 인용 승인 철회                      | Source Author Profile | Source Post | 승인을 철회할 Quote                                                                                              | `Account.Active`, `Post.Author`    | 해당 Source를 대상으로 발급한 인용 승인이 존재한다                                                                                                                                                                                                                                                                                             | 해당 승인을 무효로 만들고 Quote 자체 Content를 유지한 채 Source를 비노출한다. 원격에는 승인 철회를 전달한다                                                                                                                                                                                            |
+| Post Content 수정                   | Author Profile        | Post        | 본문, Content Warning, Sensitive Media, Media 목록                                                               | `Account.Active`, `Post.Author`    | Lifecycle State가 Active이고 Content가 있는 Local Post다. 새 document와 참조 Media가 [Post Content](./post-content.md)의 검증을 통과한다. 현재 revision이 이미 참조하는 Media는 Upload Account 조건 없이 유지할 수 있다 | 새 document가 현재와 같으면 아무것도 바뀌지 않는다. 다르면 변경할 수 없는 새 revision, 본문 node에서 파생한 현재 Mentioned Profile 집합, Current Content 관계와 마지막 수정 시각이 원자적으로 함께 반영되고 수정 전·후 수신 범위에 대한 `Update(Note)` 전달이 예약된다. Post Visibility와 구조 관계는 바뀌지 않는다 |
+| Repost 작성                         | Profile               | Post        | Source Post                                                                                                      | `Account.Active`, `Profile.Member` | 행동 주체는 선택된 Active/Normal Profile이고 Content가 있는 입력 Source를 볼 수 있다. Source Visibility는 Public, Unlisted, Followers Only 중 하나이며 같은 Author Profile/Source 조합의 Active Repost가 없다. Followers Only Source는 Source Author만 Repost할 수 있다                                                                        | Lifecycle=Active이고 Content와 Reply Parent 없이 입력 Repost Source를 직접 참조하는 Post와 Author 관계가 생성된다. Visibility는 Public/Unlisted Source이면 Unlisted, Followers Only Source이면 Followers Only가 된다                                                                                   |
+| Post 삭제 (Account 요청)            | Author Profile        | Post        | 없음                                                                                                             | `Account.Active`, `Post.Author`    | Lifecycle State가 Active다                                                                                                                                                                                                                                                                                                                     | Lifecycle State가 Tombstone이 되고 삭제 시각이 기록된다                                                                                                                                                                                                                                                |
+| Post 삭제 (검증된 ActivityPub 요청) | Author Profile        | Post        | 없음                                                                                                             | `Post.Author`                      | Lifecycle State가 Active이고 Author Profile Origin이 Remote다. 서명으로 검증된 요청 발신자가 Author Profile에 연결된 저장 ActivityPub URI와 같고, 삭제 요청 대상이 Current Content를 가진 Post의 저장된 ActivityPub identity와 정확히 일치한다                                                                                                 | Lifecycle State가 Tombstone이 되고 삭제 시각이 기록된다                                                                                                                                                                                                                                                |
 
 Post/Reply/Quote 작성과 Post Content 수정에서 Media node는 입력 순서를 유지한다. Post Content가 참조하는 Media는
 Source=Local, State=Ready이고 Media의 Upload Account가 행동을 요청한 Account와 같아야 한다. Post Content 수정에서 현재 revision이 이미 참조하는 Media에는 이 Upload Account 조건을 다시 적용하지 않는다. Media의 Profile은
@@ -137,10 +137,10 @@ Media도 받을 수 있지만, 모든 Media publication이 완료되기 전에�
 다른 상태 전이를 적용하지 않는다.
 
 Local Post·Reply·Quote 작성은 실제 Media publication 결과에 따라 동기 또는 비동기로 진행한다. Media가 없거나 모든
-publication이 완료되면 Post를 생성해 반환한다. 하나라도 처리 중이면 PostRequest로 접수하고 Media 처리가 끝난 뒤 Post를
+publication이 완료되면 Post를 생성해 반환한다. 하나라도 처리 중이면 게시 요청으로 접수하고 Media 처리가 끝난 뒤 Post를
 생성한다. 필터 선택만으로 비동기 접수 여부를 결정하지 않는다. Media 처리 실패로 작성에 이르지 못하면 Post나 Post Content를
-만들지 않는다. 실제 Post 생성 transaction은 당시 Account가 Active이고 행동 주체 Profile의 Member 권한과 Profile 사용
-조건이 유효한지 다시 확인한다. 확인할 수 없으면 Post를 생성하지 않는다. 사용자의 취소는 publication이 시작되기 전에만
+만들지 않는다. 실제 Post를 생성할 때는 생성과 같은 원자적 처리 안에서 당시 Account가 Active이고 행동 주체 Profile의 Member 권한과 Profile 사용
+조건이 유효한지 다시 확인한다. 확인할 수 없으면 Post를 생성하지 않는다. 작성자의 취소는 publication이 시작되기 전에만
 확정할 수 있다. publication 시작 뒤 저장 결과가 확인되지 않으면 취소를 확정하지 않고, 생성 결과를 확인한 뒤 성공 또는
 실패를 반환한다.
 
@@ -150,7 +150,7 @@ ActivityPub Create를 전달하거나 게시 생성 분석 기록을 남기지 �
 
 `PostRequest`는 `id`, `requestId`, `status`, `authorProfile`, `bodyText`, `contentWarning`, `media`,
 `sensitiveMedia`, `post`만 공개한다. 이 요약은 요청 당시 전체 입력을 복원하지 않으며, 사용할 수 없는 Media는
-nullable list item으로 반환한다. Profile의 PostRequest 목록은 현재 상태가 `PUBLISHED`인 요청을 제외한다.
+nullable list item으로 반환한다. Profile의 게시 요청 목록은 현재 상태가 Published인 요청을 제외한다.
 목록은 현재 선택한 Profile의 역할이 Member 이상인 세션에서 읽을 수 있으며, 조회한 Profile에 속하고 해당 세션 Account가 소유한 요청만 반환한다.
 Reply·Quote·Repost 작성은 각 입력 Parent·Source Post의 Author Profile과 행동 주체 Profile 사이에 Profile Block이
 없어야 한다. 이 상호작용 조건은 Post Visibility·Post Eligibility와 별도로 양방향 적용한다.
@@ -160,13 +160,13 @@ qualified `@handle@domain`은 저장된 eligible ActivityPub Profile에 정확�
 Unknown, malformed, ineligible token은 일반 text로 남긴다.
 작성자가 같은 범위를 명시적으로 선택하면 selected target이 typed token보다 우선하고, selected target의 현재 handle, 본문 범위, visibility와
 양방향 Block 검증을 유지한다. 이 검증은 실제 작성 Profile 기준이다. 명시적으로 선택했지만 본문이 일치하지 않거나 target을 이용할 수 없으면
-전체 작성 요청을 거부한다. Local Mention 자체는 Post Visibility를 선택하지 않는다. `PUBLIC`·`UNLISTED`는 기존 조회 범위를
-유지하고 `FOLLOWERS`는 기존 Mentioned Profile 조회 권한을 유지한다. `Mentioned Profiles` Post의 제한 조회 범위와 Local Post
+전체 작성 요청을 거부한다. Local Mention 자체는 Post Visibility를 선택하지 않는다. Public·Unlisted는 기존 조회 범위를
+유지하고 Followers Only는 기존 Mentioned Profile 조회 권한을 유지한다. `Mentioned Profiles` Post의 제한 조회 범위와 Local Post
 작성 시 최소 관계 조건은 위 Post Visibility 정의를 따른다. Local Mention은 outbound ActivityPub Mention이나
 Notification 정책을 바꾸지 않는다.
 
 새 Local 작성과 새 Remote Note 수신의 현재 Mentioned Profile 집합은 본문의 실제 검증된 Mention node에서만 파생한다. 입력 token이나
-ActivityPub typed Mention identity만으로는 집합에 추가하지 않는다. inbound identity 확인과 body 변환은 [ADR 0030](../decisions/0030-post-content-mention-identity.md)의 기존 검증을 따르며, 현재 집합의 소유권과 DIRECT body node 조건은 [ADR 0032](../decisions/0032-current-post-mentions-from-body-nodes.md)를 따른다.
+ActivityPub typed Mention identity만으로는 집합에 추가하지 않는다. inbound identity 확인과 body 변환은 [ADR 0030](../decisions/0030-post-content-mention-identity.md)의 기존 검증을 따르며, 현재 집합의 소유권과 Mentioned Profiles Note의 body node 조건은 [ADR 0032](../decisions/0032-current-post-mentions-from-body-nodes.md)를 따른다.
 
 Local 작성과 Remote 수신의 Quote는 direct Repost Source Author를 수신자로 하는
 [Quote Notification](./notification.md#quote-notification)의 원인이다. 알림의 생성 조건과 중복 처리는
@@ -176,7 +176,7 @@ Notification이 소유하며, Quote·Reply Parent·Repost Source의 구조와 �
 작성 시도의 identity는 Profile·본문·Source·Media 등의 입력에 결속하며 다른 입력으로 재사용할 수 없다.
 요청 timeout은 저장 실패 확정이 아니다. 호출자는 결과 미확정으로 표시하고 초안과 작성 identity를
 보존한다. 서버의 결과 보존 기간을 지난 작성 시도는 새 게시물로 재생성하지 않고 안전하게 거절할 수 있다.
-일반 Post·Reply의 기존 HTTP 응답 유실 중복 가능성은 이 Quote 작성 보장에 포함하지 않는다.
+일반 Post·Reply의 기존 응답 유실에 따른 중복 가능성은 이 Quote 작성 보장에 포함하지 않는다.
 
 ### Quote Source 조건과 승인
 
@@ -192,9 +192,9 @@ Notification이 소유하며, Quote·Reply Parent·Repost Source의 구조와 �
   Author의 요청을 자동 승인하며, `본인만`은 Source Author만 허용한다. 차단과 Source 조회 제한이 모든
   허용 선택지에 우선한다.
 - Kosmo 원문의 건별 수동 승인 설정·승인 UI는 제공하지 않는다.
-- 자기 인용은 QuoteRequest 없이 허용한다. 타인의 원격 Source는 `interactionPolicy`가 automatic 또는
-  manual approval을 광고하거나, 정책이 없거나 유효하게 해석되지 않는 경우에도 QuoteRequest를 보낸다.
-  `interactionPolicy`는 작성 전 UI·정책 힌트로만 사용하고 승인 근거로 사용하지 않는다.
+- 자기 인용은 QuoteRequest 없이 허용한다. 타인의 원격 Source는 원문이 광고한 인용 정책이 자동 또는
+  수동 승인을 광고하거나, 정책이 없거나 유효하게 해석되지 않는 경우에도 QuoteRequest를 보낸다.
+  원문의 인용 정책 광고는 작성 전 UI·정책 힌트로만 사용하고 승인 근거로 사용하지 않는다.
 - 타인의 원격 Quote는 자체 Content를 먼저 로컬에 게시하고 기존 Visibility에 따른 일반 전달도 수행한다.
   승인 전에는 Source를 정상 인용으로 노출하지 않고 원문 서버에 QuoteRequest를 별도로 전달한다.
 - 검증된 승인을 받으면 승인과 Source 관계를 연결하고 이미 전달한 Quote를 갱신한다. 거절·승인 철회 또는
@@ -230,7 +230,7 @@ Notification이 소유하며, Quote·Reply Parent·Repost Source의 구조와 �
   필요한 FEP 인용은 새 승인서 검증이 끝나기 전에 Source를 표시하지 않는다. 승인 참조가 누락된 Update만으로
   이미 검증된 승인과 승인 참조를 제거하지 않으며, 기존 승인은 검증된 거절·철회 근거가 확인될 때 변경한다.
   이 행동은 일반 Note의 Content·Media·Visibility 수정이나 인용 대상 변경을 정의하지 않는다.
-- IRI-only `Update(Note)`를 받은 뒤 원격 Note를 추가 fetch·hydrate하는 경로와 authorization-only Update
+- 식별자만 담은 `Update(Note)`를 받은 뒤 원격 Note를 추가로 가져오는 경로와 승인 정보만 담은 Update
   표현은 이 계약에 포함하지 않는다.
 - 같은 수신을 반복하거나 동시에 처리해도 하나의 현재 상태로 수렴한다. 이전 인용 정보에 대한 늦은 처리
   결과가 현재 승인 상태나 Source 관계를 되돌리지 않는다.
@@ -279,11 +279,11 @@ Notification이 소유하며, Quote·Reply Parent·Repost Source의 구조와 �
   viewer별 Source Visibility·Eligibility·Profile Block 검사를 대신하지 않는다.
 - Reply Parent가 Tombstone이거나 조회 정책을 통과하지 못해도 Reply 자체의 Post Eligibility는 바뀌지 않는다.
 - Post Eligibility는 Post Visibility가 허용하지 않은 viewer에게 접근 범위를 넓히지 않는다.
-- 본문의 canonical Mention은 [Post Content Mention renderer](../../design/post-content-mentions.md)가 현재 revision의
-  Profile 관계와 기존 KOSMO Profile route를 사용해 표시·이동한다. Profile이 저장 후 unavailable 또는 deleted가 되면
-  `@알 수 없는 사용자`를 표시하고 link 없이 유지하며, actor URI·외부 Profile URL로 우회하지 않는다. unresolved·malformed·
-  identity mismatch가 안전한 link/text fallback으로 저장된 경우 Profile 이동 affordance를 만들지 않는다. GraphQL relation은
-  기존 Profile visibility predicate와 Post 조회 정책을 사용하며 viewer별 Profile Domain Block 정책을 이 renderer에서 새로 조합하지 않는다.
+- 본문의 canonical Mention은 [Post Content Mention 표시 규칙](../../design/post-content-mentions.md)에 따라 현재 revision의
+  Profile 관계로 표시하고 기존 KOSMO Profile 화면으로 이동한다. Profile이 저장 후 unavailable 또는 deleted가 되면
+  `@알 수 없는 사용자`를 표시하고 link 없이 유지하며, Profile의 ActivityPub URI·외부 Profile URL로 우회하지 않는다. unresolved·malformed·
+  identity mismatch가 안전한 link/text fallback으로 저장된 경우 Profile 이동 affordance를 만들지 않는다. Mention된 Profile 조회는
+  기존 Profile 조회 조건과 Post 조회 정책을 따르며 viewer별 Profile Domain Block 정책을 Mention 표시에서 새로 조합하지 않는다.
 
 ### Post 상세
 
@@ -293,10 +293,10 @@ Notification이 소유하며, Quote·Reply Parent·Repost Source의 구조와 �
   Eligibility를 독립적으로 적용한다.
 - Reply는 입력 Parent를, Repost와 Quote는 입력 Repost Source를 직접 참조하며 다른 Post로 평탄화하지 않는다.
 - Content와 Reply Parent가 없고 Repost Source가 있는 순수 Repost의 상세 affordance와 순수 Repost ID의 직접
-  상세 URL은 Repost Source Author의 `relativeHandle`과 Source Post ID를 사용하는 canonical Post route로
-  이동하거나 replace redirect한다. Repost 자체의 별도 상세 화면은 표시하지 않는다.
+  상세 URL은 Repost Source Author의 `relativeHandle`과 Source Post ID를 사용하는 canonical Post 경로로
+  이동하거나 현재 방문 기록을 대체해 redirect한다. Repost 자체의 별도 상세 화면은 표시하지 않는다.
 - Content와 Repost Source가 있는 Quote는 Quote 자체의 canonical Post 상세를 유지하고, Quote 안의 Source
-  preview를 활성화했을 때만 Source의 canonical Post route로 이동한다.
+  preview를 활성화했을 때만 Source의 canonical Post 경로로 이동한다.
 - 순수 Repost의 직접 Repost Source가 Quote이면 재게시한 Quote의 Author와 Content를 주된 표시 대상으로
   유지하고, 그 Quote가 직접 참조한 조회 가능한 Source를 preview로 함께 표시한다. Content 없는 Repost를
   거치는 것만으로 Quote의 Source preview를 생략하지 않는다.
@@ -325,7 +325,7 @@ Notification이 소유하며, Quote·Reply Parent·Repost Source의 구조와 �
 - 본인이 Reply를 작성하거나 삭제한 뒤에는 서버가 확정한 결과를 바탕으로 해당 직접 Parent의 현재 viewer
   수치를 갱신한다. 손자 Reply의 작성·삭제는 원글 수치를 바꾸지 않는다. 실패한 변경이나 확인하지 못한
   조회 결과를 임의의 증감 또는 0으로 대신하지 않는다.
-- 다른 사용자나 원격 수신으로 바뀐 수치는 해당 데이터를 다시 조회할 때 반영한다. 이 계약은 실시간
+- 다른 Profile의 행동이나 원격 수신으로 바뀐 수치는 해당 데이터를 다시 조회할 때 반영한다. 이 계약은 실시간
   구독을 요구하지 않는다.
 
 ### Post 공유 참조
@@ -381,46 +381,46 @@ Notification이 소유하며, Quote·Reply Parent·Repost Source의 구조와 �
 
 ### 원격 Note의 최초 materialization과 Reply Parent
 
-- 검증된 원격 Note는 `inReplyTo` 유무와 관계없이 최초 저장한다. 요청 URI와 Note identity, 단일
-  attribution과 작성자 검증, 지원되는 Content 및 수신 한계를 통과해야 한다. 수신 `Create(Note)`와 지원되는 원문 조회로
-  fetch/hydrate한 Note는 모두 아래 [수신 규칙](#activitypub-local-note-표현)에 따라 분류한다. 따라서 Public/Unlisted marker가 없고
+- 검증된 원격 Note는 답글 대상 지정 유무와 관계없이 최초 저장한다. 요청 URI와 Note identity, 단일
+  attribution과 작성자 검증, 지원되는 Content 및 수신 한계를 통과해야 한다. 수신 `Create(Note)`의 Note와 지원되는 원문 조회로
+  가져온 Note는 모두 아래 [수신 규칙](#activitypub-local-note-표현)에 따라 분류한다. 따라서 Public/Unlisted marker가 없고
   검증된 작성자의 canonical followers URI가 audience에 있는 Note는 원문 조회에서도 Followers Only로 저장한다.
-- Reply Parent는 기존 DB의 Local canonical identity 또는 Remote exact URI mapping으로만 조회한다.
+- Reply Parent는 이미 저장된 Post에서만 찾으며, Local Post는 canonical identity로, Remote Post는 저장된 ActivityPub Post identity와의 정확한 URI 일치로만 찾는다.
   Parent identity가 모호하거나 지원되지 않거나, Parent가 없거나 기존 Post 생성 계약상 부적합하면
-  `replyParentId = null`로 Note 자체를 저장한다. DB 장애와 예상하지 못한 오류는 fallback 조건이 아니다.
-- 최초 수신·materialization은 Parent를 원격 fetch하거나 재귀 materialize하지 않는다. 중복 입력은 기존
-  `replyParentId`를 변경하지 않으며, fallback Post의 후속 Parent 연결·update/backfill은 별도 lifecycle이다.
+  Reply Parent 없이 Note 자체를 저장한다. 저장소 장애와 예상하지 못한 오류는 Reply Parent 없이 저장하는 조건이 아니다.
+- 최초 수신·저장은 Parent를 원격에서 가져오거나 재귀적으로 저장하지 않는다. 중복 입력은 기존
+  Reply Parent 관계를 변경하지 않으며, Reply Parent 없이 저장된 Post의 후속 Parent 연결·갱신·일괄 보정은 별도 생명주기다.
 - Quote Source가 Reply이면 Source Note 자체의 identity·author·audience를 기준으로 처리한다. Parent나 Parent
   작성자로 대체하지 않는다. Source 저장은 Quote 승인이나 viewer의 Source 조회 권한을 부여하지 않는다.
-- 현재 raw `inReplyTo`를 별도로 보존하지 않으므로 null Parent로 저장된 Reply의 자동 관계 복구를 보장할 수
-  없다. 후속 복구는 대상 식별·검증 근거·재조회 가능성 및 historical backfill 한계를 먼저 확정해야 한다.
-  이 후속 과제는 현재 최초 materialization의 완료 조건이 아니다.
+- 현재 원문이 지정한 답글 대상을 별도로 보존하지 않으므로 Reply Parent 없이 저장된 Reply의 자동 관계 복구를 보장할 수
+  없다. 후속 복구는 대상 식별·검증 근거·재조회 가능성 및 과거 데이터 일괄 보정의 한계를 먼저 확정해야 한다.
+  이 후속 과제는 현재 최초 저장의 완료 조건이 아니다.
 
 ### 원격 원문의 Media와 작성자 저장 경계
 
 - Public/Unlisted 신규 원문 조회는 기존 [원격 Media 계약](./media.md)을 그대로 적용한다. embedded Image와
-  지원되는 image Document 중 원래 순서의 앞 4개 후보만 선택한다. IRI-only·지원하지 않는 attachment와
-  초과분은 추가 fetch 없이 제외한다. 선택된 후보의 필수 URL 검증이 실패하면 Note 전체를 거부하며 본문이나
+  지원되는 image Document 중 원래 순서의 앞 4개 후보만 선택한다. 식별자만 있는 attachment·지원하지 않는 attachment와
+  초과분은 추가로 가져오지 않고 제외한다. 선택된 후보의 필수 URL 검증이 실패하면 Note 전체를 거부하며 본문이나
   일부 유효 이미지로 축소 저장하지 않는다. nullable Media Type·Alt Text와 attachment별 Media identity를 보존한다.
 - attachment-only Note는 하나 이상의 유효한 이미지가 있으면 허용한다. 신규 원문 조회에서 본문과 유효한
   이미지가 모두 없는 Note는 저장하지 않는다. 이 조건을 기존 Create에 일괄 적용해 기존 동작을 바꾸지 않는다.
-- Note identity·attribution 검증은 신규 작성자 persistence보다 먼저 수행한다. Note의 `attributedTo`와 실제 저장할
-  Actor의 exact URI 일치는 Actor persistence 전에 검증한다. 불일치한 Actor를 저장하거나 기존 Profile을 그 Actor에
+- Note identity·작성자 지정 검증은 신규 작성자 저장보다 먼저 수행한다. Note가 지정한 작성자와 실제 저장할
+  원격 Profile의 ActivityPub URI가 정확히 일치하는지는 그 원격 Profile을 저장하기 전에 검증한다. 불일치한 원격 Profile을 저장하거나 기존 Profile을 그 ActivityPub URI에
   재연결한 뒤 실패 처리하지 않는다.
-- Remote Actor/Profile과 Post는 독립된 원자적 저장 경계다. Actor 내부 Profile·Actor metadata·Profile 표현의
-  원자성을 유지한다. Audience나 content/media 검증이 Note를 거부하더라도 이미 저장된 작성자와 그 표현은
-  유지한다. 해당 Note의 ActivityPub Post mapping, Post, PostContent와 Post effects는 생성하지 않는다. 유효한 작성자가
-  commit된 뒤 Post가 실패하거나 duplicate로 종료돼도 작성자와 그 표현을 보상 삭제하지 않는다. Instance 확보도
-  기존 독립 경계를 유지하며 Note/Post 실패를 이유로 삭제하지 않는다.
-- Post·PostContent·currentContent·ActivityPub mapping·첨부 Media·최초 Reply Parent 관계는 같은 Post
-  transaction에서 commit/rollback한다. DB 장애와 예상하지 못한 오류는 전파한다. Post effects는 성공한 Post
-  commit 뒤에만 실행하고, 실패·duplicate에서는 시작하지 않는다. commit 뒤 effects 실패는 저장 결과를 되돌리지 않는다.
+- 원격 작성자 Profile과 Post는 서로 독립적으로 원자적으로 저장된다. 원격 작성자의 Profile·ActivityPub 식별 정보·Profile 표현은
+  함께 원자적으로 저장된다. Audience나 content/media 검증이 Note를 거부하더라도 이미 저장된 작성자와 그 표현은
+  유지한다. 해당 Note의 ActivityPub Post identity 연결, Post, Post Content와 Post 후속 효과는 생성하지 않는다. 유효한 작성자 저장이
+  확정된 뒤 Post 저장이 실패하거나 중복으로 끝나도 작성자와 그 표현을 되돌려 삭제하지 않는다. Instance 확보도
+  기존처럼 독립적으로 저장되며 Note/Post 실패를 이유로 삭제하지 않는다.
+- Post·Post Content·Current Content 관계·ActivityPub Post identity 연결·첨부 Media·최초 Reply Parent 관계는 원자적으로
+  함께 확정되거나 함께 되돌려진다. 저장소 장애와 예상하지 못한 오류는 전파한다. Post 후속 효과는 Post 저장이 성공적으로
+  확정된 뒤에만 실행하고, 실패·중복에서는 시작하지 않는다. 확정 뒤 후속 효과의 실패는 저장 결과를 되돌리지 않는다.
 
 ### ActivityPub Local Note 표현
 
 - Content가 있는 Local Post의 ActivityPub identity는 Author Profile이 연결된 Local Instance의 canonical
-  origin과 `/ap/note/{postId}` 경로를 결합한 절대 URI다. `postId`는 Post의 immutable DB UUID이며 Author
-  Profile의 handle이나 GraphQL global ID를 사용하지 않는다. Activity를 실행하는 deployment의 configured
+  origin과 `/ap/note/{postId}` 경로를 결합한 절대 URI다. `postId`는 Post의 변경되지 않는 식별자이며 Author
+  Profile의 handle이나 API가 노출하는 전역 식별자를 사용하지 않는다. Activity를 실행하는 deployment에 설정된
   Local Instance가 다르더라도 이 identity를 대체하지 않는다.
 - 같은 Local Post는 프로세스 재시작, 역참조 요청 경로와 후속 Activity 종류에 관계없이 같은 Note URI를
   가진다. Local Post를 위해 remote ActivityPub Post mapping을 만들지 않는다.
@@ -432,37 +432,37 @@ Notification이 소유하며, Quote·Reply Parent·Repost Source의 구조와 �
   Post Visibility audience와 Post의 모든 revision에서 Mention된 원격 Profile의 합집합이다. 수정으로 처음 수신 범위에 들어온 원격 Profile에도
   `Update(Note)`만 보내며, 서버에 없는 Note의 Update를 무시하는 구현에서는 받지 못할 수 있다(2026-12-03 제품 결정).
   Quote는 기존 Quote federation 표현을 유지한다.
-- canonical PostContent 계약이 정의한 paragraph, text, hard break와 안전한 link 의미를 ActivityPub HTML
+- canonical Post Content 계약이 정의한 paragraph, text, hard break와 안전한 link 의미를 ActivityPub HTML
   `content`에 투영한다. Content Warning은 있으면 안전한 `summary`로 투영한다. Media node는 HTML에 `<img>`로
   중복하지 않고 document 순서대로 `attachment` Image에 투영하며 Alt Text와 조회 시점의 접근 가능한 URL·MIME
   type을 제공한다. document root의 Sensitive Media는 지원하는 ActivityPub sensitive 속성으로 투영한다. 이
-  Local Note 계약은 PostContent node, mark, canonicalization 또는 validation을 다시 정의하지 않는다. Custom
+  Local Note 계약은 Post Content node, mark, canonicalization 또는 validation을 다시 정의하지 않는다. Custom
   emoji는 이 표현에 포함하지 않는다. Quote 전용 표현은 아래 Quote federation 정책을 따른다.
-- Local Note 역참조(`GET`), Featured collection, outbound `Create`와 `Update`는 같은 Current Content의 Mention body/tag projection을
-  사용한다. ActivityPub body/tag projection은 Current Content Mention node의 `profileId` 집합과 Post의 현재 Mentioned Profile
-  집합의 교집합 중 기존 Profile visibility 조건을 통과해 Profile이 ACTIVE이고 연결 Instance가 SUSPENDED가 아닌 Profile만 본문 link와
-  ActivityPub `Mention` tag를 제공한다. Local Profile의 본문 label은 실제 `@handle`이고 link는 configured Local
-  Instance의 Profile human URL을 사용한다. Remote Profile의 label은 실제 `@handle@domain`이며 link는 저장된
-  `profileUrl`이 유효한 HTTP(S) URL일 때만 이를 사용하고, 아니면 canonical actor URI를 사용한다. `Mention.href`는
-  항상 canonical actor URI이고 `Mention.name`은 본문 label과 같다. 본문에 같은 Profile이 여러 번 나타나면 각
+- Local Note 역참조, Featured collection, 발신 `Create`와 `Update`는 같은 Current Content의 Mention 본문·tag 표현을
+  사용한다. ActivityPub 본문·tag 표현은 Current Content Mention node가 가리키는 Profile 집합과 Post의 현재 Mentioned Profile
+  집합의 교집합 중 기존 Profile 조회 조건을 통과해 Profile이 ACTIVE이고 연결 Instance가 SUSPENDED가 아닌 Profile만 본문 link와
+  ActivityPub `Mention` tag를 제공한다. Local Profile의 본문 label은 실제 `@handle`이고 link는 설정된 Local
+  Instance의 Profile 웹 주소를 사용한다. Remote Profile의 label은 실제 `@handle@domain`이며 link는 저장된
+  Profile 웹 주소가 유효한 HTTP(S) URL일 때만 이를 사용하고, 아니면 canonical ActivityPub URI를 사용한다. `Mention` tag의 `href`는
+  항상 canonical ActivityPub URI이고 `name`은 본문 label과 같다. 본문에 같은 Profile이 여러 번 나타나면 각
   occurrence를 유지하고 tag는 target당 하나만 제공한다.
-- 그 교집합에 Profile이 없거나 target을 resolve할 수 없거나, visibility 조건을 통과하지 못하거나, target이
+- 그 교집합에 Profile이 없거나 target을 resolve할 수 없거나, 조회 조건을 통과하지 못하거나, target이
   지원되지 않거나 malformed이면 본문에는 비링크 `@알 수 없는 사용자`를 표시하고 ActivityPub `Mention` tag를
-  생략한다. 이는 ActivityPub projection의 fallback이다. API와 Web renderer는 표시 대상 revision의 document에서 identity를 해석하며
-  같은 revision의 관계를 요구하지 않는다. 기존 Profile visibility 조건은 적용하고 Post 접근은 현재 Post 정책을 따른다. 새 Local 작성과 새 Remote Note 수신에서는 body node identity와 현재 Post의 Mentioned Profile 집합이 일치한다.
-  Projection 중 Remote Profile을 fetch하거나 refresh하지 않는다. `DIRECT` Post의 outbound `Create(Note)`는
-  현재 Post의 Mentioned Profile 관계 중 eligible remote ActivityPub Profile canonical actor URI만 `to`에 사용하고 `cc`, Public,
-  followers collection을 넣지 않는다. 해당 Post의 outbound `Delete`도 같은 remote Mentioned Profiles에게만 전달한다.
-  eligible remote actor URI가 없으면 두 Activity 모두 delivery recipient가 없다. 이 규칙은 DIRECT Note 역참조, Featured
-  membership, signed-fetch 권한, inbound DIRECT 처리나 Notification을 추가하지 않는다. Canonical Mention node는
-  `profileId`만 저장한다. 기존 글 backfill과 remote `Update(Note)` projection은 이 계약에 포함하지 않는다.
+  생략한다. 이는 ActivityPub 표현의 fallback이다. API와 Web 표시는 표시 대상 revision의 document에서 identity를 해석하며
+  같은 revision의 관계를 요구하지 않는다. 기존 Profile 조회 조건은 적용하고 Post 접근은 현재 Post 정책을 따른다. 새 Local 작성과 새 Remote Note 수신에서는 body node identity와 현재 Post의 Mentioned Profile 집합이 일치한다.
+  표현을 만드는 중 Remote Profile을 다시 가져오거나 갱신하지 않는다. Mentioned Profiles Post의 발신 `Create(Note)`는
+  현재 Post의 Mentioned Profile 관계 중 eligible Remote Profile의 canonical ActivityPub URI만 `to`에 사용하고 `cc`, Public,
+  followers collection을 넣지 않는다. 해당 Post의 발신 `Delete`도 같은 remote Mentioned Profiles에게만 전달한다.
+  eligible Remote Profile이 없으면 두 Activity 모두 전달 대상이 없다. 이 규칙은 Mentioned Profiles Note 역참조, Featured
+  포함, signed fetch 권한, 수신 Mentioned Profiles Note 처리나 Notification을 추가하지 않는다. Canonical Mention node는
+  Profile identity만 저장한다. 기존 글 일괄 보정과 원격 `Update(Note)` 표현은 이 계약에 포함하지 않는다.
 - Public·Unlisted Post의 게시·삭제는 현재 Post의 Mentioned Profile 관계 중 eligible Remote Profile을 기존 수신자에 포함하며, 같은 수신자에는 중복 전달하지 않는다.
   Followers Only와 Mentioned Profiles의 수신 범위는 기존 정책을 유지한다.
 - Reply Parent 관계가 있으면 Parent의 ActivityPub Post identity를 `inReplyTo`로 제공한다. Local Parent는
   같은 local Note URI 규칙을 사용하고 remote Parent는 저장된 ActivityPub Post URI를 사용한다. `inReplyTo`는
   requester별 Parent 조회 가능성에 따라 달라지지 않으며, Parent의 실제 표현은 Parent 자체의 역참조 권한으로
-  보호한다. Tombstone Parent도 저장 관계가 유지되는 동안 같은 identity를 제공하며, Parent row의 물리적
-  제거로 Reply Parent 관계가 `null`이 된 뒤에는 `inReplyTo`를 제공하지 않는다.
+  보호한다. Tombstone Parent도 저장 관계가 유지되는 동안 같은 identity를 제공하며, Parent의 물리적
+  제거로 Reply Parent 관계가 사라진 뒤에는 `inReplyTo`를 제공하지 않는다.
 - Content와 Reply Parent 없이 Repost Source만 있는 Repost는 Note로 표현하지 않는다. 후속 Announce와
   Reaction Activity는 대상 Post의 같은 ActivityPub Post identity를 `object`로 재사용한다.
 - 검증된 inbound ActivityPub `Announce`의 발신 계정이 아직 저장되어 있지 않으면 해당 원격 계정을 확인·등록한 뒤
@@ -472,60 +472,60 @@ Notification이 소유하며, Quote·Reply Parent·Repost Source의 구조와 �
   collection 접근은 Note 역참조와 같은 Post Visibility, Post Eligibility와 Author Profile/Instance availability
   조건을 따른다. Tombstone, Content가 없는 Post 또는 unavailable Post는 Note와 collection을 제공하지 않는다.
 - collection item의 `object`는 항상 대상 Local Note URI다. Reaction별 ActivityPub item identity와 `Like`·`EmojiReact`
-  투영은 [Reaction](./reaction.md)의 collection projection 계약을 따른다. Remote Note를 새로 fetch하거나
-  collection을 backfill해 item을 만들지 않는다.
+  투영은 [Reaction](./reaction.md)의 collection projection 계약을 따른다. Remote Note를 새로 가져오거나
+  collection을 일괄 보정해 item을 만들지 않는다.
 
 ActivityPub audience는 Post Visibility에서 다음과 같이 투영한다.
 
-| Post Visibility    | `to`                                | `cc`                        | Note 역참조 조건                                       |
-| ------------------ | ----------------------------------- | --------------------------- | ------------------------------------------------------ |
-| Public             | ActivityStreams Public              | Author followers collection | 인증 없이 허용                                         |
-| Unlisted           | Author followers collection         | ActivityStreams Public      | 인증 없이 허용                                         |
-| Followers Only     | Author followers collection         | 없음                        | Author 또는 established Follower의 signed fetch만 허용 |
-| Mentioned Profiles | remote Mentioned Profile actor URIs | 없음                        | 제공하지 않음                                          |
+| Post Visibility    | `to`                                       | `cc`                        | Note 역참조 조건                                       |
+| ------------------ | ------------------------------------------ | --------------------------- | ------------------------------------------------------ |
+| Public             | ActivityStreams Public                     | Author followers collection | 인증 없이 허용                                         |
+| Unlisted           | Author followers collection                | ActivityStreams Public      | 인증 없이 허용                                         |
+| Followers Only     | Author followers collection                | 없음                        | Author 또는 established Follower의 signed fetch만 허용 |
+| Mentioned Profiles | Remote Mentioned Profile의 ActivityPub URI | 없음                        | 제공하지 않음                                          |
 
 - 수신 `Create(Note)`는 Note의 `to`·`cc`에서 인식 가능한 audience marker를 다음 우선순위로 분류한다. `to`에
   ActivityStreams Public이 있으면 Public, `to`에는 없고 `cc`에 Public이 있으면 Unlisted, 둘 다 없고 검증된
   remote author의 canonical followers URI가 `to` 또는 `cc`에 있으면 Followers Only다. Public/Unlisted는
   canonical followers URI의 존재를 요구하지 않으며, 이 분류는 Note가 personal/shared inbox로 전달된 경로와
   독립적이다.
-- 인식된 marker가 있으면 그 밖의 구문상 유효하게 파싱된 actor/collection URI(공식 ActivityPub/Mastodon
+- 인식된 marker가 있으면 그 밖의 구문상 유효하게 해석된 Profile·collection URI(공식 ActivityPub/Mastodon
   addressing으로 추가된 Mention addressee 포함), URI의 순서·중복과 foreign/unknown/spoofed-looking followers URI는
   audience를 바꾸거나 Note 전체를 무효화하지 않는다. author canonical followers URI가 있는 경우 foreign
-  collection을 분류하려고 network dereference하거나 `/followers` 경로 휴리스틱을 사용하지 않고 추가 addressee로
-  무시한다. raw malformed audience syntax는 기존 ActivityPub vocabulary hydration과 top-level Note 기본 검증에서
-  처리하며, 이 무시 규칙은 구문상 유효하게 파싱된 extra IRI에만 적용한다.
-- Public marker와 author canonical followers marker가 모두 없으면 DIRECT 후보로 분류한다. 수신 `Create(Note)`와 remote source에서
-  fetch/hydrate해 공통 Note materializer로 전달한 Note는 inbox 종류와 `context.recipient`에 관계없이, 기존 대상 자격을 만족하는
-  실제 body Mention node가 하나 이상 ACTIVE Local Profile과 ACTIVE Local Instance를 가리킬 때 저장한다. verified typed Mention href만으로는
+  collection을 분류하려고 원격 조회하거나 `/followers` 경로 휴리스틱을 사용하지 않고 추가 addressee로
+  무시한다. 구문이 잘못된 audience는 기존 ActivityPub 어휘 해석과 최상위 Note 기본 검증에서
+  처리하며, 이 무시 규칙은 구문상 유효하게 해석된 추가 주소에만 적용한다.
+- Public marker와 author canonical followers marker가 모두 없으면 Mentioned Profiles 후보로 분류한다. 수신 `Create(Note)`의 Note와 원격 원문에서
+  가져온 Note는 Activity가 도착한 inbox의 종류나 그 inbox의 Profile과 관계없이, 기존 대상 자격을 만족하는
+  실제 body Mention node가 하나 이상 ACTIVE Local Profile과 ACTIVE Local Instance를 가리킬 때 저장한다. 검증된 `Mention` tag의 `href`만으로는
   충분하지 않으며, Post의 현재 Mentioned Profile 집합은 실제 검증된 body node identity에서만 만든다. Local Follow는 요구하지 않고, Mention되지 않은 inbox
   recipient는 읽을 수 없다. `to`/`cc`는 기존 Public/Unlisted/Followers marker 우선순위 분류에만 사용하며,
-  `to`/`cc`/`bto`/`bcc` 주소만으로 Mention 관계나 DIRECT 권한을 만들지 않는다. audience 주소가 없거나 Mention과 달라도 검증된
+  `to`/`cc`/`bto`/`bcc` 주소만으로 Mention 관계나 Mentioned Profiles 조회 권한을 만들지 않는다. audience 주소가 없거나 Mention과 달라도 검증된
   Mention 수신을 허용한다. Note Update와 과거 Note 복구는 포함하지 않는다.
-- actor·object·attribution과 top-level Note의 기본 검증은 여전히 materialization 전에 통과해야 한다. 이 검증은
-  audience marker가 인식된 Note의 추가 actor URI를 근거 없이 거부하기 위한 검사가 아니라 저장할 Post Visibility를
+- 발신자·object·작성자 지정과 최상위 Note의 기본 검증은 여전히 저장 전에 통과해야 한다. 이 검증은
+  audience marker가 인식된 Note의 추가 수신 주소를 근거 없이 거부하기 위한 검사가 아니라 저장할 Post Visibility를
   결정하기 위한 경계다.
 - 검증된 Followers Only Note의 수신·저장은 Kosmo에 해당 Author를 현재 팔로우하는 Local Profile이 있는지와 무관하다.
-  actor·object·attribution·audience·signature 검증은 그대로 적용하며, 저장된 Post의 viewer 조회는 기존 Post Visibility와
+  발신자·object·작성자 지정·audience·서명 검증은 그대로 적용하며, 저장된 Post의 viewer 조회는 기존 Post Visibility와
   Post Eligibility를 따른다.
-- 수신 `Delete(Note)`는 저장된 ActivityPub Post mapping의 정확한 object URI와 Author Profile에 연결된
-  ActivityPub Actor URI가 모두 일치할 때만 기존 Post 삭제 행동으로 해당 remote Post를 Tombstone 전이한다.
-  mapping의 Post는 Current Content가 있는 Note 구조여야 하며, Content 없는 Repost의 Announce mapping은
+- 수신 `Delete(Note)`는 삭제 대상이 저장된 ActivityPub Post identity와 정확히 일치하고 발신자가 Author Profile에 연결된
+  ActivityPub URI와 일치할 때만 기존 Post 삭제 행동으로 해당 remote Post를 Tombstone 전이한다.
+  그 identity의 Post는 Current Content가 있는 Note 구조여야 하며, Content 없는 Repost의 Announce identity는
   `Delete(Note)` 대상이 아니다.
   object는 직접 IRI 또는 같은 `id`의 embedded `Tombstone`만 지원하며, 삭제 처리를 위해 원격 object를
-  역참조하지 않는다. mapping이 없거나 actor·object·author가 일치하지 않으면 아무 상태도 만들거나 변경하지
+  역참조하지 않는다. 일치하는 저장 identity가 없거나 발신자·object·작성자가 일치하지 않으면 아무 상태도 만들거나 변경하지
   않는다.
 - remote Post의 Tombstone 전이는 Post, Current Content, 모든 Post Content revision과 ActivityPub Post
-  mapping을 보존한다. 반복·동시 Delete는 최초 삭제 시각을 보존하고, 이후 같은 object의 중복 `Create(Note)`는
-  Tombstone을 다시 Active로 만들지 않는다. 수신 remote Delete는 Local `Delete` delivery, Repost `Undo` 또는
-  local notification cleanup의 원인이 아니다.
+  identity 연결을 보존한다. 반복·동시 Delete는 최초 삭제 시각을 보존하고, 이후 같은 object의 중복 `Create(Note)`는
+  Tombstone을 다시 Active로 만들지 않는다. 수신 원격 Delete는 Local `Delete` 발신, Repost `Undo` 또는
+  Local Notification 정리의 원인이 아니다.
 
 - Followers Only signed fetch는 서명으로 검증된 요청 Profile이 Author이거나 저장된 established Follow 관계의
   Follower일 때만 허용한다. 인증되지 않았거나 식별되지 않은 요청 주체와 Follower가 아닌 Profile에게는 Post가
   없는 것처럼 응답한다.
 - Post가 Tombstone이거나 Content가 없거나, Author Profile 또는 Author Profile이 연결된 Local Instance가
-  unavailable이거나, 지원하지 않는 Visibility이면 Note를 제공하지 않는다. Author Local Instance의 HTTP
-  경계는 그 Instance origin의 Author Profile과 Note를 역참조할 수 있어야 한다. 이 unavailable 응답은 Post의
+  unavailable이거나, 지원하지 않는 Visibility이면 Note를 제공하지 않는다. Author Local Instance의
+  origin에서 그 Author Profile과 Note를 역참조할 수 있어야 한다. 이 unavailable 응답은 Post의
   존재를 노출하지 않는다.
 - Local Note의 ActivityPub Tombstone, `Delete`, `Create`, `Announce`, `Like`, `EmojiReact`, `Undo` delivery와
   `emojiReactions` collection projection은 각 lifecycle과 delivery 계약이 소유한다.
@@ -533,30 +533,30 @@ ActivityPub audience는 Post Visibility에서 다음과 같이 투영한다.
 ### ActivityPub Profile Featured collection
 
 - Local ActivityPub Profile은 자신의 canonical 표현에 `featured` URI를 광고한다. Featured collection은
-  ordered 0..N projection이며 기존 Local Note projection과 Note 역참조 authorization을 재사용한다. Local first-party UI는
-  server-authoritative 순서로 조회 가능한 고정 Post 전체를 표시하고, Remote는 검증된 Featured collection을 원격 순서로 표시한다.
+  순서가 있는 0..N 목록이며 기존 Local Note 표현과 Note 역참조 권한 조건을 그대로 따른다. Local KOSMO 화면은
+  서버가 정한 순서로 조회 가능한 고정 Post 전체를 표시하고, Remote는 검증된 Featured collection을 원격 순서로 표시한다.
   새 pin은 기존 pin의 상대 순서를 보존해 추가하며 앞·뒤 배치는 이 계약에서 고정하지 않는다. Local Profile의 수동 순서 변경은
   [Profile 객체](./profile.md)의 행동을 따르며, Local Featured collection도 저장된 순서에서 조회 가능한 항목의 상대 순서를 유지한다.
 - Public와 Unlisted Post는 공개 Featured collection과 Note 역참조에서 제공한다. Followers Only Post는 Author 또는
   established Follower의 signed fetch에서만 collection membership과 Note를 제공하며, 인증되지 않은 요청·비팔로워
   요청·Mentioned Profiles Post(ActivityPub Direct projection)는 제공하지 않는다. Post의 존재나 private membership을 URI, count 또는 빈 collection 외의 오류로
   추론할 수 있게 해서는 안 된다.
-- Local pin/unpin 또는 고정 순서 변경 commit 뒤에는 최신 `featured` 표현을 반영하는 Profile Update(Person) delivery를 예약한다.
-  연속된 commit은 최신 current representation delivery로 병합할 수 있으며 commit별 1:1 delivery나 완료 시간 SLA를
-  요구하지 않는다. delivery 수단은 이 계약에서 고정하지 않으며, 실패가 이미 commit된 Local 고정 상태를 되돌리지는 않는다.
-- Remote Featured collection은 원격 ActivityPub Profile이 광고한 collection을 page traversal로 동기화한다. 각 Note의 canonical
-  `attributedTo`는 해당 collection을 광고하는 Actor의 canonical URI와 일치해야 하며, audience는 기존 Note 검증을 통과해야
+- Local 고정·고정 해제 또는 고정 순서 변경이 확정된 뒤에는 최신 `featured` 표현을 반영하는 Profile `Update(Person)` 전달을 예약한다.
+  연속된 변경은 최신 현재 표현 하나의 전달로 병합할 수 있으며 변경별 1:1 전달이나 완료 시간 보장을
+  요구하지 않는다. 전달 수단은 이 계약에서 고정하지 않으며, 전달 실패가 이미 확정된 Local 고정 상태를 되돌리지는 않는다.
+- Remote Featured collection은 원격 ActivityPub Profile이 광고한 collection을 페이지를 차례로 따라가며 동기화한다. 각 Note가 지정한 canonical
+  작성자는 해당 collection을 광고한 원격 Profile의 canonical ActivityPub URI와 일치해야 하며, audience는 기존 Note 검증을 통과해야
   한다. Public/Unlisted는 공개 조회를 지원하고, Followers Only Note는 원격 서버가 요구하는 인증으로 가져온다.
   Note 수신·저장은 Kosmo의 현재 Local Follow를 요구하지 않으며, 저장된 Post의 viewer 조회는 기존 Post Visibility와 Post
-  Eligibility를 따른다. next page 순환을 검출하고 구현이 정한 page·item·byte 예산을 적용한다. 전체 ordered list를
-  가져와 검증한 성공 결과만 원자적으로 교체한다. 실패한 retrieval은 새 목록을 쓰지 않으며 빈 collection의 근거가 아니다.
+  Eligibility를 따른다. 다음 페이지 순환을 검출하고 구현이 정한 페이지·항목·크기 한도를 적용한다. 전체 순서 목록을
+  가져와 검증한 성공 결과만 원자적으로 교체한다. 가져오기에 실패하면 새 목록을 쓰지 않으며 빈 collection의 근거가 아니다.
   검증된 Remote Profile 표현에 `featured` URI가 없으면 목록을 비운다.
 
 ### Quote federation 정책
 
 - FEP-044f의 `quote`와 `QuoteAuthorization`을 정식 경로로 사용한다. 자기 인용 외에는 원문 작성자가 발급한
   유효한 개별 승인을 검증해야 하며, `interactionPolicy` 광고만으로 승인을 대체하지 않는다.
-- `QuoteAuthorization` dispatcher는 Source를 조회할 수 있는 요청자에게 승인 객체를 제공한다. 승인 객체의
+- `QuoteAuthorization` 역참조는 Source를 조회할 수 있는 요청자에게 승인 객체를 제공한다. 승인 객체의
   `interactingObject`는 URI 참조로만 제공하고 embed하지 않는다. 요청자의 Source 조회 권한이 없거나 이를
   확인할 수 없으면 승인 객체 자체를 제공하지 않는다.
 - Kosmo 원문에 들어오는 `QuoteRequest`는 요청 주체·인용 Post·Source의 대응과 원문 정책·조회·차단 조건을
@@ -567,7 +567,7 @@ ActivityPub audience는 Post Visibility에서 다음과 같이 투영한다.
   본문만 먼저 전달한 뒤 검증된 `Accept`와 유효한 승인 객체를 받으면
   `quote`·`quoteAuthorization`을 반영한 `Update`를 전달한다.
 - 원문 작성자의 승인이 필요한 Quote에서 승인 증거가 없거나 유효하지 않거나 검증되지 않으면 승인 대기 상태로
-  두고 Source를 노출하지 않는다. 이를 원문 작성자의 거절로 해석하지 않으며, fetch 실패도 승인이 아니다.
+  두고 Source를 노출하지 않는다. 이를 원문 작성자의 거절로 해석하지 않으며, 원격 조회 실패도 승인이 아니다.
   승인 대기 상태에서는 새 `Update(Note)`나 `Accept` 등 상대 서버에서 받은 이벤트를 계기로 다시 검증한다.
   수신 처리가 끝난 뒤에는 원문과 승인 객체를 주기적으로 조회하지 않는다.
 - `interactionPolicy`는 작성 전 UI·eligibility 힌트로 사용할 수 있다. 요청자가
@@ -603,9 +603,9 @@ ActivityPub audience는 Post Visibility에서 다음과 같이 투영한다.
   이미 저장된 경우에만 연결하며, 조회 시점에는 현재 viewer의 권한을 다시 적용한다.
 - Source가 Reply여도 Source 자체의 identity·Author·Visibility로 판정한다. Parent가 없거나 조회 불가하다는
   이유로 Source를 Parent로 바꾸거나 Source 자체의 조회 권한을 제한하지 않는다.
-- 미저장 Followers Only Source의 후속 authenticated fetch는 인증된 선행 처리에서 검증한 Source URI와
-  저장된 Source Author의 대응을 전제로 한다. Quote 작성자·delivery actor나 URI 형식으로 작성자를 추론하지
-  않는다. 이 연결과 fetch·저장 직전 권한 재검증은 PROD-793 범위이며 PROD-792에서 private 원문을 새로 저장하지 않는다.
+- 미저장 Followers Only Source의 후속 인증 조회는 인증된 선행 처리에서 검증한 Source URI와
+  저장된 Source Author의 대응을 전제로 한다. Quote 작성자·Activity를 전달한 발신자나 URI 형식으로 작성자를 추론하지
+  않는다. 이 연결과 조회·저장 직전 권한 재검증은 PROD-793 범위이며 PROD-792에서 private 원문을 새로 저장하지 않는다.
 - Local Quote 작성의 Source 제한을 원격 수신에 확대 적용하지 않는다. Profile Block은 현재 Source 조회
   정책의 방향을 따르고, 인용 승인 철회는 별도의 검증된 철회 행동으로 반영한다.
 - 이 수신 계약은 직접 Source를 표시하며 재귀적으로 인용을 펼치거나 `quote-inline` 본문을 다시 쓰지 않는다.
@@ -649,25 +649,25 @@ ActivityPub audience는 Post Visibility에서 다음과 같이 투영한다.
   제공하지 않는다. Post Visibility 변경은 지원하지 않는다.
 - 본문의 canonical 표현은 schema version이 식별된 document다. Plain Text는 작성 입력과 읽기·검색·접근성 projection이며 별도 canonical 저장값이 아니다.
 - 현재 document V1은 paragraph, text, hard break, 안전한 HTTP(S) link와 Media node를 지원하며, 기존 identity 및 body 검증을 통과한 inbound
-  typed Mention은 V1에 additive한 node로 보존한다. Mention node는 저장된 Profile stable identity인 `profileId`만
-  attrs로 가진다. inbound typed `Mention.href`는 기존 ActivityPub actor/Profile mapping을 먼저 확인하며, 알려진 Local/Remote
-  Profile은 기존 mapping을 그대로 사용한다. 알려지지 않은 remote actor target은 Note당 최대 32개의 고유 remote actor URI까지 typed href로
-  resolve해 materialize할 수 있다. 한도 내 target의 remote actor 조회는 모두 동시에 시작하며, 각 조회는 Note별 하나의 공통 30초 제한을
-  공유한다. 제한시간이 끝나면 진행 중인 actor 조회를 중단한다. 이미 시작한 remote Profile 저장은 제한시간 뒤에도 완료될 수 있다.
+  typed Mention은 V1에 additive한 node로 보존한다. Mention node는 저장된 Profile의 stable identity만
+  가진다. 수신한 `Mention` tag의 `href`는 이미 저장된 Profile과 ActivityPub URI의 대응을 먼저 확인하며, 알려진 Local/Remote
+  Profile은 기존 대응을 그대로 사용한다. 알려지지 않은 원격 대상은 Note당 최대 32개의 고유 원격 ActivityPub URI까지 tag의 `href`로
+  조회해 저장할 수 있다. 한도 내 대상의 원격 Profile 조회는 모두 동시에 시작하며, 각 조회는 Note별 하나의 공통 30초 제한을
+  공유한다. 제한시간이 끝나면 진행 중인 원격 Profile 조회를 중단한다. 이미 시작한 remote Profile 저장은 제한시간 뒤에도 완료될 수 있다.
   Note 전체는 기존 정책에 따라 유지한다. 한도를 넘거나 개별 resolve가 실패한 target도 건너뛴다. 본문 anchor href나
-  `Mention.name`은 actor identity lookup/fetch 입력이 아니다. 확인된 typed identity는 body node 생성을 위한 검증 근거일 뿐이며,
-  실제 검증된 node가 없으면 Post의 현재 Mentioned Profile 집합에 포함하지 않는다. 본문 anchor href가 확인된 actor URI, 기존 정상 actor materialization·refresh가 저장한 Profile URL alias 또는
-  Local Profile의 trusted human URL과 정확히 일치할 때만 `profileId` node로 표현할 수 있다. 알 수 없거나 불일치한 anchor는 tag `name`,
+  `Mention` tag의 `name`은 원격 Profile을 찾거나 가져오는 입력이 아니다. 확인된 typed identity는 body node 생성을 위한 검증 근거일 뿐이며,
+  실제 검증된 node가 없으면 Post의 현재 Mentioned Profile 집합에 포함하지 않는다. 본문 anchor href가 확인된 ActivityPub URI, 기존 정상 원격 Profile 저장·갱신이 저장한 Profile URL alias 또는
+  Local Profile의 신뢰된 웹 주소와 정확히 일치할 때만 Mention node로 표현할 수 있다. 알 수 없거나 불일치한 anchor는 tag `name`,
   handle 또는 visible label과 관계없이 안전한 일반 link 또는 표시 text로 보존한다. body anchor가 검증된 identity와 일치하지 않으면
   Mention node와 현재 Post 관계를 만들지 않는다. 일반
-  link/text와 `to`/`cc` audience는 Mention 관계를 만들지 않는다. 이미 알려진 Remote Profile URL alias가 없으면 body matching은 actor URI만
-  사용하며 Mention receipt는 그 actor를 다시 fetch/refresh해 cached `profileUrl`을 채우지 않는다. 별도의 기존 정상 refresh는 alias를
-  갱신·제거할 수 있다. 기존 Post Content 수정, 운영자 또는 일괄 backfill은 수행하지 않는다. 원문 anchor의 표시 문자열은 수신 중 resource
-  budget 계산에만 사용하고 저장하지 않는다. renderer는 표시 대상 revision의 body node `profileId`에서 Profile을 조회해 `relativeHandle`을 파생하며, Profile을
+  link/text와 `to`/`cc` audience는 Mention 관계를 만들지 않는다. 이미 알려진 Remote Profile URL alias가 없으면 본문 대조는 ActivityPub URI만
+  사용하며 Mention 수신은 그 원격 Profile을 다시 가져오거나 갱신해 저장된 Profile 웹 주소를 채우지 않는다. 별도의 기존 정상 갱신은 alias를
+  갱신·제거할 수 있다. 기존 Post Content 수정, 운영자 또는 일괄 보정은 수행하지 않는다. 원문 anchor의 표시 문자열은 수신 중 자원
+  한도 계산에만 사용하고 저장하지 않는다. 표시는 표시 대상 revision의 body node가 가리키는 Profile을 조회해 `relativeHandle`을 파생하며, Profile을
   조회할 수 없으면 비링크 `@알 수 없는 사용자`를 표시한다. `pre`와 일반 rich-text editor는 지원하지 않는다.
-- ActivityPub DIRECT/limited audience의 inbound Note materialization은 [PROD-359](https://linear.app/byulmaru/issue/PROD-359) 계약을 따른다.
+- ActivityPub Direct·limited audience 수신 Note의 저장은 [PROD-359](https://linear.app/byulmaru/issue/PROD-359) 계약을 따른다.
   현재 Mentioned Profile 집합과 body node 조건은 [ADR 0032](../decisions/0032-current-post-mentions-from-body-nodes.md)를, Local Note Mention body/tag projection은 [ADR 0030](../decisions/0030-post-content-mention-identity.md)과
-  [PROD-1102](https://linear.app/byulmaru/issue/PROD-1102)를 따르며, DIRECT outbound `Create(Note)` addressing은 위 규칙을
+  [PROD-1102](https://linear.app/byulmaru/issue/PROD-1102)를 따르며, Mentioned Profiles Post의 발신 `Create(Note)` 수신자 지정은 위 규칙을
   따른다. Custom emoji는 후속 계약에 남기고, inbound
   Note의 typed Mention 보존은 별도 수신 계약을 따른다.
 - Quote 정책은 [ADR 0029](../decisions/0029-quote-consent-and-federation.md)과
@@ -676,8 +676,8 @@ ActivityPub audience는 Post Visibility에서 다음과 같이 투영한다.
 - 이번 사이클에는 게시글별 인용 허용 설정만 제공한다. Profile의 새 Post 인용 허용 기본값 설정은
   [PROD-925](https://linear.app/byulmaru/issue/PROD-925)의 Backlog 범위이며 현재 출시를 막지 않는다.
 - Local Quote 작성·발신, Kosmo Source용 QuoteRequest와 승인 발급, 미저장 Followers Only Source의
-  authenticated fetch, 주기적 승인 재검증, 역방향 인용 목록과 Quote 알림은 원격 Quote 수신과 별도 계약이다.
-- inbound `Update(Note)`로 Remote Post 내용을 갱신하는 것과 다른 viewer 화면에 수정을 실시간으로 반영하는 것은 포함하지 않는다.
+  인증 조회, 주기적 승인 재검증, 역방향 인용 목록과 Quote 알림은 원격 Quote 수신과 별도 계약이다.
+- 수신한 `Update(Note)`로 Remote Post 내용을 갱신하는 것과 다른 viewer 화면에 수정을 실시간으로 반영하는 것은 포함하지 않는다.
 
 ### Quote의 비동기 처리와 동일 작성 시도 — 2026-11-16
 

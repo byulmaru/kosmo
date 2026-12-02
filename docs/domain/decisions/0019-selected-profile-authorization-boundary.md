@@ -35,13 +35,13 @@ Profile의 Account-Profile Membership, 조회 가능 상태와 Membership 역할
 - Account 요청의 selected Profile 자격은 요청 Account와 Profile 사이의 Account-Profile Membership 존재로만
   결정한다. 선택 경계는 Profile Origin, Account Profile Role 또는 Profile 생성자 여부를 별도 조건으로 검사하지
   않는다.
-- `selectProfile`과 GraphQL `usingProfile` 경계는 Active Account, selected Profile Membership과 selected
-  Profile의 조회 가능 상태를 공통으로 확인한다. 이 경계를 통과한 resolver와 application action은 같은 Account,
+- Profile 선택 행동과 selected Profile을 행위 주체로 요구하는 요청의 확인 경계는 Active Account, selected Profile Membership과 selected
+  Profile의 조회 가능 상태를 공통으로 확인한다. 이 경계를 통과한 조회와 행동 처리는 같은 Account,
   Membership, Profile visibility를 중복 조회하거나 권한 조건으로 다시 만들지 않는다.
 - Active Account 요청에서 요청에 제시된 Profile이 요청 Account와의 Account-Profile Membership 및 조회 가능 조건을 충족하면 해당 요청의 행위 주체로 사용한다. Profile의 역할은 Membership에서 파생하며, 요청이 제시한 역할 값은 권한 근거로 사용하지 않는다. 요청별 선택은 Session의 저장된 selected Profile을 변경하지 않는다.
 - 요청에 유효한 Profile이 제시되지 않거나 선택 자격을 통과하지 못했을 때 현재 Session에 연결된 Profile을 행위 주체로 유지하는 fallback은 Deprecated 호환 동작이다. 이 저장값은 클라이언트 선택의 source of truth가 아니며, fallback과 저장값의 제거는 별도 전환에서 다룬다.
-- application action은 검증된 Profile identity를 받고 행동에 고유한 상태, 관계, 대상, transaction과
-  persistence 조건을 검증한다. Profile Origin, Instance Reachability 또는 Instance Type은 해당 행동의
+- 각 행동은 검증된 Profile identity를 받고 행동에 고유한 상태, 관계, 대상, 원자성과
+  저장 조건을 검증한다. Profile Origin, Instance Reachability 또는 Instance Type은 해당 행동의
   의미가 명시적으로 요구할 때만 조건으로 사용한다.
 - Media Source, Post 저장 위치처럼 결과 객체나 저장 결과의 Local/Remote 구분은 행동 주체 Profile의
   Origin이나 selected Profile 자격을 결정하지 않는다. 결과의 Origin·delivery 의미가 필요한 조건은 각 행동의

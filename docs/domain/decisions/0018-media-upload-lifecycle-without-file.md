@@ -29,11 +29,11 @@ Post Content revision의 Media 참조 소유권과 편집은
 - 사용되지 않는 기존 Kosmo `/upload` API와 File persistence는 호환 계약으로 유지하지 않는다. 실제 consumer가
   없는 현재 상태를 기준으로 새 외부 업로드 경계로 교체한다.
 - Remote Media의 외부 저장 projection은 실제 Remote Media 저장 구현이 시작될 때 정밀화하며 Local 업로드
-  persistence에 미래 컬럼이나 File 표현을 미리 추가하지 않는다.
+  저장 정보에 미래 필드나 File 표현을 미리 추가하지 않는다.
 
 ## 결과
 
-- 별도 upload claim이나 File row 없이 Media 하나가 업로드 요청부터 저장 완료까지 identity와 소유권을 유지한다.
+- 별도 upload claim이나 File 기록 없이 Media 하나가 업로드 요청부터 저장 완료까지 identity와 소유권을 유지한다.
 - Local Media 업로드는 Uploading 생성과 Ready 전환의 두 행동으로 분리된다.
 - 같은 Account의 다른 Member Profile이 만든 Ready Media를 Post에 연결할 수 있는 기존 Upload Account 정책은
   유지된다.

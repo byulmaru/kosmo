@@ -39,8 +39,8 @@ Bookmark는 Profile이 Post를 개인적으로 저장한 결과다.
 ## 조회 정책
 
 - Bookmark는 저장한 Profile에게만 보인다.
-- Profile의 Bookmark 목록은 UUIDv7 ID 내림차순으로 표시하고 ID만 cursor로 사용한다. UUIDv7은 millisecond 간
-  최신순을 제공하지만 같은 millisecond 안의 실제 생성 순서와 ID 순서는 다를 수 있다.
+- Profile의 Bookmark 목록은 Bookmark identity 순서의 최신순으로 표시하고 페이지도 이 순서 하나로만 나눈다. 이 순서는
+  millisecond 단위로 최신순이지만 같은 millisecond 안에서는 실제 생성 순서와 다를 수 있다.
 - 대상 Post가 Tombstone이거나 저장한 Profile이 대상 Post 조회 정책을 통과하지 못하면 Bookmark를 목록에서 숨기되
   Bookmark 관계는 유지한다.
 - 대상 Post가 물리적으로 삭제되면 연결된 Bookmark도 함께 삭제한다.

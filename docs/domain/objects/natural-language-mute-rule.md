@@ -41,22 +41,22 @@ Natural Language Mute Rule은 Owner Profile이 자연어로 입력한 조건에 
 | ------------------------------- | --------- | ------------------------------------------------------------------ |
 | `NaturalLanguageMuteRule.Owner` | 객체 종속 | 행동/요청 Profile이 Natural Language Mute Rule의 Owner Profile이다 |
 
-여기서 Owner는 Rule을 소유한 Profile identity를 뜻하며 Account-Profile Membership의 `AccountProfileRole.OWNER`를
-요구하지 않는다. 해당 Owner Profile에 대해 `Profile.Member`인 Active Account는 MEMBER 또는 OWNER Membership으로
-행동할 수 있다. 생성·조회·변경·제거에는 `Account.Active`와 `Profile.Member`가 필요하고, 변경·제거·조회에는
+여기서 Owner는 Rule을 소유한 Profile identity를 뜻하며 Owner Profile에 대한 `Profile.Owner`를 요구하지 않는다.
+해당 Owner Profile에 대해 `Profile.Member`인 Active Account는 Member 또는 Owner Membership으로 행동할 수 있다.
+생성·조회·변경·제거에는 `Account.Active`와 `Profile.Member`가 필요하고, 변경·제거·조회에는
 `NaturalLanguageMuteRule.Owner`도 필요하다. 생성 시 Owner Profile은 Active/Normal Local 상태여야 한다.
 
 ## 조회 정책
 
 - Natural Language Mute Rule이 새 의미 판정을 만드는 범위는 Home Post List에 Post를 새로 추가할 때다. 일반 적재,
-  Follow 보정에 따른 추가, Home 목록의 cache 재구성에서 새로 추가하는 경우에도 같은 정책을 적용한다.
+  Follow 보정에 따른 추가, Home 목록을 다시 구성하면서 새로 추가하는 경우에도 같은 정책을 적용한다.
 - 기존 Post Visibility, Post Eligibility, Profile Block, Profile Mute와 조회할 수 없는 Media 정책을 먼저 적용한다.
   이 규칙은 기존 접근·제외 정책을 통과한 항목만 추가로 제외할 수 있으며 접근 범위를 넓히지 않는다.
 - 판정 대상은 Content가 있는 Post 자체다. Quote도 자체 판정 대상이며, viewer가 대상 Post의 작성자이면 의미 판정과
-  해당 판정 cache 조회·저장을 건너뛰고 기존 Home eligibility에 따라 포함한다. Content 없는 순수 Repost는 독립
+  저장된 판정의 재사용·저장을 건너뛰고 기존 Home eligibility에 따라 포함한다. Content 없는 순수 Repost는 독립
   판정하지 않고 Repost Author와 무관하게 direct Source Post를 판정 대상으로 쓴다. Source가 Quote이면 그 Quote의
   판정을 공유하며, Quote가 가리키는 Source까지 판정 대상을 바꾸지 않는다.
-- cache miss의 판정 입력은 대상 Post의 Content, CW, 조회 가능한 이미지와, 대상이 Quote이면 그 direct Source의
+- 재사용할 판정이 없어 새로 판정할 때의 입력은 대상 Post의 Content, CW, 조회 가능한 이미지와, 대상이 Quote이면 그 direct Source의
   Content, CW, 조회 가능한 이미지로 제한한다. direct Source보다 안쪽의 Post, Reply Thread, 네트워크에서 추가로
   찾은 내용은 확장해 검사하지 않는다. viewer가 조회할 수 없는 내용은 외부 의미 판정에 전달하지 않는다.
 - 의미 일치 확률 추정값이 `0.8` 이상이면 해당 Home 추가를 Exclude하고, 그보다 낮으면 기존 정책에 따라 처리한다.
@@ -67,14 +67,14 @@ Natural Language Mute Rule은 Owner Profile이 자연어로 입력한 조건에 
   재사용한다. Content Post와 Quote는 각자의 ID를 사용하고, 순수 Repost는 direct Source Post ID의 판정을 재사용한다.
   이전에 Repost 자체를 대상으로 저장한 판정은 재사용하지 않으며, 기존 만료 시각까지 유지된 뒤 만료한다. 확률 추정값은
   판정 정확도를 뜻하지 않으며, 판정 시각은 보존하지 않는다. 자연어 조건, 판정 모델, 임계값, Post Content 수정은 기존
-  판정을 무효화하지 않는다. cache 만료나 유실 뒤에는 당시의 Rule과 Content로 다시 판정할 수 있다.
+  판정을 무효화하지 않는다. 저장된 판정이 만료되거나 유실된 뒤에는 당시의 Rule과 Content로 다시 판정할 수 있다.
 - Local Post List는 현재 선택한 viewer Profile에 Rule이 있을 때 후보 Post 자체의 저장된 유효 Exclude 판정만
-  재사용해 추가로 숨긴다. Local 조회는 새 의미 판정을 만들지 않으며 cache 유효기간도 연장하지 않는다. Content가 있는
+  재사용해 추가로 숨긴다. Local 조회는 새 의미 판정을 만들지 않으며 저장된 판정의 유효기간도 연장하지 않는다. Content가 있는
   Quote는 direct Source가 아닌 Quote 자체의 판정을 사용한다. viewer 작성 Post, 유효한 Exclude 판정이 없는 Post,
   선택 Profile이 없거나 현재 Rule이 없는 경우에는 기존 Local 정책을 적용하며, Rule 삭제 뒤 남아 있는 판정도 무시한다.
 - Smart Filter 결과 목록의 대상·접근 권한·시점은 [Home Post List 정책](../policies/post-list.md#home-post-list)을
-  따른다. 단일 Post의 `smartFilterProbability`는 기존 cache 값을 fallback으로 조회할 수 있으며, 이 조회는 Rule을 재평가하거나
-  cache 만료 시간을 연장하지 않는다.
+  따른다. 단일 Post의 조건 일치 확률 추정값은 저장된 기존 판정 값을 fallback으로 조회할 수 있으며, 이 조회는 Rule을
+  재평가하거나 저장된 판정의 만료 시각을 연장하지 않는다.
 - Rule 생성·변경·제거와 판정 대상 식별 방식 변경은 이미 Home에 추가된 Post를 소급 재판정하거나 제거하지 않으며,
   기존 판정도 무효화하거나 다른 Post ID로 이전하지 않는다.
   현재 Rule이 없으면 이후 새 Home 추가는 기존 정책을 따른다. Rule을 다시 만들면 아직 유효한 이전 판정을 재사용할 수 있다.

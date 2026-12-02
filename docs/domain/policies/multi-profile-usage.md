@@ -42,7 +42,7 @@ WAA로 세지 않는다. 접수 ACK 없이 실패한 요청만 있는 경우도 
 사용 가능 Profile은 Account와 Account-Profile Membership으로 연결돼 있고, selected Profile에 적용하는
 조회 가능 조건을 충족하는 Profile이다. Local과 Remote를 구분하지 않으며 Owner와 Member Role을 모두 포함한다.
 현재 선택 가능 조건은 Profile이 `ACTIVE`이고 해당 Instance가 `SUSPENDED`가 아닌 것이다. Account에
-연결된 모든 Profile row를 조건 없이 세지 않는다.
+연결된 모든 Profile을 조건 없이 세지 않는다.
 
 앱은 인증된 Account의 기존 Profile 목록 조회에서 수가 처음 확인되거나 달라질 때, 당시 동시에 사용 가능한
 Profile 수를 `available_profile_count` Person 속성으로 갱신한다. 목록을 알 수 없으면 갱신하지 않고

@@ -30,7 +30,7 @@ TagChip은 정확한 Hashtag identity에서 관련 Profile 목록을 여는 탐�
 - 공개 Profile의 TagChip은 이미 확인한 정확한 Hashtag identity를 전달하는 탐색 진입점이다. 선택하면 해당
   Hashtag와 Profile Tag 관계가 있는 공개 Profile 목록을 연다. 임의 입력의 `#` 접두사를 사람 검색의 별도 모드로
   해석하지 않는다.
-- 기존 사람 검색의 handle 입력·검색 진입점·pagination 문법은 유지한다. 다만 `searchProfiles` 후보 eligibility에는
+- 기존 사람 검색의 handle 입력·검색 진입점·pagination 문법은 유지한다. 다만 사람 검색 후보 eligibility에는
   selected Profile과 양방향 Active Block 관계인 Profile을 제외하는 정책을 추가한다. 검색창에서 Hashtag 또는
   Hashtag Name 결과를 반환하는 기능은 별도 계약으로 보류하며 이 ADR의 범위가 아니다.
 - Profile 목록 후보는 TagChip이 전달한 Hashtag identity와 정확히 관계되고, 공개 Profile 조회 조건을 통과한
@@ -39,11 +39,10 @@ TagChip은 정확한 Hashtag identity에서 관련 Profile 목록을 여는 탐�
 - 탐색 요청은 인증된 Account만 허용한다. 인증되지 않은 요청은 Profile 후보를 조회하기 전에 기존 로그인 정책에
   따라 처리한다.
 - 유효한 Account에 selected Profile이 있으면 해당 Profile 자체와 그 Profile에 양방향 Active Block 관계인 후보를
-  pagination·cursor·limit 전에 제외한다. Profile 자체 제외는 현재 selected Profile 하나에만 적용하며 같은
+  페이지를 나누기 전에 제외한다. Profile 자체 제외는 현재 selected Profile 하나에만 적용하며 같은
   Account의 다른 Profile은 제외하지 않는다. selected Profile이 없으면 기존 Account 인증과 공개 후보 결과를
-  유지하며 Profile Block predicate나 selected Profile을 새로 요구하지 않는다.
-- 결과는 Profile 목록으로 반환하며 Profile마다 한 번만 나타난다. 관련도·알파벳순 정렬을 도입하지 않고, 안정적인
-  immutable Profile cursor와 forward pagination을 사용한다. 한 요청의 페이지 크기는 최대 20개다. Profile Tag
+  유지하며 Profile Block 조회 조건이나 selected Profile을 새로 요구하지 않는다.
+- 결과는 Profile 목록으로 반환하며 Profile마다 한 번만 나타난다. 관련도·알파벳순 정렬을 도입하지 않고, Profile의 변하지 않는 값을 기준으로 한 안정적인 페이지 위치와 다음 페이지 방향의 탐색을 사용한다. 한 요청의 페이지 크기는 최대 20개다. Profile Tag
   관계의 무순서·무상한을 표현 순서나 개수 제한으로 바꾸지 않는다.
 - 첫 목록 또는 다음 페이지 요청이 실패해도 선택한 Hashtag 맥락과 이미 표시된 Profile을 지우지 않는다. 실패한
   요청만 독립적으로 재시도할 수 있다.
@@ -56,16 +55,16 @@ TagChip은 정확한 Hashtag identity에서 관련 Profile 목록을 여는 탐�
 있고, 기존 사람 검색 입력과 모드를 섞지 않는다. Hashtag identity 정확 일치와 공개 Profile 조건을 함께 적용하면
 비공개·정지·삭제 Profile이 태그 관계만으로 노출되지 않는다.
 
-무순서·무상한 관계를 그대로 두고 결과에만 안정적인 immutable cursor와 페이지 상한을 적용하면 저장 표현에
+무순서·무상한 관계를 그대로 두고 결과에만 Profile의 변하지 않는 값을 기준으로 한 안정적인 페이지 위치와 페이지 상한을 적용하면 저장 표현에
 의존하지 않으면서 요청 비용을 예측할 수 있다. API와 navigation의 구체 이름은 후속 구현 이슈가 정하므로 이
 도메인 계약에서 추측하지 않는다.
 
 ## 결과
 
-- `searchProfiles`의 handle 입력·검색 진입점·pagination 구조와 Hashtag 관련 Profile 목록 탐색은 서로 다른 상태로
+- 사람 검색의 handle 입력·검색 진입점·페이지 구조와 Hashtag 관련 Profile 목록 탐색은 서로 다른 상태로
   유지되며, 두 탐색 후보에는 selected Profile 기준의 Profile Block 정책이 적용된다.
 - API와 클라이언트 구현은 Hashtag identity 정확 일치, Profile 공개 조건, Account 인증, selected Profile 유무에
-  따른 양방향 Active Block 후보 정책, 페이지 최대 20개, immutable Profile cursor를 함께 검증해야 한다.
+  따른 양방향 Active Block 후보 정책, 페이지 최대 20개, Profile의 변하지 않는 값을 기준으로 한 페이지 위치를 함께 검증해야 한다.
 - Profile Tag 저장·편집·공개 표시는 [PROD-522](https://linear.app/byulmaru/issue/PROD-522/프로필-태그를-편집-표시할-수-있게-한다)가
   소유한다.
 - 탐색 navigation은 PROD-529, API는 PROD-528, 통합 검증은
