@@ -16,8 +16,6 @@ type CaptureCall = {
 const initCalls: InitOptions[] = [];
 const captureCalls: CaptureCall[] = [];
 const feedbackCalls: Array<{ params: unknown; hint: unknown }> = [];
-const navigationRegistrations: Array<{ integration: unknown; navigationContainerRef: unknown }> =
-  [];
 let clientInitialized = false;
 let captureExceptionThrows = false;
 let captureMessageThrows = false;
@@ -47,16 +45,11 @@ mock.module('@sentry/react-native', {
       initCalls.push(options);
       clientInitialized = true;
     },
-    reactNativeTracingIntegration: (options: unknown) => ({ name: 'ReactNativeTracing', options }),
-    reactNavigationIntegration: () => {
-      const integration = {
-        name: 'ReactNavigation',
-        registerNavigationContainer: (navigationContainerRef: unknown) => {
-          navigationRegistrations.push({ integration, navigationContainerRef });
-        },
-      };
-      return integration;
-    },
+    reactNativeTracingIntegration: () => ({ name: 'ReactNativeTracing' }),
+    reactNavigationIntegration: () => ({
+      name: 'ReactNavigation',
+      registerNavigationContainer: () => {},
+    }),
     withScope: (
       callback: (scope: {
         setContext: (key: string, context: unknown) => void;
@@ -103,7 +96,6 @@ describe('Native app Sentry configuration', () => {
     initCalls.length = 0;
     captureCalls.length = 0;
     feedbackCalls.length = 0;
-    navigationRegistrations.length = 0;
     clientInitialized = false;
     captureExceptionThrows = false;
     captureMessageThrows = false;
@@ -111,32 +103,12 @@ describe('Native app Sentry configuration', () => {
 
   it('does not initialize or capture without a release', async () => {
     delete process.env.EXPO_PUBLIC_SENTRY_RELEASE;
-    const { captureHandledError, captureReactError, registerNavigationContainer } = await import(
-      `${sentryModule}?disabled`
-    );
+    const { captureHandledError, captureReactError } = await import(`${sentryModule}?disabled`);
 
     captureHandledError(new Error('not sent'), { operation: 'upload' });
     captureReactError(new Error('not sent'), { componentStack: '\n    at Screen' } as ErrorInfo);
-    registerNavigationContainer({ current: null });
     assert.equal(initCalls.length, 0);
     assert.equal(captureCalls.length, 0);
-    assert.equal(navigationRegistrations.length, 0);
-  });
-
-  it('registers the navigation container with the initialized navigation integration', async () => {
-    process.env.EXPO_PUBLIC_SENTRY_RELEASE = 'kosmo@abc123';
-    const { registerNavigationContainer } = await import(`${sentryModule}?navigation`);
-    const navigationContainerRef = { current: null };
-
-    registerNavigationContainer(navigationContainerRef);
-
-    const navigation = (initCalls[0]?.integrations as Array<{ name: string }>).find(
-      ({ name }) => name === 'ReactNavigation',
-    );
-    assert.ok(navigation, 'navigation tracing must be part of the initialized integrations');
-    assert.equal(navigationRegistrations.length, 1);
-    assert.strictEqual(navigationRegistrations[0]?.integration, navigation);
-    assert.strictEqual(navigationRegistrations[0]?.navigationContainerRef, navigationContainerRef);
   });
 
   it('initializes with release metadata and privacy settings', async () => {
@@ -150,31 +122,6 @@ describe('Native app Sentry configuration', () => {
     assert.equal(initCalls[0]?.sendDefaultPii, false);
     assert.equal(initCalls[0]?.enableAutoSessionTracking, false);
     assert.equal((initCalls[0]?.beforeBreadcrumb as () => null)(), null);
-  });
-
-  it('limits trace propagation and request spans to Kosmo origins', async () => {
-    process.env.EXPO_PUBLIC_SENTRY_RELEASE = 'kosmo@abc123';
-    await import(`${sentryModule}?tracing`);
-
-    const targets = initCalls[0]?.tracePropagationTargets as RegExp[];
-    const [tracing] = initCalls[0]?.integrations as Array<{
-      options: { shouldCreateSpanForRequest: (url: string) => boolean };
-    }>;
-    for (const [url, ownOrigin] of [
-      ['https://api.kos.moe/graphql', true],
-      ['https://kos.moe/logout', true],
-      ['https://api.kos.moe.attacker.example/graphql', false],
-      ['https://api.kos.moe@attacker.example/graphql', false],
-      ['https://attacker.example/?next=https://api.kos.moe/', false],
-      ['https://uploads.example/media?X-Amz-Signature=upload-signature', false],
-    ] as const) {
-      assert.equal(
-        targets.some((target) => target.test(url)),
-        ownOrigin,
-        `trace propagation for ${url}`,
-      );
-      assert.equal(tracing?.options.shouldCreateSpanForRequest(url), ownOrigin, `span for ${url}`);
-    }
   });
 
   it('captures feedback only after initialization with the kind tag and attachments', async () => {

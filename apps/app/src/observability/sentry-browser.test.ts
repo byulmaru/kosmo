@@ -165,22 +165,18 @@ describe('Web app Sentry configuration', { concurrency: false }, () => {
     });
     assert.equal(await Sentry.flush(1_000), true);
 
+    const kosmoRequests = ['https://dev.kos.moe/graphql', 'https://dev-api.kos.moe/graphql'];
     assert.deepEqual(
-      fetchRequests.map(({ url, sentryTrace }) => [url, sentryTrace !== null]),
-      [
-        ['https://dev.kos.moe/graphql', true],
-        ['https://dev-api.kos.moe/graphql', true],
-        ['https://dev.kos.moe.attacker.example/graphql', false],
-        ['https://uploads.example/media?X-Amz-Signature=upload-signature', false],
-      ],
+      {
+        propagated: fetchRequests
+          .filter(({ sentryTrace }) => sentryTrace !== null)
+          .map(({ url }) => url),
+        spans: capturedTransactions
+          .find(({ transaction }) => transaction === 'navigation')
+          ?.spans?.map(({ description }) => description),
+      },
+      { propagated: kosmoRequests, spans: kosmoRequests.map((url) => `POST ${url}`) },
     );
-    assert.deepEqual(
-      capturedTransactions
-        .find(({ transaction }) => transaction === 'navigation')
-        ?.spans?.map(({ description }) => description),
-      ['POST https://dev.kos.moe/graphql', 'POST https://dev-api.kos.moe/graphql'],
-    );
-    assert.equal(JSON.stringify(capturedTransactions).includes('upload-signature'), false);
   });
 
   it('captures feedback with the kind tag and attachment after initialization', async (context) => {

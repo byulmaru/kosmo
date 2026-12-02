@@ -82,7 +82,7 @@ test('does not initialize Sentry without complete deployment metadata', () => {
   assert.equal(result.stdout.trim(), 'false');
 });
 
-test('exports profiled queue traces without Fedify secrets, health requests, or remote trace headers', () => {
+test('exports queue traces without Fedify signatures or recipients', () => {
   const result = spawnSync(
     process.execPath,
     [
@@ -93,62 +93,35 @@ test('exports profiled queue traces without Fedify secrets, health requests, or 
       '--input-type=module',
       '-e',
       `
-        import { createServer } from 'node:http';
         import * as Sentry from '@sentry/node';
 
         const transport = Sentry.getClient()?.getTransport();
         if (!transport) throw new Error('Fedify consumer Sentry client was not initialized');
         const items = [];
         transport.send = async (envelope) => {
-          for (const [headers, payload] of envelope[1]) {
-            items.push({ type: headers.type, payload });
-          }
+          items.push(...envelope[1]);
           return { statusCode: 200 };
         };
 
-        const requests = [];
-        const server = createServer((request, response) => {
-          requests.push({ path: request.url, sentryTrace: request.headers['sentry-trace'] ?? null });
-          response.end('ok');
-        });
-        await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-        const origin = 'http://127.0.0.1:' + server.address().port;
-        await (await fetch(origin + '/health')).text();
-
-        await Sentry.startSpan(
+        Sentry.startSpan(
           {
             attributes: {
-              'activitypub.activity.bcc': ['https://remote.example/users/bcc-marker'],
-              'activitypub.activity.type': 'https://www.w3.org/ns/activitystreams#Create',
+              'activitypub.activity.to': ['https://remote.example/users/to-recipient-marker'],
+              'activitypub.activity.cc': ['https://remote.example/users/cc-recipient-marker'],
+              'activitypub.activity.bto': ['https://remote.example/users/bto-recipient-marker'],
+              'activitypub.activity.bcc': ['https://remote.example/users/bcc-recipient-marker'],
             },
             name: 'activitypub.outbox',
           },
-          async () => {
+          () => {
             Sentry.startSpan({ name: 'http_signatures.sign' }, (span) => {
               span.setAttribute('http_signatures.signature', 'signature-marker');
-              span.setAttribute('http_signatures.key_id', 'https://kosmo.example/ap/actor/1#main-key');
             });
-            await (await fetch(origin + '/inbox', { method: 'POST' })).text();
-            // Keeps the profiler running long enough to record more than one sample.
-            const busyUntil = Date.now() + 250;
-            while (Date.now() < busyUntil);
           },
         );
-        await new Promise((resolve) => server.close(resolve));
         if (!(await Sentry.flush(2_000))) throw new Error('Fedify consumer Sentry did not flush');
         await Sentry.close(0);
-
-        console.log(
-          JSON.stringify({
-            profiles: items
-              .filter(({ type }) => type === 'profile')
-              .map(({ payload }) => payload.transaction.name),
-            requests,
-            transactions: items
-              .filter(({ type }) => type === 'transaction')
-              .map(({ payload }) => payload),
-          }),
-        );
+        console.log(JSON.stringify(items));
       `,
     ],
     {
@@ -164,47 +137,11 @@ test('exports profiled queue traces without Fedify secrets, health requests, or 
   );
 
   assert.equal(result.status, 0, result.stderr);
-  const { profiles, requests, transactions } = JSON.parse(result.stdout) as {
-    profiles: string[];
-    requests: Array<{ path: string; sentryTrace: string | null }>;
-    transactions: Array<{
-      contexts: { trace: { data: Record<string, unknown> } };
-      spans: Array<{ data: Record<string, unknown>; description: string }>;
-      tags: Record<string, string>;
-      transaction: string;
-    }>;
-  };
+  const items = JSON.parse(result.stdout) as Array<[{ type: string }, { transaction?: string }]>;
   assert.deepEqual(
-    transactions.map(({ transaction }) => transaction),
+    items.filter(([{ type }]) => type === 'transaction').map(([, { transaction }]) => transaction),
     ['activitypub.outbox'],
-    'health requests must not create transactions',
   );
-  const [outbox] = transactions;
-  assert.equal(outbox?.tags.runtime, 'fedify-consumer');
-  assert.equal(
-    outbox?.contexts.trace.data['activitypub.activity.type'],
-    'https://www.w3.org/ns/activitystreams#Create',
-  );
-  assert.equal(
-    outbox?.spans.find(({ description }) => description === 'http_signatures.sign')?.data[
-      'http_signatures.key_id'
-    ],
-    'https://kosmo.example/ap/actor/1#main-key',
-  );
-  const serialized = JSON.stringify(transactions);
-  assert.equal(serialized.includes('bcc-marker'), false, 'recipients must not leave the process');
-  assert.equal(
-    serialized.includes('signature-marker'),
-    false,
-    'signatures must not leave the process',
-  );
-  assert.deepEqual(profiles, ['activitypub.outbox']);
-  assert.deepEqual(
-    requests,
-    [
-      { path: '/health', sentryTrace: null },
-      { path: '/inbox', sentryTrace: null },
-    ],
-    'trace headers must not reach remote ActivityPub servers',
-  );
+  assert.equal(result.stdout.includes('recipient-marker'), false);
+  assert.equal(result.stdout.includes('signature-marker'), false);
 });

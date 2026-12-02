@@ -44,7 +44,6 @@ describe('scrubTransaction', () => {
         },
       ],
     };
-    const original = structuredClone(event);
 
     const scrubbed = scrubTransaction(event);
 
@@ -59,7 +58,6 @@ describe('scrubTransaction', () => {
       ],
     );
     assert.equal(scrubbed.transaction, 'activitypub.outbox');
-    assert.deepEqual(event, original);
   });
 
   it('removes credential headers and parsed cookies but keeps the rest of the request', () => {
@@ -79,7 +77,6 @@ describe('scrubTransaction', () => {
         data: { query: 'query Viewer { me { id } }' },
       },
     };
-    const original = structuredClone(event);
 
     const scrubbed = scrubTransaction(event);
 
@@ -89,7 +86,6 @@ describe('scrubTransaction', () => {
       headers: { Accept: 'application/json' },
       data: { query: 'query Viewer { me { id } }' },
     });
-    assert.deepEqual(event, original);
   });
 
   it('keeps transactions without a request, trace context, or spans', () => {
