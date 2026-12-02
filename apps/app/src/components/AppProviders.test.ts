@@ -1128,7 +1128,14 @@ describe('AppProviders runtime composition', () => {
     });
 
     assert.equal(renderer?.root.findAll((node) => String(node.type) === 'Ready').length, 0);
-    const actorBoundary = findTag('RelayActorBoundary');
+    // 셸에는 loader용과 children용 RelayActorBoundary가 함께 있다. 라우트 실패 Retry는 그중 정확히 한 경계 안에 떠야 한다.
+    assert.ok(renderer);
+    const actorBoundariesWithRetry = renderer.root
+      .findAll((node) => String(node.type) === 'RelayActorBoundary')
+      .filter((boundary) => boundary.findAll((node) => String(node.type) === 'Retry').length > 0);
+    assert.equal(actorBoundariesWithRetry.length, 1);
+    const [actorBoundary] = actorBoundariesWithRetry;
+    assert.ok(actorBoundary);
     assert.ok(actorBoundary.findAll((node) => String(node.type) === 'Retry').length > 0);
     assert.ok(queryHistory.some(({ query }) => query === 'UniversalShellQuery'));
     const shellRoot = findByTestId('universal-shell-root');
