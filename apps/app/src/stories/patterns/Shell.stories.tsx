@@ -37,7 +37,7 @@ import {
 import appleTouchIconUrl from '../../../public/apple-touch-icon.png?url';
 import appIconUrl from '../../../public/icon-192.png?url';
 import ogDefaultUrl from '../../../public/og-default.png?url';
-import { profile, shellQuery } from '../fixtures';
+import { profile, profileSelectionSessionResponses, shellQuery } from '../fixtures';
 import { Catalog, Section } from '../StoryFrame';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ReactNode } from 'react';
@@ -3122,6 +3122,7 @@ export const ResponsiveProfilePickerCompact: Story = {
           },
         },
       },
+      operationResponses: profileSelectionSessionResponses(longProfileQuery),
     },
   },
   play: async ({ canvasElement }) => {
@@ -3133,7 +3134,7 @@ export const ResponsiveProfilePickerCompact: Story = {
         'true',
       ),
     );
-    let trigger = canvas.getByRole('button', { name: '프로필 목록' });
+    const trigger = canvas.getByRole('button', { name: '프로필 목록' });
 
     await userEvent.click(trigger);
     const pickerRegion = await canvas.findByLabelText('프로필 전환');
@@ -3162,18 +3163,6 @@ export const ResponsiveProfilePickerCompact: Story = {
     await userEvent.tab();
     expect(footerAction).toHaveFocus();
 
-    await userEvent.click(options[1]!);
-    await waitFor(() => expect(canvas.queryByLabelText('프로필 전환')).toBeNull());
-
-    // 전환 뒤 셸 데이터를 다시 받는 동안 트리거가 비활성이므로 활성화될 때까지 기다린다.
-    await waitFor(() =>
-      expect(canvas.getByRole('button', { name: '프로필 목록' })).not.toHaveAttribute(
-        'aria-disabled',
-        'true',
-      ),
-    );
-    trigger = await canvas.findByRole('button', { name: '프로필 목록' });
-    await userEvent.click(trigger);
     await userEvent.click(await canvas.findByText('홈 타임라인'));
     expect(canvas.queryByLabelText('프로필 전환')).toBeNull();
 
@@ -3185,6 +3174,12 @@ export const ResponsiveProfilePickerCompact: Story = {
     await userEvent.keyboard('{Escape}');
     expect(canvas.queryByLabelText('프로필 전환')).toBeNull();
     expect(trigger).toHaveFocus();
+
+    // 프로필 선택은 닫기 확인 뒤 마지막에 둔다. 선택 뒤 셸 재조회를 기다리는 조작은 없다.
+    await userEvent.click(trigger);
+    const selectionList = await canvas.findByLabelText('전환할 프로필 목록');
+    await userEvent.click(within(selectionList).getAllByRole('button')[1]!);
+    await waitFor(() => expect(canvas.queryByLabelText('프로필 전환')).toBeNull());
   },
   render: () => (
     <View style={{ height: 900 }}>

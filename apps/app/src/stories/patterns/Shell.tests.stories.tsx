@@ -1,6 +1,7 @@
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { spacing } from '@/theme/tokens';
+import { profileSelectionSessionResponses } from '../fixtures';
 import baseMeta, {
   UniversalCompactComposerLifecycle as universalCompactComposerLifecycle,
   UniversalCompactComposerMediaEditorGeometry as universalCompactComposerMediaEditorGeometry,
@@ -271,6 +272,7 @@ export const UniversalMobileProfilePickerKeyboard: Story = {
     relay: {
       ...universalMobile.parameters?.relay,
       mutationResponse: { selectProfile: { profile: { id: 'profile-remote' } } },
+      operationResponses: profileSelectionSessionResponses(universalMobile.parameters?.relay?.data),
     },
   },
   play: async ({ canvasElement }) => {
@@ -305,13 +307,12 @@ export const UniversalMobileProfilePickerKeyboard: Story = {
     await userEvent.keyboard(' ');
     await waitFor(() => expect(profileTrigger).toHaveAttribute('aria-expanded', 'false'));
 
-    // 선택 뒤 셸 데이터를 다시 받는 동안 트리거가 비활성이므로 활성화될 때까지 기다린다.
-    await waitFor(() =>
-      expect(page.getByRole('button', { name: '프로필 목록' })).not.toHaveAttribute(
-        'aria-disabled',
-        'true',
-      ),
-    );
+    // 선택 결과(새 프로필 이름)가 트리거에 반영되고 트리거가 다시 활성화될 때까지 기다린다.
+    await waitFor(() => {
+      const selectedTrigger = page.getByRole('button', { name: '프로필 목록' });
+      expect(selectedTrigger).toHaveTextContent('먼 우주의 사용자');
+      expect(selectedTrigger).not.toHaveAttribute('aria-disabled', 'true');
+    });
     profileTrigger.focus();
     await userEvent.keyboard('{Enter}');
     const reopenedPicker = await page.findByLabelText('프로필 전환');
@@ -323,8 +324,8 @@ export const UniversalMobileProfilePickerKeyboard: Story = {
     expect(reopenedOptions[0]).toHaveFocus();
     await userEvent.tab();
     expect(reopenedOptions[1]).toHaveFocus();
-    expect(reopenedOptions[0]).toHaveAttribute('aria-current', 'true');
-    expect(reopenedOptions[1]).not.toHaveAttribute('aria-current');
+    expect(reopenedOptions[0]).not.toHaveAttribute('aria-current');
+    expect(reopenedOptions[1]).toHaveAttribute('aria-current', 'true');
     await userEvent.tab();
     expect(reopenedAddProfile).toHaveFocus();
     await userEvent.keyboard('{Enter}');
