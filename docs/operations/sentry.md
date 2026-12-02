@@ -2,7 +2,7 @@
 
 Sentry는 셀프호스트 `https://sentry.byulma.run`의 `byulmaru` organization, `kosmo` project를 사용한다. 이미 설치된 Native 바이너리는 OTA나 스토어 업데이트 전까지 이전 sentry.io DSN으로 보낼 수 있다.
 
-Kosmo는 API, Web BFF, Fedify consumer, Web browser와 Android·iOS Native의 처리되지 않은 오류를 기본적으로 Sentry에 수집한다. Worker는 스마트 필터 (Home Natural Language Mute) Decision provider에 대해서만 명시적 telemetry를 보고한다. 앱은 승인된 처리된 실패도 공통 수집 진입점으로 명시적으로 보고할 수 있으며, 현재 적용 범위는 Post Composer와 Local Profile이 공유하는 이미지 업로드 경계와 Web Push 권한·Firebase 초기화·등록 경계다. BFF의 login/session 예외 보고 경로에서는 예상된 4xx 인증 거절을 제외하되 설정 누락·upstream 실패 같은 5xx 인증 경로 오류는 수집하고, Web에서는 외부 GraphQL 경계와 오류를 소비하는 내부 route·session 경계를 모두 수집한다. Web 자동 session tracking도 비활성화한다. Native Store build와 OTA export는 각 artifact의 full commit SHA를 Sentry release로 사용하고, 선택된 channel을 Sentry environment로 사용한다. Prometheus SLI/SLO, Session Replay와 사용자 행동 분석은 이 설정의 범위가 아니다. API와 Web BFF HTTP 요청 trace의 별도 범위와 운영 조건은 아래 Request tracing 정책을 따른다.
+Kosmo는 API, Web BFF, Fedify consumer, Web browser와 Android·iOS Native의 처리되지 않은 오류를 기본적으로 Sentry에 수집한다. Worker는 오류를 자동 수집하지 않고 스마트 필터 (Home Natural Language Mute) Decision provider의 오류만 명시적으로 보고한다. 앱은 승인된 처리된 실패도 공통 수집 진입점으로 명시적으로 보고할 수 있으며, 현재 적용 범위는 Post Composer와 Local Profile이 공유하는 이미지 업로드 경계와 Web Push 권한·Firebase 초기화·등록 경계다. BFF의 login/session 예외 보고 경로에서는 예상된 4xx 인증 거절을 제외하되 설정 누락·upstream 실패 같은 5xx 인증 경로 오류는 수집하고, Web에서는 외부 GraphQL 경계와 오류를 소비하는 내부 route·session 경계를 모두 수집한다. Web 자동 session tracking도 비활성화한다. Native Store build와 OTA export는 각 artifact의 full commit SHA를 Sentry release로 사용하고, 선택된 channel을 Sentry environment로 사용한다. Prometheus SLI/SLO, Session Replay와 사용자 행동 분석은 이 설정의 범위가 아니다. API와 Web BFF HTTP 요청 trace의 별도 범위와 운영 조건은 아래 Request tracing 정책을 따른다.
 
 피드백 본문·선택적 이미지도 기존 SDK를 통해 User Feedback으로 접수한다. 제출 결과와 Discord 알림의 운영 조건은 [피드백 Sentry 접수 운영](./feedback-sentry.md)을 따른다.
 
@@ -118,11 +118,11 @@ history와 Worker runtime 경계가 소유한다. 이 Worker 경계는 Web BFF i
 
 ### 스마트 필터 Decision telemetry
 
-Core의 공통 스마트 필터 Decision provider는 API와 Worker에서 같은 제한 telemetry를 기록한다. 직접 계측하는 값은 `runtime`, 제한된 outcome 분류, provider/model 식별자와 숫자 HTTP status다. Worker는 스마트 필터의 수동 관측만 활성화하며, API의 기존 global Sentry 설정은 변경하지 않는다. Raw input, 요청·응답 body, 사용자 condition과 원본 error cause를 기록하지 않는다.
+Core의 공통 스마트 필터 Decision provider는 API와 Worker에서 같은 제한 telemetry를 기록한다. 직접 계측하는 값은 `runtime`, 제한된 outcome 분류, provider/model 식별자와 숫자 HTTP status다. Raw input, 요청·응답 body, 사용자 condition과 원본 error cause를 기록하지 않는다.
 
-Worker가 Sentry에 내보내는 root span은 Decision span만이다. Fedify vendor span 등 다른 수동 root span은 Worker Sentry trace에서 제외한다. 각 Decision error event에서는 request, user, extra, 기타 context와 attachments를 제거하고 검증된 trace 식별자와 고정 operation·status만 허용한다. 이 per-event 정제는 API의 기존 request 수집과 다른 runtime의 전역 Sentry event 정책을 바꾸지 않는다.
+각 Decision error event에서는 request, user, extra, 기타 context와 attachments를 제거하고 검증된 trace 식별자와 고정 operation·status만 허용한다. 이 per-event 정제는 API의 기존 request 수집과 다른 runtime의 전역 Sentry event 정책을 바꾸지 않는다.
 
-Worker 전체 오류, 일반 DB 작업, HTTP 요청이나 Temporal Activity 실패를 자동 수집하지 않으며, accepted Activity terminal failure와 retry/restart 이력은 Temporal history에 남는다.
+Worker 전체 오류와 Temporal Activity 실패를 오류 event로 자동 수집하지 않으며, accepted Activity terminal failure와 retry/restart 이력은 Temporal history에 남는다.
 
 Sentry의 기본 개인정보 전송은 활성화하지 않지만, SDK event에는 오류 진단을 위해 request metadata, exception message, mechanism data, source context, frame local variable와 애플리케이션이 추가한 context가 포함될 수 있다. 애플리케이션 오류나 명시적 Sentry context에 인증 정보 또는 불필요한 사용자 콘텐츠를 넣지 않아야 한다.
 
