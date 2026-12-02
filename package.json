@@ -14,6 +14,7 @@
     "db:bootstrap-local-instance": "pnpm --filter @kosmo/api db:bootstrap-local-instance",
     "dev": "pnpm local:services:up && node scripts/vault-run.mjs -- node scripts/local-development.mjs run",
     "dev:worker": "pnpm local:services:up && node scripts/vault-run.mjs -- node scripts/local-development.mjs run -- pnpm --workspace-root run --parallel \"/^local-dev:(temporal|worker)$/\"",
+    "lint:docs": "node scripts/check-docs.mjs",
     "lint:eslint": "eslint --max-warnings 0 .",
     "lint:prettier": "prettier --check --ignore-unknown '**/*'",
     "lint:syncpack": "syncpack lint --dependency-types prod,dev,peer",
@@ -26,7 +27,7 @@
     "local-dev:worker": "pnpm local-dev:wait-temporal && pnpm --filter @kosmo/worker dev",
     "prepare": "husky || true",
     "test": "pnpm test:eslint && pnpm --recursive --workspace-concurrency=1 --if-present test",
-    "test:eslint": "node --test scripts/eslint-no-class-component.test.mjs scripts/eslint-ui-contract.test.mjs scripts/eslint-web-e2e.test.mjs scripts/eslint-workflow-effects.test.mjs scripts/check-ui-contract-pr.test.mjs scripts/local-development.test.mjs scripts/generate-app-licenses.test.mjs",
+    "test:eslint": "node --test scripts/eslint-no-class-component.test.mjs scripts/eslint-ui-contract.test.mjs scripts/eslint-web-e2e.test.mjs scripts/eslint-workflow-effects.test.mjs scripts/eslint-documented-contracts.test.mjs scripts/check-docs.test.mjs scripts/check-ui-contract-pr.test.mjs scripts/local-development.test.mjs scripts/generate-app-licenses.test.mjs",
     "test:e2e": "node scripts/test-db.mjs run -- pnpm test:e2e:database",
     "test:e2e:database": "pnpm db:test:push && pnpm --filter @kosmo/web test:e2e",
     "test:fedify": "node scripts/test-db.mjs run -- pnpm test:fedify:database",
@@ -57,7 +58,8 @@
     "prettier-plugin-tailwindcss": "^0.8.0",
     "syncpack": "^14.3.1",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.59.2"
+    "typescript-eslint": "^8.59.2",
+    "yaml": "^2.9.1"
   },
   "type": "module"
 }

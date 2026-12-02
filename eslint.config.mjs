@@ -6,6 +6,7 @@ import simpleImportSortPlugin from 'eslint-plugin-simple-import-sort';
 import svelte from 'eslint-plugin-svelte';
 import globals from 'globals';
 import ts from 'typescript-eslint';
+import documentedContracts from './scripts/eslint-documented-contracts.mjs';
 import uiContract from './scripts/eslint-ui-contract.mjs';
 import workflowEffects from './scripts/eslint-workflow-effects.mjs';
 
@@ -174,6 +175,7 @@ const config = ts.config(
     },
   },
   ...workflowEffects,
+  ...documentedContracts,
   {
     files: ['apps/web/e2e/**/*.{js,mjs,ts}'],
     linterOptions: { noInlineConfig: true },
