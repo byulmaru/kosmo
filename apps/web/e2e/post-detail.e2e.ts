@@ -15,25 +15,56 @@ import {
   toGlobalId,
   waitForGraphQLOperation,
 } from './graphql';
-import type { Page } from '@playwright/test';
+import type { Frame, Page, Request } from '@playwright/test';
 
 test.beforeEach(async () => {
   await resetE2EDatabase();
 });
 
 const gotoPostDetail = async (page: Page, path: string) => {
-  const detailResponse = page.waitForResponse(async (response) => {
-    if (
-      new URL(response.url()).pathname !== '/graphql' ||
-      !isGraphQLOperation(response.request().postData(), 'PostDetailQuery')
-    ) {
-      return false;
+  // The previous document's late responses lose their bodies once it unloads, and an
+  // aborted request never gets one. Wait only for a PostDetailQuery that the new document
+  // started after committing this navigation and that finished loading.
+  let committed = false;
+  const requestsAfterCommit = new WeakSet<Request>();
+  const markCommitted = (frame: Frame) => {
+    if (frame === page.mainFrame() && decodeURIComponent(new URL(frame.url()).pathname) === path) {
+      committed = true;
     }
+  };
+  const trackRequest = (request: Request) => {
+    if (committed) {
+      requestsAfterCommit.add(request);
+    }
+  };
+  page.on('framenavigated', markCommitted);
+  page.on('request', trackRequest);
 
-    await expectGraphQLSuccess(response);
-    return true;
-  });
-  await Promise.all([page.goto(path), detailResponse]);
+  try {
+    const detailRequest = page.waitForEvent('requestfinished', {
+      predicate: async (request) => {
+        if (
+          !requestsAfterCommit.has(request) ||
+          new URL(request.url()).pathname !== '/graphql' ||
+          !isGraphQLOperation(request.postData(), 'PostDetailQuery')
+        ) {
+          return false;
+        }
+
+        const response = await request.response();
+        if (!response) {
+          return false;
+        }
+
+        await expectGraphQLSuccess(response);
+        return true;
+      },
+    });
+    await Promise.all([page.goto(path), detailRequest]);
+  } finally {
+    page.off('framenavigated', markCommitted);
+    page.off('request', trackRequest);
+  }
 };
 
 const expectGraphQLSuccess = async (response: Awaited<ReturnType<Page['waitForResponse']>>) => {
