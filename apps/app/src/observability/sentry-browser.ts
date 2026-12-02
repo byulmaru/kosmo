@@ -1,6 +1,7 @@
 import * as Sentry from '@sentry/react';
 import { getPublicConfig } from '@/config/public';
 import { RelayTransportError } from '@/relay/transportError';
+import { getOwnOriginPatterns } from './ownOrigins';
 import type { FeedbackKind } from '@kosmo/core/enums';
 import type { ErrorInfo } from 'react';
 
@@ -18,16 +19,24 @@ type HandledErrorContext = Readonly<Record<string, string | number | boolean>>;
 if (enabled) {
   const channel = getPublicConfig('channel');
   const dsn = getPublicConfig('sentryDsn');
+  const ownOrigins = getOwnOriginPatterns();
 
   Sentry.init({
     beforeBreadcrumb: () => null,
     dsn,
     environment: channel,
     initialScope: { tags: { runtime: 'web' } },
-    integrations: (integrations) =>
-      integrations.filter((integration) => integration.name !== 'BrowserSession'),
+    integrations: (integrations) => [
+      ...integrations.filter((integration) => integration.name !== 'BrowserSession'),
+      // Spans record full URLs, so third-party requests such as signed uploads get none.
+      Sentry.browserTracingIntegration({
+        shouldCreateSpanForRequest: (url) => ownOrigins.some((origin) => origin.test(url)),
+      }),
+    ],
     release,
     sendDefaultPii: false,
+    tracePropagationTargets: ownOrigins,
+    tracesSampleRate: channel === 'prod' ? 0.1 : 1,
   });
 }
 

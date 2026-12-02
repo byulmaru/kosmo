@@ -45,6 +45,7 @@ mock.module('@sentry/react-native', {
       initCalls.push(options);
       clientInitialized = true;
     },
+    reactNativeTracingIntegration: (options: unknown) => ({ name: 'ReactNativeTracing', options }),
     withScope: (
       callback: (scope: {
         setContext: (key: string, context: unknown) => void;
@@ -117,6 +118,31 @@ describe('Native app Sentry configuration', () => {
     assert.equal(initCalls[0]?.sendDefaultPii, false);
     assert.equal(initCalls[0]?.enableAutoSessionTracking, false);
     assert.equal((initCalls[0]?.beforeBreadcrumb as () => null)(), null);
+  });
+
+  it('limits trace propagation and request spans to Kosmo origins', async () => {
+    process.env.EXPO_PUBLIC_SENTRY_RELEASE = 'kosmo@abc123';
+    await import(`${sentryModule}?tracing`);
+
+    const targets = initCalls[0]?.tracePropagationTargets as RegExp[];
+    const [tracing] = initCalls[0]?.integrations as Array<{
+      options: { shouldCreateSpanForRequest: (url: string) => boolean };
+    }>;
+    for (const [url, ownOrigin] of [
+      ['https://api.kos.moe/graphql', true],
+      ['https://kos.moe/logout', true],
+      ['https://api.kos.moe.attacker.example/graphql', false],
+      ['https://api.kos.moe@attacker.example/graphql', false],
+      ['https://attacker.example/?next=https://api.kos.moe/', false],
+      ['https://uploads.example/media?X-Amz-Signature=upload-signature', false],
+    ] as const) {
+      assert.equal(
+        targets.some((target) => target.test(url)),
+        ownOrigin,
+        `trace propagation for ${url}`,
+      );
+      assert.equal(tracing?.options.shouldCreateSpanForRequest(url), ownOrigin, `span for ${url}`);
+    }
   });
 
   it('captures feedback only after initialization with the kind tag and attachments', async () => {

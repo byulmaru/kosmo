@@ -2,6 +2,7 @@ import * as Sentry from '@sentry/react-native';
 import { getPublicConfig } from '@/config/public';
 import { GraphQLHttpError } from '@/relay/network';
 import { RelayTransportError } from '@/relay/transportError';
+import { getOwnOriginPatterns } from './ownOrigins';
 import type { FeedbackKind } from '@kosmo/core/enums';
 import type { ErrorInfo } from 'react';
 
@@ -19,6 +20,9 @@ const enabled = Boolean(dsn && channel && release);
 type HandledErrorContext = Readonly<Record<string, string | number | boolean>>;
 
 if (enabled) {
+  const ownOrigins = getOwnOriginPatterns();
+  const sampleRate = channel === 'prod' ? 0.1 : 1;
+
   Sentry.init({
     beforeBreadcrumb: () => null,
     dsn,
@@ -26,8 +30,17 @@ if (enabled) {
     enableTombstone: true,
     environment: channel,
     initialScope: { tags: { runtime: 'native' } },
+    integrations: [
+      // Spans record full URLs, so third-party requests such as signed uploads get none.
+      Sentry.reactNativeTracingIntegration({
+        shouldCreateSpanForRequest: (url) => ownOrigins.some((origin) => origin.test(url)),
+      }),
+    ],
+    profilesSampleRate: sampleRate,
     release,
     sendDefaultPii: false,
+    tracePropagationTargets: ownOrigins,
+    tracesSampleRate: sampleRate,
   });
 }
 

@@ -5,6 +5,11 @@ import * as Sentry from '@sentry/react';
 
 const capturedEvents: unknown[] = [];
 const capturedAttachments: unknown[] = [];
+const capturedTransactions: Array<{
+  transaction?: string;
+  spans?: Array<{ description?: string }>;
+}> = [];
+const fetchRequests: Array<{ url: string; sentryTrace: string | null }> = [];
 let transportResponse = async (): Promise<{ statusCode: number }> => ({ statusCode: 200 });
 const initializeSentry = Sentry.init;
 const sentryMock = {
@@ -21,6 +26,8 @@ const sentryMock = {
                 capturedEvents.push(payload);
               } else if (header.type === 'attachment') {
                 capturedAttachments.push(payload);
+              } else if (header.type === 'transaction') {
+                capturedTransactions.push(payload as (typeof capturedTransactions)[number]);
               }
             }
             return transportResponse();
@@ -38,7 +45,17 @@ const originalRelease = process.env.EXPO_PUBLIC_SENTRY_RELEASE;
 const globals = globalThis as typeof globalThis & { __KOSMO_CHANNEL__?: unknown };
 const originalChannel = globals.__KOSMO_CHANNEL__;
 const originalDocument = Object.getOwnPropertyDescriptor(globalThis, 'document');
+const originalFetch = globalThis.fetch;
 const sentryModule = new URL('./sentry-browser.ts', import.meta.url).href;
+
+// Browser tracing wraps fetch once per process, so the stub must exist before the first init.
+globalThis.fetch = async (input, init) => {
+  fetchRequests.push({
+    url: String(input),
+    sentryTrace: new Headers(init?.headers).get('sentry-trace'),
+  });
+  return new Response(null, { status: 204 });
+};
 
 const restoreRuntimeGlobals = () => {
   if (originalDocument) {
@@ -51,6 +68,8 @@ const restoreRuntimeGlobals = () => {
   } else {
     globals.__KOSMO_CHANNEL__ = originalChannel;
   }
+  Reflect.deleteProperty(globalThis, 'addEventListener');
+  Reflect.deleteProperty(globalThis, 'removeEventListener');
 };
 
 const setBrowserRuntimeGlobals = (channel: 'dev' | 'prod' | undefined) => {
@@ -61,6 +80,7 @@ const setBrowserRuntimeGlobals = (channel: 'dev' | 'prod' | undefined) => {
       removeEventListener: () => {},
     },
   });
+  Object.assign(globalThis, { addEventListener: () => {}, removeEventListener: () => {} });
   if (channel === undefined) {
     delete globals.__KOSMO_CHANNEL__;
   } else {
@@ -75,6 +95,7 @@ after(() => {
     process.env.EXPO_PUBLIC_SENTRY_RELEASE = originalRelease;
   }
   restoreRuntimeGlobals();
+  globalThis.fetch = originalFetch;
 });
 
 describe('Web app Sentry configuration', { concurrency: false }, () => {
@@ -82,6 +103,8 @@ describe('Web app Sentry configuration', { concurrency: false }, () => {
     transportResponse = async () => ({ statusCode: 200 });
     capturedEvents.length = 0;
     capturedAttachments.length = 0;
+    capturedTransactions.length = 0;
+    fetchRequests.length = 0;
     delete process.env.EXPO_PUBLIC_SENTRY_RELEASE;
     restoreRuntimeGlobals();
   });
@@ -120,6 +143,44 @@ describe('Web app Sentry configuration', { concurrency: false }, () => {
       tags: { runtime: 'web' },
       exception: { values: [{ type: 'Error', value: 'isolated Sentry test error' }] },
     });
+  });
+
+  it('propagates traces and records request spans only for Kosmo origins', async (context) => {
+    context.after(async () => {
+      await Sentry.close(0);
+    });
+    setBrowserRuntimeGlobals('dev');
+    process.env.EXPO_PUBLIC_SENTRY_RELEASE = 'kosmo@abc123';
+    await import(`${sentryModule}?tracing`);
+
+    await Sentry.startSpan({ name: 'navigation', op: 'navigation' }, async () => {
+      for (const url of [
+        'https://dev.kos.moe/graphql',
+        'https://dev-api.kos.moe/graphql',
+        'https://dev.kos.moe.attacker.example/graphql',
+        'https://uploads.example/media?X-Amz-Signature=upload-signature',
+      ]) {
+        await fetch(url, { method: 'POST' });
+      }
+    });
+    assert.equal(await Sentry.flush(1_000), true);
+
+    assert.deepEqual(
+      fetchRequests.map(({ url, sentryTrace }) => [url, sentryTrace !== null]),
+      [
+        ['https://dev.kos.moe/graphql', true],
+        ['https://dev-api.kos.moe/graphql', true],
+        ['https://dev.kos.moe.attacker.example/graphql', false],
+        ['https://uploads.example/media?X-Amz-Signature=upload-signature', false],
+      ],
+    );
+    assert.deepEqual(
+      capturedTransactions
+        .find(({ transaction }) => transaction === 'navigation')
+        ?.spans?.map(({ description }) => description),
+      ['POST https://dev.kos.moe/graphql', 'POST https://dev-api.kos.moe/graphql'],
+    );
+    assert.equal(JSON.stringify(capturedTransactions).includes('upload-signature'), false);
   });
 
   it('captures feedback with the kind tag and attachment after initialization', async (context) => {
