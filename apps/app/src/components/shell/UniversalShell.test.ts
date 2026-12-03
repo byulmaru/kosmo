@@ -131,12 +131,24 @@ mockModule('react-native-safe-area-context', {
   useSafeAreaInsets: () => ({ bottom: safeAreaBottom, left: 0, right: 0, top: 0 }),
 });
 
+// Relay returns a stable data reference until the store changes; the loader's layout effect
+// depends on that identity, so the mock must not return a new object per render.
+let cachedShellQuery: { key: string; value: unknown } | null = null;
 mockModule('react-relay', {
   graphql: () => ({}),
-  useLazyLoadQuery: () => ({
-    currentSession: sessionProfile ? { selectedProfile: sessionProfile } : null,
-    me: profileIds === null ? null : { profiles: profileIds.map((id) => ({ id })) },
-  }),
+  useLazyLoadQuery: () => {
+    const key = JSON.stringify([sessionProfile, profileIds]);
+    if (cachedShellQuery?.key !== key) {
+      cachedShellQuery = {
+        key,
+        value: {
+          currentSession: sessionProfile ? { selectedProfile: sessionProfile } : null,
+          me: profileIds === null ? null : { profiles: profileIds.map((id) => ({ id })) },
+        },
+      };
+    }
+    return cachedShellQuery.value;
+  },
 });
 
 mockModule(require.resolve('lucide-react-native'), {
@@ -173,7 +185,12 @@ mockModule('@/components/ui/IconButton', {
 mockModule('@/components/ui/useSafeAreaPadding', {
   useSafeAreaPadding: () => ({}),
 });
-mockModule('@/relay/RelayActorProvider', { RelayActorBoundary: PassThrough });
+mockModule('@/relay/RelayActorProvider', {
+  RelayActorBoundary: PassThrough,
+  useRelayActorLifecycleKey: () => 'actor:0',
+  // 계정이 바뀌면 auth 키도 바뀐다. 실제로는 resetSession이 두 키를 함께 올린다.
+  useRelayAuthLifecycleKey: () => `auth:${accountId ?? 'guest'}`,
+});
 
 mockModule('@/components/notification/NotificationStreamUpdates', {
   NotificationStreamUpdates: ({ profileId }: { profileId: string }) => {
@@ -224,7 +241,12 @@ mockModule('./RightRail', {
     return null;
   },
   RightRailFooter: () => {
-    rightRailFooterCount++;
+    useEffect(() => {
+      rightRailFooterCount += 1;
+      return () => {
+        rightRailFooterCount -= 1;
+      };
+    }, []);
     return null;
   },
 });

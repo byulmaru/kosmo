@@ -277,6 +277,27 @@ export function shellQuery({
   };
 }
 
+// 프로필 선택 mutation 뒤 actor가 바뀌면 session/shell query를 새 selectedProfile로 다시 응답한다.
+// 고정 queryData를 쓰면 옛 selectedProfile이 돌아와 SessionProvider가 이전 actor로 되돌린다.
+// 선택 가능한 profile이 아니면 undefined를 돌려 기본 queryData를 쓴다.
+export function profileSelectionSessionResponses(data: {
+  currentSession: { id: string; selectedProfile: StoryProfile | null };
+  me: { profiles: StoryProfile[] };
+}) {
+  const respond = (selectedProfileId: string | null) => {
+    const selectedProfile = data.me.profiles.find(
+      (candidate) => candidate.id === selectedProfileId,
+    );
+    if (!selectedProfile) {
+      return undefined;
+    }
+    return {
+      data: { ...data, currentSession: { ...data.currentSession, selectedProfile } },
+    };
+  };
+  return { SessionProviderQuery: respond, UniversalShellQuery: respond };
+}
+
 type PaginationMetadata = {
   hasNext?: boolean;
 };

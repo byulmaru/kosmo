@@ -47,6 +47,8 @@ export function SettingsNavigationList({
 }) {
   const shellChrome = useShellChrome();
   const selectedProfileRef = shellChrome?.selectedProfile ?? null;
+  // While the shell loads the actor, show an empty row instead of the "select a profile" prompt.
+  const profileLoading = shellChrome != null && shellChrome.selectedProfile === undefined;
   const selectedProfile = useFragment<SettingsNavigationList_profile$key>(
     settingsNavigationListProfileFragment,
     selectedProfileRef,
@@ -95,7 +97,8 @@ export function SettingsNavigationList({
               };
               setProfileFocusVisible(Boolean(target.matches?.(':focus-visible')));
             }}
-            onPress={shellChrome.openProfileSwitcher}
+            disabled={profileLoading}
+            onPress={profileLoading ? undefined : shellChrome.openProfileSwitcher}
             onPointerDown={() => setProfileFocusVisible(false)}
             style={[
               styles.profileTrigger,
@@ -135,9 +138,11 @@ export function SettingsNavigationList({
                     { backgroundColor },
                   ]}
                 >
-                  <Text style={[textStyles.uiLabelM, { color: theme.foregroundPrimary }]}>
-                    Profile 선택하기
-                  </Text>
+                  {profileLoading ? null : (
+                    <Text style={[textStyles.uiLabelM, { color: theme.foregroundPrimary }]}>
+                      Profile 선택하기
+                    </Text>
+                  )}
                   {chevron}
                 </View>
               );

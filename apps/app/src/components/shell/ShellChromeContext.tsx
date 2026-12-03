@@ -14,6 +14,7 @@ type ShellChromeActions = {
   openComposer?: () => void;
   openNavigationDrawer: () => void;
   openProfileSwitcher: () => void;
+  // undefined means the current actor's shell data is still loading; null means no profile is selected.
   selectedProfile?: SettingsNavigationList_profile$key | null;
   registerHomeReselection: (handler: HomeReselectionHandler) => () => void;
   registerTabReselection?: (
@@ -35,7 +36,7 @@ export function ShellChromeProvider({
   openComposer,
   openNavigationDrawer,
   openProfileSwitcher,
-  selectedProfile = null,
+  selectedProfile,
   registerHomeReselection,
   registerTabReselection,
   reselectTab,

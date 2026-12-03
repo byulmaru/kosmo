@@ -34,6 +34,7 @@ const queryModes: Record<QueryName, QueryMode> = {
 };
 const queryHistory: Array<{ fetchKey: unknown; query: QueryName }> = [];
 const pendingSessionQueries: Array<() => void> = [];
+const readyQueryResult = { action: 'ready' };
 const pendingRootRenders: Array<() => void> = [];
 const platform = { OS: 'web' };
 const routerReplacements: string[] = [];
@@ -278,7 +279,9 @@ mockModule('react-relay', {
         me: mockAccountId ? { id: mockAccountId, name: 'Account' } : null,
       };
     }
-    return { action: 'ready' };
+    // Relay는 store가 바뀌지 않으면 같은 참조를 돌려준다. 새 객체를 매번 만들면
+    // ShellDataLoader의 layout effect가 매 렌더마다 setState를 반복해 루프에 빠진다.
+    return readyQueryResult;
   },
 });
 mockModule(new URL('../analytics/client.ts', import.meta.url), {
@@ -1125,7 +1128,14 @@ describe('AppProviders runtime composition', () => {
     });
 
     assert.equal(renderer?.root.findAll((node) => String(node.type) === 'Ready').length, 0);
-    const actorBoundary = findTag('RelayActorBoundary');
+    // 셸에는 loader용과 children용 RelayActorBoundary가 함께 있다. 라우트 실패 Retry는 그중 정확히 한 경계 안에 떠야 한다.
+    assert.ok(renderer);
+    const actorBoundariesWithRetry = renderer.root
+      .findAll((node) => String(node.type) === 'RelayActorBoundary')
+      .filter((boundary) => boundary.findAll((node) => String(node.type) === 'Retry').length > 0);
+    assert.equal(actorBoundariesWithRetry.length, 1);
+    const [actorBoundary] = actorBoundariesWithRetry;
+    assert.ok(actorBoundary);
     assert.ok(actorBoundary.findAll((node) => String(node.type) === 'Retry').length > 0);
     assert.ok(queryHistory.some(({ query }) => query === 'UniversalShellQuery'));
     const shellRoot = findByTestId('universal-shell-root');

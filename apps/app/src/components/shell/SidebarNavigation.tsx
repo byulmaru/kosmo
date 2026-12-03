@@ -50,7 +50,7 @@ type Props = {
   onNavigate?: () => void;
   onSwitcherOpenChange?: (open: boolean) => void;
   profileTriggerRef?: RefObject<View | null>;
-  query: SidebarNavigation_query$key;
+  query: SidebarNavigation_query$key | null;
   surface?: 'desktop' | 'drawer';
   switcherOpen?: boolean;
 };
@@ -83,8 +83,10 @@ export function SidebarNavigation({
   const pathname = usePathname();
   const { request: requestNavigation } = useNavigationGuard();
   const { error: logoutError, logout, pending: logoutPending } = useLogout();
-  const data = useFragment(SidebarNavigationFragment, query);
-  const profile = data.currentSession?.selectedProfile;
+  // A null query means the shell is still loading the current actor; render the frame without actor data.
+  // useFragment may return undefined for a null key; normalize so consumers see one null sentinel.
+  const data = useFragment(SidebarNavigationFragment, query) ?? null;
+  const profile = data?.currentSession?.selectedProfile;
   const unreadNotificationCount = profile?.unreadNotificationCount ?? null;
   const profileHref = profile ? (`/${profile.relativeHandle}` as Href) : undefined;
   const feedbackRouteActive = pathname === '/feedback';
@@ -230,7 +232,7 @@ export function SidebarNavigation({
           renderControl={renderControl}
           renderGuestAction={renderGuestAction}
           showRightBorder={surface === 'drawer'}
-          showFeedback={!guestPublicContent && data.currentSession !== null}
+          showFeedback={!guestPublicContent && (data === null || data.currentSession !== null)}
           unreadNotificationCount={unreadNotificationCount}
         />
       </ScrollView>
