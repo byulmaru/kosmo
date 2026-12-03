@@ -138,15 +138,13 @@ const createEditablePost = async (
     .then(firstOrThrow);
   await db.update(Posts).set({ currentContentId: content.id }).where(eq(Posts.id, post.id));
   if (mentions.length > 0) {
-    await db
-      .insert(PostMentions)
-      .values(
-        mentions.map(({ profileId }) => ({
-          postContentId: content.id,
-          postId: post.id,
-          profileId,
-        })),
-      );
+    await db.insert(PostMentions).values(
+      mentions.map(({ profileId }) => ({
+        postContentId: content.id,
+        postId: post.id,
+        profileId,
+      })),
+    );
   }
   return { postId: post.id, contentId: content.id };
 };
