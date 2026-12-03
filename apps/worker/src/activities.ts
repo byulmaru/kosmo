@@ -17,6 +17,7 @@ export {
   reconcileHomeTimelineFollowActivity,
   reconcileHomeTimelineFollowChangesActivity,
 } from './activities/home-timeline';
+export { reserveIdActivity } from './activities/id';
 export { collectPostLinkPreviewActivity } from './activities/link-preview';
 export { finalizeMediaUploadActivity, prepareMediaUploadActivity } from './activities/media-upload';
 export { executeNaturalLanguageMuteRuleActivity } from './activities/natural-language-mute-rule';

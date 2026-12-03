@@ -34,7 +34,7 @@ test('Post edit는 이전 revision과 이전 Mention 대상을 담아 updated �
     taskQueue,
     workflowsPath,
     activities: {
-      reservePostIdActivity: async () => newContentId,
+      reserveIdActivity: async () => newContentId,
       editPostTransitionActivity: async () => ({
         ok: true,
         result: {

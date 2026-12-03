@@ -33,7 +33,7 @@ const inputSchema = z.strictObject({
   postId: z.uuid(),
   sensitiveMedia: z.boolean(),
 }) satisfies z.ZodType<PostEditInput>;
-const { editPostTransitionActivity, reservePostIdActivity } =
+const { editPostTransitionActivity, reserveIdActivity } =
   proxyActivities<typeof activities>(workflowActivityOptions);
 
 export async function postEditWorkflow(input: PostEditInput): Promise<void> {
@@ -72,7 +72,7 @@ export async function postEditWorkflow(input: PostEditInput): Promise<void> {
 }
 
 async function editPost(input: PostEditInput): Promise<PostTransitionOutcome<PostEditResult>> {
-  const contentId = await reservePostIdActivity();
+  const contentId = await reserveIdActivity();
   const write = await editPostTransitionActivity({ ...input, contentId });
   if (!write.ok) {
     return write;
