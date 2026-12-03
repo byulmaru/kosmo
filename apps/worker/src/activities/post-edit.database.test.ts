@@ -32,7 +32,7 @@ import { getPostContentMediaIds, readPostContentDocumentV1 } from '@kosmo/core/p
 import { postContentDocumentFromTextAndMedia } from '@kosmo/core/post-content/server';
 import { currentPostMentionWhere, visiblePostWhere } from '@kosmo/core/visibility';
 import { and, eq, sql } from 'drizzle-orm';
-import { editPostTransitionActivity, readPostEditBaseActivity } from './post-edit';
+import { editPostTransitionActivity } from './post-edit';
 import type { PostContentMentionReference } from '@kosmo/core/post-content/server';
 
 after(async () => pg.end());
@@ -153,7 +153,6 @@ const createEditablePost = async (
 const editInput = (
   author: { account: { id: string }; profile: { id: string } },
   postId: string,
-  expectedContentId: string,
   overrides: {
     readonly bodyText?: string;
     readonly contentId?: string;
@@ -168,7 +167,6 @@ const editInput = (
   contentId: overrides.contentId ?? crypto.randomUUID(),
   contentWarning: null,
   editId: crypto.randomUUID(),
-  expectedContentId,
   mediaIds: overrides.mediaIds ?? [],
   mentions: overrides.mentions ?? [],
   postId,
@@ -214,11 +212,22 @@ const contentCount = async (postId: string) =>
 
 test('Post edit는 새 revision을 만들고 currentContentId, lastEditedAt, hashtag를 갱신한다', async () => {
   const author = await createAuthor('edit-revision');
-  const { postId, contentId } = await createEditablePost(author, 'before');
-  const input = editInput(author, postId, contentId, { bodyText: 'after #edittag' });
+  const recipient = await createAuthor('edit-revision-recipient');
+  const beforeBody = `before @${recipient.profile.handle}`;
+  const { postId, contentId } = await createEditablePost(author, beforeBody, {
+    mentions: [mentionFor(recipient.profile, beforeBody)],
+  });
+  const input = editInput(author, postId, { bodyText: 'after #edittag' });
 
   const result = await editPostTransitionActivity(input);
-  assert.deepEqual(result, { ok: true, result: { status: 'updated', contentId: input.contentId } });
+  assert.deepEqual(result, {
+    ok: true,
+    result: {
+      status: 'updated',
+      contentId: input.contentId,
+      previous: { contentId, mentionProfileIds: [recipient.profile.id] },
+    },
+  });
 
   const post = await db.select().from(Posts).where(eq(Posts.id, postId)).then(firstOrThrow);
   assert.equal(post.currentContentId, input.contentId);
@@ -237,13 +246,24 @@ test('Post edit는 새 revision을 만들고 currentContentId, lastEditedAt, has
 test('Post edit는 같은 contentId로 재시도해도 revision을 중복 생성하지 않는다', async () => {
   const author = await createAuthor('edit-retry');
   const { postId, contentId } = await createEditablePost(author, 'before');
-  const input = editInput(author, postId, contentId, { bodyText: 'retried body' });
+  const input = editInput(author, postId, { bodyText: 'retried body' });
 
   const first = await editPostTransitionActivity(input);
   const retry = await editPostTransitionActivity(input);
 
-  assert.deepEqual(retry, first);
-  assert.equal(first.ok, true);
+  assert.deepEqual(first, {
+    ok: true,
+    result: {
+      status: 'updated',
+      contentId: input.contentId,
+      previous: { contentId, mentionProfileIds: [] },
+    },
+  });
+  // The pre-edit state is no longer observable once the first attempt committed.
+  assert.deepEqual(retry, {
+    ok: true,
+    result: { status: 'updated', contentId: input.contentId, previous: null },
+  });
   assert.equal(await contentCount(postId), 2);
 });
 
@@ -252,10 +272,13 @@ test('Post edit는 내용이 같으면 unchanged를 반환하고 아무것도 �
   const { postId, contentId } = await createEditablePost(author, 'same body');
 
   const result = await editPostTransitionActivity(
-    editInput(author, postId, contentId, { bodyText: 'same body' }),
+    editInput(author, postId, { bodyText: 'same body' }),
   );
 
-  assert.deepEqual(result, { ok: true, result: { status: 'unchanged', contentId } });
+  assert.deepEqual(result, {
+    ok: true,
+    result: { status: 'unchanged', contentId, previous: { contentId, mentionProfileIds: [] } },
+  });
   assert.equal(await contentCount(postId), 1);
   const post = await db.select().from(Posts).where(eq(Posts.id, postId)).then(firstOrThrow);
   assert.equal(post.currentContentId, contentId);
@@ -270,7 +293,7 @@ test('Post edit는 제거된 Mention의 가시성을 새 revision에서 닫는�
   const { postId, contentId } = await createEditablePost(author, bodyText, { mentions });
   assert.deepEqual(await visibleMentionProfileIds(postId, contentId), [recipient.profile.id]);
 
-  const input = editInput(author, postId, contentId, { bodyText: 'Hi without mention' });
+  const input = editInput(author, postId, { bodyText: 'Hi without mention' });
   assert.equal((await editPostTransitionActivity(input)).ok, true);
 
   assert.deepEqual(await visibleMentionProfileIds(postId, input.contentId), []);
@@ -286,7 +309,7 @@ test('DIRECT Post edit는 제거된 수신자의 읽기 권한을 닫고 추가�
   const removed = await createAuthor('edit-direct-removed');
   const added = await createAuthor('edit-direct-added');
   const bodyText = `Hi @${removed.profile.handle}`;
-  const { postId, contentId } = await createEditablePost(author, bodyText, {
+  const { postId } = await createEditablePost(author, bodyText, {
     mentions: [mentionFor(removed.profile, bodyText)],
     visibility: PostVisibility.DIRECT,
   });
@@ -302,7 +325,7 @@ test('DIRECT Post edit는 제거된 수신자의 읽기 권한을 닫고 추가�
   assert.equal(await canViewPost(postId, added.profile.id), false);
 
   const nextBodyText = `Hi @${added.profile.handle}`;
-  const input = editInput(author, postId, contentId, {
+  const input = editInput(author, postId, {
     bodyText: nextBodyText,
     mentions: [mentionFor(added.profile, nextBodyText)],
   });
@@ -319,10 +342,10 @@ test('DIRECT Post edit는 제거된 수신자의 읽기 권한을 닫고 추가�
 test('Post edit는 새로 추가된 Mention을 현재 revision의 post_id 행으로 기록한다', async () => {
   const author = await createAuthor('edit-mention-add');
   const recipient = await createAuthor('edit-mention-added');
-  const { postId, contentId } = await createEditablePost(author, 'plain body');
+  const { postId } = await createEditablePost(author, 'plain body');
 
   const bodyText = `plain body @${recipient.profile.handle}`;
-  const input = editInput(author, postId, contentId, {
+  const input = editInput(author, postId, {
     bodyText,
     mentions: [mentionFor(recipient.profile, bodyText)],
   });
@@ -341,36 +364,19 @@ test('Post edit는 hashtag 재처리로 post_id가 null인 Mention도 이전 rev
   await db.update(PostMentions).set({ postId: null }).where(eq(PostMentions.postId, postId));
   assert.deepEqual(await visibleMentionProfileIds(postId, contentId), [recipient.profile.id]);
 
-  const input = editInput(author, postId, contentId, { bodyText: 'Hi without mention' });
+  const input = editInput(author, postId, { bodyText: 'Hi without mention' });
   assert.equal((await editPostTransitionActivity(input)).ok, true);
 
   assert.deepEqual(await visibleMentionProfileIds(postId, input.contentId), []);
 });
 
-test('Post edit는 기대 revision이 바뀌었으면 쓰지 않고 raced를 반환한다', async () => {
-  const author = await createAuthor('edit-raced');
-  const { postId, contentId } = await createEditablePost(author, 'current');
-  const staleExpectedContentId = crypto.randomUUID();
-
-  const input = editInput(author, postId, staleExpectedContentId, { bodyText: 'stale write' });
-  const result = await editPostTransitionActivity(input);
-
-  assert.deepEqual(result, {
-    ok: true,
-    result: { status: 'raced', contentId: staleExpectedContentId },
-  });
-  assert.equal(await contentCount(postId), 1);
-  const post = await db.select().from(Posts).where(eq(Posts.id, postId)).then(firstOrThrow);
-  assert.equal(post.currentContentId, contentId);
-});
-
 test('Post edit는 작성자가 아닌 Profile의 요청을 PERMISSION_DENIED로 거부한다', async () => {
   const author = await createAuthor('edit-permission');
   const other = await createAuthor('edit-permission-other');
-  const { postId, contentId } = await createEditablePost(author, 'owned');
+  const { postId } = await createEditablePost(author, 'owned');
 
   const result = await editPostTransitionActivity(
-    editInput(author, postId, contentId, {
+    editInput(author, postId, {
       actorProfileId: other.profile.id,
       bodyText: 'hijack',
     }),
@@ -383,32 +389,55 @@ test('Post edit는 작성자가 아닌 Profile의 요청을 PERMISSION_DENIED로
   assert.equal(await contentCount(postId), 1);
 });
 
-test('Post edit와 base read는 삭제된 Post를 NOT_FOUND로 거부한다', async () => {
+test('Post edit는 삭제된 Post를 NOT_FOUND로 거부한다', async () => {
   const author = await createAuthor('edit-tombstone');
-  const { postId, contentId } = await createEditablePost(author, 'gone soon');
+  const { postId } = await createEditablePost(author, 'gone soon');
   await db.update(Posts).set({ state: PostState.DELETED }).where(eq(Posts.id, postId));
 
   const edited = await editPostTransitionActivity(
-    editInput(author, postId, contentId, { bodyText: 'too late' }),
+    editInput(author, postId, { bodyText: 'too late' }),
   );
   assert.equal(edited.ok, false);
   if (!edited.ok) {
     assert.equal(edited.error.code, 'NOT_FOUND');
   }
+});
 
-  const base = await readPostEditBaseActivity({ postId });
-  assert.equal(base.ok, false);
-  if (!base.ok) {
-    assert.equal(base.error.code, 'NOT_FOUND');
-  }
+test('Post edit는 같은 기준 상태에서 만든 입력으로 연속 호출돼도 마지막 쓰기가 이긴다', async () => {
+  const author = await createAuthor('edit-sequential');
+  const { postId, contentId } = await createEditablePost(author, 'base');
+  // Each input is built without knowing the other edit, so both were built from the same base.
+  const firstInput = editInput(author, postId, { bodyText: 'first edit' });
+  const secondInput = editInput(author, postId, { bodyText: 'second edit' });
+
+  assert.deepEqual(await editPostTransitionActivity(firstInput), {
+    ok: true,
+    result: {
+      status: 'updated',
+      contentId: firstInput.contentId,
+      previous: { contentId, mentionProfileIds: [] },
+    },
+  });
+  assert.deepEqual(await editPostTransitionActivity(secondInput), {
+    ok: true,
+    result: {
+      status: 'updated',
+      contentId: secondInput.contentId,
+      previous: { contentId: firstInput.contentId, mentionProfileIds: [] },
+    },
+  });
+
+  const post = await db.select().from(Posts).where(eq(Posts.id, postId)).then(firstOrThrow);
+  assert.equal(post.currentContentId, secondInput.contentId);
+  assert.equal(await contentCount(postId), 3);
 });
 
 test('Post edit는 Post에 없던 Media를 붙이면 VALIDATION으로 거부한다', async () => {
   const author = await createAuthor('edit-missing-media');
-  const { postId, contentId } = await createEditablePost(author, 'no media');
+  const { postId } = await createEditablePost(author, 'no media');
 
   const result = await editPostTransitionActivity(
-    editInput(author, postId, contentId, {
+    editInput(author, postId, {
       bodyText: 'with media',
       mediaIds: [crypto.randomUUID()],
     }),
@@ -430,13 +459,17 @@ test('Post edit는 기존 Media 순서 변경을 새 revision 문서에 반영�
     mediaIds: [first.id, second.id],
   });
 
-  const input = editInput(author, postId, contentId, {
+  const input = editInput(author, postId, {
     bodyText: 'gallery',
     mediaIds: [second.id, first.id],
   });
   assert.deepEqual(await editPostTransitionActivity(input), {
     ok: true,
-    result: { status: 'updated', contentId: input.contentId },
+    result: {
+      status: 'updated',
+      contentId: input.contentId,
+      previous: { contentId, mentionProfileIds: [] },
+    },
   });
 
   const stored = await db

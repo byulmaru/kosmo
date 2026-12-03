@@ -33,11 +33,8 @@ const inputSchema = z.strictObject({
   postId: z.uuid(),
   sensitiveMedia: z.boolean(),
 }) satisfies z.ZodType<PostEditInput>;
-const { readPostEditBaseActivity, editPostTransitionActivity, reservePostIdActivity } =
+const { editPostTransitionActivity, reservePostIdActivity } =
   proxyActivities<typeof activities>(workflowActivityOptions);
-
-// Bounded so a Post under constant concurrent edits fails with CONFLICT instead of looping.
-const maxEditAttempts = 3;
 
 export async function postEditWorkflow(input: PostEditInput): Promise<void> {
   const parsed = inputSchema.safeParse(input);
@@ -75,34 +72,12 @@ export async function postEditWorkflow(input: PostEditInput): Promise<void> {
 }
 
 async function editPost(input: PostEditInput): Promise<PostTransitionOutcome<PostEditResult>> {
-  // One revision id is reserved for the whole update; a raced retry reuses it because a raced
-  // attempt writes nothing, so the id cannot collide with a committed revision.
+  // Reserved once so an Activity retry reuses the same revision id; the Activity's idempotency
+  // check depends on that id being stable across attempts.
   const contentId = await reservePostIdActivity();
-  for (let attempt = 1; attempt <= maxEditAttempts; attempt += 1) {
-    const base = await readPostEditBaseActivity({ postId: input.postId });
-    if (!base.ok) {
-      return base;
-    }
-    const write = await editPostTransitionActivity({
-      ...input,
-      contentId,
-      expectedContentId: base.result.contentId,
-    });
-    if (!write.ok) {
-      return write;
-    }
-    if (write.result.status !== 'raced') {
-      return {
-        ok: true,
-        result: {
-          postId: input.postId,
-          status: write.result.status,
-          previousContentId: base.result.contentId,
-          contentId: write.result.contentId,
-          previousMentionProfileIds: base.result.mentionProfileIds,
-        },
-      };
-    }
+  const write = await editPostTransitionActivity({ ...input, contentId });
+  if (!write.ok) {
+    return write;
   }
-  return { ok: false, error: { code: 'CONFLICT', message: 'Post was edited concurrently' } };
+  return { ok: true, result: { postId: input.postId, ...write.result } };
 }

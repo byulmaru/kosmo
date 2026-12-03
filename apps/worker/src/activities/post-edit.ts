@@ -29,72 +29,34 @@ import {
   validateLocalPostContentDocument,
 } from '@kosmo/core/post-content/server';
 import { currentPostMentionWhere } from '@kosmo/core/visibility';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, isNotNull } from 'drizzle-orm';
 import { assertLocalPostRequestAuthorization } from './post-create-authorization';
 import type { Transaction } from '@kosmo/core/db';
 import type { PostContentMentionReference } from '@kosmo/core/post-content/server';
-import type { PostEditInput, PostTransitionOutcome } from '@kosmo/core/temporal/post';
+import type {
+  PostEditInput,
+  PostEditResult,
+  PostTransitionOutcome,
+} from '@kosmo/core/temporal/post';
 
-type PostEditBase = { readonly contentId: string; readonly mentionProfileIds: string[] };
-type PostEditWriteInput = PostEditInput & {
-  readonly expectedContentId: string;
-  readonly contentId: string;
-};
-type PostEditWriteResult = {
-  readonly status: 'updated' | 'unchanged' | 'raced';
-  readonly contentId: string;
-};
+type PostEditWriteInput = PostEditInput & { readonly contentId: string };
+type PostEditWriteResult = Omit<PostEditResult, 'postId'>;
+type PostEditPrevious = { readonly contentId: string; readonly mentionProfileIds: string[] };
 
 const maxPostEditMediaCount = 4;
 
-class PostEditCompareAndSetLost extends Error {}
+// Thrown to roll back the transaction (including last_edited_at) when the edit changes nothing.
+class PostEditUnchanged extends Error {
+  readonly previous: PostEditPrevious;
+
+  constructor(previous: PostEditPrevious) {
+    super('Post edit content is unchanged');
+    this.previous = previous;
+  }
+}
 
 const mediaValidationError = () =>
   new ValidationError('Media cannot be attached', { field: 'media' });
-
-export const readPostEditBaseActivity = async (input: {
-  readonly postId: string;
-}): Promise<PostTransitionOutcome<PostEditBase>> => {
-  try {
-    const post = await db
-      .select({ currentContentId: Posts.currentContentId, state: Posts.state })
-      .from(Posts)
-      .where(eq(Posts.id, input.postId))
-      .limit(1)
-      .then(first);
-    if (!post || post.state !== PostState.ACTIVE) {
-      throw new NotFoundError('Post not found');
-    }
-    if (post.currentContentId === null) {
-      throw new ValidationError('Repost cannot be edited', { field: 'id' });
-    }
-    const mentionRows = await db
-      .selectDistinct({ profileId: PostMentions.profileId })
-      .from(PostMentions)
-      .where(
-        currentPostMentionWhere({ postId: input.postId, postContentId: post.currentContentId }),
-      );
-    return {
-      ok: true,
-      result: {
-        contentId: post.currentContentId,
-        mentionProfileIds: mentionRows.map(({ profileId }) => profileId),
-      },
-    };
-  } catch (error) {
-    if (!(error instanceof KosmoError)) {
-      throw error;
-    }
-    return {
-      ok: false,
-      error: {
-        code: error.code,
-        message: error.message,
-        ...('field' in error && typeof error.field === 'string' ? { field: error.field } : {}),
-      },
-    };
-  }
-};
 
 const editPostInTransaction = async (
   tx: Transaction,
@@ -111,7 +73,10 @@ const editPostInTransaction = async (
     if (existing.postId !== input.postId) {
       throw new Error('Post edit content identity does not match');
     }
-    return { ok: true, result: { status: 'updated', contentId: input.contentId } };
+    return {
+      ok: true,
+      result: { status: 'updated', contentId: input.contentId, previous: null },
+    };
   }
 
   await assertLocalPostRequestAuthorization(tx, {
@@ -148,26 +113,51 @@ const editPostInTransaction = async (
   if (post.currentContentId === null) {
     throw new ValidationError('Repost cannot be edited', { field: 'id' });
   }
-  if (post.currentContentId !== input.expectedContentId) {
-    return { ok: true, result: { status: 'raced', contentId: input.expectedContentId } };
-  }
 
-  const expectedRow = await tx
+  // This write is done first so concurrent edits of the same Post queue on the row, and the
+  // state read next is the latest committed one (last write wins, no explicit lock).
+  const locked = await tx
+    .update(Posts)
+    .set({ lastEditedAt: Temporal.Now.instant() })
+    .where(
+      and(
+        eq(Posts.id, input.postId),
+        eq(Posts.state, PostState.ACTIVE),
+        isNotNull(Posts.currentContentId),
+      ),
+    )
+    .returning({ currentContentId: Posts.currentContentId })
+    .then(first);
+  if (!locked || locked.currentContentId === null) {
+    throw new NotFoundError('Post not found');
+  }
+  const currentContentId = locked.currentContentId;
+
+  const currentMentionRows = await tx
+    .selectDistinct({ profileId: PostMentions.profileId })
+    .from(PostMentions)
+    .where(currentPostMentionWhere({ postId: input.postId, postContentId: currentContentId }));
+  const previous: PostEditPrevious = {
+    contentId: currentContentId,
+    mentionProfileIds: currentMentionRows.map(({ profileId }) => profileId),
+  };
+
+  const currentRow = await tx
     .select({ document: PostContents.document })
     .from(PostContents)
-    .where(eq(PostContents.id, input.expectedContentId))
+    .where(eq(PostContents.id, currentContentId))
     .then(firstOrThrow);
-  const expectedDocument = readPostContentDocumentV1(expectedRow.document);
-  if (!expectedDocument) {
+  const currentDocument = readPostContentDocumentV1(currentRow.document);
+  if (!currentDocument) {
     throw new Error('Post content document is invalid');
   }
 
   // Media may only be kept, removed, or reordered; attaching new Media during an edit is not allowed.
-  const expectedMediaIds = new Set(getPostContentMediaIds(expectedDocument));
+  const currentMediaIds = new Set(getPostContentMediaIds(currentDocument));
   if (
     new Set(input.mediaIds).size !== input.mediaIds.length ||
     input.mediaIds.length > maxPostEditMediaCount ||
-    input.mediaIds.some((mediaId) => !expectedMediaIds.has(mediaId))
+    input.mediaIds.some((mediaId) => !currentMediaIds.has(mediaId))
   ) {
     throw mediaValidationError();
   }
@@ -186,8 +176,8 @@ const editPostInTransaction = async (
     ),
     bodyText,
   );
-  if (arePostContentRevisionsEqual(expectedDocument, document)) {
-    return { ok: true, result: { status: 'unchanged', contentId: input.expectedContentId } };
+  if (arePostContentRevisionsEqual(currentDocument, document)) {
+    throw new PostEditUnchanged(previous);
   }
 
   await tx.insert(PostContents).values({
@@ -195,21 +185,10 @@ const editPostInTransaction = async (
     document,
     postId: input.postId,
   });
-  const updated = await tx
+  await tx
     .update(Posts)
-    .set({ currentContentId: input.contentId, lastEditedAt: Temporal.Now.instant() })
-    .where(
-      and(
-        eq(Posts.id, input.postId),
-        eq(Posts.state, PostState.ACTIVE),
-        eq(Posts.currentContentId, input.expectedContentId),
-      ),
-    )
-    .returning({ id: Posts.id })
-    .then(first);
-  if (!updated) {
-    throw new PostEditCompareAndSetLost();
-  }
+    .set({ currentContentId: input.contentId })
+    .where(eq(Posts.id, input.postId));
 
   if (hashtagIds.length > 0) {
     await tx
@@ -232,7 +211,7 @@ const editPostInTransaction = async (
     );
   }
 
-  return { ok: true, result: { status: 'updated', contentId: input.contentId } };
+  return { ok: true, result: { status: 'updated', contentId: input.contentId, previous } };
 };
 
 export const editPostTransitionActivity = async (
@@ -241,16 +220,15 @@ export const editPostTransitionActivity = async (
   try {
     return await db.transaction((tx) => editPostInTransaction(tx, input));
   } catch (error) {
-    if (error instanceof PostEditCompareAndSetLost) {
-      const post = await db
-        .select({ state: Posts.state })
-        .from(Posts)
-        .where(eq(Posts.id, input.postId))
-        .limit(1)
-        .then(first);
-      return post?.state === PostState.ACTIVE
-        ? { ok: true, result: { status: 'raced', contentId: input.expectedContentId } }
-        : { ok: false, error: { code: 'NOT_FOUND', message: 'Post not found' } };
+    if (error instanceof PostEditUnchanged) {
+      return {
+        ok: true,
+        result: {
+          status: 'unchanged',
+          contentId: error.previous.contentId,
+          previous: error.previous,
+        },
+      };
     }
     if (!(error instanceof KosmoError)) {
       throw error;

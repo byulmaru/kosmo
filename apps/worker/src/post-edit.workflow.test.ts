@@ -8,7 +8,7 @@ const workflowsPath = new URL('./workflows/index.ts', import.meta.url).pathname;
 const postId = '01950000-0000-7000-8000-000000000011';
 const profileId = '01950000-0000-7000-8000-000000000012';
 const accountId = '01950000-0000-7000-8000-000000000013';
-const baseContentId = '01950000-0000-7000-8000-000000000014';
+const priorContentId = '01950000-0000-7000-8000-000000000014';
 const newContentId = '01950000-0000-7000-8000-000000000015';
 const mentionProfileId = '01950000-0000-7000-8000-000000000016';
 const input = {
@@ -23,7 +23,7 @@ const input = {
   sensitiveMedia: false,
 };
 
-test('Post edit는 base revision과 이전 Mention 대상을 담아 updated 결과를 반환한다', async (t) => {
+test('Post edit는 이전 revision과 이전 Mention 대상을 담아 updated 결과를 반환한다', async (t) => {
   const environment = await TestWorkflowEnvironment.createLocal({
     server: { executable: { type: 'cached-download', version: 'v1.8.2' } },
   });
@@ -35,13 +35,13 @@ test('Post edit는 base revision과 이전 Mention 대상을 담아 updated 결�
     workflowsPath,
     activities: {
       reservePostIdActivity: async () => newContentId,
-      readPostEditBaseActivity: async () => ({
-        ok: true,
-        result: { contentId: baseContentId, mentionProfileIds: [mentionProfileId] },
-      }),
       editPostTransitionActivity: async () => ({
         ok: true,
-        result: { status: 'updated', contentId: newContentId },
+        result: {
+          status: 'updated',
+          contentId: newContentId,
+          previous: { contentId: priorContentId, mentionProfileIds: [mentionProfileId] },
+        },
       }),
     },
   });
@@ -62,72 +62,11 @@ test('Post edit는 base revision과 이전 Mention 대상을 담아 updated 결�
         result: {
           postId,
           status: 'updated',
-          previousContentId: baseContentId,
           contentId: newContentId,
-          previousMentionProfileIds: [mentionProfileId],
+          previous: { contentId: priorContentId, mentionProfileIds: [mentionProfileId] },
         },
       },
     );
-    await (await operation.workflowHandle()).result();
-  });
-});
-
-test('Post edit는 raced 후 base를 다시 읽어 같은 contentId로 재시도한다', async (t) => {
-  const environment = await TestWorkflowEnvironment.createLocal({
-    server: { executable: { type: 'cached-download', version: 'v1.8.2' } },
-  });
-  t.after(() => environment.teardown());
-  const taskQueue = `post-edit-raced-${process.pid}`;
-  let reserved = 0;
-  const expectedIds: string[] = [];
-  const writtenContentIds: string[] = [];
-  let currentBase = baseContentId;
-  const worker = await Worker.create({
-    connection: environment.nativeConnection,
-    taskQueue,
-    workflowsPath,
-    activities: {
-      reservePostIdActivity: async () => {
-        reserved += 1;
-        return newContentId;
-      },
-      readPostEditBaseActivity: async () => ({
-        ok: true,
-        result: { contentId: currentBase, mentionProfileIds: [] },
-      }),
-      editPostTransitionActivity: async (write: {
-        contentId: string;
-        expectedContentId: string;
-      }) => {
-        expectedIds.push(write.expectedContentId);
-        writtenContentIds.push(write.contentId);
-        if (expectedIds.length === 1) {
-          // A concurrent edit landed between the read and the write.
-          currentBase = mentionProfileId;
-          return { ok: true, result: { status: 'raced', contentId: write.expectedContentId } };
-        }
-        return { ok: true, result: { status: 'updated', contentId: newContentId } };
-      },
-    },
-  });
-  await worker.runUntil(async () => {
-    const operation = new WithStartWorkflowOperation('postEditWorkflow', {
-      taskQueue,
-      workflowId: `post-edit:${input.editId}:raced`,
-      workflowIdConflictPolicy: 'USE_EXISTING',
-      args: [input],
-    });
-    const result: { ok: boolean } = await environment.client.workflow.executeUpdateWithStart(
-      'editPost',
-      {
-        updateId: 'edit',
-        startWorkflowOperation: operation,
-      },
-    );
-    assert.equal(result.ok, true);
-    assert.equal(reserved, 1);
-    assert.deepEqual(expectedIds, [baseContentId, mentionProfileId]);
-    assert.deepEqual(writtenContentIds, [newContentId, newContentId]);
     await (await operation.workflowHandle()).result();
   });
 });
