@@ -77,7 +77,7 @@ export const localPostMediaArraySchema = z.array(z.unknown()).max(4, {
   message: '이미지는 4개까지 첨부할 수 있어요.',
 });
 
-export const localPostInputBaseSchema = z
+const localPostInputBaseSchema = z
   .object({
     admissionId: z.string().nullish(),
     bodyText: z.string(),
@@ -87,7 +87,7 @@ export const localPostInputBaseSchema = z
   })
   .passthrough();
 
-export const withLocalPostContentValidation = <Schema extends z.ZodType>(schema: Schema) =>
+const withLocalPostContentValidation = <Schema extends z.ZodType>(schema: Schema) =>
   schema.superRefine((input, context) => {
     const value = input as z.infer<typeof localPostInputBaseSchema>;
     if (value.bodyText.length === 0 && (value.media?.length ?? 0) === 0) {

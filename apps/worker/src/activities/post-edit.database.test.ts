@@ -183,7 +183,6 @@ const visibleMentionProfileIds = async (postId: string, postContentId: string) =
     .map(({ profileId }) => profileId)
     .sort();
 
-// Uses the same visibility predicate the API read path applies to a viewer Profile.
 const canViewPost = async (postId: string, viewerProfileId: string) =>
   (
     await db
@@ -259,7 +258,6 @@ test('Post edit는 같은 contentId로 재시도해도 revision을 중복 생성
       previous: { contentId, mentionProfileIds: [] },
     },
   });
-  // The pre-edit state is no longer observable once the first attempt committed.
   assert.deepEqual(retry, {
     ok: true,
     result: { status: 'updated', contentId: input.contentId, previous: null },
@@ -360,7 +358,6 @@ test('Post edit는 hashtag 재처리로 post_id가 null인 Mention도 이전 rev
   const bodyText = `Hi @${recipient.profile.handle}`;
   const mentions = [mentionFor(recipient.profile, bodyText)];
   const { postId, contentId } = await createEditablePost(author, bodyText, { mentions });
-  // Simulates reprocessing: the current revision keeps the Mention with post_id null.
   await db.update(PostMentions).set({ postId: null }).where(eq(PostMentions.postId, postId));
   assert.deepEqual(await visibleMentionProfileIds(postId, contentId), [recipient.profile.id]);
 
@@ -406,7 +403,6 @@ test('Post edit는 삭제된 Post를 NOT_FOUND로 거부한다', async () => {
 test('Post edit는 같은 기준 상태에서 만든 입력으로 연속 호출돼도 마지막 쓰기가 이긴다', async () => {
   const author = await createAuthor('edit-sequential');
   const { postId, contentId } = await createEditablePost(author, 'base');
-  // Each input is built without knowing the other edit, so both were built from the same base.
   const firstInput = editInput(author, postId, { bodyText: 'first edit' });
   const secondInput = editInput(author, postId, { bodyText: 'second edit' });
 

@@ -32,7 +32,6 @@ import { currentPostMentionWhere } from '@kosmo/core/visibility';
 import { and, eq, isNotNull } from 'drizzle-orm';
 import { assertLocalPostRequestAuthorization } from './post-create-authorization';
 import type { Transaction } from '@kosmo/core/db';
-import type { PostContentMentionReference } from '@kosmo/core/post-content/server';
 import type {
   PostEditInput,
   PostEditResult,
@@ -41,9 +40,7 @@ import type {
 
 type PostEditWriteInput = PostEditInput & { readonly contentId: string };
 type PostEditWriteResult = Omit<PostEditResult, 'postId'>;
-type PostEditPrevious = { readonly contentId: string; readonly mentionProfileIds: string[] };
-
-const maxPostEditMediaCount = 4;
+type PostEditPrevious = NonNullable<PostEditResult['previous']>;
 
 // Thrown to roll back the transaction (including last_edited_at) when the edit changes nothing.
 class PostEditUnchanged extends Error {
@@ -55,9 +52,6 @@ class PostEditUnchanged extends Error {
   }
 }
 
-const mediaValidationError = () =>
-  new ValidationError('Media cannot be attached', { field: 'media' });
-
 const editPostInTransaction = async (
   tx: Transaction,
   input: PostEditWriteInput,
@@ -65,14 +59,11 @@ const editPostInTransaction = async (
   // A committed attempt whose response was lost is recognized by its revision id, so a
   // Temporal retry returns the same result instead of inserting a second revision.
   const existing = await tx
-    .select({ postId: PostContents.postId })
+    .select({ id: PostContents.id })
     .from(PostContents)
     .where(eq(PostContents.id, input.contentId))
     .then(first);
   if (existing) {
-    if (existing.postId !== input.postId) {
-      throw new Error('Post edit content identity does not match');
-    }
     return {
       ok: true,
       result: { status: 'updated', contentId: input.contentId, previous: null },
@@ -152,26 +143,23 @@ const editPostInTransaction = async (
     throw new Error('Post content document is invalid');
   }
 
-  // Media may only be kept, removed, or reordered; attaching new Media during an edit is not allowed.
   const currentMediaIds = new Set(getPostContentMediaIds(currentDocument));
   if (
     new Set(input.mediaIds).size !== input.mediaIds.length ||
-    input.mediaIds.length > maxPostEditMediaCount ||
     input.mediaIds.some((mediaId) => !currentMediaIds.has(mediaId))
   ) {
-    throw mediaValidationError();
+    throw new ValidationError('Media cannot be attached', { field: 'media' });
   }
 
   const bodyText = normalizePostContentPlainText(input.bodyText);
-  const mentions: readonly PostContentMentionReference[] = input.mentions;
-  const { hashtagIds, references } = await resolveLocalPostHashtags(tx, bodyText, mentions);
+  const { hashtagIds, references } = await resolveLocalPostHashtags(tx, bodyText, input.mentions);
   const document = validateLocalPostContentDocument(
     postContentDocumentFromTextAndMedia(
       bodyText,
       input.mediaIds.map((mediaId) => ({ mediaId })),
       input.sensitiveMedia,
       input.contentWarning,
-      mentions,
+      input.mentions,
       references,
     ),
     bodyText,

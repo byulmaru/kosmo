@@ -72,8 +72,7 @@ export async function postEditWorkflow(input: PostEditInput): Promise<void> {
 }
 
 async function editPost(input: PostEditInput): Promise<PostTransitionOutcome<PostEditResult>> {
-  // Reserved once so an Activity retry reuses the same revision id; the Activity's idempotency
-  // check depends on that id being stable across attempts.
+  // Reserved outside the Activity so its retries reuse one revision id.
   const contentId = await reservePostIdActivity();
   const write = await editPostTransitionActivity({ ...input, contentId });
   if (!write.ok) {

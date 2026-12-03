@@ -9,13 +9,10 @@ import { Media } from '../../media/ref';
 import { Post } from '../ref';
 import {
   CreatePostMentionInput,
-  localPostInputBaseSchema,
+  localPostCreateInputSchema,
   localPostMediaArraySchema,
   resolveLocalPostMentionReferences,
-  withLocalPostContentValidation,
 } from './prepare-local-input';
-
-const editPostInputSchema = withLocalPostContentValidation(localPostInputBaseSchema);
 
 builder.mutationField('editPost', (t) =>
   t.withAuth({ profileRole: AccountProfileRole.MEMBER }).fieldWithInput({
@@ -24,7 +21,7 @@ builder.mutationField('editPost', (t) =>
         post: field.field({ type: Post }),
       }),
     }),
-    typeOptions: { validate: editPostInputSchema },
+    typeOptions: { validate: localPostCreateInputSchema },
     input: {
       id: t.input.globalID({ for: Post }),
       bodyText: t.input.string({
@@ -33,7 +30,7 @@ builder.mutationField('editPost', (t) =>
       contentWarning: t.input.string({
         required: false,
       }),
-      sensitiveMedia: t.input.boolean({}),
+      sensitiveMedia: t.input.boolean(),
       media: t.input.globalIDList({
         for: Media,
         validate: localPostMediaArraySchema,
