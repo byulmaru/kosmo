@@ -30,8 +30,8 @@ import {
 } from '@kosmo/core/enums';
 import { getPostContentMediaIds, readPostContentDocumentV1 } from '@kosmo/core/post-content';
 import { postContentDocumentFromTextAndMedia } from '@kosmo/core/post-content/server';
-import { currentPostMentionWhere } from '@kosmo/core/visibility';
-import { and, eq } from 'drizzle-orm';
+import { currentPostMentionWhere, visiblePostWhere } from '@kosmo/core/visibility';
+import { and, eq, sql } from 'drizzle-orm';
 import { editPostTransitionActivity, readPostEditBaseActivity } from './post-edit';
 import type { PostContentMentionReference } from '@kosmo/core/post-content/server';
 
@@ -106,6 +106,7 @@ const createEditablePost = async (
   options: {
     readonly mentions?: readonly PostContentMentionReference[];
     readonly mediaIds?: readonly string[];
+    readonly visibility?: PostVisibility;
   } = {},
 ) => {
   const mentions = options.mentions ?? [];
@@ -117,7 +118,7 @@ const createEditablePost = async (
       replyParentId: null,
       repostSourceId: null,
       state: PostState.ACTIVE,
-      visibility: PostVisibility.PUBLIC,
+      visibility: options.visibility ?? PostVisibility.PUBLIC,
     })
     .returning()
     .then(firstOrThrow);
@@ -183,6 +184,25 @@ const visibleMentionProfileIds = async (postId: string, postContentId: string) =
   )
     .map(({ profileId }) => profileId)
     .sort();
+
+// Uses the same visibility predicate the API read path applies to a viewer Profile.
+const canViewPost = async (postId: string, viewerProfileId: string) =>
+  (
+    await db
+      .select({ id: Posts.id })
+      .from(Posts)
+      .where(
+        and(
+          eq(Posts.id, postId),
+          visiblePostWhere({
+            post: Posts,
+            profileVisible: sql<boolean>`true`,
+            viewerProfileId,
+            db,
+          }),
+        ),
+      )
+  ).length === 1;
 
 const contentCount = async (postId: string) =>
   (
@@ -259,6 +279,41 @@ test('Post edit는 제거된 Mention의 가시성을 새 revision에서 닫는�
     .from(PostMentions)
     .where(and(eq(PostMentions.postContentId, contentId), eq(PostMentions.postId, postId)));
   assert.equal(oldRows.length, 0);
+});
+
+test('DIRECT Post edit는 제거된 수신자의 읽기 권한을 닫고 추가된 수신자에게 여는 것을 새 revision 기준으로 적용한다', async () => {
+  const author = await createAuthor('edit-direct-author');
+  const removed = await createAuthor('edit-direct-removed');
+  const added = await createAuthor('edit-direct-added');
+  const bodyText = `Hi @${removed.profile.handle}`;
+  const { postId, contentId } = await createEditablePost(author, bodyText, {
+    mentions: [mentionFor(removed.profile, bodyText)],
+    visibility: PostVisibility.DIRECT,
+  });
+
+  const beforeVisibility = await db
+    .select({ visibility: Posts.visibility })
+    .from(Posts)
+    .where(eq(Posts.id, postId))
+    .then(firstOrThrow);
+  assert.equal(beforeVisibility.visibility, PostVisibility.DIRECT);
+  assert.equal(await canViewPost(postId, author.profile.id), true);
+  assert.equal(await canViewPost(postId, removed.profile.id), true);
+  assert.equal(await canViewPost(postId, added.profile.id), false);
+
+  const nextBodyText = `Hi @${added.profile.handle}`;
+  const input = editInput(author, postId, contentId, {
+    bodyText: nextBodyText,
+    mentions: [mentionFor(added.profile, nextBodyText)],
+  });
+  assert.equal((await editPostTransitionActivity(input)).ok, true);
+
+  const post = await db.select().from(Posts).where(eq(Posts.id, postId)).then(firstOrThrow);
+  assert.equal(post.currentContentId, input.contentId);
+  assert.equal(post.visibility, PostVisibility.DIRECT);
+  assert.equal(await canViewPost(postId, author.profile.id), true);
+  assert.equal(await canViewPost(postId, removed.profile.id), false);
+  assert.equal(await canViewPost(postId, added.profile.id), true);
 });
 
 test('Post edit는 새로 추가된 Mention을 현재 revision의 post_id 행으로 기록한다', async () => {
