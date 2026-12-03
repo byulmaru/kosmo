@@ -29,25 +29,18 @@ builder.mutationField('editPost', (t) =>
       id: t.input.globalID({ for: Post }),
       bodyText: t.input.string({
         validate: postBodyTextOrEmptySchema,
-        description: '수정 후 본문 전체다. 부분 patch가 아니다.',
       }),
       contentWarning: t.input.string({
         required: false,
-        description: '수정 후 내용 경고 전체다. 생략, null, 빈 문자열은 내용 경고 없음이다.',
       }),
-      sensitiveMedia: t.input.boolean({
-        description: '수정 후 첨부 미디어의 민감 여부 전체다.',
-      }),
+      sensitiveMedia: t.input.boolean({}),
       media: t.input.globalIDList({
         for: Media,
-        description:
-          '수정 후 첨부 Media 전체다. 현재 글에 이미 첨부된 Media만 허용하며 순서 변경과 일부 제거는 가능하다. 새 Media는 추가할 수 없다.',
         validate: localPostMediaArraySchema,
       }),
       mentions: t.input.field({
         type: [CreatePostMentionInput],
         required: false,
-        description: '수정 후 Mention 전체다. 생략하면 선택 Mention이 없다.',
       }),
     },
     resolve: async (_, { input }, ctx) => {
