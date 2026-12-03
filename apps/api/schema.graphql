@@ -256,6 +256,30 @@ type DeleteReactionPayload {
   reactionId: ID
 }
 
+input EditPostInput {
+  """수정 후 본문 전체다. 부분 patch가 아니다."""
+  bodyText: String!
+
+  """수정 후 내용 경고 전체다. 생략, null, 빈 문자열은 내용 경고 없음이다."""
+  contentWarning: String
+  id: ID!
+
+  """
+  수정 후 첨부 Media 전체다. 현재 글에 이미 첨부된 Media만 허용하며 순서 변경과 일부 제거는 가능하다. 새 Media는 추가할 수 없다.
+  """
+  media: [ID!]!
+
+  """수정 후 Mention 전체다. 생략하면 선택 Mention이 없다."""
+  mentions: [CreatePostMentionInput!]
+
+  """수정 후 첨부 미디어의 민감 여부 전체다."""
+  sensitiveMedia: Boolean!
+}
+
+type EditPostPayload {
+  post: Post!
+}
+
 input ExchangeNativeOidcSessionInput {
   code: String!
   codeVerifier: String!
@@ -417,6 +441,7 @@ type Mutation {
   deletePost(input: DeletePostInput!): DeletePostPayload!
   deleteProfile(input: DeleteProfileInput!): DeleteProfilePayload!
   deleteReaction(input: DeleteReactionInput!): DeleteReactionPayload!
+  editPost(input: EditPostInput!): EditPostPayload!
   exchangeNativeOidcSession(input: ExchangeNativeOidcSessionInput!): ExchangeNativeOidcSessionPayload!
   followProfile(input: FollowProfileInput!): FollowProfilePayload!
   importFollowingAccounts(input: ImportFollowingAccountsInput!): ImportFollowingAccountsPayload!
@@ -516,6 +541,7 @@ type Post implements Node {
   createdAt: DateTime!
   id: ID!
   isPinned: Boolean
+  lastEditedAt: DateTime
   profile: Profile!
   reactionCounts: [ReactionCount!]!
   reactionProfiles(after: String, before: String, first: Int, last: Int, type: String!): ProfileConnection!

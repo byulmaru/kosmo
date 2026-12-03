@@ -2162,6 +2162,40 @@ describe('Post Reply GraphQL 경계', () => {
     assert.equal(stored.deletedAt, null);
   });
 
+  test('editPost는 수정 후 본문으로 Content를 교체하고 lastEditedAt을 기록한다', async () => {
+    const auth = await createAuthenticatedSession();
+    const post = await createContentPost(auth.profile.id, { bodyText: '수정 전 본문' });
+    const before = await db.select().from(Posts).where(eq(Posts.id, post.id)).then(firstOrThrow);
+    assert.equal(before.lastEditedAt, null);
+
+    const result = await requestEditPost(post.id, '수정 후 본문', auth.token);
+    assertNoGraphQLErrors(result);
+    assert.equal(result.data?.editPost.post.id, encodeGlobalId('Post', post.id));
+
+    const stored = await db.select().from(Posts).where(eq(Posts.id, post.id)).then(firstOrThrow);
+    assert.notEqual(stored.currentContentId, before.currentContentId);
+    assert.ok(stored.lastEditedAt);
+    const content = await db
+      .select()
+      .from(PostContents)
+      .where(eq(PostContents.id, stored.currentContentId!))
+      .then(firstOrThrow);
+    assert.deepEqual(content.document, postContentDocumentFromText('수정 후 본문'));
+  });
+
+  test('editPost는 다른 Profile의 Post 수정을 거부하고 Content와 lastEditedAt을 바꾸지 않는다', async () => {
+    const auth = await createAuthenticatedSession();
+    const otherAuthor = await createProfile('edit-foreign-author');
+    const post = await createContentPost(otherAuthor.id, { bodyText: '원문' });
+
+    const result = await requestEditPost(post.id, '변조된 본문', auth.token);
+    assert.ok(result.errors?.length);
+
+    const stored = await db.select().from(Posts).where(eq(Posts.id, post.id)).then(firstOrThrow);
+    assert.equal(stored.currentContentId, post.currentContentId);
+    assert.equal(stored.lastEditedAt, null);
+  });
+
   test('Content 삭제는 Source owner에서 commit·effects를 처리하고 재요청은 Tombstone을 유지한다', async () => {
     const auth = await createAuthenticatedSession();
     const replyParent = await createContentPost(auth.profile.id);
@@ -3295,6 +3329,22 @@ const requestDeletePost = (postId: string, token?: string) =>
       deletePost(input: $input) { postId }
     }`,
     { input: { id: encodeGlobalId('Post', postId) } },
+    token,
+  );
+
+const requestEditPost = (postId: string, bodyText: string, token?: string) =>
+  requestGraphQL<{ editPost: { post: { id: string } } }>(
+    `mutation EditPost($input: EditPostInput!) {
+      editPost(input: $input) { post { id } }
+    }`,
+    {
+      input: {
+        bodyText,
+        id: encodeGlobalId('Post', postId),
+        media: [],
+        sensitiveMedia: false,
+      },
+    },
     token,
   );
 

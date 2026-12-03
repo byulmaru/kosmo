@@ -452,6 +452,7 @@ export const Posts = pgTable(
     quoteConsentApprovalUri: text('quote_consent_approval_uri'),
     createdAt: createdAt(),
     deletedAt: datetime('deleted_at'),
+    lastEditedAt: datetime('last_edited_at'),
   },
   (table) => [
     check(

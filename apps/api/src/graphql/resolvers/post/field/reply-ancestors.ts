@@ -7,9 +7,10 @@ import type { UserContext } from '@/context';
 
 type PostRow = typeof Posts.$inferSelect;
 
-type RawReplyAncestorRow = Omit<PostRow, 'createdAt' | 'deletedAt'> & {
+type RawReplyAncestorRow = Omit<PostRow, 'createdAt' | 'deletedAt' | 'lastEditedAt'> & {
   readonly createdAt: string;
   readonly deletedAt: string | null;
+  readonly lastEditedAt: string | null;
 };
 
 const loadReplyAncestors = async (post: PostRow, ctx: UserContext): Promise<PostRow[]> => {
@@ -32,6 +33,7 @@ const loadReplyAncestors = async (post: PostRow, ctx: UserContext): Promise<Post
         ${Posts.quoteConsentApprovalUri},
         ${Posts.createdAt},
         ${Posts.deletedAt},
+        ${Posts.lastEditedAt},
         ARRAY[${post.id}::uuid, ${Posts.id}] AS path,
         1 AS depth
       FROM ${Posts}
@@ -54,6 +56,7 @@ const loadReplyAncestors = async (post: PostRow, ctx: UserContext): Promise<Post
         ${Posts.quoteConsentApprovalUri},
         ${Posts.createdAt},
         ${Posts.deletedAt},
+        ${Posts.lastEditedAt},
         array_append(reply_ancestor.path, ${Posts.id}),
         reply_ancestor.depth + 1
       FROM reply_ancestor
@@ -74,7 +77,8 @@ const loadReplyAncestors = async (post: PostRow, ctx: UserContext): Promise<Post
       quote_consent_status AS "quoteConsentStatus",
       quote_consent_approval_uri AS "quoteConsentApprovalUri",
       created_at AS "createdAt",
-      deleted_at AS "deletedAt"
+      deleted_at AS "deletedAt",
+      last_edited_at AS "lastEditedAt"
     FROM reply_ancestor
     ORDER BY depth
   `);
@@ -83,6 +87,7 @@ const loadReplyAncestors = async (post: PostRow, ctx: UserContext): Promise<Post
     ...ancestor,
     createdAt: Temporal.Instant.from(ancestor.createdAt),
     deletedAt: ancestor.deletedAt ? Temporal.Instant.from(ancestor.deletedAt) : null,
+    lastEditedAt: ancestor.lastEditedAt ? Temporal.Instant.from(ancestor.lastEditedAt) : null,
   }));
 };
 

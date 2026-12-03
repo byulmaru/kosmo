@@ -7,6 +7,7 @@ import {
 } from '../error';
 import type { ErrorCode } from '../error';
 import type { LegacyLocalPostInput } from '../post/inputs';
+import type { PostContentMentionReference } from '../post-content/server';
 import type { WorkflowUpdateDefinition } from './client';
 
 export type PostCreateInput = LegacyLocalPostInput & { readonly admissionId: string };
@@ -20,6 +21,24 @@ export type PostDeleteResult = {
   readonly sourcePostId: string | null;
   readonly replyParentId?: string | null;
   readonly revokedQuoteIds?: readonly string[];
+};
+export type PostEditInput = {
+  readonly editId: string;
+  readonly accountId: string;
+  readonly actorProfileId: string;
+  readonly postId: string;
+  readonly bodyText: string;
+  readonly contentWarning: string | null;
+  readonly sensitiveMedia: boolean;
+  readonly mediaIds: readonly string[];
+  readonly mentions: readonly PostContentMentionReference[];
+};
+export type PostEditResult = {
+  readonly postId: string;
+  readonly status: 'updated' | 'unchanged';
+  readonly previousContentId: string;
+  readonly contentId: string;
+  readonly previousMentionProfileIds: readonly string[];
 };
 export type PostTransitionOutcome<T> =
   | { readonly ok: true; readonly result: T }
@@ -48,6 +67,15 @@ export const postDeleteMutationWorkflow: WorkflowUpdateDefinition<
   workflow: 'postDeleteMutationWorkflow',
   update: 'deletePost',
   workflowIdFromArgs: (input) => `post-delete-mutation:${input.postId}`,
+};
+
+export const postEditWorkflow: WorkflowUpdateDefinition<
+  (input: PostEditInput) => Promise<void>,
+  PostTransitionOutcome<PostEditResult>
+> = {
+  workflow: 'postEditWorkflow',
+  update: 'editPost',
+  workflowIdFromArgs: (input) => `post-edit:${input.editId}`,
 };
 
 export function unwrapPostTransition<T>(outcome: PostTransitionOutcome<T>): T {

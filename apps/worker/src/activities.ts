@@ -38,6 +38,7 @@ export { reprocessLocalPostContentActivity } from './activities/post-content-rep
 export { createPostActivity, generatePostIdActivity } from './activities/post-create';
 export { createPostActivity as createPostActivityV2 } from './activities/post-create';
 export { capturePostCreatedActivity } from './activities/post-created';
+export { editPostTransitionActivity, readPostEditBaseActivity } from './activities/post-edit';
 export {
   checkPostRequestMediaUploadActivity,
   getPostRequestMediaStateActivity,

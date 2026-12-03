@@ -105,7 +105,7 @@ const upsertHashtags = async (
   return new Map(hashtagRows.map(({ id, name }) => [name, id]));
 };
 
-const resolveLocalPostHashtags = async (
+export const resolveLocalPostHashtags = async (
   tx: Transaction,
   bodyText: string,
   mentions: readonly PostContentMentionReference[],

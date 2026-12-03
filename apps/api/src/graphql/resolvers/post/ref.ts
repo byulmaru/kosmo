@@ -38,6 +38,7 @@ Post.implement({
     visibility: t.expose('visibility', { type: PostVisibility }),
     state: t.expose('state', { type: PostState }),
     createdAt: t.expose('createdAt', { type: 'DateTime' }),
+    lastEditedAt: t.expose('lastEditedAt', { type: 'DateTime', nullable: true }),
   }),
 });
 
