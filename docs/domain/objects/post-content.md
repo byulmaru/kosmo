@@ -185,8 +185,7 @@ Content가 참조한 상태에서 Alt Text를 다시 입력하는 것은 정상�
 Media의 최신 Alt Text가 그 Media를 참조하는 모든 Post에서 보인다.
 
 이 수정 행동은 revision 모델이 보존하는 별도 제품 capability이며 현재 Post Composer 이미지 업로드 계약이
-제공하지 않는다. 사용자용 mutation, UI, 동시 수정 정책과 ActivityPub `Update(Note)` delivery는 독립된 Post
-수정 계약에서 전달한다. 구 reader의 본문 text 보존은 기존 `bodyText` fallback을 재사용해 검증하며, link 클릭
+제공하지 않는다. 작성자 수정, 동시 수정 정책과 ActivityPub `Update(Note)` 전달은 [ADR 0033](../decisions/0033-author-post-content-edit-update-note.md)가 정의한다. 구 reader의 본문 text 보존은 기존 `bodyText` fallback을 재사용해 검증하며, link 클릭
 동작과 문단 구조의 일시적 저하를 허용하고 Media와 Content Warning은 유지한다. 서버의 본문 파생값부터 구 reader
 표시까지 글자·Media·Content Warning 보존을 검증한 뒤, 현재 Post Content V1에 additive한 Mention node 저장을
 활성화한다. 이 change에서는 document schema version을 올리거나 V1/V2 dual-read 또는 document version 변환을 도입하지 않으며,
@@ -225,8 +224,7 @@ Media의 최신 Alt Text가 그 Media를 참조하는 모든 Post에서 보인�
 - 참조 Media row, Ready 상태 또는 필요한 표시 metadata가 불완전하면 일부 Media를 제공하지 않고 Referenced Media
   projection 전체를 unavailable로 처리한다. 이 결과만으로 Post나 Post Content 자체를 unavailable로 바꾸지 않는다.
 - 과거 revision 조회와 복원 UI는 현재 범위에서 제공하지 않는다.
-- Local ActivityPub Note 역참조는 현재 Post Content를 사용한다. Post Content 수정 후 `Update(Note)`를 실제
-  수신자에게 전달하는 lifecycle은 별도 계약이 확정될 때까지 제공하지 않는다.
+- Local ActivityPub Note 역참조는 현재 Post Content를 사용한다. Post Content 수정 후 `Update(Note)` 전달은 [ADR 0033](../decisions/0033-author-post-content-edit-update-note.md)를 따른다.
 
 ## Link Preview
 
@@ -274,4 +272,6 @@ Embed service가 반환한 metadata를 사용하며, iframe이나 embed 문서�
 - 기존 Media의 crop, filter 등 이미지 byte나 파생 표현을 편집하는 기능은 포함하지 않는다. 새 Post에 첨부할
   이미지의 선택적 AI 학습 방지 필터 처리는 새 Local Media 업로드에만 적용하며, 새 이미지를 업로드해 Media 참조를 교체하는
   기능은 포함한다.
-- revision 번호, 과거 revision 목록·복원, 동시 편집 충돌 UX와 Media 물리 삭제 정책은 후속 계약에서 정한다.
+- revision 번호, 과거 revision 목록·복원과 Media 물리 삭제 정책은 후속 계약에서 정한다. 동시 수정은 [ADR 0033](../decisions/0033-author-post-content-edit-update-note.md)에 따라
+  다른 변경을 덮어쓰지 않고 거부한다.
+- 기존 Post 수정 중 새 Media 추가와 Alt Text 수정은 현재 전달 범위에 포함하지 않는다.
