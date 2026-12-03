@@ -77,7 +77,7 @@ Quote Notification의 Recipient Profile은 Related Post의 direct Repost Source 
 
 Local Post 작성과 ActivityPub Post 수신은 각 Type의 생성 조건에 따라 Reply, Quote, Mention Notification을 기본
 생성한다. 과거 게시물 가져오기로 명시된 저장 요청은 Post와 그 관계를 유지하면서 새 Reply, Quote, Mention
-Notification과 그에 따른 push를 생성하지 않는다. 일반 Post 게시의 기존 Notification 생성 동작은 유지한다.
+Notification과 그에 따른 push를 생성하지 않는다. 일반 Post 게시의 기존 Notification 생성 동작은 유지한다. 작성자 Post Content 수정이 새 revision을 만들면 현재 Mentioned Profile 집합에 새로 들어온 Profile에게 Mention Notification 생성 조건을 적용한다. 집합에서 빠진 Profile의 기존 Mention Notification은 제거하지 않는다.
 
 Post 삭제 후 정리는 Local·Remote 여부와 관계없이 Mention·Reply·Quote·Repost를 직접 일으킨 Post와 Reaction 대상
 Post, Reply Parent Post, Quote의 direct Repost Source Post, Repost의 Source Post를 대상으로 한다. Reply Parent만
