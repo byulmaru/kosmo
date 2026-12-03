@@ -92,8 +92,7 @@ Local Media의 Profile은 upload를 시작할 때 선택된 Profile이다. Remot
 Instance는 이 Profile에서 파생한다.
 
 Post Content에서 Media를 참조하는 요청은 Source=Local, State=Ready이고 행동을 요청한 Account와 Upload
-Account가 같은 Media만 사용할 수 있다. 같은 Upload Account를 가진 Local Media는 Media Profile과 Post Author
-Profile이 달라도 참조할 수 있다.
+Account가 같은 Media만 사용할 수 있다. 같은 Upload Account를 가진 Local Media는 Media Profile과 Post Author Profile이 달라도 참조할 수 있다. Post Content 수정에서 현재 revision이 이미 참조하는 Media는 Upload Account가 요청 Account와 달라도 계속 참조할 수 있다.
 
 ## 행동
 

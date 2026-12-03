@@ -22,8 +22,8 @@ Accepted
   기존 Media의 제거·순서 변경이다. 새 Media 추가와 Alt Text 수정은 포함하지 않는다. 현재 revision이 이미 참조하는
   Media는 업로드한 Account가 요청 Account와 달라도 계속 참조할 수 있다.
 - Post Visibility, Reply Parent, Quote Source와 인용 허용 정책은 수정으로 바뀌지 않는다.
-- 수정은 요청자가 수정을 시작할 때 본 현재 Post Content를 기준으로 한다. 그 사이 현재 Post Content가 바뀌었거나 Post가
-  Tombstone이 되었으면 수정을 거부하고 다른 변경을 덮어쓰지 않는다.
+- 수정은 저장 시점의 현재 Post Content를 기준으로 새 revision을 만든다. 수정을 시작한 뒤 다른 수정이 먼저 저장되었더라도
+  나중에 저장한 수정이 현재 Post Content가 된다. 저장 시점에 Post가 Tombstone이면 수정을 거부한다.
 - 새 document가 현재 Post Content와 같으면 새 revision을 만들지 않고 마지막 수정 시각과 원격 전달도 바뀌지 않는다.
 - 수정이 새 revision을 만들면 Post의 현재 Mentioned Profile 집합을 새 본문의 검증된 Mention node로 다시 정한다.
   집합에서 빠진 Profile은 그 Mention으로 얻던 접근(DIRECT Post 열람 포함)을 잃고, 새로 들어온 Profile은 접근을 얻으며
@@ -51,6 +51,8 @@ Accepted
 
 - [ADR 0022](./0022-post-content-revision-media-nodes.md)와 [ADR 0032](./0032-current-post-mentions-from-body-nodes.md)가
   범위 밖으로 둔 작성자 수정 UI와 outbound `Update(Note)` lifecycle을 이 ADR이 정의한다. 두 ADR의 나머지 결정은 유지한다.
+- [ADR 0022](./0022-post-content-revision-media-nodes.md)의 revision 생성 시 Upload Account 권한 검증은 새로 참조하는
+  Media에만 적용한다. 현재 revision이 이미 참조하는 Media에는 다시 적용하지 않는다.
 
 ## 문서 반영
 
