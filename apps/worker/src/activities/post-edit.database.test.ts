@@ -98,8 +98,6 @@ const createReadyMedia = async (accountId: string, profileId: string) =>
     .returning()
     .then(firstOrThrow);
 
-// Fixture rows are written directly so each test controls the starting revision,
-// mention rows, and media, independent of the create path.
 const createEditablePost = async (
   author: { account: { id: string }; profile: { id: string } },
   bodyText: string,

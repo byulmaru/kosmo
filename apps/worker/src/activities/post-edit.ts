@@ -42,7 +42,6 @@ type PostEditWriteInput = PostEditInput & { readonly contentId: string };
 type PostEditWriteResult = Omit<PostEditResult, 'postId'>;
 type PostEditPrevious = NonNullable<PostEditResult['previous']>;
 
-// Thrown to roll back the transaction (including last_edited_at) when the edit changes nothing.
 class PostEditUnchanged extends Error {
   readonly previous: PostEditPrevious;
 
@@ -56,14 +55,12 @@ const editPostInTransaction = async (
   tx: Transaction,
   input: PostEditWriteInput,
 ): Promise<PostTransitionOutcome<PostEditWriteResult>> => {
-  // A committed attempt whose response was lost is recognized by its revision id, so a
-  // Temporal retry returns the same result instead of inserting a second revision.
-  const existing = await tx
+  const alreadyCommittedRevision = await tx
     .select({ id: PostContents.id })
     .from(PostContents)
     .where(eq(PostContents.id, input.contentId))
     .then(first);
-  if (existing) {
+  if (alreadyCommittedRevision) {
     return {
       ok: true,
       result: { status: 'updated', contentId: input.contentId, previous: null },
@@ -105,8 +102,6 @@ const editPostInTransaction = async (
     throw new ValidationError('Repost cannot be edited', { field: 'id' });
   }
 
-  // This write is done first so concurrent edits of the same Post queue on the row, and the
-  // state read next is the latest committed one (last write wins, no explicit lock).
   const locked = await tx
     .update(Posts)
     .set({ lastEditedAt: Temporal.Now.instant() })
@@ -184,9 +179,6 @@ const editPostInTransaction = async (
       .values(hashtagIds.map((hashtagId) => ({ hashtagId, postContentId: input.contentId })));
   }
 
-  // currentPostMentionWhere treats any row stamped with post_id as current regardless of
-  // revision, so the previous revision's rows must be unstamped first or a removed Mention
-  // would keep granting access.
   await tx.update(PostMentions).set({ postId: null }).where(eq(PostMentions.postId, input.postId));
   const mentionProfileIds = getPostContentMentionProfileIds(document);
   if (mentionProfileIds.length > 0) {

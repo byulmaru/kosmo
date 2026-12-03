@@ -37,7 +37,6 @@ export type PostEditResult = {
   readonly postId: string;
   readonly status: 'updated' | 'unchanged';
   readonly contentId: string;
-  /** null only when a retry finds this edit already committed; the pre-edit state is no longer observable then. */
   readonly previous: {
     readonly contentId: string;
     readonly mentionProfileIds: readonly string[];
