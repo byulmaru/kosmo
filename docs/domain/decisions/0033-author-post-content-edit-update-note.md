@@ -10,6 +10,7 @@ Accepted
 
 ## 근거
 
+- [GitHub #1563](https://github.com/byulmaru/kosmo/issues/1563): 작성자 Post 수정의 전달 범위와 완료 조건.
 - 2026-12-03 제품 결정: 작성자용 Post Content 수정을 제공하고, 첫 전달 범위와 원격 전달 수신 범위를 확정했다.
 - [Post](../objects/post.md)의 `Post Content 수정` 행동과 [ADR 0022](./0022-post-content-revision-media-nodes.md)의
   revision 모델, [ADR 0032](./0032-current-post-mentions-from-body-nodes.md)의 현재 Mentioned Profile 소유 규칙을 전제로 한다.
