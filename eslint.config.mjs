@@ -6,7 +6,9 @@ import simpleImportSortPlugin from 'eslint-plugin-simple-import-sort';
 import svelte from 'eslint-plugin-svelte';
 import globals from 'globals';
 import ts from 'typescript-eslint';
-import documentedContracts from './scripts/eslint-documented-contracts.mjs';
+import documentedContracts, {
+  drizzleRelationRestrictions,
+} from './scripts/eslint-documented-contracts.mjs';
 import uiContract from './scripts/eslint-ui-contract.mjs';
 import workflowEffects from './scripts/eslint-workflow-effects.mjs';
 
@@ -52,6 +54,11 @@ const restrictedSvgImports = {
   message:
     'Use an existing icon asset or canonical SVG owner; new react-native-svg value imports are not allowed.',
 };
+const intrinsicSvgSyntax = {
+  selector: "JSXOpeningElement[name.name='svg']",
+  message:
+    'Use an existing icon asset or canonical component; intrinsic SVG drawing is not allowed.',
+};
 const iconContractRules = {
   'no-restricted-imports': [
     'error',
@@ -59,16 +66,122 @@ const iconContractRules = {
       patterns: [restrictedSvgImports, restrictedLucideCustomApi],
     },
   ],
-  'no-restricted-syntax': [
-    'error',
+  'no-restricted-syntax': ['error', intrinsicSvgSyntax],
+};
+
+// Repo memory rules enforced as lint errors. Flat config replaces a rule key per file set, so
+// no-restricted-syntax/no-restricted-imports below either use disjoint file sets or repeat the
+// selectors that already apply to those files. Import bans use the typescript-eslint variant,
+// and property bans use no-restricted-properties, so they never replace the icon/workflow entries.
+const repoTestOrFixtureFiles = [
+  '**/*.{test,spec,e2e,stories}.{js,jsx,ts,tsx,mjs}',
+  '**/stories/**',
+  '**/fixtures/**',
+  'apps/web/e2e/**',
+];
+const graphqlRawIdInputSyntax = {
+  selector:
+    "CallExpression[callee.object.object.name='t'][callee.object.property.name='input'][callee.property.name='id']",
+  message:
+    'Node identifiers use t.input.globalID({ for: ConcreteNodeRef }); raw t.input.id is not allowed.',
+};
+const graphqlEnumTypeSyntax = {
+  selector: "CallExpression[callee.object.name='builder'][callee.property.name='enumType']",
+  message: 'Register GraphQL enums in apps/api/src/graphql/enums.ts only.',
+};
+const repoPropertyRules = [
+  { property: 'flushdb', message: 'Never flush Redis; use unique keys in tests instead.' },
+  { property: 'flushall', message: 'Never flush Redis; use unique keys in tests instead.' },
+  { property: 'flushDb', message: 'Never flush Redis; use unique keys in tests instead.' },
+  { property: 'flushAll', message: 'Never flush Redis; use unique keys in tests instead.' },
+];
+const dbQueryProperty = {
+  object: 'db',
+  property: 'query',
+  message:
+    'The project does not use the relational query API; use db.select() with explicit joins.',
+};
+const corePackageImports = {
+  patterns: [
     {
-      selector: "JSXOpeningElement[name.name='svg']",
-      message:
-        'Use an existing icon asset or canonical component; intrinsic SVG drawing is not allowed.',
+      group: [
+        '@kosmo/api',
+        '@kosmo/api/*',
+        '@kosmo/web',
+        '@kosmo/web/*',
+        '@kosmo/app',
+        '@kosmo/app/*',
+        '@kosmo/worker',
+        '@kosmo/worker/*',
+        '@kosmo/admin',
+        '@kosmo/admin/*',
+        '@kosmo/fedify-consumer',
+        '@kosmo/fedify-consumer/*',
+        'openid-client',
+        'openid-client/*',
+      ],
+      message: 'packages/core must not import entry-point packages or transport/OIDC clients.',
     },
   ],
 };
+const repoSourceFiles = [
+  'apps/**/*.{js,jsx,mjs,cjs,ts,tsx}',
+  'packages/**/*.{js,jsx,mjs,cjs,ts,tsx}',
+];
+const repoNonTestIgnores = [...repoTestOrFixtureFiles];
 
+const repoRules = [
+  // documented-contracts applies the drizzle relations rule to every file. The core block repeats
+  // it because a later no-restricted-imports option replaces the earlier one instead of merging.
+  {
+    files: ['packages/core/**'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          paths: drizzleRelationRestrictions.paths,
+          patterns: [...corePackageImports.patterns, ...drizzleRelationRestrictions.patterns],
+        },
+      ],
+    },
+  },
+  // GraphQL schema rules (non-test, apps/api/src/graphql)
+  {
+    files: ['apps/api/src/graphql/**/*.{ts,tsx}'],
+    ignores: [...repoNonTestIgnores, 'apps/api/src/graphql/enums.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', graphqlRawIdInputSyntax, graphqlEnumTypeSyntax],
+    },
+  },
+  {
+    files: ['apps/api/src/graphql/enums.ts'],
+    ignores: repoNonTestIgnores,
+    rules: {
+      'no-restricted-syntax': ['error', graphqlRawIdInputSyntax],
+    },
+  },
+  {
+    files: ['apps/app/src/**/*.{js,jsx,ts,tsx}'],
+    ignores: repoNonTestIgnores,
+    rules: {
+      'no-restricted-syntax': ['error', intrinsicSvgSyntax],
+    },
+  },
+  // no-restricted-properties: db.query (non-test) and flush calls (all files)
+  {
+    files: repoSourceFiles,
+    ignores: repoTestOrFixtureFiles,
+    rules: {
+      'no-restricted-properties': ['error', ...repoPropertyRules, dbQueryProperty],
+    },
+  },
+  {
+    files: repoTestOrFixtureFiles,
+    rules: {
+      'no-restricted-properties': ['error', ...repoPropertyRules],
+    },
+  },
+];
 const config = ts.config(
   js.configs.recommended,
   ...ts.configs.recommended,
@@ -174,8 +287,9 @@ const config = ts.config(
       '@eslint-react/no-class-component': 'error',
     },
   },
-  ...workflowEffects,
   ...documentedContracts,
+  ...repoRules,
+  ...workflowEffects,
   {
     files: ['apps/web/e2e/**/*.{js,mjs,ts}'],
     linterOptions: { noInlineConfig: true },

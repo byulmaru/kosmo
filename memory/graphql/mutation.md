@@ -18,7 +18,6 @@ Mutation도 필드별로 나눈다.
 - 삭제/해제 mutation payload의 ID는 클라이언트가 cache에서 제거해야 하는 실제 관계/대상 row의 ID여야 한다. 예를 들어 follow 관계를 삭제하면 `Profile.id`가 아니라 삭제된 `ProfileFollow.id`를 반환한다.
 - 상태가 있는 관계 mutation은 기존 row를 특정 state로 필터링해서 찾지 말고, 먼저 관계 row를 조회한 뒤 state별 정책으로 분기한다.
 - 부분 변경 없이 실패해야 하는 mutation은 transaction을 사용한다.
-- mutation 성공 결과는 Pothos Simple Objects plugin으로 정의한 `<MutationName>Payload` object를 반환한다. 예를 들어 `createProfile`은 `CreateProfilePayload`를 반환한다.
 - mutation payload object는 재사용되지 않으면 별도 `payload.ts`로 빼지 않고, 해당 mutation 파일 안에 inline으로 정의한다.
 - payload field 이름은 `profile`, `profileId`처럼 클라이언트가 받는 성공 payload의 도메인 의미가 드러나는 이름으로 지정한다.
 - domain error는 result union으로 반환하지 않고 GraphQL `errors[]` 경로로 전달한다.

@@ -19,8 +19,7 @@ postflight로 검증한다. replicas=0인 controller-retained historical owner R
 
 따라서 다음 규칙을 지킨다.
 
-- Drizzle history에 기록된 migration의 directory name이나 SQL을 수정, 이동 또는 재생성하지 않는다. 이미 적용된
-  migration의 오류는 새 forward migration으로 수정한다.
+- 이미 적용된 migration의 오류는 새 forward migration으로 수정한다.
 - 중간 파일이 실패해도 앞서 성공한 파일과 history는 유지한다. 실패한 파일 뒤의 파일은 실행하지 않으며, 원인을
   수정한 새 release는 이미 적용된 name/hash를 건너뛰고 아직 적용되지 않은 파일만 version-control 순서로 재시도한다.
 - 적용 순서가 local timestamp 정렬과 다르다는 이유로 history row를 재정렬하거나 다시 기록하지 않는다.

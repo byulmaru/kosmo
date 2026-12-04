@@ -35,3 +35,21 @@ jobs:
 
       - name: Check module structure
         run: pnpm check:structure
+
+      - name: Check pnpm version consistency
+        run: pnpm check:invariants
+
+      - name: Check markdown relative links
+        run: pnpm check:md-links
+
+      - name: Check drizzle migration immutability
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: node scripts/check-repo-invariants.mjs migrations --base "origin/$BASE_REF"
+
+      - name: Check agent co-author trailers
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: node scripts/check-repo-invariants.mjs agent-trailers --base "origin/$BASE_REF"

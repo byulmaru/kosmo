@@ -2,10 +2,6 @@
 
 ## Enum
 
-GraphQL enum은 `apps/api/src/graphql/enums.ts`에서 전역 등록한다.
-
-- core enum 객체는 `builder.enumType`으로 구현된 뒤에만 GraphQL `type`으로 사용할 수 있다.
-- 새 core enum을 resolver field에 노출하려면 먼저 `enums.ts`에 추가한다.
 - enum 이름은 공개 GraphQL 타입 이름이다. `ProfileFollowPolicy`처럼 도메인 의미가 드러나는 이름을 선호한다.
 
 ## ID와 Node
@@ -26,7 +22,6 @@ GraphQL enum은 `apps/api/src/graphql/enums.ts`에서 전역 등록한다.
 - 결과 row가 반드시 있어야 하고 없으면 DB/서버 불일치로 보는 5xx 성격의 오류라면 `firstOrThrow`를 사용한다. 예를 들어 insert/update 후 `returning()`이 비는 경우가 이에 해당한다.
 - 결과 row가 없을 수 있고 그 원인이 클라이언트 입력, 권한, 대상 부재 같은 4xx 성격의 도메인 오류라면 `firstOrThrowWith`로 `NotFoundError` 등 명시적 도메인 에러를 던진다.
 - 존재 확인과 actor 권한 조회는 가능하면 join으로 한 번에 처리한다. 예를 들어 profile mutation은 `Profiles`와 `AccountProfiles`를 join해 active profile 존재 여부와 actor role을 같이 조회한 뒤 role을 검사한다.
-- PostgreSQL unique violation 판정은 resolver 로컬 함수로 만들지 않고 `@kosmo/core/db`의 `isUniqueViolation` helper를 사용한다.
 - query, mutation, relationship resolver는 불필요한 추가 조회를 피한다. 이미 row가 있으면 row를 반환하고, ID만 있으면 ID를 반환해 Node loader를 타게 한다.
 - PostgreSQL `uuidv7()`로 생성한 DB ID는 millisecond timestamp 뒤에 random 영역을 사용하며 같은 millisecond 안에서는
   생성 순서가 단조 증가하지 않는다. 같은 millisecond의 임의 순서와 page 배치를 허용할 때만 ID 단독
@@ -43,10 +38,8 @@ GraphQL enum은 `apps/api/src/graphql/enums.ts`에서 전역 등록한다.
 
 ## Client And Spec Sync
 
-- Pothos resolver/object/input/payload 변경으로 런타임 GraphQL schema가 바뀌면 같은 변경에서
-  `apps/api/schema.graphql`도 갱신한다. `apps/app/relay.config.json`은 이 파일을 Relay schema source로
+- `apps/app/relay.config.json`은 `apps/api/schema.graphql`을 Relay schema source로
   사용하므로 런타임 등록만으로 client contract가 동기화됐다고 보지 않는다.
-- 공개 schema shape는 `apps/api/schema.graphql`과 `apps/api`의 `lint:schema`가 하나의 계약으로 검증한다.
   기능별 unit test에서 `schema.getType()`, `getFields()`, `String(field.type)` 등으로 resolver 선언을 다시
   옮겨 적지 않는다. 이러한 검사는 resolver 동작을 증명하지 않고 SDL 동기화 검사와 중복된다.
 - GraphQL 요청을 실행하는 인증, 입력 검증, ID routing 같은 행동 테스트는 `schema.test.ts` 같은 전역
