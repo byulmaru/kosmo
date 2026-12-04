@@ -195,12 +195,9 @@ export const DesktopOverlayVisibleViewportContract: Story = {
     try {
       expect(dialog).toBeVisible();
       await waitFor(() => expect(body).toHaveFocus());
-      for (let line = 1; line <= 30; line += 1) {
-        await userEvent.type(body, `긴 작성 줄 ${line}`);
-        if (line < 30) {
-          await userEvent.keyboard('{Enter}');
-        }
-      }
+      await userEvent.paste(
+        Array.from({ length: 30 }, (_, index) => `긴 작성 줄 ${index + 1}`).join('\n'),
+      );
 
       await waitFor(() =>
         expect(composerSurface.getBoundingClientRect().height).toBeGreaterThan(748),
@@ -275,10 +272,9 @@ export const MobileFullscreenVisibleViewportContract: Story = {
       const footerBottom = footer.getBoundingClientRect().bottom;
       expect(footerBottom).toBeLessThanOrEqual(401);
 
-      for (let line = 1; line <= 16; line += 1) {
-        await userEvent.type(body, `작성 줄 ${line}`);
-        await userEvent.keyboard('{Enter}');
-      }
+      await userEvent.paste(
+        Array.from({ length: 16 }, (_, index) => `작성 줄 ${index + 1}\n`).join(''),
+      );
       await userEvent.type(body, 'caret 끝');
       await waitFor(() => {
         expect(body.selectionStart).toBe(body.value.length);
