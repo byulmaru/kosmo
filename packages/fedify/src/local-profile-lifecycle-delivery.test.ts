@@ -95,24 +95,6 @@ test('Disabled Profile의 서명 키는 Active 조회가 실패해도 저장된 
   );
 });
 
-test('아직 Active인 Profile에는 Delete(Actor)를 보내지 않는다', async () => {
-  const local = await createLocalProfile();
-  const follower = await createRemoteActor({});
-  await db.insert(ProfileFollows).values({
-    followeeProfileId: local.profile.id,
-    followerProfileId: follower.profileId,
-  });
-  const fixture = await createContextFixture(local);
-  mock.method(localOutboundFederation, 'createContext', () => fixture.context);
-
-  await sendLocalProfileDelete({
-    deleteId: '00000000-0000-8000-8000-000000000012',
-    profileId: local.profile.id,
-  });
-
-  assert.equal(fixture.calls.length, 0);
-});
-
 test('한 번도 연합 키를 만들지 않은 Profile은 전송하지 않는다', async () => {
   const local = await createLocalProfile();
   await disable(local.profile.id);
@@ -235,31 +217,6 @@ test('정지 해제는 suspended 표시가 없는 전체 actor Update를 보낸�
   assert.ok(object instanceof Person);
   assert.equal(object.suspended, null);
   assert.equal(object.name?.toString(), local.profile.displayName);
-});
-
-test('해제 뒤 늦게 실행된 정지 전송과 정지 중 해제 전송은 보내지 않는다', async () => {
-  const local = await createLocalProfile();
-  const follower = await createRemoteActor({});
-  await db.insert(ProfileFollows).values({
-    followeeProfileId: local.profile.id,
-    followerProfileId: follower.profileId,
-  });
-  const fixture = await createContextFixture(local);
-  mock.method(localOutboundFederation, 'createContext', () => fixture.context);
-
-  await sendLocalProfileSuspensionUpdate({
-    profileId: local.profile.id,
-    suspended: true,
-    updateId: '00000000-0000-8000-8000-000000000023',
-  });
-  await setState(local.profile.id, ProfileState.SUSPENDED);
-  await sendLocalProfileSuspensionUpdate({
-    profileId: local.profile.id,
-    suspended: false,
-    updateId: '00000000-0000-8000-8000-000000000024',
-  });
-
-  assert.equal(fixture.calls.length, 0);
 });
 
 test('정지와 해제 전송은 같은 Profile 순서 키를 쓴다', async () => {

@@ -1,12 +1,8 @@
-import { WorkflowIdConflictPolicy, WorkflowIdReusePolicy } from '@temporalio/client';
 import { and, DrizzleQueryError, eq, exists, sql } from 'drizzle-orm';
 import { first, getDatabaseConnection, ProfileFollows, Profiles, Sessions } from '../db';
 import { ProfileState } from '../enums';
 import { NotFoundError } from '../error';
 import { publishProfileDisabled } from '../profile/events';
-import { runWorkflow } from '../temporal/client';
-import { profileDeleteEffectsWorkflow } from '../temporal/profile-delete';
-import { profileSuspensionEffectsWorkflow } from '../temporal/profile-suspension';
 import type { Database } from '../db';
 
 const disableProfileOnce = (profileId: string, handle?: Database) =>
@@ -100,46 +96,4 @@ export const disableProfile = async (profileId: string, handle?: Database): Prom
 
   await publishProfileDisabled(profileId);
   return disabled;
-};
-
-export const startProfileDeleteEffects = async (profileId: string): Promise<void> => {
-  const deleteId = crypto.randomUUID();
-  try {
-    await runWorkflow(profileDeleteEffectsWorkflow, {
-      args: [{ deleteId, profileId }],
-      mode: 'start',
-      workflowIdConflictPolicy: WorkflowIdConflictPolicy.USE_EXISTING,
-      workflowIdReusePolicy: WorkflowIdReusePolicy.REJECT_DUPLICATE,
-    });
-  } catch (error) {
-    // The Profile is already disabled; a failed start must not turn the deletion into an error.
-    console.error('Profile Delete effects Workflow start failed', {
-      deleteId,
-      error,
-      profileId,
-    });
-  }
-};
-
-export const startProfileSuspensionEffects = async (
-  profileId: string,
-  suspended: boolean,
-): Promise<void> => {
-  const updateId = crypto.randomUUID();
-  try {
-    await runWorkflow(profileSuspensionEffectsWorkflow, {
-      args: [{ profileId, suspended, updateId }],
-      mode: 'start',
-      workflowIdConflictPolicy: WorkflowIdConflictPolicy.USE_EXISTING,
-      workflowIdReusePolicy: WorkflowIdReusePolicy.REJECT_DUPLICATE,
-    });
-  } catch (error) {
-    // The moderation state is already committed; a failed start must not undo or fail it.
-    console.error('Profile Suspension effects Workflow start failed', {
-      error,
-      profileId,
-      suspended,
-      updateId,
-    });
-  }
 };

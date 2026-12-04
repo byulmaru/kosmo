@@ -57,6 +57,7 @@ export {
   executeProfileBlockTransitionActivity,
   executeProfileUnblockTransitionActivity,
 } from './activities/profile-block';
+export { transitionProfileLifecycleActivity } from './activities/profile-lifecycle';
 export {
   listPushNotificationInstallations as listPushNotificationInstallationsActivity,
   sendPushNotification as sendPushNotificationActivity,

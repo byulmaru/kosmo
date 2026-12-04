@@ -12,7 +12,6 @@ import {
   ProfileHashtags,
   ProfileMedia,
   Profiles,
-  withPrimaryDatabase,
 } from '@kosmo/core/db';
 import {
   ActivityPubActorType,
@@ -40,13 +39,15 @@ import {
   getProfileSummary,
   listProfilePosts,
   listProfiles,
+  restoreProfile,
+  suspendProfile,
   updateDefaultPostVisibility,
 } from './profiles';
 
-const { startProfileSuspensionEffects } = vi.hoisted(() => ({
-  startProfileSuspensionEffects: vi.fn(async () => undefined),
+const { runWorkflow } = vi.hoisted(() => ({
+  runWorkflow: vi.fn(async () => ({ kind: 'TRANSITIONED' })),
 }));
-vi.mock('@kosmo/core/services', () => ({ startProfileSuspensionEffects }));
+vi.mock('@kosmo/core/temporal/client', () => ({ runWorkflow }));
 
 const profileIds = Array.from(
   { length: 55 },
@@ -150,7 +151,8 @@ const addPostContent = async (
 
 describe('Admin Profile read projections', () => {
   beforeEach(() => {
-    startProfileSuspensionEffects.mockClear();
+    runWorkflow.mockReset();
+    runWorkflow.mockResolvedValue({ kind: 'TRANSITIONED' });
   });
 
   beforeAll(async () => {
@@ -781,7 +783,7 @@ describe('Admin Profile read projections', () => {
     );
   });
 
-  test('suspends and restores Profiles with an optional current reason', async () => {
+  test('sends moderation commands with the normalized current reason', async () => {
     const makeModerationRequest = (reason?: string) => {
       const formData = new FormData();
       if (reason !== undefined) {
@@ -797,63 +799,43 @@ describe('Admin Profile read projections', () => {
         params: { id },
         request: makeModerationRequest(reason),
       } as Parameters<typeof profileActions.suspend>[0]);
-    const readProfile = (id: string) => withPrimaryDatabase(() => getProfile(id));
-
-    const activeBefore = await readProfile(targetProfileId);
-    if (!activeBefore) {
-      throw new Error('Expected the active Profile');
-    }
-
     expect(
       await callModerationAction('suspend', targetProfileId, '  repeated spam reports  '),
     ).toEqual({ moderationSuccess: 'suspended' });
-    expect(startProfileSuspensionEffects).toHaveBeenLastCalledWith(targetProfileId, true);
-    expect(await readProfile(targetProfileId)).toMatchObject({
-      state: ProfileState.SUSPENDED,
-      suspensionReason: 'repeated spam reports',
-      defaultPostVisibility: activeBefore.defaultPostVisibility,
-      bio: activeBefore.bio,
-    });
-
-    const postActionPage = await loadProfile({
-      params: { id: targetProfileId },
-      request: new Request(`http://admin.test/profiles/${targetProfileId}`, { method: 'POST' }),
-    } as Parameters<typeof loadProfile>[0]);
-    expect(postActionPage?.profile.state).toBe(ProfileState.SUSPENDED);
+    expect(runWorkflow).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        args: [{ profileId: targetProfileId }],
+        updateArgs: [{ kind: 'SUSPEND', reason: 'repeated spam reports' }],
+      }),
+    );
 
     expect(await callModerationAction('restore', targetProfileId)).toEqual({
       moderationSuccess: 'restored',
     });
-    expect(startProfileSuspensionEffects).toHaveBeenLastCalledWith(targetProfileId, false);
-    expect(await readProfile(targetProfileId)).toMatchObject({
-      state: ProfileState.ACTIVE,
-      suspensionReason: null,
-      defaultPostVisibility: activeBefore.defaultPostVisibility,
-      bio: activeBefore.bio,
-    });
+    expect(runWorkflow).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        args: [{ profileId: targetProfileId }],
+        updateArgs: [{ kind: 'RESTORE' }],
+      }),
+    );
 
-    const blankReasonResult = await callModerationAction('suspend', targetProfileId, '   ');
-    expect(blankReasonResult).toEqual({ moderationSuccess: 'suspended' });
-    expect(await readProfile(targetProfileId)).toMatchObject({
-      state: ProfileState.SUSPENDED,
-      suspensionReason: null,
+    expect(await callModerationAction('suspend', targetProfileId, '   ')).toEqual({
+      moderationSuccess: 'suspended',
     });
+    expect(runWorkflow).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        updateArgs: [{ kind: 'SUSPEND', reason: null }],
+      }),
+    );
 
     expect(await callModerationAction('restore', suspendedProfileId)).toEqual({
       moderationSuccess: 'restored',
     });
-    expect(await readProfile(suspendedProfileId)).toMatchObject({
-      origin: 'REMOTE',
-      state: ProfileState.ACTIVE,
-      suspensionReason: null,
-    });
     expect(await callModerationAction('suspend', suspendedProfileId)).toEqual({
       moderationSuccess: 'suspended',
-    });
-    expect(await readProfile(suspendedProfileId)).toMatchObject({
-      origin: 'REMOTE',
-      state: ProfileState.SUSPENDED,
-      suspensionReason: null,
     });
 
     await expect(
@@ -861,33 +843,60 @@ describe('Admin Profile read projections', () => {
     ).rejects.toMatchObject({ status: 404, body: { message: 'Not Found' } });
   });
 
-  test('does not suspend or restore a disabled Profile', async () => {
-    const makeRequest = (reason?: string) => {
+  test('maps a rejected lifecycle transition to a moderation conflict', async () => {
+    runWorkflow.mockResolvedValue({ kind: 'CONFLICT' });
+    const makeRequest = () => {
       const formData = new FormData();
-      if (reason !== undefined) {
-        formData.set('reason', reason);
-      }
+      formData.set('reason', 'disabled profiles must remain disabled');
       return new Request(`http://admin.test/profiles/${disabledProfileId}`, {
         method: 'POST',
         body: formData,
       });
     };
-    const readProfile = () => withPrimaryDatabase(() => getProfile(disabledProfileId));
 
     for (const action of ['suspend', 'restore'] as const) {
       const result = await profileActions[action]({
         params: { id: disabledProfileId },
-        request: makeRequest('disabled profiles must remain disabled'),
+        request: makeRequest(),
       } as Parameters<typeof profileActions.suspend>[0]);
-      expect(startProfileSuspensionEffects).not.toHaveBeenCalled();
       expect(result).toMatchObject({
         status: 409,
         data: { moderationError: 'Profile state changed. Refresh and try again.' },
       });
-      expect(await readProfile()).toMatchObject({
-        state: ProfileState.DISABLED,
-        suspensionReason: null,
-      });
     }
+  });
+
+  test('suspendProfile and restoreProfile start the lifecycle Workflow with update-with-start', async () => {
+    expect(await suspendProfile(targetProfileId, 'spam')).toBe(true);
+    expect(runWorkflow).toHaveBeenLastCalledWith(expect.anything(), {
+      args: [{ profileId: targetProfileId }],
+      updateArgs: [{ kind: 'SUSPEND', reason: 'spam' }],
+      mode: 'update-with-start',
+      workflowIdConflictPolicy: 'USE_EXISTING',
+      workflowIdReusePolicy: 'ALLOW_DUPLICATE',
+    });
+
+    expect(await restoreProfile(targetProfileId)).toBe(true);
+    expect(runWorkflow).toHaveBeenLastCalledWith(expect.anything(), {
+      args: [{ profileId: targetProfileId }],
+      updateArgs: [{ kind: 'RESTORE' }],
+      mode: 'update-with-start',
+      workflowIdConflictPolicy: 'USE_EXISTING',
+      workflowIdReusePolicy: 'ALLOW_DUPLICATE',
+    });
+  });
+
+  test('suspendProfile and restoreProfile return false on CONFLICT', async () => {
+    runWorkflow.mockResolvedValue({ kind: 'CONFLICT' });
+
+    expect(await suspendProfile(disabledProfileId, null)).toBe(false);
+    expect(await restoreProfile(disabledProfileId)).toBe(false);
+  });
+
+  test('suspendProfile and restoreProfile propagate Temporal failures', async () => {
+    runWorkflow.mockRejectedValue(new Error('temporal unavailable'));
+
+    await expect(suspendProfile(targetProfileId, null)).rejects.toThrow('temporal unavailable');
+    await expect(restoreProfile(targetProfileId)).rejects.toThrow('temporal unavailable');
   });
 });

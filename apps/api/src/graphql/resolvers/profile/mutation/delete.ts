@@ -1,7 +1,8 @@
 import { AccountProfiles, db, firstOrThrowWith, Instances, Profiles } from '@kosmo/core/db';
 import { AccountProfileRole, InstanceState, ProfileState } from '@kosmo/core/enums';
 import { NotFoundError, PermissionDeniedError } from '@kosmo/core/error';
-import { disableProfile, startProfileDeleteEffects } from '@kosmo/core/services';
+import { runWorkflow } from '@kosmo/core/temporal/client';
+import { profileLifecycleWorkflow } from '@kosmo/core/temporal/profile-lifecycle';
 import { and, eq, inArray, ne } from 'drizzle-orm';
 import { builder } from '@/graphql/builder';
 import { Account } from '@/graphql/resolvers/account/ref';
@@ -45,8 +46,15 @@ builder.mutationField('deleteProfile', (t) =>
         throw new PermissionDeniedError('Profile owner permission is required');
       }
 
-      if (await disableProfile(input.id.id, db)) {
-        await startProfileDeleteEffects(profile.id);
+      const result = await runWorkflow(profileLifecycleWorkflow, {
+        args: [{ profileId: profile.id }],
+        updateArgs: [{ kind: 'DELETE' }],
+        mode: 'update-with-start',
+        workflowIdConflictPolicy: 'USE_EXISTING',
+        workflowIdReusePolicy: 'ALLOW_DUPLICATE',
+      });
+      if (result.kind === 'NOT_FOUND') {
+        throw new NotFoundError('Profile not found');
       }
 
       return {

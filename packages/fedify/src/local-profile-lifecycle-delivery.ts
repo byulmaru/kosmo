@@ -1,6 +1,6 @@
 import { Delete, PUBLIC_COLLECTION, Update } from '@fedify/vocab';
 import { db, first, Instances, ProfileFollows, Profiles } from '@kosmo/core/db';
-import { InstanceKind, InstanceState, ProfileState } from '@kosmo/core/enums';
+import { InstanceKind, InstanceState } from '@kosmo/core/enums';
 import { and, eq, isNotNull } from 'drizzle-orm';
 import { ensureDrizzleLocalProfileActor } from './local-actor-store';
 import { localOutboundFederation } from './local-outbound-federation';
@@ -13,7 +13,8 @@ import type { Activity } from '@fedify/vocab';
 export const getProfileActorOrderingKey = (profileId: string): string =>
   `profile-actor:${profileId}`;
 
-const findLocalProfileInState = (profileId: string, state: ProfileState) =>
+// The lifecycle Workflow runs each committed plan in commit order, so delivery must not re-judge eligibility from the current state.
+const findLocalProfile = (profileId: string) =>
   db
     .select({
       canonicalOrigin: Instances.canonicalOrigin,
@@ -25,7 +26,6 @@ const findLocalProfileInState = (profileId: string, state: ProfileState) =>
     .where(
       and(
         eq(Profiles.id, profileId),
-        eq(Profiles.state, state),
         eq(Instances.kind, InstanceKind.LOCAL),
         eq(Instances.state, InstanceState.ACTIVE),
         isNotNull(Instances.canonicalOrigin),
@@ -72,8 +72,7 @@ export const sendLocalProfileDelete = async ({
   readonly deleteId: string;
   readonly profileId: string;
 }): Promise<void> => {
-  // A Profile restored before delivery is usable again, so announcing its deletion would be false.
-  const source = await findLocalProfileInState(profileId, ProfileState.DISABLED);
+  const source = await findLocalProfile(profileId);
   if (!source?.canonicalOrigin) {
     return;
   }
@@ -107,11 +106,7 @@ export const sendLocalProfileSuspensionUpdate = async ({
   readonly suspended: boolean;
   readonly updateId: string;
 }): Promise<void> => {
-  // A later suspension change starts its own delivery, so a stale one must not override it.
-  const source = await findLocalProfileInState(
-    profileId,
-    suspended ? ProfileState.SUSPENDED : ProfileState.ACTIVE,
-  );
+  const source = await findLocalProfile(profileId);
   if (!source?.canonicalOrigin) {
     return;
   }
