@@ -4,13 +4,11 @@
 
 const Module = require('node:module');
 const React = require('react');
+const TestRenderer = require('react-test-renderer');
 const babel = require('@babel/core');
 
 const expoPreset = require.resolve('babel-preset-expo');
 
-const ROOT_TAG = 801;
-const views = new Map();
-const childrenByParent = new Map();
 const originalLoad = Module._load;
 const originalJsLoader = Module._extensions['.js'];
 const hadDev = Object.prototype.hasOwnProperty.call(global, '__DEV__');
@@ -18,166 +16,75 @@ const previousDev = global.__DEV__;
 const hadActEnvironment = Object.prototype.hasOwnProperty.call(global, 'IS_REACT_ACT_ENVIRONMENT');
 const previousActEnvironment = global.IS_REACT_ACT_ENVIRONMENT;
 let environmentInstalled = false;
-let rootMounted = false;
-let nextTouchId = 0;
-let activeTouch = null;
-let activeResponderTag = null;
-let nativeEmitter = null;
+let root = null;
 
-function removeSubtree(tag) {
-  for (const childTag of childrenByParent.get(tag) ?? []) {
-    removeSubtree(childTag);
-  }
-  childrenByParent.delete(tag);
-  views.delete(tag);
+// 호스트 인스턴스마다 안정적인 숫자 tag를 부여한다. 테스트가 tag를 들고 있다가
+// 리렌더 뒤에 다시 넘기므로 tag 동일성이 리렌더를 가로질러 유지되어야 한다.
+const HostParentContext = React.createContext(null);
+const hosts = new Map();
+const nodeHandles = new Map();
+// react-test-renderer가 ref에 넘기는 객체(createNodeMock 결과)를 tag로 되돌린다.
+// Pressable 쪽 findNodeHandle 비교가 이 매핑에 의존한다.
+const instanceTags = new WeakMap();
+let nextTag = 800;
+let responderTagValue = null;
+let activeTouch = null;
+let clock = 0;
+
+function nextTimestamp() {
+  clock += 100;
+  return clock;
 }
 
-const uiManager = {
-  createView(tag, type, _rootTag, props) {
-    views.set(tag, { type, props: { ...props } });
-  },
-  updateView(tag, type, props) {
-    const previous = views.get(tag) ?? { type, props: {} };
-    views.set(tag, { type, props: { ...previous.props, ...props } });
-  },
-  setChildren(parentTag, childTags) {
-    childrenByParent.set(parentTag, [...childTags]);
-  },
-  manageChildren(
-    parentTag,
-    moveFromIndices,
-    moveToIndices,
-    addChildTags,
-    addAtIndices,
-    removeAtIndices,
-  ) {
-    const previous = childrenByParent.get(parentTag) ?? [];
-    const movedFrom = new Set(moveFromIndices ?? []);
-    const removedAt = new Set(removeAtIndices ?? []);
-    const remaining = previous.filter((_, index) => !movedFrom.has(index) && !removedAt.has(index));
-    const placed = new Map();
-    (moveFromIndices ?? []).forEach((from, index) =>
-      placed.set(moveToIndices[index], previous[from]),
-    );
-    (addAtIndices ?? []).forEach((at, index) => placed.set(at, addChildTags[index]));
-    const nextLength =
-      remaining.length + (moveFromIndices?.length ?? 0) + (addChildTags?.length ?? 0);
-    const next = [];
-    let remainingIndex = 0;
-    for (let index = 0; index < nextLength; index += 1) {
-      next.push(placed.has(index) ? placed.get(index) : remaining[remainingIndex++]);
-    }
-    const liveTags = new Set(next);
-    for (const oldTag of previous) {
-      if (!liveTags.has(oldTag)) {
-        removeSubtree(oldTag);
-      }
-    }
-    childrenByParent.set(parentTag, next);
-  },
-  removeRootView(rootTag) {
-    for (const childTag of childrenByParent.get(rootTag) ?? []) {
-      removeSubtree(childTag);
-    }
-    childrenByParent.delete(rootTag);
-  },
-  setJSResponder(tag) {
-    activeResponderTag = tag;
-  },
-  clearJSResponder() {
-    activeResponderTag = null;
-  },
-  measure(_tag, callback) {
-    callback(0, 0, 100, 100, 0, 0);
-  },
-};
+function nodeFor(tag) {
+  let node = nodeHandles.get(tag);
+  if (!node) {
+    node = {
+      tag,
+      measure(callback) {
+        callback(0, 0, 100, 100, 0, 0);
+      },
+    };
+    nodeHandles.set(tag, node);
+  }
+  return node;
+}
 
-const touchEvents = ['TouchStart', 'TouchMove', 'TouchEnd', 'TouchCancel'];
-const customBubblingEventTypes = Object.fromEntries(
-  touchEvents.map((name) => [
-    `top${name}`,
-    {
-      phasedRegistrationNames: { bubbled: `on${name}`, captured: `on${name}Capture` },
-      dependencies: [`top${name}`],
-    },
-  ]),
-);
-const modalDismissEvent = {
-  topDismiss: { registrationName: 'onDismiss' },
-  topLayout: { registrationName: 'onLayout' },
-};
-const fakePrivate = {
-  RCTEventEmitter: {
-    register(emitter) {
-      nativeEmitter = emitter;
-    },
-  },
-  ReactNativeViewConfigRegistry: {
-    customBubblingEventTypes,
-    customDirectEventTypes: modalDismissEvent,
-    get(type) {
-      return {
-        uiViewClassName: type,
-        validAttributes: {
-          accessibilityLabel: true,
-          accessibilityRole: true,
-          accessibilityState: true,
-          accessible: true,
-          disabled: true,
-          onStartShouldSetResponder: true,
-          onResponderGrant: true,
-          onResponderMove: true,
-          onLayout: true,
-          onResponderRelease: true,
-          onResponderTerminate: true,
-          onTouchStart: true,
-          onTouchEnd: true,
-          onTouchCancel: true,
-          style: true,
-          testID: true,
-          visible: true,
-        },
-        bubblingEventTypes: {},
-        directEventTypes:
-          type === 'RCTModalHostView'
-            ? modalDismissEvent
-            : { topLayout: { registrationName: 'onLayout' } },
-      };
-    },
-  },
-  UIManager: uiManager,
-  ReactFiberErrorDialog: {
-    showErrorDialog() {
-      return false;
-    },
-  },
-  TextInputState: {},
-  deepDiffer(...args) {
-    return deepDiffer(...args);
-  },
-  deepFreezeAndThrowInDev(value) {
-    return value;
-  },
-  deepFreezeAndThrowOnMutationInDev(value) {
-    return value;
-  },
-  flattenStyle(value) {
-    return value;
-  },
-  createPublicInstance(value) {
-    return value;
-  },
-  getInternalInstanceHandleFromPublicInstance(value) {
-    return value;
-  },
-  getNativeTagFromPublicInstance(value) {
-    return value?._nativeTag;
-  },
-  getNodeFromPublicInstance(value) {
-    return value;
-  },
-  legacySendAccessibilityEvent() {},
-};
+function hostComponent(type) {
+  const Host = React.forwardRef(function HostComponent(props, ref) {
+    const parentTag = React.useContext(HostParentContext);
+    const [tag] = React.useState(() => {
+      nextTag += 1;
+      return nextTag;
+    });
+    const { children, ...hostProps } = props;
+    hosts.set(tag, { type, props: hostProps, parentTag });
+    React.useLayoutEffect(
+      () => () => {
+        hosts.delete(tag);
+        nodeHandles.delete(tag);
+      },
+      [tag],
+    );
+    const setRef = (instance) => {
+      if (instance) {
+        instanceTags.set(instance, tag);
+      }
+      if (typeof ref === 'function') {
+        ref(instance);
+      } else if (ref) {
+        ref.current = instance;
+      }
+    };
+    return React.createElement(
+      HostParentContext.Provider,
+      { value: tag },
+      React.createElement(type, { ...props, ref: setRef }, children),
+    );
+  });
+  Host.displayName = type;
+  return Host;
+}
 
 const Platform = {
   OS: 'ios',
@@ -200,19 +107,13 @@ const StyleSheet = {
   },
 };
 
-function hostComponent(type) {
-  const Host = React.forwardRef((props, ref) => React.createElement(type, { ...props, ref }));
-  Host.displayName = type;
-  return Host;
-}
-
 const View = hostComponent('RCTView');
 const Text = hostComponent('RCTText');
 const ScrollView = hostComponent('RCTScrollView');
 ScrollView.Context = React.createContext(null);
 const ActivityIndicator = hostComponent('RCTActivityIndicator');
 const RCTModalHostView = hostComponent('RCTModalHostView');
-const RootTagContext = React.createContext(ROOT_TAG);
+const RootTagContext = React.createContext(null);
 const AppContainer = ({ children }) => children;
 const I18nManager = {
   isRTL: false,
@@ -241,15 +142,12 @@ function isModal(filename) {
 function loadNativeHarnessModule(request, parent, isMain) {
   const parentFilename = parent?.filename;
 
-  if (request === 'react-native/Libraries/ReactPrivate/ReactNativePrivateInterface') {
-    return fakePrivate;
+  // 브리지 네이티브 모듈은 이 프로세스에 없다. Pressability의 measure 호출은
+  // createNodeMock이 받으므로 UIManager는 빈 객체로 대체해도 관찰 결과가 같다.
+  if (/(^|\/)(BatchedBridge\/NativeModules|ReactNative\/UIManager)(\.js)?$/.test(request)) {
+    return { __esModule: true, default: {} };
   }
-  if (request === 'react-native/Libraries/ReactPrivate/ReactNativePrivateInitializeCore') {
-    return {};
-  }
-  if (request === 'react-native/Libraries/ReactNative/UIManager') {
-    return { __esModule: true, default: uiManager };
-  }
+
   if (isPressability(parentFilename)) {
     if (request.includes('ReactNativeFeatureFlags')) {
       return {
@@ -260,9 +158,6 @@ function loadNativeHarnessModule(request, parent, isMain) {
     }
     if (request === '../Components/Sound/SoundManager') {
       return { __esModule: true, default: { playTouchSound() {} } };
-    }
-    if (request === '../ReactNative/UIManager') {
-      return { __esModule: true, default: uiManager };
     }
     if (request === '../Utilities/Platform') {
       return { __esModule: true, default: Platform };
@@ -328,10 +223,7 @@ function loadNativeHarnessModule(request, parent, isMain) {
   return originalLoad.call(this, request, parent, isMain);
 }
 function loadFlowModule(module, filename) {
-  if (
-    filename.includes('/node_modules/react-native/') &&
-    !filename.endsWith('/ReactNativeRenderer-dev.js')
-  ) {
+  if (filename.includes('/node_modules/react-native/')) {
     const transformed = babel.transformFileSync(filename, {
       presets: [expoPreset],
       configFile: false,
@@ -371,11 +263,9 @@ function restoreEnvironment() {
 }
 
 installEnvironment();
-const { default: deepDiffer } = require('react-native/Libraries/Utilities/differ/deepDiffer');
 const { default: Pressable } = require('react-native/Libraries/Components/Pressable/Pressable');
 const { default: Modal } = require('react-native/Libraries/Modal/Modal');
 const { default: PanResponder } = require('react-native/Libraries/Interaction/PanResponder');
-const renderer = require('react-native/Libraries/Renderer/implementations/ReactNativeRenderer-dev');
 
 class AnimatedValue {
   constructor(value) {
@@ -405,7 +295,7 @@ const nativeExports = {
   ActivityIndicator,
   Animated,
   Easing: { bezier: () => () => 1 },
-  findNodeHandle: renderer.findNodeHandle,
+  findNodeHandle: (ref) => (ref && instanceTags.get(ref)) ?? null,
   PanResponder: { create: () => ({ panHandlers: {} }) },
   Modal,
   Platform,
@@ -419,40 +309,109 @@ const nativeExports = {
   },
 };
 
-function dispatchTouch(type, touch) {
-  if (!nativeEmitter) {
-    throw new Error('ReactNativeRenderer-dev did not register its native event bridge');
+// 아래는 RN 네이티브 responder 시스템을 최소한으로 흉내 낸다. 터치 이벤트는
+// 호스트 props의 responder 핸들러를 직접 호출하고, claim은 start/move 때
+// capture → bubble 순서로 협상한다. Pressability와 PanResponder가 기대하는
+// 이벤트 모양(currentTarget.measure, touchHistory)만 맞춘다.
+function pathTo(tag) {
+  const path = [];
+  for (let current = tag; current != null; current = hosts.get(current)?.parentTag ?? null) {
+    path.unshift(current);
   }
-  nativeEmitter.receiveTouches(type, [touch], [0]);
+  return path;
+}
+
+function snapshotHistory() {
+  return JSON.parse(JSON.stringify(activeTouch.history));
+}
+
+function eventFor(targetTag) {
+  const touch = activeTouch;
+  const nativeEvent = {
+    identifier: touch.identifier,
+    pageX: touch.pageX,
+    pageY: touch.pageY,
+    locationX: touch.pageX,
+    locationY: touch.pageY,
+    timestamp: touch.timestamp,
+    target: targetTag,
+    touches: touch.active ? [touch.toNative()] : [],
+    changedTouches: [touch.toNative()],
+  };
+  return {
+    nativeEvent,
+    target: nodeFor(targetTag),
+    touchHistory: snapshotHistory(),
+    timeStamp: touch.timestamp,
+    preventDefault() {},
+    stopPropagation() {},
+    persist() {},
+  };
+}
+
+function callHandler(tag, name, base) {
+  const handler = hosts.get(tag)?.props?.[name];
+  if (typeof handler !== 'function') {
+    return undefined;
+  }
+  return handler({ ...base, currentTarget: nodeFor(tag) });
+}
+
+function negotiate(targetTag, name, base) {
+  const path = pathTo(targetTag);
+  for (const tag of path) {
+    if (callHandler(tag, `${name}Capture`, base) === true) {
+      return tag;
+    }
+  }
+  for (const tag of [...path].reverse()) {
+    if (callHandler(tag, name, base) === true) {
+      return tag;
+    }
+  }
+  return null;
+}
+
+function grant(tag, base) {
+  responderTagValue = tag;
+  callHandler(tag, 'onResponderGrant', base);
+}
+
+function transfer(tag, base) {
+  callHandler(responderTagValue, 'onResponderTerminate', base);
+  grant(tag, base);
+  callHandler(tag, 'onResponderMove', base);
 }
 
 function render(element) {
   installEnvironment();
-  renderer.render(element, ROOT_TAG, undefined, {
-    onUncaughtError(error) {
-      throw error;
-    },
-    onRecoverableError(error) {
-      throw error;
-    },
+  TestRenderer.act(() => {
+    root = TestRenderer.create(element, {
+      createNodeMock: () => ({
+        measure(callback) {
+          callback?.(0, 0, 100, 100, 0, 0);
+        },
+      }),
+    });
   });
-  rootMounted = true;
 }
 
 function unmount() {
-  if (rootMounted) {
-    renderer.unmountComponentAtNode(ROOT_TAG);
-    rootMounted = false;
+  if (root) {
+    TestRenderer.act(() => {
+      root.unmount();
+    });
+    root = null;
   }
-  views.clear();
-  childrenByParent.clear();
+  hosts.clear();
+  nodeHandles.clear();
+  responderTagValue = null;
   activeTouch = null;
-  activeResponderTag = null;
 }
 
 function firstTag(predicate) {
-  for (const [tag, view] of views) {
-    if (predicate(view)) {
+  for (const [tag, host] of hosts) {
+    if (predicate(host)) {
       return tag;
     }
   }
@@ -470,69 +429,146 @@ function tagByViewName(name) {
   return firstTag(({ type }) => type === name);
 }
 function viewProps(tag) {
-  return views.get(tag)?.props;
+  return hosts.get(tag)?.props;
 }
 function modalDidDismiss() {
-  const tag = firstTag(({ type }) => type === 'RCTModalHostView');
+  const tag = tagByViewName('RCTModalHostView');
   if (tag === undefined) {
     throw new Error('The native Modal host is not mounted');
   }
-  if (!nativeEmitter) {
-    throw new Error('ReactNativeRenderer-dev did not register its native event bridge');
-  }
-  nativeEmitter.receiveEvent(tag, 'topDismiss', {});
-}
-function touchStart(tag, point = { x: 20, y: 20 }) {
-  installEnvironment();
-  if (!views.has(tag)) {
-    throw new Error(`No rendered native view exists for tag ${String(tag)}`);
-  }
-  activeTouch = {
-    target: tag,
-    identifier: ++nextTouchId,
-    pageX: point.x,
-    pageY: point.y,
-    locationX: point.x,
-    locationY: point.y,
-    timestamp: nextTouchId * 100,
-  };
-  dispatchTouch('topTouchStart', activeTouch);
+  callHandler(tag, 'onDismiss', { nativeEvent: {} });
 }
 function layout(tag) {
-  nativeEmitter.receiveEvent(tag, 'topLayout', { layout: { x: 0, y: 0, width: 100, height: 100 } });
+  callHandler(tag, 'onLayout', {
+    nativeEvent: { layout: { x: 0, y: 0, width: 100, height: 100 } },
+  });
+}
+
+function touchStart(tag, point = { x: 20, y: 20 }) {
+  installEnvironment();
+  if (!hosts.has(tag)) {
+    throw new Error(`No rendered native view exists for tag ${String(tag)}`);
+  }
+  const timestamp = nextTimestamp();
+  activeTouch = {
+    targetTag: tag,
+    active: true,
+    identifier: timestamp,
+    pageX: point.x,
+    pageY: point.y,
+    timestamp,
+    toNative() {
+      return {
+        identifier: this.identifier,
+        pageX: this.pageX,
+        pageY: this.pageY,
+        locationX: this.pageX,
+        locationY: this.pageY,
+        timestamp: this.timestamp,
+        target: this.targetTag,
+      };
+    },
+    history: {
+      touchBank: [
+        {
+          touchActive: true,
+          startPageX: point.x,
+          startPageY: point.y,
+          startTimeStamp: timestamp,
+          currentPageX: point.x,
+          currentPageY: point.y,
+          currentTimeStamp: timestamp,
+          previousPageX: point.x,
+          previousPageY: point.y,
+          previousTimeStamp: timestamp,
+        },
+      ],
+      indexOfSingleActiveTouch: 0,
+      numberActiveTouches: 1,
+      mostRecentTimeStamp: timestamp,
+    },
+  };
+  TestRenderer.act(() => {
+    const base = eventFor(tag);
+    const claimant = negotiate(tag, 'onStartShouldSetResponder', base);
+    if (claimant !== null) {
+      grant(claimant, base);
+    }
+  });
 }
 function touchMove(point) {
   if (!activeTouch) {
     throw new Error('touchMove() requires an active touch');
   }
-  activeTouch = {
-    ...activeTouch,
-    pageX: point.x,
-    pageY: point.y,
-    locationX: point.x,
-    locationY: point.y,
-    timestamp: activeTouch.timestamp + 1000,
-  };
-  dispatchTouch('topTouchMove', activeTouch);
+  const timestamp = nextTimestamp();
+  const touch = activeTouch;
+  const current = touch.history.touchBank[0];
+  current.previousPageX = current.currentPageX;
+  current.previousPageY = current.currentPageY;
+  current.previousTimeStamp = current.currentTimeStamp;
+  current.currentPageX = point.x;
+  current.currentPageY = point.y;
+  current.currentTimeStamp = timestamp;
+  touch.history.mostRecentTimeStamp = timestamp;
+  touch.pageX = point.x;
+  touch.pageY = point.y;
+  touch.timestamp = timestamp;
+  TestRenderer.act(() => {
+    const base = eventFor(touch.targetTag);
+    if (responderTagValue === null) {
+      const claimant = negotiate(touch.targetTag, 'onMoveShouldSetResponder', base);
+      if (claimant !== null) {
+        grant(claimant, base);
+        callHandler(claimant, 'onResponderMove', base);
+      }
+      return;
+    }
+    const claimant = negotiate(touch.targetTag, 'onMoveShouldSetResponder', base);
+    const current = responderTagValue;
+    if (
+      claimant !== null &&
+      claimant !== current &&
+      callHandler(current, 'onResponderTerminationRequest', base) !== false
+    ) {
+      transfer(claimant, base);
+      return;
+    }
+    callHandler(current, 'onResponderMove', base);
+  });
+}
+function endTouch(type) {
+  const touch = activeTouch;
+  touch.active = false;
+  const current = touch.history.touchBank[0];
+  current.touchActive = false;
+  current.currentTimeStamp = nextTimestamp();
+  touch.history.numberActiveTouches = 0;
+  touch.history.mostRecentTimeStamp = current.currentTimeStamp;
+  touch.timestamp = current.currentTimeStamp;
+  TestRenderer.act(() => {
+    const base = eventFor(touch.targetTag);
+    const current = responderTagValue;
+    if (current !== null) {
+      callHandler(current, type, base);
+      responderTagValue = null;
+    }
+  });
+  activeTouch = null;
 }
 function touchEnd() {
   if (!activeTouch) {
     throw new Error('touchEnd() requires an active touch; call touchStart(tag) first');
   }
-  const touch = activeTouch;
-  activeTouch = null;
-  dispatchTouch('topTouchEnd', touch);
+  endTouch('onResponderRelease');
 }
 function touchCancel() {
   if (!activeTouch) {
     throw new Error('touchCancel() requires an active touch; call touchStart(tag) first');
   }
-  const touch = activeTouch;
-  activeTouch = null;
-  dispatchTouch('topTouchCancel', touch);
+  endTouch('onResponderTerminate');
 }
 function responderTag() {
-  return activeResponderTag;
+  return responderTagValue !== null && hosts.has(responderTagValue) ? responderTagValue : null;
 }
 function cleanup() {
   unmount();
