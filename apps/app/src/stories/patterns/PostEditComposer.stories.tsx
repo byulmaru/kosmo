@@ -1,9 +1,9 @@
 import { Suspense, useMemo, useState } from 'react';
 import { graphql, RelayEnvironmentProvider, useLazyLoadQuery } from 'react-relay';
 import { Environment, Network, RecordSource, Store } from 'relay-runtime';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 import { PostEditComposerSurface } from '@/components/post/PostEditComposerSurface';
-import { profile } from '../fixtures';
+import { post, profile } from '../fixtures';
 import { Catalog } from '../StoryFrame';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { GraphQLResponse, RequestParameters } from 'relay-runtime';
@@ -13,51 +13,54 @@ const editPostId = 'post-edit-composer';
 const editProfileId = 'profile-edit-composer';
 
 const editImageSvg = (fill: string) =>
-  `data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="96" height="96"%3E%3Crect width="96" height="96" fill="${fill}"/%3E%3C/svg%3E`;
+  'data:image/svg+xml,' +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="${fill}"/></svg>`,
+  );
 
-const editPostNode = {
-  __typename: 'Post',
-  content: {
-    __typename: 'PostContent',
-    bodyText: '수정할 본문 @kosmo-friend 님을 언급합니다.',
-    contentWarning: '스포일러 주의',
-    document: {
-      body: {
-        type: 'doc',
+const editPostFixture = post({
+  bodyDocument: {
+    type: 'doc',
+    content: [
+      {
+        type: 'paragraph',
         content: [
-          {
-            type: 'paragraph',
-            content: [
-              { type: 'text', text: '수정할 본문 ' },
-              { type: 'mention', attrs: { profileId: 'profile-mention-friend' } },
-              { type: 'text', text: ' 님을 언급합니다.' },
-            ],
-          },
+          { type: 'text', text: '수정할 본문 ' },
+          { type: 'mention', attrs: { profileId: 'profile-mention-friend' } },
+          { type: 'text', text: ' 님을 언급합니다.' },
         ],
-      },
-      summary: '스포일러 주의',
-      version: 1,
-    },
-    media: [
-      {
-        __typename: 'Media',
-        altText: '파란 이미지',
-        id: 'media-edit-first',
-        thumbhash: null,
-        url: editImageSvg('%232563eb'),
-      },
-      {
-        __typename: 'Media',
-        altText: '빨간 이미지',
-        id: 'media-edit-second',
-        thumbhash: null,
-        url: editImageSvg('%23dc2626'),
       },
     ],
   },
+  bodyText: '수정할 본문 @kosmo-friend 님을 언급합니다.',
+  contentWarning: '스포일러 주의',
   id: editPostId,
-};
+});
 
+const editPostNode = {
+  ...editPostFixture,
+  content: editPostFixture.content && {
+    ...editPostFixture.content,
+    media: [
+      {
+        __typename: 'Media' as const,
+        aiProhibitFilterApplied: null,
+        altText: '파란 이미지',
+        id: 'media-edit-first',
+        thumbhash: null,
+        url: editImageSvg('#2563eb'),
+      },
+      {
+        __typename: 'Media' as const,
+        aiProhibitFilterApplied: null,
+        altText: '빨간 이미지',
+        id: 'media-edit-second',
+        thumbhash: null,
+        url: editImageSvg('#dc2626'),
+      },
+    ],
+  },
+};
 const editComposerProfileNode = {
   ...profile({ id: editProfileId }),
   __typename: 'Profile',
@@ -144,13 +147,13 @@ type Story = StoryObj<typeof meta>;
 
 export const PrefilledWithMentionCwAndImages: Story = {
   globals: { viewport: { isRotated: false, value: 'kosmoFull' } },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const dialog = await canvas.findByTestId('edit-composer-dialog-surface');
+  play: async () => {
+    const dialog = await screen.findByRole('dialog', { name: '게시글 수정 쓰기' });
     const dialogScope = within(dialog);
 
+    expect(dialogScope.getByTestId('edit-composer-dialog-surface')).toBeVisible();
     expect(dialogScope.getByText(/@kosmo-friend/)).toBeVisible();
-    expect(dialogScope.getByText('스포일러 주의')).toBeVisible();
+    expect(dialogScope.getByRole('textbox', { name: '콘텐츠 경고' })).toHaveValue('스포일러 주의');
     expect(dialogScope.getByRole('button', { name: '수정' })).toBeDisabled();
 
     await userEvent.type(dialogScope.getByRole('textbox', { name: '게시글 본문' }), '!');

@@ -976,6 +976,7 @@ function PostComposerContents({
                 showMediaAction: !editMode && items.length < 4,
                 showPollAction: false,
                 submitting,
+                editUnchanged: editMode && !editDirty,
                 visibility: productionSurface,
               };
 

@@ -100,6 +100,7 @@ export type PostComposerProps = Readonly<{
   showPollAction?: boolean;
   showSubmit?: boolean;
   submitting?: boolean;
+  editUnchanged?: boolean;
   mode?: PostComposerMode;
   surface: 'overlay' | 'rail';
   visibility: PostComposerVisibility;
@@ -276,6 +277,7 @@ export function PostComposer({
   showPollAction = true,
   showSubmit = true,
   submitting = false,
+  editUnchanged = false,
   mode = 'post',
   surface,
   visibility,
@@ -309,6 +311,7 @@ export function PostComposer({
   const hasTrailingContent = children !== undefined && children !== null;
   const disabled =
     submitting ||
+    editUnchanged ||
     items.some((item) => item.state !== 'ready') ||
     (body.trim().length === 0 && items.length === 0) ||
     remaining < 0;
@@ -738,6 +741,7 @@ export function MobileFullscreenComposerShellCandidate({
   showMediaAction = true,
   showPollAction = true,
   submitting = false,
+  editUnchanged = false,
   mode = 'post',
   visibility,
 }: MobileFullscreenComposerShellCandidateProps) {
@@ -792,6 +796,7 @@ export function MobileFullscreenComposerShellCandidate({
     visibilityOptions.find((option) => option.value === visibility) ?? visibilityOptions[1];
   const disabled =
     submitting ||
+    editUnchanged ||
     items.some((item) => item.state !== 'ready') ||
     (body.trim().length === 0 && items.length === 0) ||
     remaining < 0;
