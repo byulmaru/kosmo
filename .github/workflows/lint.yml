@@ -36,7 +36,7 @@ jobs:
       - name: Check module structure
         run: pnpm check:structure
 
-      - name: Check pnpm version consistency
+      - name: Check repo invariants
         run: pnpm check:invariants
 
       - name: Check markdown relative links

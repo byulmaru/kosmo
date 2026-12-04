@@ -9,11 +9,17 @@ const REPOSITORY_ROOT = process.env.REPO_INVARIANTS_ROOT
 const MIGRATION_PATH = /^drizzle\/(?:.+\/)?migration\.sql$/;
 const AGENT_CO_AUTHOR_VALUE = /claude|codex|copilot|anthropic|openai|cursor/i;
 const CO_AUTHORED_BY_LINE = /^\s*Co-authored-by:\s*(.*\S)\s*$/i;
+// The trailing [A-Z0-9_]* only extends the reported name to the whole identifier; detection is unchanged.
+const EXPO_PUBLIC_SECRET_NAME =
+  /EXPO_PUBLIC_[A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|PRIVATE)[A-Z0-9_]*/g;
+// Root or apps/app config files that Expo reads and that may carry EXPO_PUBLIC_* values.
+const EXPO_CONFIG_PATH = /^(?:apps\/app\/)?(?:\.env[^/]*|eas\.json|app\.config\.[^/]+)$/;
 const COMMAND_USAGE = [
   'Usage:',
   '  check-repo-invariants.mjs pnpm-version',
   '  check-repo-invariants.mjs migrations --base <ref>',
   '  check-repo-invariants.mjs agent-trailers --base <ref>',
+  '  check-repo-invariants.mjs expo-public-secrets',
 ].join('\n');
 
 export function parsePackageManagerVersion(packageJsonText) {
@@ -93,6 +99,25 @@ export function findAgentTrailerViolations(logText) {
   return violations;
 }
 
+// Public Expo env names are inlined into the client bundle, so secret-like names must not use the prefix.
+export function selectExpoPublicSecretCandidates(trackedPaths) {
+  return trackedPaths.filter(
+    (filePath) => filePath.startsWith('apps/app/') || EXPO_CONFIG_PATH.test(filePath),
+  );
+}
+
+// files: [{ path, content }]. Returns `path: NAME` entries, or an empty array when clean.
+export function findExpoPublicSecretNames(files) {
+  const findings = [];
+  for (const { path: filePath, content } of files) {
+    const names = new Set([...content.matchAll(EXPO_PUBLIC_SECRET_NAME)].map((match) => match[0]));
+    for (const name of names) {
+      findings.push(`${filePath}: ${name}`);
+    }
+  }
+  return findings;
+}
+
 export function parseArguments(argv) {
   const [command, ...rest] = argv;
   const options = {};
@@ -165,6 +190,21 @@ function checkAgentTrailers(base) {
   console.log('Agent co-author trailer check passed.');
 }
 
+function checkExpoPublicSecrets() {
+  const trackedPaths = git(['ls-files', '-z']).split('\0').filter(Boolean);
+  const files = selectExpoPublicSecretCandidates(trackedPaths).map((filePath) => ({
+    path: filePath,
+    content: readFileSync(path.join(REPOSITORY_ROOT, filePath), 'utf8'),
+  }));
+  const findings = findExpoPublicSecretNames(files);
+  if (findings.length) {
+    throw new Error(
+      `EXPO_PUBLIC_* names must not carry secrets; secrets belong on the server (validation memory):\n${findings.join('\n')}`,
+    );
+  }
+  console.log(`Expo public secret name check passed (${files.length} files).`);
+}
+
 function main() {
   const { command, base } = parseArguments(process.argv.slice(2));
   switch (command) {
@@ -174,6 +214,8 @@ function main() {
       return checkMigrations(base);
     case 'agent-trailers':
       return checkAgentTrailers(base);
+    case 'expo-public-secrets':
+      return checkExpoPublicSecrets();
     default:
       throw new Error(`Unknown or missing command.\n${COMMAND_USAGE}`);
   }

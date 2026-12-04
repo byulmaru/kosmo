@@ -92,7 +92,6 @@ History 조회 불가는 성공으로 추정하지 않는다. #726 Ready는 원�
 - `docs/domain/decisions/0024-application-policy-and-runtime-db-boundary.md`
 - `docs/architecture/core-services.md`
 - `docs/design/profile-mute-block.md`
-- `memory/coding-style.md`
 - `memory/database-design.md`
 - `memory/graphql-style.md`
 - `PROD-822`

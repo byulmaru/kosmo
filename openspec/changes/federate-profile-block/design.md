@@ -48,7 +48,7 @@ PROD-822·PROD-823 In Review다. 이슈 상태와 실제 병합·통합 검증 �
   [Fedify ordered delivery](https://fedify.dev/manual/send#ensuring-ordered-delivery)는 같은 key의 queue 순서를
   recipient server별로 다룬다. 아래 조사처럼 delayed retry까지 포함한 원격 적용 순서 보장은 아니다.
 - `apps/worker/src/activities.ts`는 production registry다. Workflow에는 결정론적 orchestration과 serializable
-  identity만 두고 DB/network는 Activity에서 실행한다. `memory/temporal-workflows.md`의 effect settlement와
+  identity만 두고 DB/network는 Activity에서 실행한다. effect settlement와
   `memory/database-design.md`의 비관적 락 제한을 따른다.
 
 ### Recommended Approach

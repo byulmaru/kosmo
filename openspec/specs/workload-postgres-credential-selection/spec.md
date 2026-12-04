@@ -24,7 +24,7 @@ API, Web, Worker와 Fedify application workload가 chart-derived `kosmo_runtime`
 
 ### Requirement: migration은 runtime selector와 독립된 기존 경계를 사용한다
 
-**Authority / Provenance:** `docs/operations/production-migrations.md`, `docs/operations/postgres-session-pool.md`, `memory/database-migrations.md`, `memory/script.md`, Linear `PROD-709`, `PROD-564`, `PROD-712` — 시스템은 `migration` runtime 역할을 API/Fedify selector와 별도 설정 경계로 유지해야 한다(MUST). Migration은 모든 환경에서 CNPG-managed owner credential을 직접 사용해야 하며(MUST), runtime selector는 migration credential 또는 실행 순서를 암묵적으로 바꾸어서는 안 된다(MUST NOT).
+**Authority / Provenance:** `docs/operations/production-migrations.md`, `docs/operations/postgres-session-pool.md`, `memory/database-migrations.md`, Linear `PROD-709`, `PROD-564`, `PROD-712` — 시스템은 `migration` runtime 역할을 API/Fedify selector와 별도 설정 경계로 유지해야 한다(MUST). Migration은 모든 환경에서 CNPG-managed owner credential을 직접 사용해야 하며(MUST), runtime selector는 migration credential 또는 실행 순서를 암묵적으로 바꾸어서는 안 된다(MUST NOT).
 
 #### Scenario: runtime 입력만 변경
 

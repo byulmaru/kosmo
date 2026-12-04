@@ -6,7 +6,7 @@
   "scripts": {
     "build:sentry-artifacts": "node scripts/build-sentry-artifacts.mjs",
     "check:structure": "eslint --no-inline-config --config eslint.structure.config.mjs apps packages",
-    "check:invariants": "node scripts/check-repo-invariants.mjs pnpm-version",
+    "check:invariants": "node scripts/check-repo-invariants.mjs pnpm-version && node scripts/check-repo-invariants.mjs expo-public-secrets",
     "check:md-links": "node scripts/check-md-links.mjs --baseline scripts/md-links-baseline.json",
     "db:test:down": "node scripts/test-db.mjs down",
     "db:test:drop": "node scripts/test-db.mjs drop",
