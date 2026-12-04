@@ -10,6 +10,7 @@ permissions:
 jobs:
   pr-text:
     name: PR text
+    if: github.event.pull_request.user.type != 'Bot'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
