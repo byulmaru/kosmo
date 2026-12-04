@@ -519,6 +519,163 @@ describe('inbound Delete dispatch', () => {
     assert.equal((await storedProjection(personalUri)).post.state, PostState.DELETED);
     assert.equal((await storedProjection(sharedUri)).post.state, PostState.DELETED);
   });
+
+  describe('inbound self-actor Delete', () => {
+    const profileStateOf = (profileId: string) =>
+      db
+        .select({ state: Profiles.state })
+        .from(Profiles)
+        .where(eq(Profiles.id, profileId))
+        .then(firstOrThrow)
+        .then((row) => row.state);
+
+    const statusLoader = (status: number) =>
+      mock.fn(async (url: string) => {
+        throw new FetchError(url, `HTTP ${status}`, new Response(null, { status }));
+      });
+
+    const tombstoneLoader = () =>
+      mock.fn(async (url: string) => ({
+        contextUrl: null,
+        document: { id: url, type: 'Tombstone' },
+        documentUrl: url,
+      }));
+
+    const liveActorLoader = () =>
+      mock.fn(async (url: string) => ({
+        contextUrl: null,
+        document: { id: url, type: 'Person' },
+        documentUrl: url,
+      }));
+
+    test('a Delete whose object is the actor disables the profile when the actor is gone (410)', async () => {
+      const actorUri = new URL('https://remote.example/users/gone');
+      const profile = await createStoredRemoteActor(actorUri);
+      const objectUri = new URL('https://remote.example/notes/kept');
+      await materializeRemotePost(profile.id, objectUri);
+      const documentLoader = statusLoader(410);
+
+      await handleInboundDelete(
+        createContext(documentLoader),
+        new Delete({ actor: actorUri, object: actorUri }),
+        documentLoader,
+      );
+
+      assert.equal(await profileStateOf(profile.id), ProfileState.DISABLED);
+      assert.equal(documentLoader.mock.calls.length, 1);
+      assert.equal((await storedProjection(objectUri)).post.state, PostState.ACTIVE);
+    });
+
+    test('a Tombstone response disables the profile', async () => {
+      const actorUri = new URL('https://remote.example/users/tombstone');
+      const profile = await createStoredRemoteActor(actorUri);
+
+      const documentLoader = tombstoneLoader();
+      await handleInboundDelete(
+        createContext(documentLoader),
+        new Delete({ actor: actorUri, object: actorUri }),
+        documentLoader,
+      );
+
+      assert.equal(await profileStateOf(profile.id), ProfileState.DISABLED);
+    });
+
+    test('a 404 response disables the profile', async () => {
+      const actorUri = new URL('https://remote.example/users/missing');
+      const profile = await createStoredRemoteActor(actorUri);
+
+      const documentLoader = statusLoader(404);
+      await handleInboundDelete(
+        createContext(documentLoader),
+        new Delete({ actor: actorUri, object: actorUri }),
+        documentLoader,
+      );
+
+      assert.equal(await profileStateOf(profile.id), ProfileState.DISABLED);
+    });
+
+    test('a live actor, a server error, or a network failure keeps the profile active', async () => {
+      const cases = [
+        { loader: liveActorLoader(), name: 'live actor', uri: 'https://remote.example/users/live' },
+        { loader: statusLoader(500), name: '500', uri: 'https://remote.example/users/server' },
+        {
+          loader: mock.fn(async (url: string) => {
+            throw new FetchError(url, 'network down');
+          }),
+          name: 'network failure',
+          uri: 'https://remote.example/users/network',
+        },
+      ];
+
+      for (const testCase of cases) {
+        const actorUri = new URL(testCase.uri);
+        const profile = await createStoredRemoteActor(actorUri);
+
+        await handleInboundDelete(
+          createContext(testCase.loader),
+          new Delete({ actor: actorUri, object: actorUri }),
+          testCase.loader,
+        );
+
+        assert.equal(await profileStateOf(profile.id), ProfileState.ACTIVE, testCase.name);
+        assert.equal(testCase.loader.mock.calls.length, 1, testCase.name);
+      }
+    });
+
+    test('an untracked actor does not trigger any remote lookup', async () => {
+      const actorUri = new URL('https://remote.example/users/untracked');
+      const documentLoader = statusLoader(410);
+
+      await handleInboundDelete(
+        createContext(documentLoader),
+        new Delete({ actor: actorUri, object: actorUri }),
+        documentLoader,
+      );
+
+      assert.equal(documentLoader.mock.calls.length, 0);
+    });
+
+    test('an unverified Delete with a key fetch failure from the actor origin disables a gone actor', async () => {
+      const actorUri = new URL('https://remote.example/users/unverified');
+      const profile = await createStoredRemoteActor(actorUri);
+      const documentLoader = statusLoader(410);
+
+      const disabled = await handleUnverifiedRemoteActorDelete(
+        createContext(documentLoader) as unknown as RequestContext<void>,
+        new Delete({ actor: actorUri, object: actorUri }),
+        {
+          keyId: new URL('https://remote.example/users/unverified#main-key'),
+          result: { response: new Response(null, { status: 410 }), status: 410 },
+          type: 'keyFetchError',
+        },
+        documentLoader,
+      );
+
+      assert.equal(disabled, true);
+      assert.equal(await profileStateOf(profile.id), ProfileState.DISABLED);
+    });
+
+    test('an unverified Delete with a key from another origin does not fetch or disable', async () => {
+      const actorUri = new URL('https://remote.example/users/foreign-key');
+      const profile = await createStoredRemoteActor(actorUri);
+      const documentLoader = statusLoader(410);
+
+      const disabled = await handleUnverifiedRemoteActorDelete(
+        createContext(documentLoader) as unknown as RequestContext<void>,
+        new Delete({ actor: actorUri, object: actorUri }),
+        {
+          keyId: new URL('https://attacker.example/key'),
+          result: { response: new Response(null, { status: 410 }), status: 410 },
+          type: 'keyFetchError',
+        },
+        documentLoader,
+      );
+
+      assert.equal(disabled, false);
+      assert.equal(documentLoader.mock.calls.length, 0);
+      assert.equal(await profileStateOf(profile.id), ProfileState.ACTIVE);
+    });
+  });
 });
 
 const createContext = (
@@ -677,160 +834,3 @@ const createInboxFixture = async (actorUri: URL) => {
 
   return { createSignedDeleteRequest, federation };
 };
-
-describe('inbound self-actor Delete', () => {
-  const profileStateOf = (profileId: string) =>
-    db
-      .select({ state: Profiles.state })
-      .from(Profiles)
-      .where(eq(Profiles.id, profileId))
-      .then(firstOrThrow)
-      .then((row) => row.state);
-
-  const statusLoader = (status: number) =>
-    mock.fn(async (url: string) => {
-      throw new FetchError(url, `HTTP ${status}`, new Response(null, { status }));
-    });
-
-  const tombstoneLoader = () =>
-    mock.fn(async (url: string) => ({
-      contextUrl: null,
-      document: { id: url, type: 'Tombstone' },
-      documentUrl: url,
-    }));
-
-  const liveActorLoader = () =>
-    mock.fn(async (url: string) => ({
-      contextUrl: null,
-      document: { id: url, type: 'Person' },
-      documentUrl: url,
-    }));
-
-  test('a Delete whose object is the actor disables the profile when the actor is gone (410)', async () => {
-    const actorUri = new URL('https://remote.example/users/gone');
-    const profile = await createStoredRemoteActor(actorUri);
-    const objectUri = new URL('https://remote.example/notes/kept');
-    await materializeRemotePost(profile.id, objectUri);
-    const documentLoader = statusLoader(410);
-
-    await handleInboundDelete(
-      createContext(documentLoader),
-      new Delete({ actor: actorUri, object: actorUri }),
-      documentLoader,
-    );
-
-    assert.equal(await profileStateOf(profile.id), ProfileState.DISABLED);
-    assert.equal(documentLoader.mock.calls.length, 1);
-    assert.equal((await storedProjection(objectUri)).post.state, PostState.ACTIVE);
-  });
-
-  test('a Tombstone response disables the profile', async () => {
-    const actorUri = new URL('https://remote.example/users/tombstone');
-    const profile = await createStoredRemoteActor(actorUri);
-
-    const documentLoader = tombstoneLoader();
-    await handleInboundDelete(
-      createContext(documentLoader),
-      new Delete({ actor: actorUri, object: actorUri }),
-      documentLoader,
-    );
-
-    assert.equal(await profileStateOf(profile.id), ProfileState.DISABLED);
-  });
-
-  test('a 404 response disables the profile', async () => {
-    const actorUri = new URL('https://remote.example/users/missing');
-    const profile = await createStoredRemoteActor(actorUri);
-
-    const documentLoader = statusLoader(404);
-    await handleInboundDelete(
-      createContext(documentLoader),
-      new Delete({ actor: actorUri, object: actorUri }),
-      documentLoader,
-    );
-
-    assert.equal(await profileStateOf(profile.id), ProfileState.DISABLED);
-  });
-
-  test('a live actor, a server error, or a network failure keeps the profile active', async () => {
-    const cases = [
-      { loader: liveActorLoader(), name: 'live actor', uri: 'https://remote.example/users/live' },
-      { loader: statusLoader(500), name: '500', uri: 'https://remote.example/users/server' },
-      {
-        loader: mock.fn(async (url: string) => {
-          throw new FetchError(url, 'network down');
-        }),
-        name: 'network failure',
-        uri: 'https://remote.example/users/network',
-      },
-    ];
-
-    for (const testCase of cases) {
-      const actorUri = new URL(testCase.uri);
-      const profile = await createStoredRemoteActor(actorUri);
-
-      await handleInboundDelete(
-        createContext(testCase.loader),
-        new Delete({ actor: actorUri, object: actorUri }),
-        testCase.loader,
-      );
-
-      assert.equal(await profileStateOf(profile.id), ProfileState.ACTIVE, testCase.name);
-      assert.equal(testCase.loader.mock.calls.length, 1, testCase.name);
-    }
-  });
-
-  test('an untracked actor does not trigger any remote lookup', async () => {
-    const actorUri = new URL('https://remote.example/users/untracked');
-    const documentLoader = statusLoader(410);
-
-    await handleInboundDelete(
-      createContext(documentLoader),
-      new Delete({ actor: actorUri, object: actorUri }),
-      documentLoader,
-    );
-
-    assert.equal(documentLoader.mock.calls.length, 0);
-  });
-
-  test('an unverified Delete with a key fetch failure from the actor origin disables a gone actor', async () => {
-    const actorUri = new URL('https://remote.example/users/unverified');
-    const profile = await createStoredRemoteActor(actorUri);
-    const documentLoader = statusLoader(410);
-
-    const disabled = await handleUnverifiedRemoteActorDelete(
-      createContext(documentLoader) as unknown as RequestContext<void>,
-      new Delete({ actor: actorUri, object: actorUri }),
-      {
-        keyId: new URL('https://remote.example/users/unverified#main-key'),
-        result: { response: new Response(null, { status: 410 }), status: 410 },
-        type: 'keyFetchError',
-      },
-      documentLoader,
-    );
-
-    assert.equal(disabled, true);
-    assert.equal(await profileStateOf(profile.id), ProfileState.DISABLED);
-  });
-
-  test('an unverified Delete with a key from another origin does not fetch or disable', async () => {
-    const actorUri = new URL('https://remote.example/users/foreign-key');
-    const profile = await createStoredRemoteActor(actorUri);
-    const documentLoader = statusLoader(410);
-
-    const disabled = await handleUnverifiedRemoteActorDelete(
-      createContext(documentLoader) as unknown as RequestContext<void>,
-      new Delete({ actor: actorUri, object: actorUri }),
-      {
-        keyId: new URL('https://attacker.example/key'),
-        result: { response: new Response(null, { status: 410 }), status: 410 },
-        type: 'keyFetchError',
-      },
-      documentLoader,
-    );
-
-    assert.equal(disabled, false);
-    assert.equal(documentLoader.mock.calls.length, 0);
-    assert.equal(await profileStateOf(profile.id), ProfileState.ACTIVE);
-  });
-});
