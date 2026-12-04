@@ -11,6 +11,15 @@ mock.module('@/observability/sentry', {
   },
 } as unknown as Parameters<typeof mock.module>[1]);
 
+mock.module('react-native', {
+  exports: {
+    AppState: {
+      addEventListener: () => ({ remove: () => undefined }),
+      currentState: 'active',
+    },
+  },
+} as unknown as Parameters<typeof mock.module>[1]);
+
 let completeProfileEditImageUpload: ProfileEditMedia['completeProfileEditImageUpload'];
 let createProfileEditRouteImage: ProfileEditMedia['createProfileEditRouteImage'];
 let failProfileEditImageUpload: ProfileEditMedia['failProfileEditImageUpload'];
