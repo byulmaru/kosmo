@@ -1,0 +1,10 @@
+appId: moe.kos
+tags:
+  - smoke
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: '시작하기'
+    timeout: 60000
+- assertVisible: '동인 창작 문화 향유자를 위한 차세대 연합우주 SNS'
