@@ -386,6 +386,12 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
   다시 입력할 수 있게 복구하고 공용 toast host에 `게시글을 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.`를
   alert 의미로 표시한다.
 
+## Post 수정 More menu
+
+- `수정` 항목의 표시 조건은 `Post 삭제 More menu`의 `삭제`와 같다. 현재 selected Profile이 Author Profile이고 target이 Content를 가진 Active Post일 때만 표시하며, 순수 Repost에는 표시하지 않는다.
+- 항목은 `Pencil` icon을 사용하며 `삭제` 바로 앞에 둔다. `링크 복사`가 함께 제공되면 순서는 `링크 복사`, `수정`, `삭제`다.
+- `수정`을 선택하면 More menu를 닫고 Post Composer를 수정 mode로 연다. 제출과 닫기 규칙은 [수정 Composer](./post-composer.md#수정-composer)를 따른다.
+
 ## 소유권과 후속 범위
 
 - `PROD-414`는 실제 Action Bar surface 배치, Repost menu, 생성·취소 action과 실패 toast를 소유한다.
