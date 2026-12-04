@@ -19,6 +19,17 @@
 
 ## Icon source guardrail
 
+`svgOwnerFiles`는 현재 ESLint `no-restricted-imports` 설정이 파일 단위 SVG value import를 허용하는 목록이다. 여섯 owner의 근거와 역할은 다음과 같다.
+
+- `ui/BottomTabBarIcon.tsx`: 제품 전용 custom glyph
+- `ui/StateView.tsx`: loading shimmer
+- `ui/RadioGroup.tsx`: 선택 indicator
+- `ui/ColorPickerPanel.tsx`: color gradient/picker surface
+- `reaction/ReactionPendingSpinner.tsx`: reaction loading indicator
+- `post/PostComposer.tsx`: composer progress ring
+
+이 목록은 기존 내부 SVG 사용을 보존하는 경계다. 새 geometry·새 owner·새 예외의 근거는 별도 리뷰 책임으로 남고, raw `<svg>`와 Lucide custom API 제한은 계속 적용된다.
+
 Lucide는 일반 named glyph import를 사용한다. builtin `no-restricted-imports` 경계는 namespace import를 `createLucideIcon`·`Icon` custom API와 구분하지 못한다. 크기·stroke·color·문자 glyph, owner 내부 geometry 변경, CSS drawing과 외부 asset binary의 의미는 정적 검사가 판정하지 않으므로 리뷰에서 확인한다.
 
 새 custom icon은 owner 등록, canonical UI component와 component/pattern representative story의 근거를 요구한다. 별도의 icon-only story는 요구하지 않으며 실제 runtime consumer·Relay·route·feature flag 연결의 영향과 검증은 별도로 기록한다. 등록 배열은 기존 literal entry를 보존한 채 정확한 `components/*` 경로만 추가할 수 있고, 해당 source의 SVG value import와 변경된 대표 story의 직접 또는 one-hop component import가 함께 있어야 한다. 새 owner 등록과 등록된 custom owner source 변경은 PR 본문에 `고려한 Lucide 대안:`과 `미채택 이유:`를 각각 비어 있지 않게 적어야 한다. 다섯 canonical SVG owner의 기존 geometry 변경에는 이 본문 요구를 적용하지 않는다. 이 검사기는 대안의 의미·승인 품질을 판정하지 않는다.
@@ -30,6 +41,8 @@ Lucide는 일반 named glyph import를 사용한다. builtin `no-restricted-impo
 ```sh
 node scripts/check-ui-contract-pr.mjs --base <base-sha> --head <head-sha>
 ```
+
+검사 정책·config·legacy snapshot은 현재 PR base를 신뢰하고, changed paths와 source·catalog·visual/non-visual AST 비교는 base/head의 공통 조상부터 head까지의 변경만 분석한다.
 
 ## 검토 증거와 남은 한계
 
