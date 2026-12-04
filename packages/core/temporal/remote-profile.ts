@@ -1,5 +1,6 @@
 import { normalizeHandle } from '../utils';
-import type { WorkflowDefinition } from './client';
+import { hashedWorkflowId } from './workflow-id';
+import type { WorkflowDefinition, WorkflowDefinitionWithLegacyId } from './client';
 
 export const REMOTE_PROFILE_LOOKUP_WORKFLOW_TYPE = 'remoteProfileLookupWorkflow';
 
@@ -29,40 +30,50 @@ export type RemoteProfileLookupInput =
   | RemoteProfileHandleLookupInput
   | RemoteProfileActorLookupInput;
 
-export const remoteProfileLookupWorkflow: WorkflowDefinition<
+const remoteProfileLookupPayload = (input: RemoteProfileLookupInput): string => {
+  if ('domain' in input) {
+    return JSON.stringify([
+      input.domain,
+      normalizeHandle(input.handle),
+      input.profileId ?? 'configured-local',
+    ]);
+  }
+
+  return JSON.stringify([
+    input.actorUri,
+    input.profileId ?? 'configured-local',
+    input.contextOrigin ?? 'configured-local',
+    input.receipt?.activityUri ?? input.receipt?.receivedAt ?? 'without-receipt',
+  ]);
+};
+
+export const remoteProfileLookupWorkflow: WorkflowDefinitionWithLegacyId<
   (input: RemoteProfileLookupInput) => Promise<string | null>
 > = {
   workflow: REMOTE_PROFILE_LOOKUP_WORKFLOW_TYPE,
-  workflowIdFromArgs: (input) => {
-    if ('domain' in input) {
-      return `${REMOTE_PROFILE_LOOKUP_WORKFLOW_TYPE}:${JSON.stringify([
-        input.domain,
-        normalizeHandle(input.handle),
-        input.profileId ?? 'configured-local',
-      ])}`;
-    }
-
-    return `${REMOTE_PROFILE_LOOKUP_WORKFLOW_TYPE}:${JSON.stringify([
-      input.actorUri,
-      input.profileId ?? 'configured-local',
-      input.contextOrigin ?? 'configured-local',
-      input.receipt?.activityUri ?? input.receipt?.receivedAt ?? 'without-receipt',
-    ])}`;
-  },
+  workflowIdFromArgs: (input) =>
+    hashedWorkflowId(REMOTE_PROFILE_LOOKUP_WORKFLOW_TYPE, remoteProfileLookupPayload(input)),
+  legacyWorkflowIdFromArgs: (input) =>
+    `${REMOTE_PROFILE_LOOKUP_WORKFLOW_TYPE}:${remoteProfileLookupPayload(input)}`,
 };
 
 export const REMOTE_PROFILE_REFRESH_WORKFLOW_TYPE = 'remoteProfileRefreshWorkflow';
 
-export const remoteProfileRefreshWorkflow: WorkflowDefinition<
+const remoteProfileRefreshPayload = (input: RemoteProfileMaterializationInput): string =>
+  JSON.stringify(
+    input.contextOrigin !== undefined
+      ? [input.actorUri, input.profileId ?? 'configured-local', input.contextOrigin]
+      : [input.actorUri, input.profileId ?? 'configured-local'],
+  );
+
+export const remoteProfileRefreshWorkflow: WorkflowDefinitionWithLegacyId<
   (input: RemoteProfileMaterializationInput) => Promise<string>
 > = {
   workflow: REMOTE_PROFILE_REFRESH_WORKFLOW_TYPE,
   workflowIdFromArgs: (input) =>
-    `${REMOTE_PROFILE_REFRESH_WORKFLOW_TYPE}:${JSON.stringify(
-      input.contextOrigin !== undefined
-        ? [input.actorUri, input.profileId ?? 'configured-local', input.contextOrigin]
-        : [input.actorUri, input.profileId ?? 'configured-local'],
-    )}`,
+    hashedWorkflowId(REMOTE_PROFILE_REFRESH_WORKFLOW_TYPE, remoteProfileRefreshPayload(input)),
+  legacyWorkflowIdFromArgs: (input) =>
+    `${REMOTE_PROFILE_REFRESH_WORKFLOW_TYPE}:${remoteProfileRefreshPayload(input)}`,
 };
 
 export type RemoteProfileUpdateInput = {
@@ -81,11 +92,14 @@ export const remoteProfileUpdateWorkflow: WorkflowDefinition<
 > = {
   workflow: REMOTE_PROFILE_UPDATE_WORKFLOW_TYPE,
   workflowIdFromArgs: (input) =>
-    `${REMOTE_PROFILE_UPDATE_WORKFLOW_TYPE}:${JSON.stringify([
-      input.actorUri,
-      input.receipt.activityUri ?? input.receipt.receivedAt,
-      input.receipt.receivedAt,
-    ])}`,
+    hashedWorkflowId(
+      REMOTE_PROFILE_UPDATE_WORKFLOW_TYPE,
+      JSON.stringify([
+        input.actorUri,
+        input.receipt.activityUri ?? input.receipt.receivedAt,
+        input.receipt.receivedAt,
+      ]),
+    ),
 };
 
 export type RemoteProfileFeaturedSyncInput = {

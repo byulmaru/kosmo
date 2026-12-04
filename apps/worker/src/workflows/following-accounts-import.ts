@@ -12,7 +12,7 @@ import {
 } from '@temporalio/workflow';
 import { z } from 'zod';
 import { workflowActivityOptions } from './activity-options';
-import { runChildWorkflow } from './child';
+import { runChildWorkflow, withHashedWorkflowIdPatch } from './child';
 import { settleEffects } from './settle-effects';
 import type {
   FollowingAccountsImportInput,
@@ -110,7 +110,7 @@ export async function followingAccountsImportWorkflow(
               {
                 ...remoteProfileLookupWorkflow,
                 workflowIdFromArgs: (lookupInput: RemoteProfileLookupInput) =>
-                  `${remoteProfileLookupWorkflow.workflowIdFromArgs(lookupInput)}:following-import:${parentWorkflowId}:${index}`,
+                  `${withHashedWorkflowIdPatch(remoteProfileLookupWorkflow).workflowIdFromArgs(lookupInput)}:following-import:${parentWorkflowId}:${index}`,
               },
               {
                 mode: 'execute',

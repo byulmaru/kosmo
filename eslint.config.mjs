@@ -173,7 +173,7 @@ const config = ts.config(
       '@eslint-react/no-class-component': 'error',
     },
   },
-  workflowEffects,
+  ...workflowEffects,
   {
     files: ['apps/web/e2e/**/*.{js,mjs,ts}'],
     linterOptions: { noInlineConfig: true },

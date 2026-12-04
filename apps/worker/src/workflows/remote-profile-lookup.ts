@@ -10,7 +10,7 @@ import {
 } from '@temporalio/workflow';
 import { z } from 'zod';
 import { workflowActivityOptions } from './activity-options';
-import { runChildWorkflow } from './child';
+import { runChildWorkflow, withHashedWorkflowIdPatch } from './child';
 import type {
   RemoteProfileActorLookupInput,
   RemoteProfileLookupInput,
@@ -69,8 +69,9 @@ const startRefreshIfNeeded = async (
     return state.profileId;
   }
 
+  const refreshWorkflow = withHashedWorkflowIdPatch(remoteProfileRefreshWorkflow);
   try {
-    await runChildWorkflow(remoteProfileRefreshWorkflow, {
+    await runChildWorkflow(refreshWorkflow, {
       mode: 'start',
       args: [input],
       cancellationType: ChildWorkflowCancellationType.ABANDON,

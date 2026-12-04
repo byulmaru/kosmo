@@ -9,7 +9,7 @@ import {
   WorkflowIdReusePolicy,
 } from '@temporalio/workflow';
 import { workflowActivityOptions } from './activity-options';
-import { runChildWorkflow } from './child';
+import { runChildWorkflow, withHashedWorkflowIdPatch } from './child';
 import type {
   RemotePostLookupResult,
   RemoteProfileFeaturedSyncInput,
@@ -31,10 +31,11 @@ export async function remoteProfileFeaturedWorkflow(
     return;
   }
 
+  const lookupWorkflow = withHashedWorkflowIdPatch(remotePostLookupWorkflow);
   let remainingDocumentBytes = REMOTE_POST_LOOKUP_MAX_DOCUMENT_BYTES - collection.documentBytes;
   const postIds: string[] = [];
   for (const objectUri of collection.itemUris) {
-    const result: RemotePostLookupResult = await runChildWorkflow(remotePostLookupWorkflow, {
+    const result: RemotePostLookupResult = await runChildWorkflow(lookupWorkflow, {
       mode: 'execute',
       args: [
         {

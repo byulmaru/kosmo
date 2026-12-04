@@ -1,4 +1,5 @@
-import type { WorkflowDefinition } from './client';
+import { hashedWorkflowId } from './workflow-id';
+import type { WorkflowDefinition, WorkflowDefinitionWithLegacyId } from './client';
 import type { ActivityPubPostCreateInput } from './post-create';
 
 export const REMOTE_POST_LOOKUP_WORKFLOW_TYPE = 'remotePostLookupWorkflow';
@@ -56,15 +57,20 @@ export type RemotePostLookupResult =
       readonly documentBytes: number;
     };
 
-export const remotePostLookupWorkflow: WorkflowDefinition<
+const remotePostLookupPayload = (input: RemotePostLookupInput): string =>
+  JSON.stringify([
+    input.objectUri,
+    input.signingProfileId ?? 'configured-local',
+    input.advertisingActorUri ?? 'any-author',
+    input.maxDocumentBytes ?? REMOTE_POST_LOOKUP_MAX_DOCUMENT_BYTES,
+  ]);
+
+export const remotePostLookupWorkflow: WorkflowDefinitionWithLegacyId<
   (input: RemotePostLookupInput) => Promise<RemotePostLookupResult>
 > = {
   workflow: REMOTE_POST_LOOKUP_WORKFLOW_TYPE,
   workflowIdFromArgs: (input) =>
-    `${REMOTE_POST_LOOKUP_WORKFLOW_TYPE}:${JSON.stringify([
-      input.objectUri,
-      input.signingProfileId ?? 'configured-local',
-      input.advertisingActorUri ?? 'any-author',
-      input.maxDocumentBytes ?? REMOTE_POST_LOOKUP_MAX_DOCUMENT_BYTES,
-    ])}`,
+    hashedWorkflowId(REMOTE_POST_LOOKUP_WORKFLOW_TYPE, remotePostLookupPayload(input)),
+  legacyWorkflowIdFromArgs: (input) =>
+    `${REMOTE_POST_LOOKUP_WORKFLOW_TYPE}:${remotePostLookupPayload(input)}`,
 };
