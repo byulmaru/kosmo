@@ -128,8 +128,12 @@ const workflowArgsSchema = z
     }
   });
 
-const { generatePostIdActivity, getPostRequestMediaStateActivity, reconcilePostRequestActivity } =
-  proxyActivities<typeof activities>(workflowActivityOptions);
+const {
+  generatePostIdActivity,
+  getPostRequestMediaStateActivity,
+  reconcilePostRequestActivity,
+  reserveIdActivity,
+} = proxyActivities<typeof activities>(workflowActivityOptions);
 const { waitForPostRequestMediaUploadActivity } = proxyActivities<typeof activities>({
   ...workflowActivityOptions,
   heartbeatTimeout: '1 minute',
@@ -547,7 +551,9 @@ export async function postRequestWorkflow(
       postId:
         snapshot.postId ??
         (snapshot.input.admissionId === undefined
-          ? await generatePostIdActivity()
+          ? patched('generic-id-activity-v1')
+            ? await reserveIdActivity()
+            : await generatePostIdActivity()
           : await generatePostIdActivity(snapshot.input)),
     };
   } catch (error) {

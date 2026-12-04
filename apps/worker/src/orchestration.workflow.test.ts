@@ -241,6 +241,7 @@ test(
           } as const;
         },
         generatePostIdActivity: async () => crypto.randomUUID(),
+        reserveIdActivity: async () => crypto.randomUUID(),
         createPostActivity: async ({ input }: { input: ActivityPubPostCreateInput }) => {
           if (input.objectUri === itemUris[0]) {
             return {
