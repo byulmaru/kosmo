@@ -37,6 +37,7 @@ const reply = fn();
 const bookmark = fn();
 const more = fn();
 const deletionMutationRequest = fn();
+const postEditRequest = fn();
 const reactionMutationRequest = fn();
 const playgroundBookmark = fn();
 const playgroundReply = fn();
@@ -1458,6 +1459,28 @@ export const AuthorPostDeletion: Story = {
       onMutationRequest={deletionMutationRequest}
       selectedProfileId="profile-author"
     />
+  ),
+};
+
+export const AuthorPostEditMenuOrder: Story = {
+  globals: { viewport: { isRotated: false, value: 'kosmoFull' } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    postEditRequest.mockClear();
+
+    await userEvent.click(canvas.getByRole('button', { name: '더 보기' }));
+    const menu = await screen.findByRole('menu', { name: '더 보기 메뉴' });
+    const items = within(menu).getAllByRole('menuitem');
+    const editItem = within(menu).getByRole('menuitem', { name: '게시글 수정' });
+    const deleteItem = within(menu).getByRole('menuitem', { name: '게시글 삭제' });
+    expect(items.indexOf(editItem)).toBeGreaterThanOrEqual(0);
+    expect(items.indexOf(editItem)).toBeLessThan(items.indexOf(deleteItem));
+
+    await userEvent.click(editItem);
+    await waitFor(() => expect(postEditRequest).toHaveBeenCalledTimes(1));
+  },
+  render: () => (
+    <PostActionBarFixture onEdit={postEditRequest} selectedProfileId="profile-author" />
   ),
 };
 
