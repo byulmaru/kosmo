@@ -22,7 +22,10 @@ import {
   PostMediaViewerContent,
   PostMediaViewerQueryState,
 } from './PostMediaViewer';
-import { PostMediaViewerHostContext } from './PostMediaViewerContext';
+import {
+  PostMediaViewerHostContext,
+  PostMediaViewerNavigationCloseContext,
+} from './PostMediaViewerContext';
 import { focusPostMediaViewerTarget } from './postMediaViewerSession';
 import { PostMediaViewerThread } from './PostMediaViewerThread';
 import { getPostReplyActionCount } from './postReplyCount';
@@ -135,24 +138,26 @@ export function PostMediaViewerHostProvider({ children }: PropsWithChildren) {
         {children}
       </View>
       {session ? (
-        <PostMediaViewer
-          fallbackFocus={fallbackFocus}
-          onClose={closeViewer}
-          originControl={session.originControl}
-          selectedIndex={session.selectedIndex}
-        >
-          <RouteBoundary
-            error={(retry) => <PostMediaViewerQueryState onRetry={retry} />}
-            loading={<PostMediaViewerQueryState loading />}
-            title="게시글을 불러오지 못했어요"
+        <PostMediaViewerNavigationCloseContext.Provider value={closeViewer}>
+          <PostMediaViewer
+            fallbackFocus={fallbackFocus}
+            onClose={closeViewer}
+            originControl={session.originControl}
+            selectedIndex={session.selectedIndex}
           >
-            <PostMediaViewerHostContent
-              onClose={closeViewer}
-              onDeleted={handleDeleted}
-              session={session}
-            />
-          </RouteBoundary>
-        </PostMediaViewer>
+            <RouteBoundary
+              error={(retry) => <PostMediaViewerQueryState onRetry={retry} />}
+              loading={<PostMediaViewerQueryState loading />}
+              title="게시글을 불러오지 못했어요"
+            >
+              <PostMediaViewerHostContent
+                onClose={closeViewer}
+                onDeleted={handleDeleted}
+                session={session}
+              />
+            </RouteBoundary>
+          </PostMediaViewer>
+        </PostMediaViewerNavigationCloseContext.Provider>
       ) : null}
     </PostMediaViewerHostContext.Provider>
   );
