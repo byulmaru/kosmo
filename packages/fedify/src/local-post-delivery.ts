@@ -19,7 +19,7 @@ import {
   ProfileState,
 } from '@kosmo/core/enums';
 import { loadQuoteConsentForPost } from '@kosmo/core/services';
-import { currentPostMentionWhere } from '@kosmo/core/visibility';
+import { currentPostMentionWhere, profileBlockVisibilityWhere } from '@kosmo/core/visibility';
 import { and, eq, inArray, isNotNull, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { isHttpUri } from './activitypub-uri';
@@ -77,6 +77,12 @@ const getMentionDeliveryRecipients = async (postId: string, contentId: string) =
         eq(Instances.kind, InstanceKind.ACTIVITYPUB),
         eq(Instances.state, InstanceState.ACTIVE),
         isNotNull(ActivityPubActors.inboxUri),
+        // Mastodon처럼 작성자가 Block한 대상 서버에는 보내지 않는다. 반대 방향은 수신 측이 막는다.
+        profileBlockVisibilityWhere({
+          database: db,
+          ownerProfileId: Posts.profileId,
+          targetProfileId: PostMentions.profileId,
+        }),
       ),
     );
   const profileIds = new Set<string>();
@@ -100,7 +106,18 @@ const getMentionedProfileIdsAcrossRevisions = async (postId: string): Promise<st
     .selectDistinct({ profileId: PostMentions.profileId })
     .from(PostMentions)
     .innerJoin(PostContents, eq(PostContents.id, PostMentions.postContentId))
-    .where(or(eq(PostMentions.postId, postId), eq(PostContents.postId, postId)));
+    .innerJoin(Posts, eq(Posts.id, postId))
+    .where(
+      and(
+        or(eq(PostMentions.postId, postId), eq(PostContents.postId, postId)),
+        // 이전 revision의 Mention 대상이라도 작성자가 Block했다면 Update를 보내지 않는다.
+        profileBlockVisibilityWhere({
+          database: db,
+          ownerProfileId: Posts.profileId,
+          targetProfileId: PostMentions.profileId,
+        }),
+      ),
+    );
   return rows.map(({ profileId }) => profileId);
 };
 

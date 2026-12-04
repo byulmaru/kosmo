@@ -56,6 +56,7 @@ let PostContents: typeof CoreDb.PostContents;
 let PostContentHashtags: typeof CoreDb.PostContentHashtags;
 let PostMentions: typeof CoreDb.PostMentions;
 let Posts: typeof CoreDb.Posts;
+let ProfileBlocks: typeof CoreDb.ProfileBlocks;
 let ProfileFollows: typeof CoreDb.ProfileFollows;
 let Profiles: typeof CoreDb.Profiles;
 let sendLocalPostCreate: typeof LocalPostDelivery.sendLocalPostCreate;
@@ -90,6 +91,7 @@ describe('ActivityPub Local Post delivery', () => {
       PostContentHashtags,
       PostMentions,
       Posts,
+      ProfileBlocks,
       ProfileFollows,
       Profiles,
     } = await import('@kosmo/core/db'));
@@ -540,6 +542,111 @@ describe('ActivityPub Local Post delivery', () => {
     assert.deepEqual(
       activity.toIds.map((uri) => uri.href),
       [],
+    );
+  });
+
+  test('작성자가 Block한 Mention 대상은 DIRECT Create 전달 수신자에서 빠진다', async () => {
+    const author = await createProfile({ kind: InstanceKind.LOCAL });
+    const blockedTarget = await createRemoteActor({
+      handle: 'direct-author-blocked-target',
+      sharedInbox: true,
+    });
+    const allowedTarget = await createRemoteActor({
+      handle: 'direct-author-allowed-target',
+      sharedInbox: true,
+    });
+    await db.insert(ProfileBlocks).values({
+      ownerProfileId: author.id,
+      targetProfileId: blockedTarget.profile.id,
+    });
+    const post = await createPost(author.id, { visibility: PostVisibility.DIRECT });
+    const contentId = await createPostContentWithMentions(post.id, [
+      blockedTarget.profile.id,
+      allowedTarget.profile.id,
+    ]);
+    await db.update(Posts).set({ currentContentId: contentId }).where(eq(Posts.id, post.id));
+    const fixture = createContextFixture();
+    mock.method(localOutboundFederation, 'createContext', () => fixture.context);
+
+    await sendLocalPostCreate(post.id);
+
+    assert.equal(fixture.calls.length, 1);
+    assert.deepEqual(
+      fixture.calls[0]?.recipients.map((recipient) => recipient.id?.href),
+      [allowedTarget.actorUri],
+    );
+    assert.deepEqual(
+      fixture.calls[0]?.activity.toIds.map((uri) => uri.href),
+      [allowedTarget.actorUri],
+    );
+  });
+
+  test('대상이 작성자를 Block한 Mention은 DIRECT Create 전달 수신자에 남는다', async () => {
+    const author = await createProfile({ kind: InstanceKind.LOCAL });
+    const blockingTarget = await createRemoteActor({
+      handle: 'direct-target-blocks-author',
+      sharedInbox: true,
+    });
+    await db.insert(ProfileBlocks).values({
+      ownerProfileId: blockingTarget.profile.id,
+      targetProfileId: author.id,
+    });
+    const post = await createPost(author.id, { visibility: PostVisibility.DIRECT });
+    const contentId = await createPostContentWithMentions(post.id, [blockingTarget.profile.id]);
+    await db.update(Posts).set({ currentContentId: contentId }).where(eq(Posts.id, post.id));
+    const fixture = createContextFixture();
+    mock.method(localOutboundFederation, 'createContext', () => fixture.context);
+
+    await sendLocalPostCreate(post.id);
+
+    assert.equal(fixture.calls.length, 1);
+    assert.deepEqual(
+      fixture.calls[0]?.recipients.map((recipient) => recipient.id?.href),
+      [blockingTarget.actorUri],
+    );
+    assert.deepEqual(
+      fixture.calls[0]?.activity.toIds.map((uri) => uri.href),
+      [blockingTarget.actorUri],
+    );
+  });
+
+  test('작성자가 Block한 대상은 이전 revision의 Mention이어도 DIRECT Update를 받지 않는다', async () => {
+    const author = await createProfile({ kind: InstanceKind.LOCAL });
+    const blockedTarget = await createRemoteActor({
+      handle: 'update-direct-author-blocked',
+      sharedInbox: true,
+    });
+    const allowedTarget = await createRemoteActor({
+      handle: 'update-direct-author-allowed',
+      sharedInbox: true,
+    });
+    await db.insert(ProfileBlocks).values({
+      ownerProfileId: author.id,
+      targetProfileId: blockedTarget.profile.id,
+    });
+    const post = await createPost(author.id, { visibility: PostVisibility.DIRECT });
+    assert.ok(post.currentContentId);
+    await addPostMentions(post.currentContentId, [blockedTarget.profile.id]);
+    const editedContentId = await createPostContentWithMentions(post.id, [
+      allowedTarget.profile.id,
+    ]);
+    await db
+      .update(Posts)
+      .set({ currentContentId: editedContentId, lastEditedAt: Temporal.Now.instant() })
+      .where(eq(Posts.id, post.id));
+    const fixture = createContextFixture();
+    mock.method(localOutboundFederation, 'createContext', () => fixture.context);
+
+    await sendLocalPostUpdate({ contentId: editedContentId, postId: post.id });
+
+    assert.equal(fixture.calls.length, 1);
+    assert.deepEqual(
+      fixture.calls[0]?.recipients.map((recipient) => recipient.id?.href),
+      [allowedTarget.actorUri],
+    );
+    assert.deepEqual(
+      fixture.calls[0]?.activity.toIds.map((uri) => uri.href),
+      [allowedTarget.actorUri],
     );
   });
 

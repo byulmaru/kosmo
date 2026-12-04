@@ -191,6 +191,8 @@ Post, Reply Parent Post, Quote의 direct Repost Source Post, Repost의 Source Po
 - 여러 Profile이 멘션되면 각 Recipient별로 분류한다. 같은 Post가 원글 작성자에게는 Reply,
   다른 Mentioned Profile에게는 Mention의 원인이 될 수 있다. 각 Recipient의 조회·생성 억제 정책은
   그대로 적용한다.
+- Mention 대상이 원인 Post 작성자와 Profile Block 관계(어느 방향이든)에 있으면 그 Recipient에게 Mention
+  Notification과 push를 만들거나 보내지 않는다. Block은 Mention 작성 자체를 막지 않으므로 이 억제만 적용한다.
 
 표시 문구와 원글 미리보기 여부는 [Notification presentation](../../design/notifications.md)이
 소유하며, 알림 UI의 구성만으로 Related Post나 Recipient 관계를 바꾸지 않는다.

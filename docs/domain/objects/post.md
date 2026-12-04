@@ -158,12 +158,15 @@ Reply·Quote·Repost 작성은 각 입력 Parent·Source Post의 Author Profile�
 Post·Reply·Quote 작성에서 bare `@handle`과 configured Local domain으로 적은 qualified handle은 configured Local Instance에, 다른 domain의
 qualified `@handle@domain`은 저장된 eligible ActivityPub Profile에 정확히 일치할 때 Mention 대상이 된다. 작성 중 remote Profile을 resolve하지 않는다.
 Unknown, malformed, ineligible token은 일반 text로 남긴다.
-작성자가 같은 범위를 명시적으로 선택하면 selected target이 typed token보다 우선하고, selected target의 현재 handle, 본문 범위, visibility와
-양방향 Block 검증을 유지한다. 이 검증은 실제 작성 Profile 기준이다. 명시적으로 선택했지만 본문이 일치하지 않거나 target을 이용할 수 없으면
+작성자가 같은 범위를 명시적으로 선택하면 selected target이 typed token보다 우선하고, selected target의 현재 handle, 본문 범위와 visibility 검증을 유지한다. 이 검증은 실제 작성 Profile 기준이다. 명시적으로 선택했지만 본문이 일치하지 않거나 target을 이용할 수 없으면
 전체 작성 요청을 거부한다. Local Mention 자체는 Post Visibility를 선택하지 않는다. Public·Unlisted는 기존 조회 범위를
 유지하고 Followers Only는 기존 Mentioned Profile 조회 권한을 유지한다. `Mentioned Profiles` Post의 제한 조회 범위와 Local Post
 작성 시 최소 관계 조건은 위 Post Visibility 정의를 따른다. Local Mention은 outbound ActivityPub Mention이나
 Notification 정책을 바꾸지 않는다.
+
+Block 관계(어느 방향이든)만으로는 Mention 생성과 글 수정을 거부하거나 일반 text로 낮추지 않으며, 작성과 수정에 같은 규칙을 쓴다.
+Block 관계인 Mention 대상에게는 Mention Notification과 push를 보내지 않는다. 열람은 Mention과 무관하게 기존 Profile Block 조회 규칙을 따르며,
+Mention은 열람 권한을 새로 만들거나 없애지 않는다. 원격 전달과 DIRECT 열람의 세부 규칙은 [ADR 0030](../decisions/0030-post-content-mention-identity.md)의 2026-12-04 결정을 따른다.
 
 새 Local 작성과 새 Remote Note 수신의 현재 Mentioned Profile 집합은 본문의 실제 검증된 Mention node에서만 파생한다. 입력 token이나
 ActivityPub typed Mention identity만으로는 집합에 추가하지 않는다. inbound identity 확인과 body 변환은 [ADR 0030](../decisions/0030-post-content-mention-identity.md)의 기존 검증을 따르며, 현재 집합의 소유권과 Mentioned Profiles Note의 body node 조건은 [ADR 0032](../decisions/0032-current-post-mentions-from-body-nodes.md)를 따른다.
@@ -284,6 +287,7 @@ Notification이 소유하며, Quote·Reply Parent·Repost Source의 구조와 �
   `@알 수 없는 사용자`를 표시하고 link 없이 유지하며, Profile의 ActivityPub URI·외부 Profile URL로 우회하지 않는다. unresolved·malformed·
   identity mismatch가 안전한 link/text fallback으로 저장된 경우 Profile 이동 affordance를 만들지 않는다. Mention된 Profile 조회는
   기존 Profile 조회 조건과 Post 조회 정책을 따르며 viewer별 Profile Domain Block 정책을 Mention 표시에서 새로 조합하지 않는다.
+  Profile Block 관계(어느 방향이든)도 Mention 표시 조건이 아니므로, 조회할 수 있는 Profile은 Block 관계여도 `@이름`으로 표시한다.
 
 ### Post 상세
 
