@@ -596,14 +596,22 @@ describe('inbound Delete dispatch', () => {
 
     test('a live actor, a server error, or a network failure keeps the profile active', async () => {
       const cases = [
-        { loader: liveActorLoader(), name: 'live actor', uri: 'https://remote.example/users/live' },
-        { loader: statusLoader(500), name: '500', uri: 'https://remote.example/users/server' },
+        {
+          loader: liveActorLoader(),
+          name: 'live actor',
+          uri: 'https://live.remote.example/users/live',
+        },
+        {
+          loader: statusLoader(500),
+          name: '500',
+          uri: 'https://server.remote.example/users/server',
+        },
         {
           loader: mock.fn(async (url: string) => {
             throw new FetchError(url, 'network down');
           }),
           name: 'network failure',
-          uri: 'https://remote.example/users/network',
+          uri: 'https://network.remote.example/users/network',
         },
       ];
 
