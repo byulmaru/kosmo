@@ -158,6 +158,9 @@ jobs:
         timeout-minutes: 20
         working-directory: apps/app
         shell: bash
+        # repack-app bundles unminified Hermes output with a source map and a cold Metro cache, which exceeds the 4GB default here (ubuntu-24.04 has 16GB).
+        env:
+          NODE_OPTIONS: '--max-old-space-size=8192'
         run: |
           set -euo pipefail
           mkdir -p "${RUNNER_TEMP}/repacked"
@@ -394,6 +397,9 @@ jobs:
         timeout-minutes: 20
         working-directory: apps/app
         shell: bash
+        # repack-app bundles unminified Hermes output with a source map and a cold Metro cache, which exceeds the 4GB default here (macos-26 arm64 has 7GB).
+        env:
+          NODE_OPTIONS: '--max-old-space-size=6144'
         run: |
           set -euo pipefail
           mkdir -p "${RUNNER_TEMP}/repacked"
