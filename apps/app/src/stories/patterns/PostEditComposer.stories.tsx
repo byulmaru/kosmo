@@ -139,11 +139,12 @@ function PostEditComposerStoryHost() {
 }
 
 const meta = {
+  component: PostEditComposerSurface,
   title: 'KOSMO/Patterns/Post/Edit Composer',
 } satisfies Meta;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj<typeof PostEditComposerStoryHost>;
 
 export const Prefilled: Story = {
   globals: { viewport: { isRotated: false, value: 'kosmoFull' } },
