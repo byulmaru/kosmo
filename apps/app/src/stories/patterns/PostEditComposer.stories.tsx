@@ -185,3 +185,23 @@ export const ChangedEnablesSubmit: Story = {
   },
   render: () => <PostEditComposerStoryHost />,
 };
+
+export const ExistingMediaSensitiveOnly: Story = {
+  globals: { viewport: { isRotated: false, value: 'kosmoFull' } },
+  play: async () => {
+    const dialog = await screen.findByRole('dialog', { name: '게시글 수정 쓰기' });
+    const dialogScope = within(dialog);
+
+    await userEvent.click(dialogScope.getByRole('button', { name: '첨부 이미지 1 편집' }));
+    await waitFor(() => expect(dialogScope.getByRole('tab', { name: '민감도' })).toBeVisible());
+
+    expect(dialogScope.queryByRole('tab', { name: '대체 텍스트' })).toBeNull();
+    expect(dialogScope.queryByRole('tab', { name: '이용조건' })).toBeNull();
+    expect(dialogScope.queryByRole('button', { name: '첨부 이미지 1 ALT 편집' })).toBeNull();
+
+    await userEvent.click(dialogScope.getByRole('switch', { name: '민감한 이미지' }));
+    await userEvent.click(dialogScope.getByRole('button', { name: '완료' }));
+    await waitFor(() => expect(dialogScope.getByRole('button', { name: '수정' })).toBeEnabled());
+  },
+  render: () => <PostEditComposerStoryHost />,
+};

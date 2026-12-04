@@ -97,7 +97,9 @@ export function PostComposerMediaItemsTarget({
           const itemNumber = index + 1;
           const ready = item.state === 'ready';
           const failed = item.state === 'failed';
-          const canEdit = item.kind !== 'existing' && (ready || item.requiresReselection);
+          const sensitiveOnly = item.kind === 'existing';
+          const altEditable = !sensitiveOnly && (ready || item.requiresReselection);
+          const canEdit = sensitiveOnly || altEditable;
           const previewStyle = [
             styles.preview,
             item.state === 'uploading' ? styles.pendingPreview : null,
@@ -136,7 +138,7 @@ export function PostComposerMediaItemsTarget({
                 },
               ]}
             >
-              {canEdit && onEdit ? (
+              {altEditable && onEdit ? (
                 <Pressable
                   accessibilityLabel={`첨부 이미지 ${itemNumber} 대체 텍스트 편집`}
                   accessibilityRole="button"
@@ -169,7 +171,7 @@ export function PostComposerMediaItemsTarget({
                 <IconButton
                   accessibilityLabel={`첨부 이미지 ${itemNumber} 편집`}
                   disabled={disabled}
-                  onPress={() => onEdit(item.key, 'alt')}
+                  onPress={() => onEdit(item.key, sensitiveOnly ? 'sensitive' : 'alt')}
                   style={styles.editAction}
                   visualSize={actionVisualSize}
                   visualStyle={[
@@ -212,7 +214,7 @@ export function PostComposerMediaItemsTarget({
 
               {canEdit && (item.altText.trim() || sensitiveMedia) ? (
                 <View style={styles.statuses}>
-                  {item.altText.trim() ? (
+                  {altEditable && item.altText.trim() ? (
                     <StatusButton
                       accessibilityLabel={`첨부 이미지 ${itemNumber} ALT 편집`}
                       disabled={disabled}

@@ -107,8 +107,13 @@ export function ComposerMediaEditor(props: ComposerMediaEditorProps) {
   );
   const selected = props.media[selectedIndex];
   const mobile = props.presentation === 'mobile';
-  const tool = !nightshadeEnabled && props.tool === 'nightshade' ? 'alt' : props.tool;
-  const mobileState = props.mobileState ?? props.tool;
+  const lockedToSensitive = selected?.kind === 'existing';
+  const tool = lockedToSensitive
+    ? 'sensitive'
+    : !nightshadeEnabled && props.tool === 'nightshade'
+      ? 'alt'
+      : props.tool;
+  const mobileState = lockedToSensitive ? 'sensitive' : (props.mobileState ?? props.tool);
   const mobileTool =
     mobileState === 'default' || (!nightshadeEnabled && mobileState === 'nightshade')
       ? null
@@ -163,21 +168,25 @@ export function ComposerMediaEditor(props: ComposerMediaEditorProps) {
               accessibilityLabel="미디어 편집 도구"
               style={[styles.mobileActions, { borderColor: theme.borderSubtle }]}
             >
-              <MobileToolButton
-                icon={
-                  <Text style={[styles.altToolLabel, { color: theme.foregroundPrimary }]}>ALT</Text>
-                }
-                label="대체 텍스트 편집"
-                onPress={() => props.onToolChange('alt')}
-                selected={mobileTool === 'alt'}
-              />
+              {lockedToSensitive ? null : (
+                <MobileToolButton
+                  icon={
+                    <Text style={[styles.altToolLabel, { color: theme.foregroundPrimary }]}>
+                      ALT
+                    </Text>
+                  }
+                  label="대체 텍스트 편집"
+                  onPress={() => props.onToolChange('alt')}
+                  selected={mobileTool === 'alt'}
+                />
+              )}
               <MobileToolButton
                 icon={<FlagIcon color={theme.foregroundPrimary} size={iconSizes[20]} />}
                 label="민감도 편집"
                 onPress={() => props.onToolChange('sensitive')}
                 selected={mobileTool === 'sensitive'}
               />
-              {nightshadeEnabled ? (
+              {nightshadeEnabled && !lockedToSensitive ? (
                 <MobileToolButton
                   icon={
                     <Text style={[styles.altToolLabel, { color: theme.foregroundPrimary }]}>
@@ -189,12 +198,14 @@ export function ComposerMediaEditor(props: ComposerMediaEditorProps) {
                   selected={mobileTool === 'nightshade'}
                 />
               ) : null}
-              <MobileToolButton
-                icon={<CopyrightIcon color={theme.foregroundPrimary} size={iconSizes[20]} />}
-                label="이용조건"
-                onPress={() => props.onToolChange('rights')}
-                selected={mobileTool === 'rights'}
-              />
+              {lockedToSensitive ? null : (
+                <MobileToolButton
+                  icon={<CopyrightIcon color={theme.foregroundPrimary} size={iconSizes[20]} />}
+                  label="이용조건"
+                  onPress={() => props.onToolChange('rights')}
+                  selected={mobileTool === 'rights'}
+                />
+              )}
             </View>
             {mobileTool ? (
               <MobileToolSheet
@@ -210,6 +221,7 @@ export function ComposerMediaEditor(props: ComposerMediaEditorProps) {
       ) : (
         <>
           <EditorTabs
+            lockedToSensitive={lockedToSensitive}
             nightshadeEnabled={nightshadeEnabled}
             onToolChange={props.onToolChange}
             showImageEditPreview={props.showImageEditPreview ?? false}
@@ -301,18 +313,20 @@ function EditorHeader({
 }
 
 function EditorTabs({
+  lockedToSensitive,
   nightshadeEnabled,
   onToolChange,
   showImageEditPreview,
   tool,
 }: {
+  readonly lockedToSensitive: boolean;
   readonly nightshadeEnabled: boolean;
   readonly onToolChange: (tool: ComposerMediaEditorTool) => void;
   readonly showImageEditPreview: boolean;
   readonly tool: ComposerMediaEditorTool;
 }) {
   const tabs = [
-    ...(showImageEditPreview
+    ...(showImageEditPreview && !lockedToSensitive
       ? [
           <Tab
             key="image-edit"
@@ -325,9 +339,11 @@ function EditorTabs({
           />,
         ]
       : []),
-    <Tab key="alt" option={{ label: '대체 텍스트', value: 'alt' }} />,
+    ...(lockedToSensitive
+      ? []
+      : [<Tab key="alt" option={{ label: '대체 텍스트', value: 'alt' }} />]),
     <Tab key="sensitive" option={{ label: '민감도', value: 'sensitive' }} />,
-    ...(nightshadeEnabled
+    ...(nightshadeEnabled && !lockedToSensitive
       ? [
           <Tab
             key="nightshade"
@@ -335,7 +351,9 @@ function EditorTabs({
           />,
         ]
       : []),
-    <Tab key="rights" option={{ label: '이용조건', value: 'rights' }} />,
+    ...(lockedToSensitive
+      ? []
+      : [<Tab key="rights" option={{ label: '이용조건', value: 'rights' }} />]),
   ];
 
   return (
