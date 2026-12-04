@@ -184,9 +184,9 @@ open/close lifecycle만 추가한다. Reply 또는 Quote 전용 Composer를 별�
 - 수정 Composer에서는 기존 Post의 Media를 읽기 전용 썸네일로만 보여 준다. 제거 버튼, 편집 버튼, Alt Text와 Sensitive Media
   상태를 여는 control, 추가 버튼, drop과 paste 입력을 제공하지 않는다. 제출하면 기존 Media id를 원래 순서대로, Sensitive Media 값은
   원래 값 그대로 보낸다. 기존 Media의 제거와 편집은 첫 전달 범위 밖이며 후속 작업은 [GitHub #1587](https://github.com/byulmaru/kosmo/issues/1587)에서 다룬다.
-- 제출 버튼 label은 `수정`이다. 본문, Content Warning, Sensitive Media 표시, Media 목록 중 하나라도 시작 값과 달라져야 활성화하며, 변경이 없으면 disabled로 표시한다. 본문 길이 제한과 Media 업로드 중 차단 등 기존 제출 차단 조건도 그대로 적용한다.
+- 제출 버튼 label은 `수정`이다. 시작 값과 같은지 비교하지 않고 항상 활성화하며, 바뀐 내용이 없으면 서버가 수정 없이 그대로 처리한다. 본문 길이 제한과 Media 업로드 중 차단 등 기존 제출 차단 조건은 그대로 적용한다.
 - 제출은 `editPost` mutation을 사용한다. 성공하면 Composer를 닫고 toast `게시글을 수정했어요`를 표시한다. 실패하면 Composer를 유지하고 입력값과 Media 목록을 보존하며 `게시글을 수정하지 못했어요. 내용을 확인하고 다시 시도해 주세요.`를 표시한다.
-- 변경이 없으면 닫기 요청에 확인 없이 바로 닫는다. 변경이 있으면 `X`, backdrop, `Escape`와 platform back에서 기존 폐기 확인을 표시한다.
+- 수정 mode에서는 `X`, backdrop, `Escape`와 platform back에서 항상 기존 폐기 확인을 표시한다.
 
 ## 공통 Visibility
 

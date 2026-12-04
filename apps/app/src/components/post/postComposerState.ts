@@ -456,23 +456,6 @@ export function createPostComposerContextKey(
   return `${selectedProfileId}:${replyParentId ?? 'post'}:${repostSourceId ?? 'source-none'}:${editPostId ?? 'edit-none'}`;
 }
 
-export type PostEditSnapshot = Readonly<{
-  bodyText: string;
-  contentWarning: string;
-  mediaIds: readonly string[];
-  sensitiveMedia: boolean;
-}>;
-
-export function isSamePostEditSnapshot(left: PostEditSnapshot, right: PostEditSnapshot): boolean {
-  return (
-    left.bodyText === right.bodyText &&
-    left.contentWarning === right.contentWarning &&
-    left.sensitiveMedia === right.sensitiveMedia &&
-    left.mediaIds.length === right.mediaIds.length &&
-    left.mediaIds.every((mediaId, index) => mediaId === right.mediaIds[index])
-  );
-}
-
 export function createPostEditMutationInput({
   bodyText,
   contentWarning,

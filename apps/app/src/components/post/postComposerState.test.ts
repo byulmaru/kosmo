@@ -439,26 +439,6 @@ describe('post edit composer state', () => {
     );
   });
 
-  it('detects edits to body, content warning, sensitive flag, and media order', async () => {
-    const { isSamePostEditSnapshot } = await import('./postComposerState');
-    const base = {
-      bodyText: '본문',
-      contentWarning: '',
-      mediaIds: ['media-1', 'media-2'],
-      sensitiveMedia: false,
-    };
-
-    assert.equal(isSamePostEditSnapshot(base, { ...base, mediaIds: [...base.mediaIds] }), true);
-    assert.equal(isSamePostEditSnapshot(base, { ...base, bodyText: '다른 본문' }), false);
-    assert.equal(isSamePostEditSnapshot(base, { ...base, contentWarning: '스포일러' }), false);
-    assert.equal(isSamePostEditSnapshot(base, { ...base, sensitiveMedia: true }), false);
-    assert.equal(
-      isSamePostEditSnapshot(base, { ...base, mediaIds: ['media-2', 'media-1'] }),
-      false,
-    );
-    assert.equal(isSamePostEditSnapshot(base, { ...base, mediaIds: ['media-1'] }), false);
-  });
-
   it('builds the edit mutation input with an id, nullable content warning, and passthrough media and mentions', async () => {
     const { createPostEditMutationInput } = await import('./postComposerState');
 

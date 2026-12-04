@@ -27,7 +27,6 @@ import {
   createPostComposerMutationInput,
   createPostEditMutationInput,
   findPostComposerMentionQuery,
-  isSamePostEditSnapshot,
   normalizePostComposerMentionDraft,
   replacePostComposerMentionQuery,
   resolvePostComposerVisibility,
@@ -60,7 +59,6 @@ import type {
   PostComposerMentionSearchState,
   PostComposerTextSelection,
   PostEditMutationInput,
-  PostEditSnapshot,
 } from './postComposerState';
 
 type Visibility = PostComposerVisibility;
@@ -182,7 +180,6 @@ type PostComposerBaseProps = {
   initialSensitiveMedia?: boolean;
   mentionCandidates?: PostComposerMentionCandidateResults;
   onPostCreated?: (post: PostComposerCreatedPost) => void;
-  onEditDirtyChange?: (dirty: boolean) => void;
   onPostRequestAccepted?: () => void;
   onSubmitEdit?: (input: PostEditMutationInput) => Promise<void>;
   onSubmittingChange?: (submitting: boolean) => void;
@@ -338,7 +335,6 @@ function PostComposerContents({
   initialMedia,
   initialSensitiveMedia,
   onPostCreated,
-  onEditDirtyChange,
   onPostRequestAccepted,
   onSubmitEdit,
   accountId,
@@ -474,12 +470,6 @@ function PostComposerContents({
   const [commit, commitPending] = useMutation<PostComposerCreatePostMutation>(CreatePostMutation);
   const [editSubmitting, setEditSubmitting] = useState(false);
   const submitting = commitPending || editSubmitting;
-  const [initialEditSnapshot] = useState<PostEditSnapshot>(() => ({
-    bodyText: normalizePostComposerMentionDraft(initialBodyText ?? '', []).bodyText,
-    contentWarning: normalizePostContentPlainText(initialContentWarning ?? ''),
-    mediaIds: (initialMedia ?? []).map((item) => item.mediaId),
-    sensitiveMedia: initialSensitiveMedia ?? false,
-  }));
   const quoteAdmissionIdRef = useRef<string | null>(null);
   const { showToast } = useToast();
   const mountedRef = useRef(true);
@@ -490,21 +480,11 @@ function PostComposerContents({
     contentWarningText.length > 0 ||
     media.items.length > 0 ||
     media.hasPendingMedia;
-  const editSnapshot: PostEditSnapshot = {
-    bodyText,
-    contentWarning: contentWarningText,
-    mediaIds: media.items.map((item) => item.mediaId),
-    sensitiveMedia: media.sensitiveMedia,
-  };
-  const editDirty = editMode && !isSamePostEditSnapshot(editSnapshot, initialEditSnapshot);
-  const hasUnsavedDraft = editMode
-    ? editDirty
-    : hasDraftContent || visibility !== defaultVisibility;
+  const hasUnsavedDraft = editMode || hasDraftContent || visibility !== defaultVisibility;
   const remaining = postBodyMaxLength - [...bodyText].length - [...contentWarningText].length;
   const disabled =
     accountId === null ||
     submitting ||
-    (editMode && !editDirty) ||
     (bodyText.length === 0 && media.items.length === 0) ||
     media.hasPendingMedia ||
     remaining < 0;
@@ -780,12 +760,6 @@ function PostComposerContents({
   }, [onSubmittingChange, submitting]);
 
   useEffect(() => {
-    if (editMode) {
-      onEditDirtyChange?.(editDirty);
-    }
-  }, [editDirty, editMode, onEditDirtyChange]);
-
-  useEffect(() => {
     if (!focusOnMount) {
       return;
     }
@@ -984,7 +958,6 @@ function PostComposerContents({
                 showMediaAction: !editMode && items.length < 4,
                 showPollAction: false,
                 submitting,
-                editUnchanged: editMode && !editDirty,
                 visibility: productionSurface,
               };
 

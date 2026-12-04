@@ -47,7 +47,6 @@ export type ComposerSurfaceControls = Readonly<{
   registerNativeBackHandler: (handler: (() => void) | null) => void;
   renderSurface: ComposerRenderSurface;
   requestClose: () => void;
-  setHasUnsavedChanges: (hasUnsavedChanges: boolean) => void;
   setSubmitting: (submitting: boolean) => void;
   showToast: ToastShower;
 }>;
@@ -126,7 +125,6 @@ function ComposerSurfaceContents({
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [submitting, setSubmitting] = useState(false);
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(true);
   const [pendingCreatedPost, setPendingCreatedPost] = useState<PendingCreatedPost | null>(null);
   const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
   const discardConfirmRef = useRef<NativeView>(null);
@@ -164,14 +162,10 @@ function ComposerSurfaceContents({
       if (submitting || discardConfirmOpen) {
         return;
       }
-      if (!hasUnsavedChanges) {
-        closeImmediately(onClosed);
-        return;
-      }
       closeAfterDiscardRef.current = onClosed;
       setDiscardConfirmOpen(true);
     },
-    [closeImmediately, discardConfirmOpen, hasUnsavedChanges, submitting],
+    [closeImmediately, discardConfirmOpen, submitting],
   );
   const continueEditing = useCallback(() => {
     closeAfterDiscardRef.current = undefined;
@@ -391,7 +385,6 @@ function ComposerSurfaceContents({
     registerNativeBackHandler,
     renderSurface,
     requestClose,
-    setHasUnsavedChanges,
     setSubmitting,
     showToast,
   };

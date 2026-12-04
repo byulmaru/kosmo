@@ -192,39 +192,20 @@ export const Prefilled: Story = {
     expect(dialogScope.queryAllByRole('button', { name: /^첨부 이미지 \d+ 제거$/ })).toHaveLength(
       0,
     );
-    expect(dialogScope.getByRole('button', { name: '수정' })).toBeDisabled();
+    expect(dialogScope.getByRole('button', { name: '수정' })).toBeEnabled();
   },
   render: () => <PostEditComposerStoryHost />,
 };
 
-export const ChangedEnablesSubmit: Story = {
-  globals: { viewport: { isRotated: false, value: 'kosmoFull' } },
-  play: async () => {
-    const dialog = await screen.findByRole('dialog', { name: '게시글 수정 쓰기' });
-    const dialogScope = within(dialog);
-
-    expect(dialogScope.getByRole('button', { name: '수정' })).toBeDisabled();
-
-    await userEvent.type(dialogScope.getByRole('textbox', { name: '게시글 본문' }), '!');
-    await waitFor(() => expect(dialogScope.getByRole('button', { name: '수정' })).toBeEnabled());
-
-    expect(dialogScope.queryAllByRole('button', { name: /^첨부 이미지 \d+ 제거$/ })).toHaveLength(
-      0,
-    );
-  },
-  render: () => <PostEditComposerStoryHost />,
-};
-export const UnchangedCloseSkipsDiscardConfirm: Story = {
+export const UnchangedCloseShowsDiscardConfirm: Story = {
   globals: { viewport: { isRotated: false, value: 'kosmoFull' } },
   play: async () => {
     const dialog = await screen.findByRole('dialog', { name: '게시글 수정 쓰기' });
     const dialogScope = within(dialog);
 
     await userEvent.click(dialogScope.getByRole('button', { name: '닫기' }));
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: '게시글 수정 쓰기' })).toBeNull(),
-    );
-    expect(screen.queryByText('게시글 수정을 취소할까요?')).toBeNull();
+    expect(await screen.findByText('게시글 수정을 취소할까요?')).toBeVisible();
+    expect(screen.getByRole('dialog', { name: '게시글 수정 쓰기' })).toBeVisible();
   },
   render: () => <PostEditComposerStoryHost />,
 };
