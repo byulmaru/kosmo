@@ -35,8 +35,9 @@ const plugin = {
     ]),
     'activity-pick-allowlist': restrictedSyntax([
       {
+        // 막는 대상은 Activity 이름을 Pick에 다시 적는 것이므로 typeof activities만 본다.
         selector:
-          "TSTypeReference[typeName.name='Pick'] > TSTypeParameterInstantiation > TSTypeQuery:first-child",
+          "TSTypeReference[typeName.name='Pick'] > TSTypeParameterInstantiation > TSTypeQuery:first-child[exprName.name='activities']",
         message:
           'Use `proxyActivities<typeof activities>()` and destructure the Activities you call. A `Pick` allowlist is not an isolation boundary; split Worker registries or task queues instead.',
       },

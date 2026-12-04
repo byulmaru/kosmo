@@ -91,11 +91,19 @@ const cases = [
         'apps/worker/src/workflows/example.ts',
         "import type * as activities from '../activities';\n\nexport type Allowed = Pick<typeof activities, 'sendActivity'>;\n",
       ],
+      [
+        'apps/worker/src/workflows/example.ts',
+        "import type * as activities from '../activities';\n\nexport type Allowed = Pick<typeof activities, 'a' | 'b'>;\n",
+      ],
     ],
     allowed: [
       [
         'apps/worker/src/workflows/example.ts',
         "export type Details = Pick<{ error: string; result: string }, 'error'>;\n",
+      ],
+      [
+        'apps/worker/src/workflows/example.ts',
+        "import type { Media } from '@kosmo/core/db';\n\nexport type Row = Pick<typeof Media.$inferSelect, 'id' | 'type'>;\n",
       ],
       [
         'apps/worker/src/example.workflow.test.ts',
