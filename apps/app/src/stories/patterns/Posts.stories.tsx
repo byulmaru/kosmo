@@ -63,7 +63,15 @@ import {
 import appleTouchIconUrl from '../../../public/apple-touch-icon.png?url';
 import appIconUrl from '../../../public/icon-192.png?url';
 import ogDefaultUrl from '../../../public/og-default.png?url';
-import { longBody, post, profile, profileWithPosts, shellQuery, timeline } from '../fixtures';
+import {
+  longBody,
+  post,
+  profile,
+  profileSelectionSessionResponses,
+  profileWithPosts,
+  shellQuery,
+  timeline,
+} from '../fixtures';
 import {
   checkActionBarCancelledPresses,
   checkActionBarScrollCancelledPress,
@@ -6637,6 +6645,10 @@ export const PostDetailReplyTargetedRefetch: Story = {
         }
       },
       operationResponses: {
+        ...profileSelectionSessionResponses({
+          currentSession: defaultSession.currentSession,
+          me: { ...defaultSession.me, profiles: [defaultStoryProfile, composerProfile] },
+        }),
         PostComposerCreatePostMutation: (_selectedProfileId: string | null, variables: Variables) =>
           acceptedCreatePostResponse(variables as PostComposerCreatePostMutation$variables),
         PostDetailQuery: {
