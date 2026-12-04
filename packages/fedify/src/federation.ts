@@ -33,7 +33,6 @@ import { handleInboundMove } from './inbound-move';
 import {
   hasInboundErrorBeenObserved,
   isExternalInboundError,
-  markInboundErrorObserved,
   observeInbound,
   withInboundObservability,
 } from './inbound-observability';
@@ -46,7 +45,10 @@ import {
   ensureDrizzleLocalProfileActor,
   loadDrizzleLocalProfileActorKeyPairs,
 } from './local-actor-store';
-import { ensureDrizzleLocalInstanceActorKeyPairs } from './local-instance-actor-store';
+import {
+  ensureDrizzleLocalInstanceActorKeyPairs,
+  localInstanceActorIdentifier,
+} from './local-instance-actor-store';
 import { authorizeLocalPostNote, dispatchLocalPostNote } from './local-post-note';
 import {
   countLocalPostEmojiReactions,
@@ -73,7 +75,7 @@ import type { Context, Federation, FederationOptions, InboxContext } from '@fedi
 import type { DocumentLoader } from '@fedify/fedify/runtime';
 
 const federationOrigin = process.env.PUBLIC_ORIGIN;
-export const localInstanceActorIdentifier = '~instance';
+export { localInstanceActorIdentifier };
 const localInstanceActorHandle = 'kosmo.instance';
 const documentLoaderFederation = createFederation<void>({
   allowPrivateAddress: false,
@@ -361,27 +363,7 @@ export const createKosmoFederation = (
         handleInboundUpdate(quoteContext(context), activity),
       ),
     )
-    .onUnverifiedActivity(async (context, activity, reason) => {
-      if (!(activity instanceof Delete)) {
-        return undefined;
-      }
-
-      try {
-        const disabled = await handleUnverifiedRemoteActorDelete(context, activity, reason);
-        return disabled ? new Response(null, { status: 202 }) : undefined;
-      } catch (error) {
-        markInboundErrorObserved(error);
-        observeInbound({
-          activityType: 'Delete',
-          error,
-          handler: 'delete',
-          outcome: 'internal_failure',
-          phase: 'effect',
-          reasonCode: 'unverified_actor_delete_failed',
-        });
-        throw error;
-      }
-    })
+    .onUnverifiedActivity(handleUnverifiedRemoteActorDelete)
     .onError((_context, error) => {
       if (hasInboundErrorBeenObserved(error)) {
         return;

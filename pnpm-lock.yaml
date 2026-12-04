@@ -709,9 +709,6 @@ importers:
       '@fedify/vocab':
         specifier: 2.4.5
         version: 2.4.5
-      '@fedify/vocab-runtime':
-        specifier: 2.4.5
-        version: 2.4.5
       '@kosmo/core':
         specifier: workspace:*
         version: link:../core
@@ -740,6 +737,9 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@fedify/vocab-runtime':
+        specifier: 2.4.5
+        version: 2.4.5
       tsx:
         specifier: ^4.22.4
         version: 4.22.4

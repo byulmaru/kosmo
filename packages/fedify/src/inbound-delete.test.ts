@@ -31,7 +31,7 @@ import { postContentDocumentFromText } from '@kosmo/core/post-content/server';
 import { temporalClient } from '@kosmo/core/temporal/client';
 import { eq, ne } from 'drizzle-orm';
 import { setInboundObservabilityReporter } from './inbound-observability';
-import type { DocumentLoader, InboxContext, RequestContext } from '@fedify/fedify';
+import type { DocumentLoader, InboxContext } from '@fedify/fedify';
 import type * as CoreDb from '@kosmo/core/db';
 import type * as CoreSeed from '@kosmo/core/db/seed';
 import type { deletePostPersisted as DeletePostPersisted } from '@kosmo/core/post/persistence';
@@ -60,6 +60,8 @@ let deletePostPersisted: typeof DeletePostPersisted;
 let handleInboundCreate: typeof handleInboundCreateType;
 let handleInboundDelete: typeof handleInboundDeleteType;
 let handleUnverifiedRemoteActorDelete: typeof handleUnverifiedRemoteActorDeleteType;
+let instanceKeyPair: CryptoKeyPair;
+let localInstanceActorIdentifier: string;
 let localInstanceId: string;
 
 describe('inbound Delete dispatch', () => {
@@ -85,6 +87,8 @@ describe('inbound Delete dispatch', () => {
     ({ handleInboundCreate } = await import('./inbound-create'));
     ({ handleInboundDelete } = await import('./inbound-delete'));
     ({ handleUnverifiedRemoteActorDelete } = await import('./inbound-actor-deletion'));
+    ({ localInstanceActorIdentifier } = await import('./local-instance-actor-store'));
+    instanceKeyPair = await generateCryptoKeyPair('RSASSA-PKCS1-v1_5');
     const { localInstance } = await seedDatabase({ publicOrigin });
     localInstanceId = localInstance.id;
   });
@@ -530,158 +534,119 @@ describe('inbound Delete dispatch', () => {
         .then((row) => row.state);
 
     const statusLoader = (status: number) =>
-      mock.fn(async (url: string) => {
+      mock.fn<DocumentLoader>(async (url) => {
         throw new FetchError(url, `HTTP ${status}`, new Response(null, { status }));
       });
 
-    const tombstoneLoader = () =>
-      mock.fn(async (url: string) => ({
+    const typeLoader = (type: string) =>
+      mock.fn<DocumentLoader>(async (url) => ({
         contextUrl: null,
-        document: { id: url, type: 'Tombstone' },
+        document: { id: url, type },
         documentUrl: url,
       }));
 
-    const liveActorLoader = () =>
-      mock.fn(async (url: string) => ({
-        contextUrl: null,
-        document: { id: url, type: 'Person' },
-        documentUrl: url,
-      }));
+    const selfDelete = (actorUri: URL) => new Delete({ actor: actorUri, object: actorUri });
 
-    test('a Delete whose object is the actor disables the profile when the actor is gone (410)', async () => {
-      const actorUri = new URL('https://remote.example/users/gone');
-      const profile = await createStoredRemoteActor(actorUri);
-      const objectUri = new URL('https://remote.example/notes/kept');
-      await materializeRemotePost(profile.id, objectUri);
-      const documentLoader = statusLoader(410);
-
-      await handleInboundDelete(
-        createContext(documentLoader),
-        new Delete({ actor: actorUri, object: actorUri }),
-        documentLoader,
-      );
-
-      assert.equal(await profileStateOf(profile.id), ProfileState.DISABLED);
-      assert.equal(documentLoader.mock.calls.length, 1);
-      assert.equal((await storedProjection(objectUri)).post.state, PostState.ACTIVE);
-    });
-
-    test('a Tombstone response disables the profile', async () => {
-      const actorUri = new URL('https://remote.example/users/tombstone');
-      const profile = await createStoredRemoteActor(actorUri);
-
-      const documentLoader = tombstoneLoader();
-      await handleInboundDelete(
-        createContext(documentLoader),
-        new Delete({ actor: actorUri, object: actorUri }),
-        documentLoader,
-      );
-
-      assert.equal(await profileStateOf(profile.id), ProfileState.DISABLED);
-    });
-
-    test('a 404 response disables the profile', async () => {
-      const actorUri = new URL('https://remote.example/users/missing');
-      const profile = await createStoredRemoteActor(actorUri);
-
-      const documentLoader = statusLoader(404);
-      await handleInboundDelete(
-        createContext(documentLoader),
-        new Delete({ actor: actorUri, object: actorUri }),
-        documentLoader,
-      );
-
-      assert.equal(await profileStateOf(profile.id), ProfileState.DISABLED);
-    });
-
-    test('a live actor, a server error, or a network failure keeps the profile active', async () => {
+    test('disables a tracked actor whose origin reports it gone and keeps its Posts', async () => {
       const cases = [
-        {
-          loader: liveActorLoader(),
-          name: 'live actor',
-          uri: 'https://live.remote.example/users/live',
-        },
-        {
-          loader: statusLoader(500),
-          name: '500',
-          uri: 'https://server.remote.example/users/server',
-        },
-        {
-          loader: mock.fn(async (url: string) => {
-            throw new FetchError(url, 'network down');
-          }),
-          name: 'network failure',
-          uri: 'https://network.remote.example/users/network',
-        },
+        { loader: statusLoader(410), name: 'gone' },
+        { loader: statusLoader(404), name: 'missing' },
+        { loader: typeLoader('Tombstone'), name: 'tombstone' },
       ];
 
-      for (const testCase of cases) {
-        const actorUri = new URL(testCase.uri);
+      for (const { loader, name } of cases) {
+        const actorUri = new URL(`https://${name}.remote.example/users/actor`);
         const profile = await createStoredRemoteActor(actorUri);
+        const objectUri = new URL('/notes/kept', actorUri);
+        await materializeRemotePost(profile.id, objectUri);
 
-        await handleInboundDelete(
-          createContext(testCase.loader),
-          new Delete({ actor: actorUri, object: actorUri }),
-          testCase.loader,
-        );
+        await handleInboundDelete(createContext(loader), selfDelete(actorUri));
 
-        assert.equal(await profileStateOf(profile.id), ProfileState.ACTIVE, testCase.name);
-        assert.equal(testCase.loader.mock.calls.length, 1, testCase.name);
+        assert.equal(await profileStateOf(profile.id), ProfileState.DISABLED, name);
+        assert.equal((await storedProjection(objectUri)).post.state, PostState.ACTIVE, name);
       }
     });
 
-    test('an untracked actor does not trigger any remote lookup', async () => {
-      const actorUri = new URL('https://remote.example/users/untracked');
-      const documentLoader = statusLoader(410);
+    test('keeps the profile active when the actor is live or the re-check fails', async () => {
+      const cases = [
+        { loader: typeLoader('Person'), name: 'live' },
+        { loader: statusLoader(500), name: 'error' },
+        {
+          loader: mock.fn<DocumentLoader>(async (url) => {
+            throw new FetchError(url, 'network down');
+          }),
+          name: 'network',
+        },
+      ];
+
+      for (const { loader, name } of cases) {
+        const actorUri = new URL(`https://${name}.remote.example/users/actor`);
+        const profile = await createStoredRemoteActor(actorUri);
+
+        await handleInboundDelete(createContext(loader), selfDelete(actorUri));
+
+        assert.equal(await profileStateOf(profile.id), ProfileState.ACTIVE, name);
+        assert.equal(loader.mock.calls.length, 1, name);
+      }
+    });
+
+    test('re-checks only with a request signed by the Local Instance actor', async () => {
+      const actorUri = new URL('https://remote.example/users/authorized-fetch');
+      const profile = await createStoredRemoteActor(actorUri);
+      const unsignedLoader = statusLoader(404);
+      const signedLoader = typeLoader('Person');
 
       await handleInboundDelete(
-        createContext(documentLoader),
-        new Delete({ actor: actorUri, object: actorUri }),
-        documentLoader,
+        createContext(unsignedLoader, { signedDocumentLoader: signedLoader }),
+        selfDelete(actorUri),
+      );
+      await handleInboundDelete(
+        createContext(unsignedLoader, { instanceKeyPairs: [] }),
+        selfDelete(actorUri),
       );
 
-      assert.equal(documentLoader.mock.calls.length, 0);
+      assert.equal(await profileStateOf(profile.id), ProfileState.ACTIVE);
+      assert.equal(signedLoader.mock.calls.length, 1);
+      assert.equal(unsignedLoader.mock.calls.length, 0);
     });
 
-    test('an unverified Delete with a key fetch failure from the actor origin disables a gone actor', async () => {
+    test('an untracked actor does not trigger any remote lookup', async () => {
+      const loader = statusLoader(410);
+
+      await handleInboundDelete(
+        createContext(loader),
+        selfDelete(new URL('https://remote.example/users/untracked')),
+      );
+
+      assert.equal(loader.mock.calls.length, 0);
+    });
+
+    test('an unverified self Delete is re-checked only when its key is on the actor origin', async () => {
       const actorUri = new URL('https://remote.example/users/unverified');
       const profile = await createStoredRemoteActor(actorUri);
-      const documentLoader = statusLoader(410);
+      const loader = statusLoader(410);
+      const keyFetchError = (keyId: string) => ({
+        keyId: new URL(keyId),
+        result: { response: new Response(null, { status: 410 }), status: 410 },
+        type: 'keyFetchError' as const,
+      });
 
-      const disabled = await handleUnverifiedRemoteActorDelete(
-        createContext(documentLoader) as unknown as RequestContext<void>,
-        new Delete({ actor: actorUri, object: actorUri }),
-        {
-          keyId: new URL('https://remote.example/users/unverified#main-key'),
-          result: { response: new Response(null, { status: 410 }), status: 410 },
-          type: 'keyFetchError',
-        },
-        documentLoader,
+      const foreign = await handleUnverifiedRemoteActorDelete(
+        createContext(loader),
+        selfDelete(actorUri),
+        keyFetchError('https://attacker.example/key'),
       );
-
-      assert.equal(disabled, true);
-      assert.equal(await profileStateOf(profile.id), ProfileState.DISABLED);
-    });
-
-    test('an unverified Delete with a key from another origin does not fetch or disable', async () => {
-      const actorUri = new URL('https://remote.example/users/foreign-key');
-      const profile = await createStoredRemoteActor(actorUri);
-      const documentLoader = statusLoader(410);
-
-      const disabled = await handleUnverifiedRemoteActorDelete(
-        createContext(documentLoader) as unknown as RequestContext<void>,
-        new Delete({ actor: actorUri, object: actorUri }),
-        {
-          keyId: new URL('https://attacker.example/key'),
-          result: { response: new Response(null, { status: 410 }), status: 410 },
-          type: 'keyFetchError',
-        },
-        documentLoader,
-      );
-
-      assert.equal(disabled, false);
-      assert.equal(documentLoader.mock.calls.length, 0);
+      assert.equal(foreign, undefined);
+      assert.equal(loader.mock.calls.length, 0);
       assert.equal(await profileStateOf(profile.id), ProfileState.ACTIVE);
+
+      const own = await handleUnverifiedRemoteActorDelete(
+        createContext(loader),
+        selfDelete(actorUri),
+        keyFetchError(`${actorUri.href}#main-key`),
+      );
+      assert.equal(own?.status, 202);
+      assert.equal(await profileStateOf(profile.id), ProfileState.DISABLED);
     });
   });
 });
@@ -690,10 +655,15 @@ const createContext = (
   documentLoader: DocumentLoader = async (url: string) => {
     throw new Error(`Unexpected document URL: ${url}`);
   },
+  { instanceKeyPairs = [instanceKeyPair], signedDocumentLoader = documentLoader } = {},
 ) =>
   ({
     canonicalOrigin: publicOrigin,
     documentLoader,
+    getActorKeyPairs: async (identifier: string) =>
+      identifier === localInstanceActorIdentifier ? instanceKeyPairs : [],
+    getDocumentLoader: ({ privateKey }: CryptoKeyPair) =>
+      privateKey === instanceKeyPair.privateKey ? signedDocumentLoader : documentLoader,
     parseUri: () => null,
   }) as unknown as InboxContext<void>;
 
@@ -828,7 +798,7 @@ const createInboxFixture = async (actorUri: URL) => {
     .setKeyPairsDispatcher(() => [localKeyPair]);
   federation
     .setInboxListeners('/ap/actor/{identifier}/inbox', '/inbox')
-    .on(Delete, (context, activity) => handleInboundDelete(context, activity, documentLoader));
+    .on(Delete, handleInboundDelete);
 
   const createSignedDeleteRequest = async (path: string, objectUri: URL) => {
     const activity = new Delete({ actor: actorUri, object: objectUri });

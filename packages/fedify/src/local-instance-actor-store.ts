@@ -4,6 +4,8 @@ import { InstanceKind } from '@kosmo/core/enums';
 import { NotFoundError } from '@kosmo/core/error';
 import { and, eq, isNull } from 'drizzle-orm';
 
+export const localInstanceActorIdentifier = '~instance';
+
 type JsonWebKeyRecord = Record<string, unknown>;
 
 const findInstance = async (instanceId: string) =>

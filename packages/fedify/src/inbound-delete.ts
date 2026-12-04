@@ -14,10 +14,10 @@ import { InstanceKind } from '@kosmo/core/enums';
 import { deletePost } from '@kosmo/core/services';
 import { and, eq, isNotNull } from 'drizzle-orm';
 import { isHttpUri, uniqueHref } from './activitypub-uri';
-import { applyRemoteActorDeletion, uncachedDocumentLoader } from './inbound-actor-deletion';
+import { disableRemoteActorIfGone } from './inbound-actor-deletion';
 import { observeInbound } from './inbound-observability';
 import { revokeInboundQuote } from './inbound-quote';
-import type { DocumentLoader, InboxContext } from '@fedify/fedify';
+import type { InboxContext } from '@fedify/fedify';
 import type { Delete } from '@fedify/vocab';
 
 const noNetworkDocumentLoader = async (url: string) => {
@@ -27,7 +27,6 @@ const noNetworkDocumentLoader = async (url: string) => {
 export const handleInboundDelete = async (
   context: InboxContext<void>,
   activity: Delete,
-  documentLoader: DocumentLoader = uncachedDocumentLoader,
 ): Promise<void> => {
   const actorHref = uniqueHref(activity.actorIds);
   const objectHref = uniqueHref(activity.objectIds);
@@ -46,7 +45,7 @@ export const handleInboundDelete = async (
   }
 
   if (actorUri.href === objectUri.href) {
-    await applyRemoteActorDeletion(actorUri, documentLoader);
+    await disableRemoteActorIfGone(context, actorUri);
     return;
   }
 
