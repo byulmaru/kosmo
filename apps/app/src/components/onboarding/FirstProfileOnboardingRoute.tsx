@@ -197,13 +197,21 @@ export function FirstProfileOnboardingRoute({ children }: PropsWithChildren) {
   }
   return (
     <FirstProfileFlow key={`${authLifecycleKey}:${accountId}:${sessionId}`}>
-      <RouteBoundary
-        loading={<Splash label="프로필을 확인하고 있어요." />}
-        title="프로필을 불러오지 못했어요"
-      >
-        <FirstProfileQuery>{children}</FirstProfileQuery>
-      </RouteBoundary>
+      {children}
     </FirstProfileFlow>
+  );
+}
+
+// The layout's navigator must stay mounted while a step suspends: Expo Router registers
+// navigators in layout effects, so unmounting it would reset the nested stack.
+export function FirstProfileOnboardingStepBoundary({ children }: PropsWithChildren) {
+  return (
+    <RouteBoundary
+      loading={<Splash label="프로필을 확인하고 있어요." />}
+      title="프로필을 불러오지 못했어요"
+    >
+      <FirstProfileQuery>{children}</FirstProfileQuery>
+    </RouteBoundary>
   );
 }
 
@@ -221,11 +229,16 @@ function SessionConfirmationError() {
 }
 
 function FirstProfileQuery({ children }: PropsWithChildren) {
-  const { fetchKey } = useRouteBoundary();
+  const { fetchKey, fetchPolicy } = useRouteBoundary();
+  // Step moves read stored data first while the server verdict refreshes; retries wait on the
+  // network so a stored error response is not replayed.
   const data = useLazyLoadQuery<FirstProfileOnboardingQuery>(
     query,
     {},
-    { fetchKey, fetchPolicy: 'network-only' },
+    {
+      fetchKey,
+      fetchPolicy: fetchPolicy === 'network-only' ? 'network-only' : 'store-and-network',
+    },
   );
   const profile = useFragment<FirstProfileOnboardingProfile_profile$key>(
     profileFragment,
