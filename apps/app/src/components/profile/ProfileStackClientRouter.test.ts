@@ -28,6 +28,9 @@ type StackRouterOptions = {
   routeParamList: Record<string, { profileHandle?: string }>;
 };
 
+// expo-router 58 routers return an action result wrapping the next state, not the state itself.
+type RouterActionResult = { affectedRouteKey?: string; state: NavigationState };
+
 type StackClientExports = {
   StackRouter: (options: { initialRouteName?: string }) => {
     getStateForAction: (
@@ -37,7 +40,7 @@ type StackClientExports = {
         type: 'NAVIGATE' | 'PUSH';
       },
       options: StackRouterOptions,
-    ) => NavigationState | null;
+    ) => RouterActionResult | null;
   };
 };
 
@@ -70,8 +73,9 @@ function createProfileStackState({
   return {
     index: 0,
     key: 'profile-stack',
-    preloadedRoutes,
+    preloadedRoutes: [],
     routeNames: [profileRouteName],
+    // expo-router 58 keeps preloaded routes in `routes` after `index`; the `preloadedRoutes` field is not read.
     routes: [
       {
         key: 'profile-alpha',
@@ -79,6 +83,7 @@ function createProfileStackState({
         params: { profileHandle: '@alpha' },
         state: followingState,
       },
+      ...preloadedRoutes,
     ],
     stale: false,
     type: 'stack',
@@ -94,8 +99,10 @@ function navigate(profileHandle: string, type: 'NAVIGATE' | 'PUSH' = 'NAVIGATE')
 
 let createStackRouter: StackClientExports['StackRouter'];
 
+// CJS require() of a mocked module only sees `defaultExport`; named `exports` alone yield {}.
 const mockModule = (specifier: string | URL, exports: object) =>
   mock.module(specifier, {
+    defaultExport: exports,
     exports,
   } as unknown as Parameters<typeof mock.module>[1]);
 
@@ -145,6 +152,10 @@ before(() => {
   });
   mockModule(buildModule('utils/children.js'), {});
   mockModule(buildModule('views/Protected.js'), {});
+  // StackClient calls integrateWithRouter at module scope; the navigator it builds is not under test.
+  mockModule(buildModule('standard-navigation/index.js'), {
+    integrateWithRouter: () => () => null,
+  });
 
   // The stack router imports getSingularId from utils, not from useScreens.
   const { getSingularId } = require(join(buildDirectory, 'utils/getSingularId.js')) as {
@@ -169,7 +180,7 @@ describe('Expo Router StackClient dynamic profile navigation', () => {
     const originalProfile = state.routes[0]!;
     const originalFollowingState = structuredClone(originalProfile.state);
 
-    const result = router.getStateForAction(state, navigate('@beta'), routeOptions);
+    const result = router.getStateForAction(state, navigate('@beta'), routeOptions)?.state;
 
     assert.ok(result);
     assert.equal(result.routes.length, 2);
@@ -187,7 +198,7 @@ describe('Expo Router StackClient dynamic profile navigation', () => {
     const originalProfile = state.routes[0]!;
     const originalFollowingState = structuredClone(originalProfile.state);
 
-    const result = router.getStateForAction(state, navigate('@alpha'), routeOptions);
+    const result = router.getStateForAction(state, navigate('@alpha'), routeOptions)?.state;
 
     assert.ok(result);
     assert.equal(result.routes.length, 1);
@@ -207,7 +218,7 @@ describe('Expo Router StackClient dynamic profile navigation', () => {
     };
     const state = createProfileStackState({ preloadedRoutes: [preloadedRoute] });
 
-    const result = router.getStateForAction(state, navigate('@beta'), dynamicRouteOptions);
+    const result = router.getStateForAction(state, navigate('@beta'), dynamicRouteOptions)?.state;
 
     assert.ok(result);
     assert.equal(result.routes[1]?.key, preloadedRoute.key);
@@ -220,7 +231,7 @@ describe('Expo Router StackClient dynamic profile navigation', () => {
     const state = createProfileStackState();
     const originalProfile = state.routes[0]!;
 
-    const result = router.getStateForAction(state, navigate('@beta', 'PUSH'), routeOptions);
+    const result = router.getStateForAction(state, navigate('@beta', 'PUSH'), routeOptions)?.state;
 
     assert.ok(result);
     assert.equal(result.routes.length, 2);
