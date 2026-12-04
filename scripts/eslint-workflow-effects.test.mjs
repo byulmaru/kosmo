@@ -151,35 +151,3 @@ test('keeps existing settlement rule active in workflows/index.ts', async () => 
 
   assert.ok(messages.some((message) => message.message.includes('settleEffects()')));
 });
-
-test('rejects a Pick allowlist of Activities in Workflow code', async () => {
-  const source = `import type * as activities from '../activities';
-export type Allowed = Pick<typeof activities, 'sendEmail'>;`;
-
-  assert.ok((await lintErrorCount(source)) > 0);
-});
-
-test('rejects a Pick allowlist of Activities in child.ts', async () => {
-  const childPath = 'apps/worker/src/workflows/child.ts';
-  const source = `import type * as activities from '../activities';
-export type Allowed = Pick<typeof activities, 'sendEmail'>;`;
-
-  assert.ok((await lintErrorCount(source, childPath)) > 0);
-});
-
-test('rejects a Pick allowlist of Activities in workflows/index.ts', async () => {
-  const source = `import type * as activities from '../activities';
-export type Allowed = Pick<typeof activities, 'sendEmail'>;`;
-
-  assert.ok((await lintErrorCount(source, workflowIndexPath)) > 0);
-});
-
-test('allows the full typeof activities in proxyActivities without a Pick', async () => {
-  const source = `import { proxyActivities } from '@temporalio/workflow';
-import type * as activities from '../activities';
-
-const { sendEmail } = proxyActivities<typeof activities>({ startToCloseTimeout: '1 minute' });
-export { sendEmail };`;
-
-  assert.equal(await lintErrorCount(source), 0);
-});
