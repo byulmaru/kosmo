@@ -427,10 +427,11 @@ Notification이 소유하며, Quote·Reply Parent·Repost Source의 구조와 �
 - ActivityPub `Note`는 위 URI를 `id`, Author Profile의 canonical ActivityPub URI를 `attributedTo`, Post
   생성 시각을 `published`, Post 공유 참조를 `url`로 제공한다.
 - Post에 마지막 수정 시각이 있으면 Note는 그 값을 `updated`로 제공한다.
-- Post Content 수정이 새 revision을 만들면 [ADR 0033](../decisions/0033-author-post-content-edit-update-note.md)에 따라 수정 전 수신 범위와 수정 후 수신 범위의 합집합에 같은 Note
-  identity의 `Update(Note)`를 수정마다 별도의 Activity identity로 전달한다. 각 수신 범위는 outbound `Create(Note)`와 같은
-  Post Visibility audience와 해당 시점의 현재 Mentioned Profile로 정한다. 수정으로 처음 수신 범위에 들어온 원격 Profile도
-  수정된 Note를 볼 수 있어야 한다. Quote는 기존 Quote federation 표현을 유지한다.
+- Post Content 수정이 새 revision을 만들면 [ADR 0033](../decisions/0033-author-post-content-edit-update-note.md)에 따라 같은 Note
+  identity의 `Update(Note)`를 수정마다 별도의 Activity identity로 전달한다. 수신 범위는 outbound `Create(Note)`와 같은
+  Post Visibility audience와 Post의 모든 revision에서 Mention된 원격 Profile의 합집합이다. 수정으로 처음 수신 범위에 들어온 원격 Profile에도
+  `Update(Note)`만 보내며, 서버에 없는 Note의 Update를 무시하는 구현에서는 받지 못할 수 있다(2026-12-03 제품 결정).
+  Quote는 기존 Quote federation 표현을 유지한다.
 - canonical PostContent 계약이 정의한 paragraph, text, hard break와 안전한 link 의미를 ActivityPub HTML
   `content`에 투영한다. Content Warning은 있으면 안전한 `summary`로 투영한다. Media node는 HTML에 `<img>`로
   중복하지 않고 document 순서대로 `attachment` Image에 투영하며 Alt Text와 조회 시점의 접근 가능한 URL·MIME

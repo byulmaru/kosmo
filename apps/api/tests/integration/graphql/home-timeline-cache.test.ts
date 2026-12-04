@@ -58,6 +58,7 @@ let Instances: typeof CoreDb.Instances;
 let Media: typeof CoreDb.Media;
 let NaturalLanguageMuteRules: typeof CoreDb.NaturalLanguageMuteRules;
 let pg: typeof CoreDb.pg;
+let PostMentions: typeof CoreDb.PostMentions;
 let Posts: typeof CoreDb.Posts;
 let PostContents: typeof CoreDb.PostContents;
 let ProfileBlocks: typeof CoreDb.ProfileBlocks;
@@ -71,6 +72,7 @@ let fanoutHomeTimelinePost: typeof HomeTimelineCache.fanoutHomeTimelinePost;
 let insertHomeTimelinePost: typeof HomeTimelineCache.insertHomeTimelinePost;
 let invalidateHomeTimelines: typeof HomeTimelineCache.invalidateHomeTimelines;
 let removeHomeTimelinePost: typeof HomeTimelineCache.removeHomeTimelinePost;
+let removeIneligibleHomeTimelinePost: typeof HomeTimelineCache.removeIneligibleHomeTimelinePost;
 let readHomeTimelineCache: typeof HomeTimelineCache.readHomeTimelineCache;
 let runRedisCommand: typeof CoreRedis.runRedisCommand;
 let deriveContext: typeof DeriveContext;
@@ -182,6 +184,7 @@ before(async () => {
     pg,
     Posts,
     PostContents,
+    PostMentions,
     ProfileBlocks,
     ProfileFollows,
     ProfileMutes,
@@ -194,6 +197,7 @@ before(async () => {
     insertHomeTimelinePost,
     invalidateHomeTimelines,
     removeHomeTimelinePost,
+    removeIneligibleHomeTimelinePost,
     readHomeTimelineCache,
   } = await import('@kosmo/core/home-timeline/cache'));
   ({ cacheNaturalLanguageMuteDecision } =
@@ -2954,6 +2958,134 @@ test(
     } finally {
       await Promise.all(readers.map((reader) => reader.cancel().catch(() => undefined)));
     }
+  },
+);
+
+test(
+  'removes a cached DIRECT Post from a Home timeline whose Mention was removed by an edit',
+  { skip: !testRedisUrl },
+  async () => {
+    const author = await createProfile('edit-mention-author');
+    const viewer = await createAuth();
+    const control = await createAuth();
+    for (const follower of [viewer, control]) {
+      await db.insert(ProfileFollows).values({
+        followerProfileId: follower.profile.id,
+        followeeProfileId: author.id,
+      });
+    }
+    const bodyText = 'mention removed from edited direct post';
+    const post = await createContentfulPost(author.id, bodyText, undefined, PostVisibility.DIRECT);
+    await db.insert(PostMentions).values([
+      { postContentId: post.contentId, postId: post.id, profileId: viewer.profile.id },
+      { postContentId: post.contentId, postId: post.id, profileId: control.profile.id },
+    ]);
+    await fanoutHomeTimelinePost({ postId: post.id });
+    await waitForCachedPostIds(viewer.profile.id, [post.id]);
+    await waitForCachedPostIds(control.profile.id, [post.id]);
+
+    const editedContentId = crypto.randomUUID();
+    await db.insert(PostContents).values({
+      document: postContentDocumentFromText(bodyText),
+      id: editedContentId,
+      postId: post.id,
+    });
+    fixtureContentIds.push(editedContentId);
+    await db.update(Posts).set({ currentContentId: editedContentId }).where(eq(Posts.id, post.id));
+    await db.update(PostMentions).set({ postId: null }).where(eq(PostMentions.postId, post.id));
+    await db.insert(PostMentions).values({
+      postContentId: editedContentId,
+      postId: post.id,
+      profileId: control.profile.id,
+    });
+
+    await removeIneligibleHomeTimelinePost({ postId: post.id });
+
+    const viewerCache = await readHomeTimelineCache({ profileId: viewer.profile.id, limit: 1_000 });
+    const controlCache = await readHomeTimelineCache({
+      profileId: control.profile.id,
+      limit: 1_000,
+    });
+    assert.equal(viewerCache?.entries.some((entry) => entry.postId === post.id) ?? false, false);
+    assert.equal(controlCache?.entries.some((entry) => entry.postId === post.id) ?? false, true);
+  },
+);
+
+test(
+  'hides a cached DIRECT Post on Home reads after the viewer Mention is removed before cache removal',
+  { skip: !testRedisUrl },
+  async () => {
+    const author = await createProfile('direct-read-author');
+    const viewer = await createAuth();
+    await db.insert(ProfileFollows).values({
+      followerProfileId: viewer.profile.id,
+      followeeProfileId: author.id,
+    });
+    const followersPost = await createContentfulPost(
+      author.id,
+      'followers post stays visible',
+      undefined,
+      PostVisibility.FOLLOWERS,
+    );
+    const lostDirectPost = await createContentfulPost(
+      author.id,
+      'direct post loses viewer mention',
+      undefined,
+      PostVisibility.DIRECT,
+    );
+    const keptDirectPost = await createContentfulPost(
+      author.id,
+      'direct post keeps viewer mention',
+      undefined,
+      PostVisibility.DIRECT,
+    );
+    await db.insert(PostMentions).values([
+      {
+        postContentId: lostDirectPost.contentId,
+        postId: lostDirectPost.id,
+        profileId: viewer.profile.id,
+      },
+      {
+        postContentId: keptDirectPost.contentId,
+        postId: keptDirectPost.id,
+        profileId: viewer.profile.id,
+      },
+    ]);
+    for (const post of [followersPost, lostDirectPost, keptDirectPost]) {
+      await fanoutHomeTimelinePost({ postId: post.id });
+    }
+    await waitForCachedPostIds(viewer.profile.id, [
+      followersPost.id,
+      lostDirectPost.id,
+      keptDirectPost.id,
+    ]);
+
+    await db
+      .delete(PostMentions)
+      .where(
+        and(
+          eq(PostMentions.postId, lostDirectPost.id),
+          eq(PostMentions.profileId, viewer.profile.id),
+        ),
+      );
+
+    const result = await requestGraphQL<{ homeTimeline: HomeConnection }>(
+      `query CachedDirectMentionRead {
+        homeTimeline(first: 10) {
+          edges { cursor node { id } }
+          pageInfo { endCursor hasNextPage hasPreviousPage }
+        }
+      }`,
+      {},
+      viewer.token,
+    );
+
+    assert.equal(result.errors, undefined, JSON.stringify(result.errors));
+    assert.deepEqual(
+      result.data?.homeTimeline.edges.map(({ node }) => node.id).sort(),
+      [followersPost.id, keptDirectPost.id].map((postId) => encodeGlobalId('Post', postId)).sort(),
+    );
+    assert.ok(result.data!.homeTimeline.edges.every(({ cursor }) => /^redis:\d+$/.test(cursor)));
   },
 );
 

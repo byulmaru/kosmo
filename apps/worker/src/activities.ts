@@ -97,6 +97,7 @@ export {
   invalidateHomeTimelines as invalidateHomeTimelinesActivity,
   listHomeTimelineRecipientPage as loadHomeTimelineRecipientPageActivity,
   removeHomeTimelinePost as removeHomeTimelinePostActivity,
+  removeIneligibleHomeTimelinePost as removeIneligibleHomeTimelinePostActivity,
 } from '@kosmo/core/home-timeline/cache';
 export {
   executeProfileFollowPairTransition as executeProfileFollowPairTransitionActivity,
@@ -116,6 +117,7 @@ export {
   sendLocalPostDelete as sendLocalPostDeleteActivity,
   sendLocalPostQuoteRequest as sendLocalPostQuoteRequestActivity,
   sendLocalPostQuoteRevocations as sendLocalPostQuoteRevocationsActivity,
+  sendLocalPostUpdate as sendLocalPostUpdateActivity,
 } from '@kosmo/fedify';
 export {
   sendRepostAnnounce as sendRepostAnnounceActivity,

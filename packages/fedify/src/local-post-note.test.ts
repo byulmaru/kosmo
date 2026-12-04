@@ -272,6 +272,23 @@ describe('ActivityPub Local Post Note', () => {
     );
   });
 
+  test('projects updated only when the Post has a last edit time', async () => {
+    const author = await createProfile({ kind: InstanceKind.LOCAL });
+    const edited = await createPost(author.id);
+    const unedited = await createPost(author.id);
+    const editedAt = Temporal.Instant.from('2026-12-03T01:02:03Z');
+    await db.update(Posts).set({ lastEditedAt: editedAt }).where(eq(Posts.id, edited.id));
+    const context = createContext();
+
+    const editedProjection = await projectLocalPostNote(context, edited.id);
+    const uneditedProjection = await projectLocalPostNote(context, unedited.id);
+
+    assert.ok(editedProjection);
+    assert.ok(editedProjection.object.updated?.equals(editedAt));
+    assert.ok(uneditedProjection);
+    assert.equal(uneditedProjection.object.updated, null);
+  });
+
   test('projects stored ordered Ready Local Media as Image attachments without HTML duplication or network reads', async () => {
     const author = await createProfile({ handle: 'media-author', kind: InstanceKind.LOCAL });
     const firstMedia = await createMedia(author.id, {

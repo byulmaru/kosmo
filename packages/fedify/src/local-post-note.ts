@@ -56,6 +56,7 @@ type LocalPostNote = {
   readonly contentDocument: PostContentDocumentV1;
   readonly createdAt: Temporal.Instant;
   readonly id: string;
+  readonly lastEditedAt: Temporal.Instant | null;
   readonly mediaAttachments: readonly Image[];
   readonly quoteAuthorizationUri: string | null;
   readonly quoteProtocolEnabled: boolean;
@@ -166,6 +167,7 @@ const loadLocalPostNoteForProjection = async (
     contentDocument: row.contentDocument,
     createdAt: row.post.createdAt,
     id: row.post.id,
+    lastEditedAt: row.post.lastEditedAt,
     mediaAttachments,
     quoteAuthorizationUri: quote.quoteAuthorizationUri,
     quoteProtocolEnabled: quote.quoteProtocolEnabled,
@@ -564,6 +566,7 @@ export const projectLocalPostNote = async (
     mediaType: 'text/html',
     emojiReactions: new URL(`/ap/note/${note.id}/emoji-reactions`, note.canonicalOrigin),
     published: note.createdAt,
+    ...(note.lastEditedAt ? { updated: note.lastEditedAt } : {}),
     ...(replyTarget ? { replyTarget } : {}),
     ...(note.summary ? { summary: escapeText(note.summary) } : {}),
     sensitive: note.sensitiveMedia,

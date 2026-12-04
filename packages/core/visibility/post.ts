@@ -37,6 +37,44 @@ export const currentPostMentionWhere = ({
   )
 )`;
 
+const viewerCurrentMentionWhere = ({
+  postId,
+  postContentId,
+  viewerProfileId,
+}: {
+  readonly postId: SQLWrapper | string;
+  readonly postContentId: SQLWrapper | string;
+  readonly viewerProfileId: SQLWrapper | string;
+}): SQL<boolean> => sql<boolean>`EXISTS (
+  SELECT 1
+  FROM ${PostMentions}
+  WHERE ${currentPostMentionWhere({ postId, postContentId })}
+    AND ${PostMentions.profileId} = ${viewerProfileId}
+)`;
+
+/**
+ * Checks DIRECT access from the current Mention state for a cached Home row.
+ *
+ * Cache reads run before the DB visibility path, so this re-checks the viewer
+ * on each read instead of trusting a Redis entry written while access existed.
+ */
+export const directPostViewerAccessWhere = ({
+  post,
+  viewerProfileId,
+}: {
+  readonly post: VisiblePost;
+  readonly viewerProfileId: SQLWrapper | string;
+}): SQL =>
+  or(
+    ne(post.visibility, PostVisibility.DIRECT),
+    eq(post.profileId, viewerProfileId),
+    viewerCurrentMentionWhere({
+      postId: post.id,
+      postContentId: post.currentContentId,
+      viewerProfileId,
+    }),
+  )!;
+
 type PostVisibilityConditionColumns = {
   readonly authorProfileId: SQLWrapper;
   readonly authorVisible: SQLWrapper;
@@ -62,15 +100,11 @@ export const postVisibilityCondition = ({
   const directWhere = viewerProfileId
     ? and(
         eq(columns.postVisibility, PostVisibility.DIRECT),
-        sql<boolean>`EXISTS (
-          SELECT 1
-          FROM ${PostMentions}
-          WHERE ${currentPostMentionWhere({
-            postId: columns.postId,
-            postContentId: columns.postContentId,
-          })}
-            AND ${PostMentions.profileId} = ${viewerProfileId}
-        )`,
+        viewerCurrentMentionWhere({
+          postId: columns.postId,
+          postContentId: columns.postContentId,
+          viewerProfileId,
+        }),
       )
     : undefined;
   const visibleWhere = viewerProfileId

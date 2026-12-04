@@ -7,9 +7,13 @@ export const LINK_PREVIEW_COLLECTION_WORKFLOW_TYPE = 'linkPreviewCollectionWorkf
 
 export type LinkPreviewCollectionInput = {
   readonly postId: string;
+  readonly contentId?: string;
 };
 
-const inputSchema = z.object({ postId: z.uuid() }) satisfies z.ZodType<LinkPreviewCollectionInput>;
+const inputSchema = z.object({
+  contentId: z.uuid().optional(),
+  postId: z.uuid(),
+}) satisfies z.ZodType<LinkPreviewCollectionInput>;
 
 const { collectPostLinkPreviewActivity } = proxyActivities<typeof activities>({
   retry: { maximumAttempts: 1 },
@@ -34,5 +38,6 @@ export const linkPreviewCollectionWorkflowDefinition: WorkflowDefinition<
   typeof linkPreviewCollectionWorkflow
 > = {
   workflow: LINK_PREVIEW_COLLECTION_WORKFLOW_TYPE,
-  workflowIdFromArgs: ({ postId }) => `post-link-preview:${postId}`,
+  workflowIdFromArgs: ({ postId, contentId }) =>
+    contentId ? `post-link-preview:${postId}:${contentId}` : `post-link-preview:${postId}`,
 };
