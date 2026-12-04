@@ -18,13 +18,12 @@
 
 ## Naming
 
-- Document table, column, enum, foreign key, and index naming rules.
 - Prefer names that reveal the target, such as `profile_follow`, over broad names such as `follow`.
 - Make relationship direction explicit in column names, for example `follower_profile_id` and `followee_profile_id`.
 
 ## ID Strategy
 
-Prefer standard UUIDv7 stored as PostgreSQL `uuid` for new database primary keys. Reconsider table-prefix text IDs such as `PRFL0...`.
+Prefer standard UUIDv7 stored as PostgreSQL `uuid` for new database primary keys.
 
 Recommended direction:
 
@@ -54,5 +53,4 @@ Relay global ID policy:
 ## Base Table Responsibilities
 
 - `account`: maps an OIDC account to a kosmo internal account. Authentication secrets remain owned by the OIDC server.
-- `application_secret`: supports secret rotation/revocation as 1:N. Do not store plaintext secrets.
 - `profile_follow_request`: pending follower/followee request direction before a follow relationship is established. The row itself means the request is pending; accepted or rejected requests are removed instead of stored with a state.

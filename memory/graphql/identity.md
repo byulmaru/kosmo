@@ -23,11 +23,6 @@
 - 결과 row가 없을 수 있고 그 원인이 클라이언트 입력, 권한, 대상 부재 같은 4xx 성격의 도메인 오류라면 `firstOrThrowWith`로 `NotFoundError` 등 명시적 도메인 에러를 던진다.
 - 존재 확인과 actor 권한 조회는 가능하면 join으로 한 번에 처리한다. 예를 들어 profile mutation은 `Profiles`와 `AccountProfiles`를 join해 active profile 존재 여부와 actor role을 같이 조회한 뒤 role을 검사한다.
 - query, mutation, relationship resolver는 불필요한 추가 조회를 피한다. 이미 row가 있으면 row를 반환하고, ID만 있으면 ID를 반환해 Node loader를 타게 한다.
-- PostgreSQL `uuidv7()`로 생성한 DB ID는 millisecond timestamp 뒤에 random 영역을 사용하며 같은 millisecond 안에서는
-  생성 순서가 단조 증가하지 않는다. 같은 millisecond의 임의 순서와 page 배치를 허용할 때만 ID 단독
-  cursor/order를 사용한다. 저장된 시각 기준 정렬이 필요하면 immutable `createdAt`과 ID tie-breaker를
-  cursor·order·index에 함께 사용한다. 동일 timestamp에서도 삽입 순서를 보장해야 하면 database ordering key나
-  DB ordering key 변경을 별도 platform change로 검토한다.
 
 ## Nullability
 
@@ -45,7 +40,7 @@
 - GraphQL 요청을 실행하는 인증, 입력 검증, ID routing 같은 행동 테스트는 `schema.test.ts` 같은 전역
   수집 파일에 모으지 않고 해당 query, mutation 또는 field 구현 옆에 둔다. 전체 schema 조립만의 별도
   불변식이 생기면 기능 계약과 구분되는 최소 검증으로 한정한다.
-- GraphQL operation은 실제 사용하는 React Native `.tsx` 파일에 Relay `graphql` tag로 colocate한다. 프론트 fragment, connection, actor environment 세부 규칙은 `memory/frontend-react-native.md`를 따른다.
+- 프론트 fragment, connection, actor environment 세부 규칙은 `memory/frontend-react-native.md`를 따른다.
 - GraphQL mutation error UI 분기가 여러 컴포넌트에서 반복되면 공통 helper나 error handling boundary로 모을 후보로 본다.
 - API schema, resolver/object/input/payload 타입과 client 사용처는 root field, object field, payload, error type,
   connection 단위가 서로 맞아야 하며 canonical·GitHub Issue의 비즈니스 결과를 만족해야 한다. OpenSpec session

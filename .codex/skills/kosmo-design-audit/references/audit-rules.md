@@ -60,8 +60,7 @@ raw 값 자체만으로 대체 token을 추측하지 않는다. 기존 semantic 
 ## 4. Typography와 content resilience
 
 - Production 감사 계약은 UI `SUIT`, 본문·읽기 콘텐츠 `Pretendard Variable`이다.
-- Figma MCP로 text를 생성·수정할 때는 `docs/design/typography.md`의 현재 `MCP Preview` 대응인 UI `IBM Plex Sans KR`, 본문 `Noto Sans KR`을 사용한다. 변경 전에 `listAvailableFontsAsync()`로 정확한 family·style을 확인하고 `loadFontAsync()`로 로드한다.
-- 이 MCP Preview 대치는 Production 계약 위반 finding이 아니다. font size, line height, letter spacing token을 바꾸거나 Preview geometry를 Production token 변경 근거로 사용하지 않는다.
+- Figma MCP로 text를 생성·수정할 때는 [docs/design/typography.md](../../../../docs/design/typography.md)의 MCP Preview 폰트를 쓴다. 변경 전에 `listAvailableFontsAsync()`로 정확한 family·style을 확인하고 `loadFontAsync()`로 로드한다.
 - 12px는 역할 확인 신호다. canonical role이 본문·주요 정보·핵심 action으로 확인될 때만 finding으로 판정한다.
 - line height, weight, truncation, max lines, textAutoResize가 역할과 맞는지 확인한다.
 - 긴 한국어, 영어 확장, 숫자·날짜, 빈 값, 오류 문구에서 overlap·잘림·위계 붕괴를 확인한다.
@@ -86,14 +85,14 @@ raw 값 자체만으로 대체 token을 추측하지 않는다. 기존 semantic 
 ## 7. Accessibility
 
 - 의미 있는 control의 role, accessible name, state 표현이 디자인 계약에 있는지 확인한다.
-- Web target baseline은 24 CSS px, KOSMO Web IconButton은 32px, iOS는 44pt, Android는 48dp 계약과 비교한다.
+- 인터랙티브 target 크기는 [docs/design/accessibility.md](../../../../docs/design/accessibility.md)의 플랫폼별 계약과 비교한다.
 - 인접 target 간격과 focus ring clipping을 geometry로 점검한다.
 - color-only, icon-only, hover-only 전달을 찾는다.
 - keyboard order·activation, focus-visible, screen reader announcement, VoiceOver·TalkBack, 실제 hitSlop은 runtime 검증으로 남긴다.
 
 ## 8. Responsive, platform, motion
 
-- mobile Web `<768`, compact Web `768–1279`, full Web `>=1280` 계약과 Native mobile shell을 섞지 않는다.
+- Web 구간은 [docs/design/breakpoints.md](../../../../docs/design/breakpoints.md)의 계약을 따르며 Native mobile shell과 섞지 않는다.
 - fixed width/height, min/max, wrap, safe area, keyboard avoidance, zoom·reflow 위험을 확인한다.
 - 같은 디자인이라도 Web과 iOS·Android target, focus, hover, system inset 증거를 분리한다.
 - motion이 있으면 enter/exit, spatial relation, interruption, reduced-motion 대체를 확인한다. motion이 없는데 state 이름만으로 animation을 요구하지 않는다.

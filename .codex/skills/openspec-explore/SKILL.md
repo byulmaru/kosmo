@@ -19,7 +19,7 @@ Explore the question at hand and choose only the steps that inform the decision.
 - Map the current behavior, ownership, constraints, and integration points. Follow the thread that affects the user's decision; do not build a full repository map by default.
 - Compare viable options when useful, including observable consequences, risks, and what evidence would distinguish them. Ask a focused question only when the answer changes scope, authority, or implementation direction.
 - If the user explicitly asks to capture a decision or requirement, verify the applicable canonical and GitHub issue authority first. Record requirements in specs, design choices in `design.md`, durable decisions in `decisions.md`, scope in `proposal.md`, and work in `tasks.md` according to the active schema.
-- If exploration reveals behavior without upstream authority, keep it as an open question or `Blocked` `Upstream Change Required` decision. Do not make it normative through an OpenSpec artifact.
+- If exploration reveals behavior without upstream authority, keep it as an open question. Do not make it normative through an OpenSpec artifact.
 
 ## Boundaries and handoff
 

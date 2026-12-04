@@ -10,7 +10,7 @@
   referenced `media` row owns nullable `alt_text`; document-root `sensitiveMedia` applies to all Media nodes and
   defaults to `false`. There is no duplicate join table.
 - Avoid polymorphic foreign keys in the initial schema. Prefer explicit relationship tables.
-- Add ActivityPub actor details, inbox/outbox queues, and AT Protocol record/cache tables after the implementation path is concrete.
+- Add AT Protocol record/cache tables after the implementation path is concrete.
 
 ### Notification Projection Exception
 

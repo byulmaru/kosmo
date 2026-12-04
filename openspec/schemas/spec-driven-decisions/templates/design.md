@@ -4,7 +4,7 @@
 ## Current Constraints
 
 <!-- Existing code, environment, or verification constraints that affect this
-     session. Leave product policy in canonical docs or Linear. -->
+     session. Leave product policy in canonical docs or GitHub issues. -->
 
 ## Practical Approach
 
@@ -21,6 +21,6 @@
 ## Open Questions
 
 <!-- Unresolved product, security, rollout, or business choices stay here until
-     their owner decides them in canonical docs, Linear, or explicit user
+     their owner decides them in canonical docs, GitHub issues, or explicit user
      agreement. Routine implementation options can remain session notes or move
      to the PR. -->

@@ -9,17 +9,19 @@
 - 12px는 시간, 핸들, 비핵심 metadata에만 사용한다. 읽거나 선택해야 하는 정보는 14px 이상이다.
 - line-height는 역할별로 정의한다. `UI/Copy/M`과 `UI/Label/M`은 14px 글자에 고정 20px을 공유하고, 나머지는 표의 역할별 비율을 유지한다.
 
-| 역할           | 크기 | Line height | Weight | 대표 용도                     |
-| -------------- | ---: | ----------: | -----: | ----------------------------- |
-| `UI/Heading/M` |   24 |        115% |    700 | 중간 제목                     |
-| `UI/Heading/S` |   20 |        130% |    700 | 모바일 section 제목           |
-| `UI/Copy/L`    |   16 |        150% |    400 | 읽고 선택하는 기본 UI 텍스트  |
-| `UI/Copy/M`    |   14 |        20px |    400 | helper·validation·보조 설명   |
-| `UI/Copy/S`    |   12 |        130% |    400 | 시간·핸들·비핵심 metadata     |
-| `UI/Label/L`   |   16 |        150% |    600 | 사용자 이름·강한 action label |
-| `UI/Label/M`   |   14 |        20px |    600 | 버튼·탭·action count          |
-| `UI/Label/S`   |   12 |        130% |    600 | 짧은 비핵심 badge label       |
-| `Content/M`    |   16 |        150% |    400 | 기본 포스트 본문              |
+역할별 크기·line-height·weight 값은 `apps/app/src/theme/tokens.ts`의 `textStyles`가 정한다.
+
+| 역할           | 대표 용도                     |
+| -------------- | ----------------------------- |
+| `UI/Heading/M` | 중간 제목                     |
+| `UI/Heading/S` | 모바일 section 제목           |
+| `UI/Copy/L`    | 읽고 선택하는 기본 UI 텍스트  |
+| `UI/Copy/M`    | helper·validation·보조 설명   |
+| `UI/Copy/S`    | 시간·핸들·비핵심 metadata     |
+| `UI/Label/L`   | 사용자 이름·강한 action label |
+| `UI/Label/M`   | 버튼·탭·action count          |
+| `UI/Label/S`   | 짧은 비핵심 badge label       |
+| `Content/M`    | 기본 포스트 본문              |
 
 Beta Landing의 hero title `30/36/700`은 정식 Landing 전환 때 폐기하거나 다시 설계할 component-local 예외다. 공용 `UI/Heading/L` 또는 `UI/Display`의 근거로 사용하지 않으며, 다른 화면에서도 같은 역할이 확인될 때만 공용 typography 승격을 검토한다.
 
@@ -27,8 +29,7 @@ MCP Preview font 대응과 Production runtime 로딩 규칙은 [typography.md](.
 
 ## Spacing, radius, border width
 
-- spacing은 `0, 4, 8, 12, 16, 24, 32, 48`의 범용 숫자 scale을 사용한다.
-- radius는 `0, 4, 8, 12, 16, 20, 24, full(999)`을 사용한다. `2`, `10`, `14` radius는 만들지 않는다.
+- spacing·radius 값은 `apps/app/src/theme/tokens.ts`의 `space`·`radius`가 정한다. `2`, `10`, `14` radius는 만들지 않는다.
 - border width는 `0, 1, 2`만 사용한다. `1`은 기본 경계, `2`는 focus·강조, `0`은 명시적 경계 제거다.
 - scale 밖 spacing은 component-local optical correction으로만 허용한다. component, platform, 시각적 이유, 비교 evidence와 Design owner 승인을 기록하고 전역 token으로 승격하지 않는다.
 
@@ -36,11 +37,13 @@ MCP Preview font 대응과 Production runtime 로딩 규칙은 [typography.md](.
 
 Density는 별도 runtime mode나 새 token collection이 아니라 `space/*`를 조합하는 authoring recipe다.
 
-| Recipe   | Inset | Stack | Section | 적용                                         |
-| -------- | ----: | ----: | ------: | -------------------------------------------- |
-| Compact  |    12 |     8 |      16 | 명시적으로 선택한 고밀도 목록·메뉴           |
-| Standard |    16 |    12 |      24 | 별도 spacing 계약이 없는 새 일반 UI의 기본값 |
-| Spacious |    24 |    16 |      32 | 명시적으로 선택한 온보딩·독립 section        |
+Inset·Stack·Section 값은 `apps/app/src/theme/tokens.ts`의 `density`가 정한다.
+
+| Recipe   | 적용                                         |
+| -------- | -------------------------------------------- |
+| Compact  | 명시적으로 선택한 고밀도 목록·메뉴           |
+| Standard | 별도 spacing 계약이 없는 새 일반 UI의 기본값 |
+| Spacious | 명시적으로 선택한 온보딩·독립 section        |
 
 - Figma·component에 명시된 spacing 계약이 있으면 recipe보다 우선한다.
 - Compact·Spacious는 명시적 opt-in만 허용한다. 부모, route, theme에서 자동 상속하지 않는다.
@@ -53,15 +56,17 @@ Density는 별도 runtime mode나 새 token collection이 아니라 `space/*`를
 
 위 density 조합과 반복되는 부모 geometry는 아래 이름으로 공유한다. 별도 layout wrapper component나 Figma `Box`·`Stack`·`Inline` component를 만들지 않는다.
 
-| Recipe              | 소유 geometry                                                                   | 현재 소비 경계                                                                                                                                                                                |
-| ------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `formStack`         | vertical flow, gap `16`                                                         | `FeedbackForm`, `ProfileEditForm`                                                                                                                                                             |
-| `formPageInset`     | horizontal padding `16`                                                         | Web `FeedbackPage`, Profile Edit field 영역                                                                                                                                                   |
-| `listStack`         | vertical flow, gap `0`, padding `0`                                             | `SettingsNavigationList` 부모                                                                                                                                                                 |
-| `listRow`           | horizontal flow, center, gap `12`, padding `12 16`, min-height `64`, radius `0` | `SettingsItem`, `ProfileListItem`, `FollowRequestListItem`, `ProfileConnectionList` skeleton                                                                                                  |
-| `actionMenuSurface` | vertical flow, gap `0`, padding `4`, radius `12`                                | Web `ActionMenu` 외곽 surface                                                                                                                                                                 |
-| `dialogActions`     | horizontal flow, gap `8`, end-aligned                                           | `FeedbackOverlay`, `PostDeletionAction`, `ReplyComposerSurface`, `ProfileEditDiscardDialog`, `ConfirmationContent`                                                                            |
-| `labelSupportStack` | vertical flow, gap `4`                                                          | `TextField`, `RadioGroup`, `SettingsItem`, `ProfileEditForm`, `PostComposer` visibility copy, `PostComposerMediaControls` sensitive-media copy, `FollowButton`, `ProfileSwitcher` create form |
+각 recipe의 geometry 값은 `apps/app/src/theme/tokens.ts`의 `layoutRecipes`가 정한다.
+
+| Recipe              | 현재 소비 경계                                                                                                                                                                                |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `formStack`         | `FeedbackForm`, `ProfileEditForm`                                                                                                                                                             |
+| `formPageInset`     | Web `FeedbackPage`, Profile Edit field 영역                                                                                                                                                   |
+| `listStack`         | `SettingsNavigationList` 부모                                                                                                                                                                 |
+| `listRow`           | `SettingsItem`, `ProfileListItem`, `FollowRequestListItem`, `ProfileConnectionList` skeleton                                                                                                  |
+| `actionMenuSurface` | Web `ActionMenu` 외곽 surface                                                                                                                                                                 |
+| `dialogActions`     | `FeedbackOverlay`, `PostDeletionAction`, `ReplyComposerSurface`, `ProfileEditDiscardDialog`, `ConfirmationContent`                                                                            |
+| `labelSupportStack` | `TextField`, `RadioGroup`, `SettingsItem`, `ProfileEditForm`, `PostComposer` visibility copy, `PostComposerMediaControls` sensitive-media copy, `FollowButton`, `ProfileSwitcher` create form |
 
 - `listStack`은 행 내부 padding, 높이, divider, 상태, content growth를 소유하지 않는다.
 - `listRow`는 divider, 색상, selected·interaction 상태와 Bio의 줄 수를 소유하지 않는다. `min-height`만 보장하고 긴 content에 따라 늘어난다.
@@ -77,12 +82,14 @@ Density는 별도 runtime mode나 새 token collection이 아니라 `space/*`를
 
 Shadow pigment는 고정 `#000000`을 사용한다. geometry는 mode와 무관하며 opacity만 Light 10%, Dark 40%로 바뀐다.
 
-| 역할       | Shadow                               | 대표 용도           |
-| ---------- | ------------------------------------ | ------------------- |
-| `flat`     | 없음                                 | 기본 surface        |
-| `raised`   | `0 2px 8px 0`                        | 카드·sticky surface |
-| `floating` | `0 4px 6px -1px`, `0 2px 4px -2px`   | 메뉴·popover        |
-| `overlay`  | `0 10px 15px -3px`, `0 4px 6px -4px` | modal·sheet         |
+Shadow 값은 `apps/app/src/theme/tokens.ts`의 `elevations`가 정한다.
+
+| 역할       | 대표 용도           |
+| ---------- | ------------------- |
+| `flat`     | 기본 surface        |
+| `raised`   | 카드·sticky surface |
+| `floating` | 메뉴·popover        |
+| `overlay`  | modal·sheet         |
 
 Fullscreen media와 제품 고유 shadow는 일괄 치환하지 않고 아래 Inventory의 전용 예외로 유지한다.
 

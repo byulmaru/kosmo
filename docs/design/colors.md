@@ -48,22 +48,24 @@ Figma variable의 code syntax가 개발 target 이름이다.
 
 ## Light / Dark core tokens
 
-| Semantic token               | Light     | Dark      | 용도                        |
-| ---------------------------- | --------- | --------- | --------------------------- |
-| `color/background/canvas`    | `#FFFFFF` | `#000000` | 앱의 최하단 배경            |
-| `color/background/surface`   | `#FAFAFB` | `#18181B` | 기본 제품 surface           |
-| `color/background/elevated`  | `#FFFFFF` | `#000000` | modal, card 등 상승 표면    |
-| `color/background/inverse`   | `#1A1A1A` | `#FAFAFB` | tooltip, badge 등 역상 표면 |
-| `color/foreground/primary`   | `#1A1A1A` | `#E0E0E0` | 본문과 핵심 아이콘          |
-| `color/foreground/secondary` | `#64646F` | `#A3A3A3` | 설명과 메타데이터           |
-| `color/foreground/muted`     | `#71717A` | `#969696` | 비핵심 보조 정보            |
-| `color/foreground/disabled`  | `#A5A5AF` | `#64646F` | 비활성 전경                 |
-| `color/foreground/inverse`   | `#FAFAFB` | `#1A1A1A` | inverse 표면 위 전경        |
-| `color/border/subtle`        | `#ECECF0` | `#303030` | divider와 약한 구분         |
-| `color/border/default`       | `#DFDFE5` | `#383838` | 카드와 입력의 기본 경계     |
-| `color/border/strong`        | `#A5A5AF` | `#71717A` | 분명한 구조 경계            |
-| `color/border/focus`         | `#4F46E5` | `#A5B4FC` | keyboard focus 경계         |
-| `color/border/disabled`      | `#F4F4F5` | `#262626` | 비활성 경계                 |
+값은 `apps/app/src/theme/tokens.ts`의 `semanticColors`가 정한다.
+
+| Semantic token               | 용도                        |
+| ---------------------------- | --------------------------- |
+| `color/background/canvas`    | 앱의 최하단 배경            |
+| `color/background/surface`   | 기본 제품 surface           |
+| `color/background/elevated`  | modal, card 등 상승 표면    |
+| `color/background/inverse`   | tooltip, badge 등 역상 표면 |
+| `color/foreground/primary`   | 본문과 핵심 아이콘          |
+| `color/foreground/secondary` | 설명과 메타데이터           |
+| `color/foreground/muted`     | 비핵심 보조 정보            |
+| `color/foreground/disabled`  | 비활성 전경                 |
+| `color/foreground/inverse`   | inverse 표면 위 전경        |
+| `color/border/subtle`        | divider와 약한 구분         |
+| `color/border/default`       | 카드와 입력의 기본 경계     |
+| `color/border/strong`        | 분명한 구조 경계            |
+| `color/border/focus`         | keyboard focus 경계         |
+| `color/border/disabled`      | 비활성 경계                 |
 
 Dark `color/border/subtle`은 `ink/750 #303030`을 유지하며 검정 elevated 위 divider를 구분한다.
 
@@ -73,18 +75,7 @@ Light의 route canvas는 순백색을 사용한다. 기본 입력과 내부 prev
 
 ## Action tokens
 
-### Primary Yellow
-
-| Token                              | Light     | Dark      |
-| ---------------------------------- | --------- | --------- |
-| `color/action/primary/base`        | `#FFE597` | `#FFE597` |
-| `color/action/primary/on-base`     | `#1A1A1A` | `#1A1A1A` |
-| `color/action/primary/hover`       | `#F3C745` | `#F3C745` |
-| `color/action/primary/pressed`     | `#DFAA17` | `#DFAA17` |
-| `color/action/primary/subtle`      | `#FFF9E6` | `#3A331A` |
-| `color/action/primary/on-subtle`   | `#1A1A1A` | `#FFE597` |
-| `color/action/primary/disabled`    | `#F4F4F5` | `#262626` |
-| `color/action/primary/on-disabled` | `#A5A5AF` | `#64646F` |
+값은 `apps/app/src/theme/tokens.ts`의 `semanticColors`가 정한다.
 
 ### Secondary action
 
@@ -102,10 +93,10 @@ Focus와 Disabled는 Secondary 전용 색상을 추가하지 않고 공용 `colo
 
 ### Post action
 
-| Token                        | Light               | Dark                | 용도                    |
-| ---------------------------- | ------------------- | ------------------- | ----------------------- |
-| `color/action/repost/base`   | `green/600 #16794A` | `green/500 #409667` | Repost hover와 selected |
-| `color/action/reaction/base` | `#F97066`           | `#F97066`           | Reaction active와 hover |
+| Token                        | 용도                    |
+| ---------------------------- | ----------------------- |
+| `color/action/repost/base`   | Repost hover와 selected |
+| `color/action/reaction/base` | Reaction active와 hover |
 
 Repost는 미선택 default에서 중립 `color/foreground/secondary`를 사용하고, hover glyph·background와
 selected glyph·count에서 제품 action 의미색을 사용한다. 전역 `color/feedback/success/base`와 분리하며 Dark의
@@ -113,12 +104,6 @@ selected glyph·count에서 제품 action 의미색을 사용한다. 전역 `col
 유지한다. 전역 Success는 Light·Dark 모두 기존 `green/600 #16794A`를 유지한다.
 
 ### Link Indigo
-
-| Token                       | Light     | Dark      |
-| --------------------------- | --------- | --------- |
-| `color/action/link/base`    | `#4F46E5` | `#A5B4FC` |
-| `color/action/link/hover`   | `#4338CA` | `#C7D2FE` |
-| `color/action/link/pressed` | `#3730A3` | `#818CF8` |
 
 클릭 가능한 본문 텍스트만 Link token을 사용한다. 발행된 Post 본문의 외부 링크도
 Light·Dark의 `color/action/link/base`를 사용하고 기존 밑줄과 Post 이동 입력 격리를 유지한다.
@@ -128,28 +113,23 @@ Info Purple은 정보 상태를 나타내며 링크처럼 보이게 사용하지
 
 각 feedback 역할은 `base/on-base`와 `subtle/on-subtle/border`를 한 세트로 사용한다.
 
-| 역할    | Base / on-base        | Light subtle / on-subtle | Dark subtle / on-subtle | Border Light / Dark   |
-| ------- | --------------------- | ------------------------ | ----------------------- | --------------------- |
-| Info    | `#8B7DEA` / `#1A1A1A` | `#F1EEFF` / `#4C3AAE`    | `#2F2858` / `#CFC8FF`   | `#8477DE` / `#CFC8FF` |
-| Success | `#16794A` / `#FFFFFF` | `#DCFCE7` / `#14532D`    | `#123D26` / `#A6F4C5`   | `#16794A` / `#A6F4C5` |
-| Warning | `#E97B35` / `#1A1A1A` | `#FFF2E8` / `#743405`    | `#4A280D` / `#FFD0A3`   | `#CF6D2F` / `#FFD0A3` |
-| Danger  | `#B42318` / `#FFFFFF` | `#FEE4E2` / `#7A271A`    | `#4A1714` / `#FECDCA`   | `#B42318` / `#FECDCA` |
+값은 `apps/app/src/theme/tokens.ts`의 `semanticColors`가 정한다.
 
 Light Info와 Warning border는 base 색을 그대로 재사용하지 않는다. 각각 `purple/600`과 `tangerine/600`을 사용해 paired subtle 및 기본 surface와 `3:1` 이상 대비를 유지한다.
 
 ## Interaction state와 overlay
 
-| Token                             | Light     | Dark      | 규칙                                              |
-| --------------------------------- | --------- | --------- | ------------------------------------------------- |
-| `color/state/hover`               | black 4%  | white 8%  | 중립 surface 위에 얹는 공용 hover overlay layer   |
-| `color/state/pressed`             | black 8%  | white 12% | 중립 surface 위에 얹는 공용 pressed overlay layer |
-| `color/state/pressed-subtle`      | black 6%  | white 10% | 넓은 목록 행의 완화된 pressed overlay layer       |
-| `color/state/selected-surface`    | `#FFF9E6` | `#3A331A` | 선택된 행과 option 표면                           |
-| `color/state/selected-border`     | `#AE8512` | `#FFE597` | 선택 상태 경계                                    |
-| `color/state/focus-ring`          | `#4F46E5` | `#A5B4FC` | keyboard focus ring                               |
-| `color/state/disabled-surface`    | `#F4F4F5` | `#262626` | 공용 disabled surface                             |
-| `color/state/disabled-foreground` | `#A5A5AF` | `#64646F` | 공용 disabled foreground                          |
-| `color/overlay/scrim`             | black 45% | black 45% | modal, sheet와 action menu의 표준 scrim           |
+| Token                             | 규칙                                              |
+| --------------------------------- | ------------------------------------------------- |
+| `color/state/hover`               | 중립 surface 위에 얹는 공용 hover overlay layer   |
+| `color/state/pressed`             | 중립 surface 위에 얹는 공용 pressed overlay layer |
+| `color/state/pressed-subtle`      | 넓은 목록 행의 완화된 pressed overlay layer       |
+| `color/state/selected-surface`    | 선택된 행과 option 표면                           |
+| `color/state/selected-border`     | 선택 상태 경계                                    |
+| `color/state/focus-ring`          | keyboard focus ring                               |
+| `color/state/disabled-surface`    | 공용 disabled surface                             |
+| `color/state/disabled-foreground` | 공용 disabled foreground                          |
+| `color/overlay/scrim`             | modal, sheet와 action menu의 표준 scrim           |
 
 Secondary action의 Dark hover/pressed처럼 Button fill을 교체하는 opaque action token과, 공용 중립 surface 위에 얹는 state overlay를 서로 대체하지 않는다. Focus와 Selected도 서로 대체하지 않는다. 두 상태가 동시에 존재하면 독립적으로 표현하며 `focused`, `selected`, `disabled` 같은 접근성 state를 색상과 함께 제공한다.
 
@@ -238,23 +218,23 @@ Repost는 `color/action/repost/base`, Reaction은 `color/action/reaction/base`�
 
 - **DSN-21 feed plane slice:** 셸의 root·중앙 평면, `PageHeader`, 북마크 목록, 게시글 목록과 목록 행, 게시글 레이아웃, 게시글 thread 레이아웃, Quote Source preview의 legacy background·card·border·divider를 분리한다. Route·header·loading·empty host와 연속 feed는 canvas, 게시글 목록 행과 게시글 레이아웃의 바깥 표면은 명시적 canvas + `border/subtle`, 내부 preview는 `background/surface` + `border/default`를 사용하며 feed·row에는 elevated를 사용하지 않는다.
 
-| 사용처                                                                                                | 현재 표현                                                                 | 판정             | 목표 token·규칙                                                                              | 후속 소유                                   |
-| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ---------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| semantic token과 테마 전환                                                                            | Production semantic Light/Dark; 앱 테마 preference 기본값은 `시스템`      | 완료·호환        | legacy flat 이름은 DSN-21 사용처 이관 동안만 호환 alias로 유지                               | DSN-19 완료, alias 제거는 DSN-21 이후       |
-| Native 시스템 테마 설정                                                                               | OS Light/Dark를 따르는 설정                                               | Native 검증 대기 | Native 재빌드 후 OS Light/Dark가 `시스템`이 해석한 테마에 반영되는지 검증                    | PROD-812                                    |
-| 공용 elevation                                                                                        | 이름 있는 Light/Dark elevation과 폐기 예정 raw fallback                   | 완료·호환        | 공용 컴포넌트는 이름 있는 elevation을 사용하고 기존 route·화면 사용처만 fallback 유지        | DSN-19 완료, fallback 제거는 DSN-21 이후    |
-| `SidebarNavigation`, `ProfileSwitcher`                                                                | Primary icon과 ProfileSwitcher 편집 action의 semantic foreground          | 완료             | `color/action/primary/on-base`                                                               | DSN-21                                      |
-| Post 미디어 Viewer                                                                                    | fixed black/white, black 70% overlay, semantic Danger retry Toast         | 예외             | Fullscreen fixed-black surface·70% overlay와 공용 Danger Toast 유지                          | DSN-21 예외 검증                            |
-| Composer 미디어 control, 프로필 편집 이미지 필드                                                      | semantic fixed black/white와 scrim으로 media mask 구성                    | 예외             | theme 전환과 무관한 fixed black/white 유지                                                   | DSN-21                                      |
-| `ProfileSwitcher`                                                                                     | raw neutral 프로필 gradient                                               | 후속             | 제품 의미 승인 전 유지, profile component token 후보                                         | DSN-21 또는 연결된 Product 이슈             |
-| Post 작성기, 게시글 삭제 확인, 피드백 overlay, 답글 작성 surface, Reaction popover, `ProfileSwitcher` | `elevation.floating` / `elevation.overlay`                                | 완료 (PROD-750)  | Anchored Web menu·popover는 `elevation.floating`, modal·Native surface는 `elevation.overlay` | PROD-750                                    |
-| Unread dot, `BottomTabBar`, `SidebarNavigation`                                                       | unread glyph는 legacy `accent` 유지; 알림 목록 행은 semantic Primary 사용 | 후속             | unread 전용 semantic 역할 승인 전 legacy 표현 유지                                           | DSN-21; 제품 의미 결정 시 Product 이슈 연결 |
-| Post Action Bar                                                                                       | Repost·Reaction 등 제품 action 의미색                                     | 부분 완료        | Repost는 `color/action/repost/base`, Reaction은 `color/action/reaction/base`; Bookmark 후속  | PROD-866; Bookmark는 연결된 Product 이슈    |
+| 사용처                                                                              | 현재 표현                                                                 | 판정             | 목표 token·규칙                                                                              | 후속 소유                                   |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ---------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| semantic token과 테마 전환                                                          | Production semantic Light/Dark; 앱 테마 preference 기본값은 `시스템`      | 완료·호환        | legacy flat 이름은 DSN-21 사용처 이관 동안만 호환 alias로 유지                               | DSN-19 완료, alias 제거는 DSN-21 이후       |
+| Native 시스템 테마 설정                                                             | OS Light/Dark를 따르는 설정                                               | Native 검증 대기 | Native 재빌드 후 OS Light/Dark가 `시스템`이 해석한 테마에 반영되는지 검증                    | PROD-812                                    |
+| 공용 elevation                                                                      | 이름 있는 Light/Dark elevation과 폐기 예정 raw fallback                   | 완료·호환        | 공용 컴포넌트는 이름 있는 elevation을 사용하고 기존 route·화면 사용처만 fallback 유지        | DSN-19 완료, fallback 제거는 DSN-21 이후    |
+| `SidebarNavigation`, `ProfileSwitcher`                                              | Primary icon과 ProfileSwitcher 편집 action의 semantic foreground          | 완료             | `color/action/primary/on-base`                                                               | DSN-21                                      |
+| Post 미디어 Viewer                                                                  | fixed black/white, black 70% overlay, semantic Danger retry Toast         | 예외             | Fullscreen fixed-black surface·70% overlay와 공용 Danger Toast 유지                          | DSN-21 예외 검증                            |
+| Composer 미디어 control, 프로필 편집 이미지 필드                                    | semantic fixed black/white와 scrim으로 media mask 구성                    | 예외             | theme 전환과 무관한 fixed black/white 유지                                                   | DSN-21                                      |
+| `ProfileSwitcher`                                                                   | raw neutral 프로필 gradient                                               | 후속             | 제품 의미 승인 전 유지, profile component token 후보                                         | DSN-21 또는 연결된 Product 이슈             |
+| Post 작성기, 게시글 삭제 확인, 피드백 overlay, 답글 작성 surface, `ProfileSwitcher` | `elevation.floating` / `elevation.overlay`                                | 완료 (PROD-750)  | Anchored Web menu·popover는 `elevation.floating`, modal·Native surface는 `elevation.overlay` | PROD-750                                    |
+| Unread dot, `BottomTabBar`, `SidebarNavigation`                                     | unread glyph는 legacy `accent` 유지; 알림 목록 행은 semantic Primary 사용 | 후속             | unread 전용 semantic 역할 승인 전 legacy 표현 유지                                           | DSN-21; 제품 의미 결정 시 Product 이슈 연결 |
+| Post Action Bar                                                                     | Repost·Reaction 등 제품 action 의미색                                     | 부분 완료        | Repost는 `color/action/repost/base`, Reaction은 `color/action/reaction/base`; Bookmark 후속  | PROD-866; Bookmark는 연결된 Product 이슈    |
 
-PROD-750 scrim 이관 대상은 공용 `color/overlay/scrim`을 공통 backdrop으로 사용한다. 이름 있는 elevation 이관 대상은 기존 raw·legacy shadow가 있던 Post 작성기, 게시글 삭제 확인, 피드백 overlay, 답글 작성 surface, Reaction popover, `ProfileSwitcher`이며, anchored Web menu·popover는 `elevation.floating`, modal·Native surface는 `elevation.overlay`를 사용한다. 프로필 편집 이탈 확인은 기존 raw shadow가 없어 scrim만 이관했다. 셸 drawer는 DSN-21에서 이미 공용 scrim과 `elevation.overlay`를 사용한다. `ProfileSwitcher`의 아바타 그림자는 프로필 이미지의 깊이 표현이므로 유지하고, Post 미디어 Viewer의 fixed black/white와 fullscreen overlay는 테마 종속 표준 scrim·elevation에서 제외되는 예외다. 과거 PROD-750에서 scrim을 이관한 반응 프로필 modal은 PROD-938의 전용 route 교체로 삭제되어 현재 inventory에서 제외한다.
+PROD-750 scrim 이관 대상은 공용 `color/overlay/scrim`을 공통 backdrop으로 사용한다. 이름 있는 elevation 이관 대상은 기존 raw·legacy shadow가 있던 Post 작성기, 게시글 삭제 확인, 피드백 overlay, 답글 작성 surface, `ProfileSwitcher`이며, anchored Web menu·popover는 `elevation.floating`, modal·Native surface는 `elevation.overlay`를 사용한다. 프로필 편집 이탈 확인은 기존 raw shadow가 없어 scrim만 이관했다. 셸 drawer는 DSN-21에서 이미 공용 scrim과 `elevation.overlay`를 사용한다. `ProfileSwitcher`의 아바타 그림자는 프로필 이미지의 깊이 표현이므로 유지하고, Post 미디어 Viewer의 fixed black/white와 fullscreen overlay는 테마 종속 표준 scrim·elevation에서 제외되는 예외다. 과거 PROD-750에서 scrim을 이관한 반응 프로필 modal은 PROD-938의 전용 route 교체로 삭제되어 현재 inventory에서 제외한다.
 
 - Scrim 적용 대상: 게시글 삭제 확인, Post 작성기, 프로필 편집 이탈 확인, 피드백 overlay, 답글 작성 surface, `ProfileSwitcher`.
-- Elevation 적용 대상: Post 작성기, 게시글 삭제 확인, 피드백 overlay, 답글 작성 surface, Reaction popover, `ProfileSwitcher`.
+- Elevation 적용 대상: Post 작성기, 게시글 삭제 확인, 피드백 overlay, 답글 작성 surface, `ProfileSwitcher`.
 
 PROD-812는 남은 neutral legacy alias를 같은 mode의 semantic canvas·surface·foreground·border·selected·focus·danger 역할에 연결한다. 일반 card는 surface를 쓰고 modal·popover는 elevated를 명시한다. Native 전체 화면 Composer는 canvas를 사용한다. 아직 제품 의미가 확정되지 않은 unread·Bookmark·profile gradient 예외는 유지한다.
 

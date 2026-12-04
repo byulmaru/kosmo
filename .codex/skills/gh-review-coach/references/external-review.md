@@ -27,12 +27,7 @@ Explain unfamiliar terms in plain language. Use `transaction`, `loader`, `fixtur
 
 Anchor comments to the tightest changed line. Avoid preference-only feedback. Combine comments that share one root cause, but keep independently actionable fixes separate.
 
-Use repository priority rules when available. Otherwise:
-
-- `P1`: merge-blocking behavior, security, data, or API contract defect. This includes a public API that makes the PR’s mandatory invariant optional or bypassable, or a test-only input that can disable a required lifecycle in production.
-- `P2`: structural or correctness risk that should be fixed now but may be split with explicit ownership;
-- `P3`: lower-risk design or maintainability improvement;
-- `P5`: trivial cleanup.
+Use the priority labels in [review/comments.md](../../../../memory/review/comments.md). A public API that makes the PR's mandatory invariant optional or bypassable is `P1`.
 
 ## Get Explicit Approval Before Publishing External Feedback
 
@@ -51,9 +46,7 @@ Decide the review body before submission. A submitted empty review body may not 
 
 ## Clean Up External Review Threads Accurately
 
-- Resolve only feedback whose requested behavior is actually reflected in the current code or conclusively answered.
 - Do not resolve a thread merely because the author replied or moved code.
-- Keep new and unaddressed findings unresolved.
 - After publishing, verify the review state, inline comment count, body, resolved/unresolved thread state, and clean local workspace.
 
 ## Output Before External Review Publishing

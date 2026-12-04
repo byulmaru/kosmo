@@ -10,7 +10,7 @@
 ### <choice title>
 
 - Date: YYYY-MM-DD
-- Upstream context: <canonical, Linear, or explicit current user agreement, or 없음.>
+- Upstream context: <canonical, GitHub issue, or explicit current user agreement, or 없음.>
 - Choice: <what was selected for this session>
 - Reason: <why it fits the current goal>
 - Alternatives: <other options considered, or 없음.>

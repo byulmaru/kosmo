@@ -7,13 +7,7 @@ const REPOSITORY_ROOT = process.env.MD_LINKS_ROOT
   ? path.resolve(process.env.MD_LINKS_ROOT)
   : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // pnpm lint:docs (scripts/check-docs.mjs) already checks these paths with anchors.
-const EXCLUDED_PREFIXES = [
-  'openspec/changes/archive/',
-  'docs/',
-  'memory/',
-  'AGENTS.md',
-  'CLAUDE.md',
-];
+const EXCLUDED_PREFIXES = ['docs/', 'memory/', 'AGENTS.md', 'CLAUDE.md'];
 const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})/;
 const FENCE_CLOSE = /^ {0,3}(`{3,}|~{3,})[ \t]*$/;
 // Matches [text](target), ![alt](target) and [text](target "title").

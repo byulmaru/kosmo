@@ -4,7 +4,6 @@ import {
   brokenLinkKey,
   extractMarkdownLinks,
   findBrokenLinks,
-  isExcludedDocument,
   localLinkPath,
   parseBaseline,
   splitByBaseline,
@@ -109,15 +108,6 @@ describe('findBrokenLinks', () => {
         path: 'a.md',
         markdown: '[web](https://example.com/x.md)\n```\n[fenced](nope.md)\n```\n[local](#top)',
       },
-    ];
-    assert.deepEqual(findBrokenLinks(documents, existingSet()), []);
-  });
-
-  it('skips archived OpenSpec documents', () => {
-    assert.equal(isExcludedDocument('openspec/changes/archive/2026-01-01-x/proposal.md'), true);
-    assert.equal(isExcludedDocument('openspec/changes/active/proposal.md'), false);
-    const documents = [
-      { path: 'openspec/changes/archive/2026-01-01-x/proposal.md', markdown: '[gone](missing.md)' },
     ];
     assert.deepEqual(findBrokenLinks(documents, existingSet()), []);
   });

@@ -23,7 +23,7 @@ Use this skill only when implementation of an existing change is requested.
 
 ## Stop conditions
 
-Stop and report the concrete blocker when an artifact is missing, upstream authority is absent or conflicts, a pending requirement or task depends on an unresolved decision (`Blocked` or a non-superseded `Upstream Change Required` decision), a task is materially unclear, or a failure cannot be repaired within the authorized scope. For a recoverable command failure, fix its cause and rerun the affected check. Do not turn an OpenSpec-only product behavior into implementation. Align canonical → GitHub issue → OpenSpec before continuing when upstream changes are needed.
+Stop and report the concrete blocker when an artifact is missing, upstream authority is absent or conflicts, a pending requirement or task depends on an unresolved decision, a task is materially unclear, or a failure cannot be repaired within the authorized scope. For a recoverable command failure, fix its cause and rerun the affected check. Do not turn an OpenSpec-only product behavior into implementation. Align canonical → GitHub issue → OpenSpec before continuing when upstream changes are needed.
 
 If the change is already `all_done`, report that status and suggest the archive workflow. Otherwise, keep working until the tasks are complete or one of the stop conditions applies.
 

@@ -9,19 +9,7 @@ finite transition, 반복 loading cycle, toast 체류시간과 focus scheduling�
 Figma의 active collection은 `KOSMO Motion`이며 단일 `Value` mode를 사용한다. duration 값의 단위는 ms다.
 `skeleton-wave`는 PROD-1018의 앱 구현 값이며 Figma Motion 정본 반영을 기다리고 있다.
 
-| Token                           |                 값 | 역할                                  |
-| ------------------------------- | -----------------: | ------------------------------------- |
-| `motion/duration/instant`       |                0ms | 애니메이션 없는 즉시 상태 전환        |
-| `motion/duration/fast`          |              120ms | hover·pressed·짧은 exit               |
-| `motion/duration/standard`      |              200ms | selected·toast·일반 상태 전환         |
-| `motion/duration/emphasized`    |              360ms | modal·drawer의 공간 변화가 있는 enter |
-| `motion/duration/reaction`      |              300ms | like·reaction의 유한한 확인 피드백    |
-| `motion/duration/loading-cycle` |              800ms | indeterminate spinner 한 바퀴         |
-| `motion/duration/skeleton-wave` |             2000ms | Skeleton highlight wave               |
-| `motion/easing/standard`        | `.17, .73, .14, 1` | 일반 상태 전환                        |
-| `motion/easing/enter`           |    `.16, 1, .3, 1` | 빠르게 나타나 안정적으로 정착         |
-| `motion/easing/exit`            |      `.4, 0, 1, 1` | 주의를 끌지 않고 빠르게 퇴장          |
-| `motion/easing/linear`          |           `linear` | indeterminate spinner의 일정한 회전   |
+값은 `apps/app/src/theme/tokens.ts`의 `motion`이 정한다.
 
 `motion/duration/loading-cycle`은 finite transition에 사용하지 않는다. Toast의 기본 체류시간 `3000ms`도 motion token이 아니라 제품 lifecycle 값이다.
 

@@ -10,10 +10,10 @@ artifacts:
     instruction: |
       Create a short session brief for the current work. Capture only the goal,
       non-goals, constraints, expected verification, and optional links to the
-      business context in canonical docs or Linear.
+      business context in canonical docs or GitHub issues.
 
       Use memory/issue-openspec-workflow.md for the definition of current user
-      agreement. Canonical docs, Linear, and explicit current user agreement own
+      agreement. Canonical docs, GitHub issues, and explicit current user agreement own
       business requirements, observable guarantees, policy, and scope. This
       brief is mutable working context; it does not add requirements, approve a
       design, or establish durable implementation choices.
@@ -58,7 +58,7 @@ artifacts:
       the OpenSpec CLI can parse them, but treat the content as temporary notes.
 
       A spec note cannot create or expand a product requirement. Canonical docs,
-      Linear, and explicit current user agreement remain the business authority.
+      GitHub issues, and explicit current user agreement remain the business authority.
       If a behavior is not already approved there, leave it as an open question
       and do not write it as a SHALL/MUST requirement. Archive this change with `--skip-specs`; do not
       promote session notes into long-lived specs automatically.
@@ -87,7 +87,7 @@ artifacts:
       It records neither product authority nor durable implementation decisions.
       A choice that changes business behavior, public contracts, security,
       rollout, ownership, or long-lived compatibility must be decided in the
-      applicable canonical or Linear workflow, or explicitly by the current user,
+      applicable canonical or GitHub issue workflow, or explicitly by the current user,
       before it is treated as binding. Routine implementation rationale may be
       recorded here without becoming a durable rule. Keep unresolved choices open
       and do not use this file as their approval.
@@ -101,7 +101,7 @@ apply:
   instruction: |
     Use proposal.md and tasks.md as mutable context for this session. Recheck
     current business requirements, observable guarantees, and policy in the
-    applicable canonical docs, Linear, and explicit current user agreement before
+    applicable canonical docs, GitHub issues, and explicit current user agreement before
     implementing; OpenSpec is not evidence that an upstream requirement exists.
     Use memory/issue-openspec-workflow.md for the definition of current user
     agreement. Old Domain/Issue/OpenSpec artifact-transition gates are not

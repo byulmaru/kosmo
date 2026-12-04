@@ -28,7 +28,6 @@ Current media direction:
 - Do not add `post_media` or `post_content_media` as a duplicate source for Post Content Media. Validate referenced
   Media existence, Ready state and Account authorization when creating each revision, and do not physically delete
   referenced Media until a separate lifecycle contract preserves historical revisions.
-- `profile_media`: add later when avatar/banner usage needs its own context.
 
 Do not expose a stored original image URL without the owning Post/Profile viewer policy. A publication-metadata projection
 containing the posting Profile's full handle (`@username@instance.domain`) and public Profile URL, plus optional self-declared rights, follows the Media read policy

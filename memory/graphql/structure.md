@@ -54,7 +54,7 @@ resolvers/<module>/
 
 `ref.ts`에서 순환 참조를 만들지 않기 위해 관계 필드는 `builder.objectField` 또는 `builder.objectFields`로 확장한다.
 
-- `Profile.viewerRole`, `Profile.viewerFollowing`, `Profile.followers` 같은 필드는 프로필 모듈 책임이므로 `profile/field/profile.ts` 또는 `profile/field/profile/*.ts`에 둔다.
+- `Profile.followers` 같은 프로필 관계 필드는 프로필 모듈 책임이므로 `profile/field/follow.ts`에 둔다.
 - `Account.profiles`는 `Account` 타입의 필드이지만 프로필 관리 관계를 노출하는 프로필 모듈 책임이므로 `profile/field/account.ts`에 둔다.
 - 필드 파일 위치는 GraphQL 필드를 소유한 타입이 아니라 도메인 책임 모듈을 기준으로 정한다.
 - 관계 필드 resolver가 이미 대상 row를 조회했다면 row를 반환해도 된다.
