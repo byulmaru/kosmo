@@ -12,6 +12,7 @@ import {
   Store,
 } from 'relay-runtime';
 import { expect, fireEvent, fn, screen, spyOn, userEvent, waitFor, within } from 'storybook/test';
+import { FeatureFlagsContext } from '@/components/FeatureFlagsContext';
 import { PostActionBar } from '@/components/post/PostActionBar';
 import { formatPostActionCount } from '@/components/post/postActionCount';
 import { PostMediaViewer, PostMediaViewerContent } from '@/components/post/PostMediaViewer';
@@ -26,6 +27,7 @@ import { post as storyPost } from '../fixtures';
 import { Catalog, Section } from '../StoryFrame';
 import PostActionBarStoryQueryNode from './__generated__/PostActionBarStoryQuery.graphql';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import type { PropsWithChildren } from 'react';
 import type { ViewStyle } from 'react-native';
 import type { GraphQLResponse, RequestParameters, Variables } from 'relay-runtime';
 import type { PostActionBarProps } from '@/components/post/PostActionBar';
@@ -1462,6 +1464,14 @@ export const AuthorPostDeletion: Story = {
   ),
 };
 
+function PostEditFlagScope({ children, enabled }: PropsWithChildren<{ enabled: boolean }>) {
+  return (
+    <FeatureFlagsContext.Provider value={(key) => key === 'post-edit' && enabled}>
+      {children}
+    </FeatureFlagsContext.Provider>
+  );
+}
+
 export const AuthorPostEditMenuOrder: Story = {
   globals: { viewport: { isRotated: false, value: 'kosmoFull' } },
   play: async ({ canvasElement }) => {
@@ -1480,7 +1490,28 @@ export const AuthorPostEditMenuOrder: Story = {
     await waitFor(() => expect(postEditRequest).toHaveBeenCalledTimes(1));
   },
   render: () => (
-    <PostActionBarFixture onEdit={postEditRequest} selectedProfileId="profile-author" />
+    <PostEditFlagScope enabled>
+      <PostActionBarFixture onEdit={postEditRequest} selectedProfileId="profile-author" />
+    </PostEditFlagScope>
+  ),
+};
+
+export const AuthorPostEditFlagOff: Story = {
+  globals: { viewport: { isRotated: false, value: 'kosmoFull' } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    postEditRequest.mockClear();
+
+    await userEvent.click(canvas.getByRole('button', { name: '더 보기' }));
+    const menu = await screen.findByRole('menu', { name: '더 보기 메뉴' });
+    expect(within(menu).queryByRole('menuitem', { name: '게시글 수정' })).toBeNull();
+    expect(within(menu).getByRole('menuitem', { name: '게시글 삭제' })).toBeVisible();
+    expect(postEditRequest).not.toHaveBeenCalled();
+  },
+  render: () => (
+    <PostEditFlagScope enabled={false}>
+      <PostActionBarFixture onEdit={postEditRequest} selectedProfileId="profile-author" />
+    </PostEditFlagScope>
   ),
 };
 

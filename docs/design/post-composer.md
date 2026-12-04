@@ -178,7 +178,7 @@ open/close lifecycle만 추가한다. Reply 또는 Quote 전용 Composer를 별�
 
 ## 수정 Composer
 
-- 수정 mode는 Post More menu의 `수정`에서 연다. 제목은 `게시글 수정`이며 Web modal과 fullscreen이 같은 규칙을 따른다.
+- 수정 mode는 Post More menu의 `수정`에서 연다. `수정` 항목은 `post-edit` feature flag가 활성화된 경우에만 표시하며, 비활성화하면 수정 mode에 진입할 수 없다. 제목은 `게시글 수정`이며 Web modal과 fullscreen이 같은 규칙을 따른다.
 - 본문, Content Warning, Sensitive Media 표시와 기존 Media를 기존 Post 값으로 미리 채운다. 본문은 저장된 텍스트를 그대로 채우며, 본문에 입력된 Mention handle도 그대로 둔다. 저장할 때 서버가 입력된 handle을 다시 해석한다.
 - 공개 범위 선택과 Profile switcher는 표시하지 않는다.
 - 수정 Composer에서는 기존 Post의 Media를 읽기 전용 썸네일로만 보여 준다. 제거 버튼, 편집 버튼, Alt Text와 Sensitive Media

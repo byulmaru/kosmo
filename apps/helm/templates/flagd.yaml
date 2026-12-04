@@ -58,6 +58,17 @@ spec:
             - {$ref: isDeveloper}
             - 'on'
             - 'off'
+      post-edit:
+        state: ENABLED
+        variants:
+          'on': true
+          'off': false
+        defaultVariant: 'off'
+        targeting:
+          if:
+            - {$ref: isDeveloper}
+            - 'on'
+            - 'off'
       post-composer-nightshade:
         state: ENABLED
         variants:
