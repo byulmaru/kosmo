@@ -14,6 +14,7 @@ import { InstanceKind } from '@kosmo/core/enums';
 import { deletePost } from '@kosmo/core/services';
 import { and, eq, isNotNull } from 'drizzle-orm';
 import { isHttpUri, uniqueHref } from './activitypub-uri';
+import { disableRemoteActorIfGone } from './inbound-actor-deletion';
 import { observeInbound } from './inbound-observability';
 import { revokeInboundQuote } from './inbound-quote';
 import type { InboxContext } from '@fedify/fedify';
@@ -40,6 +41,11 @@ export const handleInboundDelete = async (
       phase: 'validation',
       reasonCode: 'invalid_activity_identity',
     });
+    return;
+  }
+
+  if (actorUri.href === objectUri.href) {
+    await disableRemoteActorIfGone(context, actorUri);
     return;
   }
 

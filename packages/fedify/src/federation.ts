@@ -24,6 +24,7 @@ import { resolveConfiguredLocalInstance } from '@kosmo/core/local-instance';
 import { normalizeHandle } from '@kosmo/core/utils';
 import { and, eq } from 'drizzle-orm';
 import { handleInboundAccept } from './inbound-accept';
+import { handleUnverifiedRemoteActorDelete } from './inbound-actor-deletion';
 import { handleInboundAnnounce } from './inbound-announce';
 import { handleInboundCreate } from './inbound-create';
 import { handleInboundDelete } from './inbound-delete';
@@ -44,7 +45,10 @@ import {
   ensureDrizzleLocalProfileActor,
   loadDrizzleLocalProfileActorKeyPairs,
 } from './local-actor-store';
-import { ensureDrizzleLocalInstanceActorKeyPairs } from './local-instance-actor-store';
+import {
+  ensureDrizzleLocalInstanceActorKeyPairs,
+  localInstanceActorIdentifier,
+} from './local-instance-actor-store';
 import { authorizeLocalPostNote, dispatchLocalPostNote } from './local-post-note';
 import {
   countLocalPostEmojiReactions,
@@ -71,7 +75,7 @@ import type { Context, Federation, FederationOptions, InboxContext } from '@fedi
 import type { DocumentLoader } from '@fedify/fedify/runtime';
 
 const federationOrigin = process.env.PUBLIC_ORIGIN;
-export const localInstanceActorIdentifier = '~instance';
+export { localInstanceActorIdentifier };
 const localInstanceActorHandle = 'kosmo.instance';
 const documentLoaderFederation = createFederation<void>({
   allowPrivateAddress: false,
@@ -359,6 +363,7 @@ export const createKosmoFederation = (
         handleInboundUpdate(quoteContext(context), activity),
       ),
     )
+    .onUnverifiedActivity(handleUnverifiedRemoteActorDelete)
     .onError((_context, error) => {
       if (hasInboundErrorBeenObserved(error)) {
         return;
