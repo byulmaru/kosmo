@@ -46,6 +46,7 @@ export type PostActionBarProps = {
   onMoreTriggerReady?: (focus: () => void) => void;
   moreSheetIconSize?: 20 | 24;
   onDeleted?: () => void;
+  onEdit?: () => void;
   onBookmarkError?: (failure: BookmarkActionFailure) => void;
   onRepostError?: (failure: RepostActionFailure) => void;
   onResolutionRequired?: (reason: PostActionResolutionReason) => void;
@@ -72,6 +73,7 @@ export function PostActionBar({
   onMoreTriggerReady,
   moreSheetIconSize,
   onDeleted,
+  onEdit,
   onBookmarkError,
   onRepostError,
   onResolutionRequired,
@@ -190,6 +192,7 @@ export function PostActionBar({
               onTriggerReady={onMoreTriggerReady}
               sheetIconSize={moreSheetIconSize}
               onDeleted={onDeleted}
+              onEdit={onEdit}
               post={data.deletion}
             />
           ) : moreItems?.length ? (

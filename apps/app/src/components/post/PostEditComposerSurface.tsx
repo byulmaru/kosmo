@@ -1,0 +1,155 @@
+import { forwardRef, useCallback } from 'react';
+import { graphql, useFragment, useMutation } from 'react-relay';
+import { getDataIDsFromFragment, getFragment } from 'relay-runtime';
+import { ComposerSurfaceShell } from './ComposerSurfaceShell';
+import { PostComposerController } from './PostComposerController';
+import { ReplyComposerSurfaceProfileFragment } from './ReplyComposerSurface';
+import type { RefObject } from 'react';
+import type { View as NativeView } from 'react-native';
+import type { PostEditComposerSurface_post$key } from './__generated__/PostEditComposerSurface_post.graphql';
+import type { PostEditComposerSurfaceEditPostMutation } from './__generated__/PostEditComposerSurfaceEditPostMutation.graphql';
+import type { ReplyComposerSurface_profile$key } from './__generated__/ReplyComposerSurface_profile.graphql';
+import type { ComposerSurfaceControls, ComposerSurfaceHandle } from './ComposerSurfaceShell';
+import type { PostEditMutationInput } from './postComposerState';
+
+const postEditComposerSurfacePostFragment = graphql`
+  fragment PostEditComposerSurface_post on Post {
+    id
+    content {
+      bodyText
+      contentWarning
+      document
+      media {
+        altText
+        id
+        thumbhash
+        url
+      }
+    }
+  }
+`;
+
+const editPostMutation = graphql`
+  mutation PostEditComposerSurfaceEditPostMutation($input: EditPostInput!) {
+    editPost(input: $input) {
+      post {
+        id
+        content {
+          bodyText
+          contentWarning
+          document
+          media {
+            altText
+            id
+            thumbhash
+            url
+          }
+        }
+        lastEditedAt
+      }
+    }
+  }
+`;
+
+const postEditComposerSurfacePostFragmentNode = getFragment(postEditComposerSurfacePostFragment);
+const profileFragmentNode = getFragment(ReplyComposerSurfaceProfileFragment);
+
+type PostEditComposerSurfaceProps = {
+  onRequestClose: (willContinue?: boolean) => void;
+  open: boolean;
+  post: PostEditComposerSurface_post$key;
+  profile: ReplyComposerSurface_profile$key;
+  triggerRef?: RefObject<NativeView | null>;
+};
+
+export const PostEditComposerSurface = forwardRef<
+  ComposerSurfaceHandle,
+  PostEditComposerSurfaceProps
+>(function PostEditComposerSurface({ onRequestClose, open, post, profile, triggerRef }, ref) {
+  const identity = `${String(getDataIDsFromFragment(postEditComposerSurfacePostFragmentNode, post))}:${String(
+    getDataIDsFromFragment(profileFragmentNode, profile),
+  )}:edit:${open ? 'open' : 'closed'}`;
+
+  return (
+    <ComposerSurfaceShell
+      backdropTestID="edit-composer-backdrop"
+      dialogLabel="게시글 수정 쓰기"
+      dialogTestID="edit-composer-dialog-surface"
+      discardDescription="수정 중인 내용은 저장되지 않습니다."
+      discardTitle="게시글 수정을 취소할까요?"
+      identity={identity}
+      onRequestClose={onRequestClose}
+      open={open}
+      ref={ref}
+      title="게시글 수정"
+      triggerRef={triggerRef}
+    >
+      {(controls) => <PostEditComposerBody controls={controls} post={post} profile={profile} />}
+    </ComposerSurfaceShell>
+  );
+});
+
+type PostEditComposerBodyProps = {
+  controls: ComposerSurfaceControls;
+  post: PostEditComposerSurface_post$key;
+  profile: ReplyComposerSurface_profile$key;
+};
+
+function PostEditComposerBody({
+  controls,
+  post: postKey,
+  profile: profileKey,
+}: PostEditComposerBodyProps) {
+  const post = useFragment(postEditComposerSurfacePostFragment, postKey);
+  const profile = useFragment(ReplyComposerSurfaceProfileFragment, profileKey);
+  const [commitEdit] = useMutation<PostEditComposerSurfaceEditPostMutation>(editPostMutation);
+  const { presentation } = controls;
+  const content = post.content;
+
+  const onSubmitEdit = useCallback(
+    (input: PostEditMutationInput) =>
+      new Promise<void>((resolve, reject) => {
+        commitEdit({
+          onCompleted: (
+            response: PostEditComposerSurfaceEditPostMutation['response'],
+            errors: ReadonlyArray<{ message: string }> | null | undefined,
+          ) => {
+            if (!response?.editPost?.post) {
+              reject(new Error(errors?.[0]?.message ?? '게시글을 수정하지 못했어요.'));
+              return;
+            }
+            resolve();
+          },
+          onError: reject,
+          variables: { input },
+        });
+      }),
+    [commitEdit],
+  );
+
+  return (
+    <PostComposerController
+      contextGuard={controls.contextGuard}
+      editPostId={post.id}
+      editorRef={controls.editorRef}
+      focusOnMount
+      initialBodyText={content?.bodyText ?? ''}
+      initialContentWarning={content?.contentWarning ?? null}
+      initialMedia={(content?.media ?? []).map((media) => ({
+        altText: media.altText,
+        mediaId: media.id,
+        thumbhash: media.thumbhash,
+        url: media.url ?? '',
+      }))}
+      initialSensitiveMedia={content?.document.body.attrs?.sensitiveMedia ?? false}
+      onPostRequestAccepted={() => controls.close()}
+      onRequestClose={() => controls.requestClose()}
+      onSubmitEdit={onSubmitEdit}
+      onSubmittingChange={controls.setSubmitting}
+      presentation={presentation === 'fullscreen' ? 'mobile' : 'overlay'}
+      profile={profile.composer}
+      registerNativeBackHandler={controls.registerNativeBackHandler}
+      renderSurface={controls.renderSurface}
+    />
+  );
+}

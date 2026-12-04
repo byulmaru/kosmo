@@ -1,0 +1,180 @@
+import assert from 'node:assert/strict';
+import { afterEach, before, mock, test } from 'node:test';
+import { createElement } from 'react';
+import { act, create } from 'react-test-renderer';
+import type { ReactNode } from 'react';
+import type { ReactTestRenderer } from 'react-test-renderer';
+import type { PostEditComposerSurface as PostEditComposerSurfaceComponent } from './PostEditComposerSurface';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+type ControllerProps = {
+  editPostId?: string;
+  initialBodyText?: string;
+  initialContentWarning?: string | null;
+  initialMedia?: {
+    altText: string | null;
+    mediaId: string;
+    thumbhash: string | null;
+    url: string;
+  }[];
+  initialSensitiveMedia?: boolean;
+  onSubmitEdit?: (input: unknown) => Promise<void>;
+  onSubmittingChange?: (submitting: boolean) => void;
+  replyParentId?: string;
+  repostSourceId?: string;
+};
+
+type MutationConfig = {
+  onCompleted: (response: unknown, errors: { message: string }[] | null) => void;
+  variables: unknown;
+};
+
+let controllerProps: ControllerProps | undefined;
+let renderer: ReactTestRenderer | null = null;
+let mutationResponse: unknown = null;
+let mutationErrors: { message: string }[] | null = null;
+const mutationVariables: unknown[] = [];
+
+const shellControls = {
+  close: () => undefined,
+  contextGuard: {},
+  editorRef: { current: null },
+  presentation: 'fullscreen',
+  registerNativeBackHandler: () => undefined,
+  renderSurface: ({ form }: { form: ReactNode }) => form,
+  requestClose: () => undefined,
+  setSubmitting: () => undefined,
+};
+
+const mockModule = (specifier: string | URL, exports: object) =>
+  mock.module(specifier, { exports } as unknown as Parameters<typeof mock.module>[1]);
+
+mockModule('react-relay', {
+  graphql: () => ({}),
+  useFragment: (_fragment: unknown, value: unknown) => value,
+  useMutation: () => [
+    (config: MutationConfig) => {
+      mutationVariables.push(config.variables);
+      config.onCompleted(mutationResponse, mutationErrors);
+    },
+    false,
+  ],
+});
+mockModule('relay-runtime', {
+  getDataIDsFromFragment: (_fragment: unknown, value: { id?: string }) => value.id,
+  getFragment: () => ({}),
+});
+mockModule(new URL('./ReplyComposerSurface.tsx', import.meta.url), {
+  ReplyComposerSurfaceProfileFragment: {},
+});
+mockModule(new URL('./ComposerSurfaceShell.tsx', import.meta.url), {
+  ComposerSurfaceShell: ({
+    children,
+  }: {
+    children: (controls: typeof shellControls) => ReactNode;
+  }) => createElement('ComposerSurfaceShell', null, children(shellControls)),
+});
+mockModule(new URL('./PostComposerController.tsx', import.meta.url), {
+  PostComposerController: (props: ControllerProps) => {
+    controllerProps = props;
+    return createElement('PostComposer');
+  },
+});
+
+let PostEditComposerSurface: typeof PostEditComposerSurfaceComponent;
+
+before(async () => {
+  ({ PostEditComposerSurface } = await import('./PostEditComposerSurface'));
+});
+
+afterEach(async () => {
+  await act(async () => renderer?.unmount());
+  renderer = null;
+  controllerProps = undefined;
+  mutationResponse = null;
+  mutationErrors = null;
+  mutationVariables.length = 0;
+});
+
+const post = {
+  content: {
+    bodyText: '기존 본문',
+    contentWarning: '스포일러',
+    document: { body: { attrs: { sensitiveMedia: true } }, summary: null, version: 1 },
+    media: [
+      {
+        altText: '첫 번째',
+        id: 'media-1',
+        thumbhash: 'thumb-1',
+        url: 'https://example.test/1.png',
+      },
+      { altText: null, id: 'media-2', thumbhash: null, url: null },
+    ],
+  },
+  id: 'post-1',
+};
+
+const profile = { composer: {}, id: 'profile-1', relativeHandle: '@writer' };
+
+const renderSurface = async () => {
+  await act(async () => {
+    renderer = create(
+      createElement(PostEditComposerSurface, {
+        onRequestClose: () => undefined,
+        open: true,
+        post: post as never,
+        profile: profile as never,
+      }),
+    );
+  });
+};
+
+test('수정 Composer는 기존 게시글의 본문, 경고, 미디어를 초기값으로 넘긴다', async () => {
+  await renderSurface();
+
+  assert.equal(controllerProps?.editPostId, post.id);
+  assert.equal(controllerProps?.initialBodyText, '기존 본문');
+  assert.equal(controllerProps?.initialContentWarning, '스포일러');
+  assert.equal(controllerProps?.initialSensitiveMedia, true);
+  assert.deepEqual(controllerProps?.initialMedia, [
+    {
+      altText: '첫 번째',
+      mediaId: 'media-1',
+      thumbhash: 'thumb-1',
+      url: 'https://example.test/1.png',
+    },
+    { altText: null, mediaId: 'media-2', thumbhash: null, url: '' },
+  ]);
+  assert.equal(controllerProps?.replyParentId, undefined);
+  assert.equal(controllerProps?.repostSourceId, undefined);
+});
+
+test('수정 제출은 editPost mutation에 입력을 그대로 넘기고 완료되면 resolve한다', async () => {
+  await renderSurface();
+  mutationResponse = { editPost: { post: { id: 'post-1' } } };
+
+  const input = {
+    bodyText: '수정된 본문',
+    contentWarning: null,
+    id: 'post-1',
+    media: ['media-1'],
+    mentions: [],
+    sensitiveMedia: false,
+  };
+
+  await controllerProps?.onSubmitEdit?.(input);
+
+  assert.deepEqual(mutationVariables, [{ input }]);
+});
+
+test('수정 응답에 post가 없으면 서버 오류 메시지로 reject한다', async () => {
+  await renderSurface();
+  mutationResponse = { editPost: null };
+  mutationErrors = [{ message: '수정할 수 없어요' }];
+
+  await assert.rejects(
+    controllerProps?.onSubmitEdit?.({ id: 'post-1', media: [] }) ?? Promise.resolve(),
+    { message: '수정할 수 없어요' },
+  );
+});

@@ -1,5 +1,5 @@
 import { ContentReportTargetType } from '@kosmo/core/enums';
-import { useContext } from 'react';
+import { useContext, useId } from 'react';
 import { graphql, useFragment } from 'react-relay';
 import {
   getContentReportBlockProfile,
@@ -14,6 +14,8 @@ import { isRepostTargetEligible } from './postActionAvailability';
 import { PostActionBackground, PostActionBackgroundPressContext } from './PostActionBackground';
 import { PostActionBar } from './PostActionBar';
 import { useBookmarkFailureToast } from './PostBookmarkAction';
+import { useOptionalPostComposerBinding } from './PostComposerCoordinator';
+import { PostEditComposerSurface } from './PostEditComposerSurface';
 import { usePostMoreMenuItem } from './PostMoreMenu';
 import { usePostReactionController } from './PostReactionController';
 import { useProfilePinAction } from './ProfilePinAction';
@@ -53,6 +55,7 @@ const postActionSurfaceFragment = graphql`
       ...ProfileMuteAction_profile
     }
     ...PostActionBar_post @alias(as: "actionBar")
+    ...PostEditComposerSurface_post
     ...PostReactionController_post @alias(as: "reactionController")
   }
 `;
@@ -83,6 +86,7 @@ export function PostActionSurface({
   const onBookmarkError = useBookmarkFailureToast();
   const onRepostError = useRepostFailureToast();
   const profilePinAction = useProfilePinAction(target.profilePin!);
+  const editBinding = useOptionalPostComposerBinding(useId(), 'edit');
   const pinOrder = useContext(ProfilePinOrderContext);
   const pinOrderMenu = pinOrder?.postId === target.id ? pinOrder : null;
   const copyLinkItem = usePostMoreMenuItem({
@@ -119,6 +123,7 @@ export function PostActionSurface({
           onMoreTriggerReady={profilePinAction.onMoreTriggerReady}
           onBookmarkError={onBookmarkError}
           onDeleted={onDeleted}
+          onEdit={editBinding?.profile ? () => editBinding.onPress() : undefined}
           onRepostError={onRepostError}
           onResolutionRequired={authentication.resolve}
           post={target.actionBar}
@@ -162,6 +167,15 @@ export function PostActionSurface({
         renderActions()
       )}
       {profilePinAction.confirmation}
+      {editBinding?.expanded && editBinding.profile ? (
+        <PostEditComposerSurface
+          ref={editBinding.surfaceRef}
+          onRequestClose={editBinding.onRequestClose}
+          open
+          post={target}
+          profile={editBinding.profile}
+        />
+      ) : null}
     </>
   );
 }
