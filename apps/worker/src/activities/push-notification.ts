@@ -40,6 +40,7 @@ const notificationTypes: Record<NotificationKind, string> = {
   FOLLOW_REQUEST: 'FollowRequestNotification',
   MENTION: 'MentionNotification',
   OPERATIONAL: 'OperationalNotification',
+  POST_EDITED: 'PostEditedNotification',
   QUOTE: 'QuoteNotification',
   REACTION: 'ReactionNotification',
   REPLY: 'ReplyNotification',
@@ -119,6 +120,7 @@ const loadNotificationSource = async (
           return source ? { ...source, reaction: null } : null;
         });
     case NotificationKind.OPERATIONAL:
+    case NotificationKind.POST_EDITED:
       return null;
   }
 };

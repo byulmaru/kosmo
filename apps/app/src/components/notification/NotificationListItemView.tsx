@@ -54,7 +54,7 @@ type ReactionRepostNotificationProps = {
 type GroupedNotificationProps = FollowNotificationProps | ReactionRepostNotificationProps;
 
 type PostNotificationChildProps = {
-  kind: 'mention' | 'reply' | 'quote';
+  kind: 'mention' | 'reply' | 'quote' | 'postEdited';
   unread?: boolean;
   /** Compose a post notification surface; this wrapper owns the divider and Read state. */
   children: ReactElement;
@@ -268,7 +268,12 @@ function OperationalNotificationTarget({
 function isPostNotificationChild(
   props: NotificationListItemViewProps,
 ): props is PostNotificationChildProps {
-  return props.kind === 'mention' || props.kind === 'reply' || props.kind === 'quote';
+  return (
+    props.kind === 'mention' ||
+    props.kind === 'reply' ||
+    props.kind === 'quote' ||
+    props.kind === 'postEdited'
+  );
 }
 
 function isReactionRepostNotification(

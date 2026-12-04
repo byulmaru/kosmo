@@ -16,6 +16,7 @@ import {
   MentionNotificationListItem,
   NotificationListItem,
   OperationalNotificationListItem,
+  PostEditedNotificationListItem,
   QuoteNotificationListItem,
   ReactionNotificationListItem,
   ReplyNotificationListItem,
@@ -64,6 +65,9 @@ const notificationListFragment = graphql`
           }
           ... on QuoteNotification {
             ...QuoteNotificationListItem_notification @alias(as: "quote")
+          }
+          ... on PostEditedNotification {
+            ...PostEditedNotificationListItem_notification @alias(as: "postEdited")
           }
           ... on OperationalNotification {
             ...OperationalNotificationListItem_notification @alias(as: "operational")
@@ -156,6 +160,9 @@ export function NotificationList({ active = true, profile }: NotificationListPro
     }
     if (node.__typename === 'QuoteNotification' && node.quote) {
       return <QuoteNotificationListItem key={node.id} notification={node.quote} />;
+    }
+    if (node.__typename === 'PostEditedNotification' && node.postEdited) {
+      return <PostEditedNotificationListItem key={node.id} notification={node.postEdited} />;
     }
     if (node.__typename === 'OperationalNotification' && node.operational) {
       return <OperationalNotificationListItem key={node.id} notification={node.operational} />;

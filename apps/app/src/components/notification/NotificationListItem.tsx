@@ -5,6 +5,7 @@ import { formatTimelineTimestamp } from '@/lib/date';
 import { MentionNotificationPost } from './MentionNotificationPost';
 import { parseNotificationHref } from './notificationHref';
 import { NotificationListItemView } from './NotificationListItemView';
+import { PostEditedNotificationPost } from './PostEditedNotificationPost';
 import { QuoteNotificationPost } from './QuoteNotificationPost';
 import { ReplyNotificationPost } from './ReplyNotificationPost';
 import type { PostMediaItem } from '@/components/post/PostMediaImage';
@@ -13,6 +14,7 @@ import type { MentionNotificationListItem_notification$key } from './__generated
 import type { NotificationListItem_notification$key } from './__generated__/NotificationListItem_notification.graphql';
 import type { NotificationListItemMarkReadMutation } from './__generated__/NotificationListItemMarkReadMutation.graphql';
 import type { OperationalNotificationListItem_notification$key } from './__generated__/OperationalNotificationListItem_notification.graphql';
+import type { PostEditedNotificationListItem_notification$key } from './__generated__/PostEditedNotificationListItem_notification.graphql';
 import type { QuoteNotificationListItem_notification$key } from './__generated__/QuoteNotificationListItem_notification.graphql';
 import type { ReactionNotificationListItem_notification$key } from './__generated__/ReactionNotificationListItem_notification.graphql';
 import type { ReplyNotificationListItem_notification$key } from './__generated__/ReplyNotificationListItem_notification.graphql';
@@ -376,6 +378,45 @@ export function QuoteNotificationListItem({
   return (
     <NotificationListItemView kind="quote" unread={data.readAt === null}>
       <QuoteNotificationPost onActivate={() => markRead(data.id)} post={data.post} />
+    </NotificationListItemView>
+  );
+}
+
+const postEditedNotificationFragment = graphql`
+  fragment PostEditedNotificationListItem_notification on PostEditedNotification {
+    id
+    createdAt
+    readAt
+    post {
+      content {
+        id
+      }
+      ...PostEditedNotificationPost_post
+    }
+  }
+`;
+
+export function PostEditedNotificationListItem({
+  notification,
+}: {
+  notification: PostEditedNotificationListItem_notification$key;
+}) {
+  const data = useFragment(postEditedNotificationFragment, notification);
+  const markRead = useNotificationRead();
+
+  if (!data.post || !data.post.content) {
+    return (
+      <SourceUnavailableNotificationItem
+        createdAt={data.createdAt}
+        kind="postEdited"
+        readAt={data.readAt}
+      />
+    );
+  }
+
+  return (
+    <NotificationListItemView kind="postEdited" unread={data.readAt === null}>
+      <PostEditedNotificationPost onActivate={() => markRead(data.id)} post={data.post} />
     </NotificationListItemView>
   );
 }

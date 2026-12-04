@@ -16,17 +16,18 @@ Profile 범위 알림은 대상 Profile을 함께 가지며, Operational 알림�
 
 ### Notification Type
 
-| 값             | 의미                                          |
-| -------------- | --------------------------------------------- |
-| Mention        | Recipient Profile이 Post에 멘션됨             |
-| Reply          | Recipient Profile의 Post에 Reply가 작성됨     |
-| Reaction       | Recipient Profile의 Post에 Reaction이 생성됨  |
-| Repost         | Recipient Profile의 Post가 Repost됨           |
-| Quote          | Recipient Profile의 Post가 Quote됨            |
-| Follow         | Recipient Profile이 팔로우됨                  |
-| Follow Request | Recipient Profile에 Follow Request가 생성됨   |
-| Followee Post  | 알림 Preference 대상 Followee가 Post를 작성함 |
-| Operational    | Recipient Account 대상 운영 알림              |
+| 값             | 의미                                                   |
+| -------------- | ------------------------------------------------------ |
+| Mention        | Recipient Profile이 Post에 멘션됨                      |
+| Reply          | Recipient Profile의 Post에 Reply가 작성됨              |
+| Reaction       | Recipient Profile의 Post에 Reaction이 생성됨           |
+| Repost         | Recipient Profile의 Post가 Repost됨                    |
+| Quote          | Recipient Profile의 Post가 Quote됨                     |
+| Post Edited    | Recipient Profile과 관계된 Post가 작성자에 의해 수정됨 |
+| Follow         | Recipient Profile이 팔로우됨                           |
+| Follow Request | Recipient Profile에 Follow Request가 생성됨            |
+| Followee Post  | 알림 Preference 대상 Followee가 Post를 작성함          |
+| Operational    | Recipient Account 대상 운영 알림                       |
 
 ## 속성
 
@@ -44,7 +45,7 @@ Profile 범위 알림은 대상 Profile을 함께 가지며, Operational 알림�
 | --------------------------- | ----------------------------------------------- | ----------------------------------- | ----------- | --------------------------------------------------------------- | ---------------- | ---------------------------------------------------- |
 | Recipient Account           | [Account](./account.md)                         | Notification -> Account             | 1 -> 1      | 항상                                                            | Recipient만 조회 | `Notification.Recipient`                             |
 | Recipient Profile (대상)    | [Profile](./profile.md)                         | Notification -> Profile             | 1 -> 0..1   | Type이 Operational이 아님                                       | Recipient만 조회 | `Notification.Recipient`                             |
-| Related Post                | [Post](./post.md)                               | Notification -> Post                | 1 -> 0..1   | Mention/Reply/Reaction/Repost/Quote/Followee Post               | Recipient만 조회 | `Notification.Recipient`, 대상 객체의 일반 조회 권한 |
+| Related Post                | [Post](./post.md)                               | Notification -> Post                | 1 -> 0..1   | Mention/Reply/Reaction/Repost/Quote/Post Edited/Followee Post   | Recipient만 조회 | `Notification.Recipient`, 대상 객체의 일반 조회 권한 |
 | Related Profile             | [Profile](./profile.md)                         | Notification -> Profile             | 1 -> 0..1   | Operational을 제외한 Type                                       | Recipient만 조회 | `Notification.Recipient`, 대상 객체의 일반 조회 권한 |
 | Source Reaction             | [Reaction](./reaction.md)                       | Notification -> Reaction            | 1 -> 0..1   | Type이 Reaction                                                 | Recipient만 조회 | `Notification.Recipient`, 대상 객체의 일반 조회 권한 |
 | Source Repost               | [Post](./post.md)                               | Notification -> Post                | 1 -> 0..1   | Type이 Repost, Content와 Reply Parent 없이 Repost Source가 있음 | Recipient만 조회 | `Notification.Recipient`, 대상 객체의 일반 조회 권한 |
@@ -74,6 +75,11 @@ Quote Notification의 Recipient Profile은 Related Post의 direct Repost Source 
 | 상호작용 Notification 정리                 | 시스템    | Notification                  | 정리 대상 Notification                                                  | `System.NotificationSource`                | Post 삭제 정리 대상 외에 원인 객체가 있는 Type의 필수 관계 결손·원인 Recipient 불일치·Recipient 기준 Related Post/Profile 비가용 (Recipient 자체의 복구 가능한 비활성화·정지는 제외) | 시점과 성공을 보장하지 않고 Notification 제거를 Best Effort로 시도한다                                        |
 | Profile Notification 지정 읽음 처리        | Account   | Notification 목록             | Notification ID 목록                                                    | `Account.Active`, `Notification.Recipient` | Type이 Operational이 아닌 입력 항목 중 요청 Account가 현재 조회할 수 있는 Notification이다                                                                                           | 처리 가능한 입력 항목은 Read가 되고 읽음 시각이 최초 기록된다. 이미 Read이면 상태와 읽음 시각을 바꾸지 않는다 |
 | Account Operational Notification 읽음 처리 | Account   | Operational Notification 목록 | Notification ID 목록                                                    | `Account.Active`, `Notification.Recipient` | 요청 Account의 Operational Notification이다                                                                                                                                          | 처리 가능한 입력 항목은 Read가 되고 최초 읽음 시각을 보존한다                                                 |
+
+작성자 Post Content 수정이 새 revision을 만들면 Post Edited Notification을 현재 revision과 관계가 있는 Local Profile에게 생성한다.
+관계는 새 revision의 Mention, Post의 direct Repost, Reaction, Quote(승인되었거나 승인이 필요 없는 Quote)다. 작성자 자신, 비활성 Profile, Remote Profile은 제외하고, 같은 Profile은 한 번만 받는다.
+각 Recipient에게는 Post Edited 조회·생성 억제 정책과 Post 조회 권한을 적용한다. Post Edited Notification은 push를 보내지 않는다.
+Source는 새 Post Content이므로 같은 revision을 여러 번 저장해도 Recipient별로 한 행만 남는다. 수정으로 관계가 바뀌어도 이미 생성된 알림은 회수하지 않는다.
 
 Local Post 작성과 ActivityPub Post 수신은 각 Type의 생성 조건에 따라 Reply, Quote, Mention Notification을 기본
 생성한다. 과거 게시물 가져오기로 명시된 저장 요청은 Post와 그 관계를 유지하면서 새 Reply, Quote, Mention
@@ -155,17 +161,18 @@ Post, Reply Parent Post, Quote의 direct Repost Source Post, Repost의 Source Po
 
 ### Type별 생성 관계
 
-| Notification Type | Recipient                           | 필수 원인 관계                                                                     |
-| ----------------- | ----------------------------------- | ---------------------------------------------------------------------------------- |
-| Mention           | Mentioned Profile                   | Related Post, Related Profile                                                      |
-| Reply             | Reply Parent의 Author Profile       | Related Post, Reply Author인 Related Profile                                       |
-| Reaction          | Post Author Profile                 | Source Reaction, Related Post, Reaction Owner인 Related Profile                    |
-| Repost            | Source Post Author Profile          | Source Repost, Related Post, Repost Author인 Related Profile                       |
-| Quote             | direct Repost Source Author Profile | Quote인 Related Post, Quote Author인 Related Profile, Quote의 direct Repost Source |
-| Follow            | Followee Profile                    | Follower인 Related Profile, Related Follow Relationship                            |
-| Follow Request    | Followee Profile                    | Related Follow Request, Follower인 Related Profile                                 |
-| Followee Post     | Follower Profile                    | Related Post, Followee인 Related Profile, Related Follow Relationship              |
-| Operational       | Account                             | 제목, 선택적 본문, 내부·외부 링크                                                  |
+| Notification Type | Recipient                                                                             | 필수 원인 관계                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Mention           | Mentioned Profile                                                                     | Related Post, Related Profile                                                            |
+| Reply             | Reply Parent의 Author Profile                                                         | Related Post, Reply Author인 Related Profile                                             |
+| Reaction          | Post Author Profile                                                                   | Source Reaction, Related Post, Reaction Owner인 Related Profile                          |
+| Repost            | Source Post Author Profile                                                            | Source Repost, Related Post, Repost Author인 Related Profile                             |
+| Quote             | direct Repost Source Author Profile                                                   | Quote인 Related Post, Quote Author인 Related Profile, Quote의 direct Repost Source       |
+| Follow            | Followee Profile                                                                      | Follower인 Related Profile, Related Follow Relationship                                  |
+| Post Edited       | 수정 시점에 Post와 관계가 있는 Local Active Profile(Mention, Repost, Reaction, Quote) | Source Post Content(수정으로 생긴 현재 revision), Related Post, 작성자인 Related Profile |
+| Follow Request    | Followee Profile                                                                      | Related Follow Request, Follower인 Related Profile                                       |
+| Followee Post     | Follower Profile                                                                      | Related Post, Followee인 Related Profile, Related Follow Relationship                    |
+| Operational       | Account                                                                               | 제목, 선택적 본문, 내부·외부 링크                                                        |
 
 ### Reply/Mention 수신자별 분류와 중복 처리
 

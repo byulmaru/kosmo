@@ -26,6 +26,7 @@ export {
   createFollowRequestNotificationActivity,
   createMentionNotificationActivity,
   createNotificationActivity,
+  createPostEditedNotificationsActivity,
   createQuoteNotificationActivity,
   createReactionNotificationActivity,
   createReplyNotificationActivity,

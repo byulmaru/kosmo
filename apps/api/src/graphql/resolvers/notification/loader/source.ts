@@ -1,5 +1,12 @@
-import { db, Posts, ProfileFollowRequests, ProfileFollows, Reactions } from '@kosmo/core/db';
-import { inArray } from 'drizzle-orm';
+import {
+  db,
+  PostContents,
+  Posts,
+  ProfileFollowRequests,
+  ProfileFollows,
+  Reactions,
+} from '@kosmo/core/db';
+import { eq, inArray } from 'drizzle-orm';
 import type { UserContext } from '@/context';
 
 // These internal ID-only projections bypass source visibility; public fields still use ordinary Node loaders and authorization.
@@ -7,6 +14,7 @@ type FollowNotificationSource = { id: string; followerProfileId: string };
 type FollowRequestNotificationSource = { id: string; followerProfileId: string };
 type ReactionNotificationSource = { id: string; postId: string; profileId: string };
 type PostNotificationSource = { id: string; profileId: string; repostSourceId: string | null };
+type PostEditedNotificationSource = { id: string; postId: string | null; profileId: string };
 
 export const followNotificationSourceByIdLoader = (ctx: UserContext) =>
   ctx.loader<string, FollowNotificationSource, string, true>({
@@ -56,5 +64,22 @@ export const postNotificationSourceByIdLoader = (ctx: UserContext) =>
         .select({ id: Posts.id, profileId: Posts.profileId, repostSourceId: Posts.repostSourceId })
         .from(Posts)
         .where(inArray(Posts.id, ids)),
+    key: (source) => source?.id ?? null,
+  });
+
+export const postEditedNotificationSourceByIdLoader = (ctx: UserContext) =>
+  ctx.loader<string, PostEditedNotificationSource, string, true>({
+    name: 'notification.postEditedSourceById',
+    nullable: true,
+    load: (ids) =>
+      db
+        .select({
+          id: PostContents.id,
+          postId: PostContents.postId,
+          profileId: Posts.profileId,
+        })
+        .from(PostContents)
+        .innerJoin(Posts, eq(Posts.id, PostContents.postId))
+        .where(inArray(PostContents.id, ids)),
     key: (source) => source?.id ?? null,
   });

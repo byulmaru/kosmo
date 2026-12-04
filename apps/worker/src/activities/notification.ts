@@ -4,6 +4,7 @@ import {
   createFollowNotification,
   createFollowRequestNotification,
   createMentionNotification,
+  createPostEditedNotification,
   createQuoteNotification,
   createReactionNotification,
   createReplyNotification,
@@ -17,7 +18,7 @@ import { match } from 'ts-pattern';
 import type { NotificationEventCollector } from '@kosmo/core/notification/events';
 
 type CreateNotificationInput = {
-  readonly kind: Exclude<NotificationKind, 'OPERATIONAL'>;
+  readonly kind: Exclude<NotificationKind, 'OPERATIONAL' | 'POST_EDITED'>;
   readonly sourceId: string;
 };
 
@@ -35,6 +36,20 @@ export const startPushNotificationWorkflow = async (notificationId: string): Pro
     }
   }
 };
+
+const startPushNotificationWorkflows = (notificationIds: readonly string[]) =>
+  Promise.all(
+    notificationIds.map(async (notificationId) => {
+      try {
+        await startPushNotificationWorkflow(notificationId);
+      } catch (error: unknown) {
+        log.error('Push notification workflow failed to start', {
+          notificationId,
+          error,
+        });
+      }
+    }),
+  );
 
 const materializeWithNotificationEvents = async (
   materialize: (eventCollector: NotificationEventCollector) => Promise<string[]>,
@@ -80,6 +95,18 @@ export const createMentionNotificationActivity = (sourceId: string): Promise<str
     createMentionNotification(sourceId, undefined, eventCollector),
   );
 
+export async function createPostEditedNotificationsActivity({
+  accountId,
+  contentId,
+}: {
+  readonly accountId: string;
+  readonly contentId: string;
+}): Promise<void> {
+  await materializeWithNotificationEvents((eventCollector) =>
+    createPostEditedNotification(contentId, accountId, undefined, eventCollector),
+  );
+}
+
 export async function createNotificationActivity({
   kind,
   sourceId,
@@ -93,16 +120,5 @@ export async function createNotificationActivity({
     .with(NotificationKind.QUOTE, () => createQuoteNotificationActivity(sourceId))
     .with(NotificationKind.MENTION, () => createMentionNotificationActivity(sourceId))
     .exhaustive();
-  await Promise.all(
-    materialized.map(async (notificationId) => {
-      try {
-        await startPushNotificationWorkflow(notificationId);
-      } catch (error: unknown) {
-        log.error('Push notification workflow failed to start', {
-          notificationId,
-          error,
-        });
-      }
-    }),
-  );
+  await startPushNotificationWorkflows(materialized);
 }

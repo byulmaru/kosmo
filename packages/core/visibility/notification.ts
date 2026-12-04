@@ -97,6 +97,27 @@ const NotificationMentionRecipientInstances = alias(
   Instances,
   'notification_availability_mention_recipient_instance',
 );
+const NotificationPostEditedContents = alias(
+  PostContents,
+  'notification_availability_post_edited_content',
+);
+const NotificationPostEditedPosts = alias(Posts, 'notification_availability_post_edited_post');
+const NotificationPostEditedAuthors = alias(
+  Profiles,
+  'notification_availability_post_edited_author',
+);
+const NotificationPostEditedAuthorInstances = alias(
+  Instances,
+  'notification_availability_post_edited_author_instance',
+);
+const NotificationPostEditedRecipientProfiles = alias(
+  Profiles,
+  'notification_availability_post_edited_recipient',
+);
+const NotificationPostEditedRecipientInstances = alias(
+  Instances,
+  'notification_availability_post_edited_recipient_instance',
+);
 
 export type NotificationSourceAvailabilityOptions = {
   /**
@@ -186,6 +207,7 @@ export const notificationSourceAvailabilityKinds = [
   NotificationKind.REPLY,
   NotificationKind.QUOTE,
   NotificationKind.MENTION,
+  NotificationKind.POST_EDITED,
 ] as const;
 
 /**
@@ -622,6 +644,63 @@ export const notificationSourceAvailabilityWhere = (
                     profile: NotificationQuoteRecipientProfiles,
                   })}`
                 : sql<boolean>`true`,
+              viewerProfileId: Notifications.recipientProfileId,
+              db: database,
+            }),
+          ),
+        ),
+      database
+        .select({ id: NotificationPostEditedContents.id })
+        .from(NotificationPostEditedContents)
+        .innerJoin(
+          NotificationPostEditedPosts,
+          eq(NotificationPostEditedPosts.id, NotificationPostEditedContents.postId),
+        )
+        .innerJoin(
+          NotificationPostEditedAuthors,
+          eq(NotificationPostEditedAuthors.id, NotificationPostEditedPosts.profileId),
+        )
+        .innerJoin(
+          NotificationPostEditedAuthorInstances,
+          eq(NotificationPostEditedAuthorInstances.id, NotificationPostEditedAuthors.instanceId),
+        )
+        .innerJoin(
+          NotificationPostEditedRecipientProfiles,
+          eq(NotificationPostEditedRecipientProfiles.id, Notifications.recipientProfileId),
+        )
+        .innerJoin(
+          NotificationPostEditedRecipientInstances,
+          eq(
+            NotificationPostEditedRecipientInstances.id,
+            NotificationPostEditedRecipientProfiles.instanceId,
+          ),
+        )
+        .where(
+          and(
+            eq(Notifications.kind, NotificationKind.POST_EDITED),
+            eq(NotificationPostEditedContents.id, Notifications.sourceId),
+            isRecipientAvailable({
+              includeRecipientAvailability,
+              profile: NotificationPostEditedRecipientProfiles,
+              instance: NotificationPostEditedRecipientInstances,
+              requireLocalInstance: true,
+            }),
+            includeRecipientAvailability
+              ? undefined
+              : profileBlockVisibilityWhere({
+                  database,
+                  ownerProfileId: Notifications.recipientProfileId,
+                  targetProfileId: NotificationPostEditedAuthors.id,
+                }),
+            visiblePostWhere({
+              post: NotificationPostEditedPosts,
+              profileVisible: sql<boolean>`${relatedProfileAvailability({
+                database,
+                includeRecipientAvailability,
+                instance: NotificationPostEditedAuthorInstances,
+                profile: NotificationPostEditedAuthors,
+                recipientProfileId: Notifications.recipientProfileId,
+              })}`,
               viewerProfileId: Notifications.recipientProfileId,
               db: database,
             }),

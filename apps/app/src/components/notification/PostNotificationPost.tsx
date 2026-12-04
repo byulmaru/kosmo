@@ -44,7 +44,7 @@ const PostNotificationPostFragment = graphql`
   }
 `;
 
-type PostNotificationKind = 'mention' | 'quote' | 'reply';
+type PostNotificationKind = 'mention' | 'postEdited' | 'quote' | 'reply';
 
 /** Shared Post composition for recipient-relative Mention, Reply, and Quote notifications. */
 export function PostNotificationPost({
@@ -68,7 +68,12 @@ export function PostNotificationPost({
     router.push(detailHref);
   }, [detailHref, onActivate, router]);
   const { Icon, label } = notificationKindPresentations[kind];
-  const reason = kind === 'quote' ? '회원님의 게시글을 인용했습니다' : null;
+  const reason =
+    kind === 'quote'
+      ? '회원님의 게시글을 인용했습니다'
+      : kind === 'postEdited'
+        ? '게시글을 수정했습니다'
+        : null;
   const onMediaOpen = useCallback<PostMediaOpenHandler>(
     (selectedIndex, originControl) => {
       onActivate?.();

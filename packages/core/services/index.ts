@@ -24,6 +24,7 @@ export {
 } from './notification';
 export { isNotificationSuppressed } from './notification-policy';
 export { createPost, deletePost, repostPost } from './post';
+export { createPostEditedNotification } from './post-edited-notification';
 export type { AppliedPostQuoteConsent } from './post-quote-consent';
 export { isLocalQuoteAllowedByPolicy } from './post-quote-consent';
 export type { PostQuoteConsentRow, QuoteSource } from './post-quote-identity';
