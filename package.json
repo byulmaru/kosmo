@@ -6,6 +6,8 @@
   "scripts": {
     "build:sentry-artifacts": "node scripts/build-sentry-artifacts.mjs",
     "check:structure": "eslint --no-inline-config --config eslint.structure.config.mjs apps packages",
+    "check:invariants": "node scripts/check-repo-invariants.mjs pnpm-version",
+    "check:md-links": "node scripts/check-md-links.mjs --baseline scripts/md-links-baseline.json",
     "db:test:down": "node scripts/test-db.mjs down",
     "db:test:drop": "node scripts/test-db.mjs drop",
     "db:test:push": "env DATABASE_URL=\"${DATABASE_URL:-postgres://kosmo:kosmo@localhost:54329/kosmo_test}\" pnpm --filter @kosmo/core db:migrate && env DATABASE_URL=\"${DATABASE_URL:-postgres://kosmo:kosmo@localhost:54329/kosmo_test}\" NODE_OPTIONS='--preserve-symlinks --preserve-symlinks-main' ./packages/core/node_modules/.bin/drizzle-kit push --config packages/core/drizzle.config.ts",
@@ -28,7 +30,7 @@
     "local-dev:worker": "pnpm local-dev:wait-temporal && pnpm --filter @kosmo/worker dev",
     "prepare": "husky || true",
     "test": "pnpm test:eslint && pnpm --recursive --workspace-concurrency=1 --if-present test",
-    "test:eslint": "node --test scripts/eslint-no-class-component.test.mjs scripts/eslint-ui-contract.test.mjs scripts/eslint-web-e2e.test.mjs scripts/eslint-workflow-effects.test.mjs scripts/eslint-documented-contracts.test.mjs scripts/check-docs.test.mjs scripts/check-repo-policy.test.mjs scripts/check-ui-contract-pr.test.mjs scripts/local-development.test.mjs scripts/generate-app-licenses.test.mjs",
+    "test:eslint": "node --test 'scripts/*.test.mjs'",
     "test:e2e": "node scripts/test-db.mjs run -- pnpm test:e2e:database",
     "test:e2e:database": "pnpm db:test:push && pnpm --filter @kosmo/web test:e2e",
     "test:fedify": "node scripts/test-db.mjs run -- pnpm test:fedify:database",

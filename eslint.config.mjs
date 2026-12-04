@@ -52,6 +52,11 @@ const restrictedSvgImports = {
   message:
     'Use an existing icon asset or canonical SVG owner; new react-native-svg value imports are not allowed.',
 };
+const intrinsicSvgSyntax = {
+  selector: "JSXOpeningElement[name.name='svg']",
+  message:
+    'Use an existing icon asset or canonical component; intrinsic SVG drawing is not allowed.',
+};
 const iconContractRules = {
   'no-restricted-imports': [
     'error',
@@ -59,15 +64,177 @@ const iconContractRules = {
       patterns: [restrictedSvgImports, restrictedLucideCustomApi],
     },
   ],
-  'no-restricted-syntax': [
-    'error',
+  'no-restricted-syntax': ['error', intrinsicSvgSyntax],
+};
+
+// Repo memory rules enforced as lint errors. Flat config replaces a rule key per file set, so
+// no-restricted-syntax/no-restricted-imports below either use disjoint file sets or repeat the
+// selectors that already apply to those files. Import bans use the typescript-eslint variant,
+// and property bans use no-restricted-properties, so they never replace the icon/workflow entries.
+const repoTestOrFixtureFiles = [
+  '**/*.{test,spec,e2e,stories}.{js,jsx,ts,tsx,mjs}',
+  '**/stories/**',
+  '**/fixtures/**',
+  'apps/web/e2e/**',
+];
+const uniqueViolationSyntax = {
+  selector: "Literal[value='23505']",
+  message:
+    'Use isUniqueViolation from @kosmo/core/db instead of comparing the PostgreSQL unique violation code directly.',
+};
+const graphqlNullableSyntax = {
+  selector: "Property[key.name='nullable'][value.value=false]",
+  message: 'Non-null is the Pothos default; omit nullable: false.',
+};
+const graphqlRawIdInputSyntax = {
+  selector:
+    "CallExpression[callee.object.object.name='t'][callee.object.property.name='input'][callee.property.name='id']",
+  message:
+    'Node identifiers use t.input.globalID({ for: ConcreteNodeRef }); raw t.input.id is not allowed.',
+};
+const graphqlEnumTypeSyntax = {
+  selector: "CallExpression[callee.object.name='builder'][callee.property.name='enumType']",
+  message: 'Register GraphQL enums in apps/api/src/graphql/enums.ts only.',
+};
+const drizzleRelationsPath = {
+  name: 'drizzle-orm',
+  importNames: ['relations'],
+  message:
+    'Do not define Drizzle relation schemas; use explicit select/from/join and .references() FKs.',
+};
+const repoPropertyRules = [
+  { property: 'flushdb', message: 'Never flush Redis; use unique keys in tests instead.' },
+  { property: 'flushall', message: 'Never flush Redis; use unique keys in tests instead.' },
+  { property: 'flushDb', message: 'Never flush Redis; use unique keys in tests instead.' },
+  { property: 'flushAll', message: 'Never flush Redis; use unique keys in tests instead.' },
+];
+const dbQueryProperty = {
+  object: 'db',
+  property: 'query',
+  message:
+    'The project does not use the relational query API; use db.select() with explicit joins.',
+};
+const corePackageImports = {
+  patterns: [
     {
-      selector: "JSXOpeningElement[name.name='svg']",
-      message:
-        'Use an existing icon asset or canonical component; intrinsic SVG drawing is not allowed.',
+      group: [
+        '@kosmo/api',
+        '@kosmo/api/*',
+        '@kosmo/web',
+        '@kosmo/web/*',
+        '@kosmo/app',
+        '@kosmo/app/*',
+        '@kosmo/worker',
+        '@kosmo/worker/*',
+        '@kosmo/admin',
+        '@kosmo/admin/*',
+        '@kosmo/fedify-consumer',
+        '@kosmo/fedify-consumer/*',
+        'openid-client',
+        'openid-client/*',
+      ],
+      message: 'packages/core must not import entry-point packages or transport/OIDC clients.',
     },
   ],
 };
+const repoSourceFiles = [
+  'apps/**/*.{js,jsx,mjs,cjs,ts,tsx}',
+  'packages/**/*.{js,jsx,mjs,cjs,ts,tsx}',
+];
+const repoNonTestIgnores = [...repoTestOrFixtureFiles];
+
+const repoRules = [
+  // 1. packages/core entry-point imports
+  {
+    files: ['packages/core/**/*.{test,spec}.{js,jsx,ts,tsx,mjs}'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': ['error', corePackageImports],
+    },
+  },
+  {
+    files: ['packages/core/**'],
+    ignores: repoTestOrFixtureFiles,
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          ...corePackageImports,
+          paths: [drizzleRelationsPath],
+        },
+      ],
+    },
+  },
+  // 4. relations import outside core and tests
+  {
+    files: repoSourceFiles,
+    ignores: [...repoNonTestIgnores, 'packages/core/**'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': ['error', { paths: [drizzleRelationsPath] }],
+    },
+  },
+  // 2. GraphQL schema rules (non-test, apps/api/src/graphql)
+  {
+    files: ['apps/api/src/graphql/**/*.{ts,tsx}'],
+    ignores: [...repoNonTestIgnores, 'apps/api/src/graphql/enums.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        uniqueViolationSyntax,
+        graphqlNullableSyntax,
+        graphqlRawIdInputSyntax,
+        graphqlEnumTypeSyntax,
+      ],
+    },
+  },
+  {
+    files: ['apps/api/src/graphql/enums.ts'],
+    ignores: repoNonTestIgnores,
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        uniqueViolationSyntax,
+        graphqlNullableSyntax,
+        graphqlRawIdInputSyntax,
+      ],
+    },
+  },
+  // 3. unique-violation literal in apps/app/src (keeps the icon SVG selector)
+  {
+    files: ['apps/app/src/**/*.{js,jsx,ts,tsx}'],
+    ignores: repoNonTestIgnores,
+    rules: {
+      'no-restricted-syntax': ['error', intrinsicSvgSyntax, uniqueViolationSyntax],
+    },
+  },
+  // 3. unique-violation literal in other non-test code
+  {
+    files: repoSourceFiles,
+    ignores: [
+      ...repoNonTestIgnores,
+      'apps/app/src/**',
+      'apps/api/src/graphql/**',
+      'apps/worker/src/workflows/**',
+      'packages/core/db/utils.ts',
+    ],
+    rules: {
+      'no-restricted-syntax': ['error', uniqueViolationSyntax],
+    },
+  },
+  // 4 + 5. no-restricted-properties: db.query (non-test) and flush calls (all files)
+  {
+    files: repoSourceFiles,
+    ignores: repoTestOrFixtureFiles,
+    rules: {
+      'no-restricted-properties': ['error', ...repoPropertyRules, dbQueryProperty],
+    },
+  },
+  {
+    files: repoTestOrFixtureFiles,
+    rules: {
+      'no-restricted-properties': ['error', ...repoPropertyRules],
+    },
+  },
+];
 
 const config = ts.config(
   js.configs.recommended,
@@ -174,6 +341,7 @@ const config = ts.config(
       '@eslint-react/no-class-component': 'error',
     },
   },
+  ...repoRules,
   ...workflowEffects,
   ...documentedContracts,
   {
