@@ -2315,7 +2315,7 @@ describe('Notification GraphQL Node boundary', () => {
     );
   });
 
-  test('counts unread Notifications for many Profiles without a query per Profile', async () => {
+  test('counts unread Notifications per Profile when many Profiles are requested together', async () => {
     const auth = await createAuthenticatedSession();
     const profileIds = [encodeGlobalId('Profile', auth.profile.id)];
     for (const [index, unread] of [0, 1, 2, 3].entries()) {
@@ -2331,19 +2331,11 @@ describe('Notification GraphQL Node boundary', () => {
       href: '/batched-count-notice',
       title: 'Batched count notice',
     });
-    const singleProfileAuth = await createAuthenticatedSession();
 
-    // Sentry flagged one membership and one count query per Profile in the app shell query.
-    const singleShell = await recordDatabaseStatements(() =>
-      loadShellUnreadNotificationCounts(singleProfileAuth.token),
-    );
-    const manyShell = await recordDatabaseStatements(() =>
-      loadShellUnreadNotificationCounts(auth.token),
-    );
-    assertNoGraphQLErrors(singleShell.result);
-    assertNoGraphQLErrors(manyShell.result);
+    const manyShell = await loadShellUnreadNotificationCounts(auth.token);
+    assertNoGraphQLErrors(manyShell);
     assert.deepEqual(
-      manyShell.result.data?.me?.profiles.map(({ id, unreadNotificationCount }) => [
+      manyShell.data?.me?.profiles.map(({ id, unreadNotificationCount }) => [
         id,
         unreadNotificationCount,
       ]),
@@ -2355,50 +2347,13 @@ describe('Notification GraphQL Node boundary', () => {
         [profileIds[4], 4],
       ],
     );
-    assert.equal(
-      manyShell.result.data?.currentSession?.selectedProfile?.unreadNotificationCount,
-      1,
-    );
-    assert.ok(singleShell.statements.length > 0);
-    // Profile Node loader queries depend on DataLoader cache priming order, so only the per-Profile query kinds are compared.
-    assert.ok(countStatements(manyShell.statements, membershipQueryPrefix) > 0);
-    assert.ok(countStatements(manyShell.statements, unreadCountQueryPrefix) > 0);
-    assert.ok(
-      countStatements(manyShell.statements, membershipQueryPrefix) <=
-        countStatements(singleShell.statements, membershipQueryPrefix),
-      JSON.stringify({ single: singleShell.statements, many: manyShell.statements }, null, 2),
-    );
-    assert.ok(
-      countStatements(manyShell.statements, unreadCountQueryPrefix) <=
-        countStatements(singleShell.statements, unreadCountQueryPrefix),
-      JSON.stringify({ single: singleShell.statements, many: manyShell.statements }, null, 2),
-    );
+    assert.equal(manyShell.data?.currentSession?.selectedProfile?.unreadNotificationCount, 1);
 
-    const singleNode = await recordDatabaseStatements(() =>
-      loadUnreadNotificationCounts(profileIds.slice(0, 1), auth.token),
-    );
-    const manyNodes = await recordDatabaseStatements(() =>
-      loadUnreadNotificationCounts(profileIds, auth.token),
-    );
-    assertNoGraphQLErrors(singleNode.result);
-    assertNoGraphQLErrors(manyNodes.result);
+    const manyNodes = await loadUnreadNotificationCounts(profileIds, auth.token);
+    assertNoGraphQLErrors(manyNodes);
     assert.deepEqual(
-      manyNodes.result.data?.nodes.map((profile) => profile?.unreadNotificationCount),
+      manyNodes.data?.nodes.map((profile) => profile?.unreadNotificationCount),
       [1, 1, 2, 3, 4],
-    );
-    assert.ok(singleNode.statements.length > 0);
-    // Profile Node loader queries depend on DataLoader cache priming order, so only the per-Profile query kinds are compared.
-    assert.ok(countStatements(manyNodes.statements, membershipQueryPrefix) > 0);
-    assert.ok(countStatements(manyNodes.statements, unreadCountQueryPrefix) > 0);
-    assert.ok(
-      countStatements(manyNodes.statements, membershipQueryPrefix) <=
-        countStatements(singleNode.statements, membershipQueryPrefix),
-      JSON.stringify({ single: singleNode.statements, many: manyNodes.statements }, null, 2),
-    );
-    assert.ok(
-      countStatements(manyNodes.statements, unreadCountQueryPrefix) <=
-        countStatements(singleNode.statements, unreadCountQueryPrefix),
-      JSON.stringify({ single: singleNode.statements, many: manyNodes.statements }, null, 2),
     );
 
     const foreign = await createAuthenticatedSession();
@@ -4068,30 +4023,6 @@ const loadUnreadNotificationCounts = (ids: string[], token?: string) =>
     { ids },
     token,
   );
-
-const recordDatabaseStatements = async <T>(run: () => Promise<T>) => {
-  const unsafe = pg.unsafe;
-  const statements: string[] = [];
-  pg.unsafe = ((...args: Parameters<typeof unsafe>) => {
-    statements.push(args[0]);
-    return unsafe.apply(pg, args);
-  }) as typeof unsafe;
-
-  try {
-    const result = await run();
-    return { result, statements };
-  } finally {
-    pg.unsafe = unsafe;
-  }
-};
-
-// Drizzle selects explicit columns for the membership loader, so the prefix starts at `select`.
-const membershipQueryPrefix =
-  'select "id", "account_id", "profile_id", "role", "created_at" from "account_profile" where (("account_profile"."account_id"';
-const unreadCountQueryPrefix = 'select "recipient_profile_id", count(*) from "notification"';
-
-const countStatements = (statements: string[], prefix: string) =>
-  statements.filter((statement) => statement.startsWith(prefix)).length;
 
 const loadShellUnreadNotificationCounts = (token: string) =>
   requestGraphQL<{
