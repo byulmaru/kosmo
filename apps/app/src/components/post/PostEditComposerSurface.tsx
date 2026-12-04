@@ -46,6 +46,9 @@ const editPostMutation = graphql`
           }
         }
         lastEditedAt
+        ...PostBody_post
+        ...PostListItem_post
+        ...PostLayout_post
       }
     }
   }
