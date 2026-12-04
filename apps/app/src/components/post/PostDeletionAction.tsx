@@ -7,6 +7,7 @@ import { ModalSheet } from '@/components/ui/ModalSheet';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useSession } from '@/session/SessionProvider';
 import { PostActionControl } from './PostActionControl';
+import { createPostOwnerMenuItems, isPostOwnerActionEligible } from './postOwnerMenu';
 import type { View } from 'react-native';
 import type { ActionMenuItem } from '@/components/ui/ActionMenu';
 import type { PostDeletionAction_post$key } from './__generated__/PostDeletionAction_post.graphql';
@@ -46,56 +47,6 @@ type Props = {
   onDeleted?: () => void;
   post: PostDeletionAction_post$key;
 };
-
-export function isPostOwnerActionEligible(
-  selectedProfileId: string | null | undefined,
-  post: { content: unknown; profile: { id: string }; state: string },
-): boolean {
-  return Boolean(
-    selectedProfileId &&
-    post.state === 'ACTIVE' &&
-    post.content &&
-    post.profile.id === selectedProfileId,
-  );
-}
-
-export function createPostOwnerMenuItems({
-  eligible,
-  items,
-  onDelete,
-  onEdit,
-}: {
-  eligible: boolean;
-  items: readonly ActionMenuItem[];
-  onDelete: () => void;
-  onEdit?: () => void;
-}): readonly ActionMenuItem[] {
-  if (!eligible) {
-    return items;
-  }
-  return [
-    ...items,
-    ...(onEdit
-      ? [
-          {
-            accessibilityLabel: '게시글 수정',
-            icon: Pencil,
-            key: 'edit-post',
-            label: '수정',
-            onSelect: onEdit,
-          },
-        ]
-      : []),
-    {
-      accessibilityLabel: '게시글 삭제',
-      icon: Trash2,
-      key: 'delete-post',
-      label: '삭제',
-      onSelect: onDelete,
-      tone: 'danger',
-    },
-  ];
-}
 
 const failureMessage = '게시글을 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.';
 
@@ -215,6 +166,7 @@ export function PostDeletionAction({
 
   const menuItems = createPostOwnerMenuItems({
     eligible,
+    icons: { delete: Trash2, edit: Pencil },
     items,
     onDelete: () => setConfirmationOpen(true),
     onEdit,

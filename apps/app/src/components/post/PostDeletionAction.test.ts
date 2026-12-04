@@ -10,7 +10,7 @@ import {
 } from 'relay-runtime';
 import deletePostMutation from './__generated__/PostDeletionActionDeletePostMutation.graphql';
 import postRequestCardRefetchQuery from './__generated__/PostRequestCardRefetchQuery.graphql';
-import { createPostOwnerMenuItems, isPostOwnerActionEligible } from './PostDeletionAction';
+import { createPostOwnerMenuItems, isPostOwnerActionEligible } from './postOwnerMenu';
 
 const parentId = 'post-parent';
 const postId = 'post-author-owned';
