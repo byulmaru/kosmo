@@ -21,7 +21,7 @@ Kosmo는 API, Web BFF, Fedify consumer, Web browser와 Android·iOS Native의 �
 
 브라우저·Native DSN은 공개 ingest endpoint이므로 bundle에 포함될 수 있지만 client secret이나 upload credential은 포함하지 않는다.
 
-GitHub repository secret `SENTRY_AUTH_TOKEN`에는 source map/debug symbol 업로드와 release artifact 생성 권한만 가진 organization token을 둔다. Native Store token은 generated `android/`·`ios/` 프로젝트와 bundle/artifact에 기록하지 않는다. Organization·project slug는 token과 함께 runtime image·Native artifact에 포함하지 않는다. workflow·Dockerfile의 token 노출 경계(secret mount, step 단위 env)는 `lint:docs`가 검사한다.
+GitHub repository secret `SENTRY_AUTH_TOKEN`에는 source map/debug symbol 업로드와 release artifact 생성 권한만 가진 organization token을 둔다. Native Store token은 generated `android/`·`ios/` 프로젝트와 bundle/artifact에 기록하지 않는다. Organization·project slug는 token과 함께 runtime image·Native artifact에 포함하지 않는다. workflow·Dockerfile의 token 노출 경계(secret mount, step 단위 env)는 `lint:policy`가 검사한다.
 
 DSN, environment와 release가 모두 있으면 해당 runtime은 Sentry를 활성화한다. 로컬·테스트에는 production build metadata를 기본 주입하지 않는다.
 
