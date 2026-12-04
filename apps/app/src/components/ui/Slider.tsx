@@ -33,7 +33,7 @@ type WebSliderProps = {
 
 type WebPointerEvent = {
   currentTarget?: {
-    getBoundingClientRect?: () => { left: number };
+    getBoundingClientRect?: () => { left: number; width: number };
     setPointerCapture?: (pointerId: number) => void;
   };
   nativeEvent: {
@@ -338,6 +338,10 @@ export function Slider({
               setFocusVisible(false);
               pointerIdRef.current = pointerId;
               event.currentTarget?.setPointerCapture?.(pointerId);
+              const width = event.currentTarget?.getBoundingClientRect?.()?.width;
+              if (typeof width === 'number' && width > 0) {
+                layoutWidthRef.current = width;
+              }
               beginGesture(pointerLocationX(event));
             },
             onPointerMove: (event) => {
