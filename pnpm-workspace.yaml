@@ -98,8 +98,9 @@ overrides:
   # Keep ws 7.x and 8.x on their own patched lines so each consumer's declared major range still resolves.
   'ws@>=7.0.0 <7.5.14': ^7.5.14
   'ws@>=8.0.0 <8.23.0': ^8.23.0
-  # Moves glob 13.x and 14.0.x consumers to 14.0.6, the first release outside the advisory range (Dependabot #211). glob 10.x is outside this range.
-  'glob@>=13.0.0 <14.0.6': ^14.0.6
+  # 14.0.6 is outside both advisory ranges (Dependabot #210: >=9 <13.0.7, #211: >=13.0.5 <=14.0.5).
+  # rimraf 5 (google-gax, gaxios) only imports glob/globSync, which glob 14 still exports.
+  'glob@>=9.0.0 <14.0.6': ^14.0.6
   # minimatch 11.0.8 is the only patched release for the >=7 <11.0.8 advisory range.
   'minimatch@>=7.0.0 <11.0.8': ^11.0.8
   # Patched cross-spawn release for the Windows command/argument injection advisory.
