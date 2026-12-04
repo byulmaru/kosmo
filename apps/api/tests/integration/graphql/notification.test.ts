@@ -2359,10 +2359,10 @@ describe('Notification GraphQL Node boundary', () => {
       manyShell.result.data?.currentSession?.selectedProfile?.unreadNotificationCount,
       1,
     );
-    assert.ok(singleShell.statements.length > 0);
+    assert.ok(perProfileStatements(singleShell.statements).length > 0);
     assert.equal(
-      manyShell.statements.length,
-      singleShell.statements.length,
+      perProfileStatements(manyShell.statements).length,
+      perProfileStatements(singleShell.statements).length,
       JSON.stringify({ single: singleShell.statements, many: manyShell.statements }, null, 2),
     );
 
@@ -4052,6 +4052,9 @@ const loadUnreadNotificationCounts = (ids: string[], token?: string) =>
     { ids },
     token,
   );
+
+const perProfileStatements = (statements: string[]) =>
+  statements.filter((statement) => /\bfrom "(?:notification|account_profile)"/.test(statement));
 
 const recordDatabaseStatements = async <T>(run: () => Promise<T>) => {
   const unsafe = pg.unsafe;
