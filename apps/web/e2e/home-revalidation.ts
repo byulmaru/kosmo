@@ -50,8 +50,7 @@ export async function installHomeRevalidationReadiness(page: Page) {
     async waitForSettled() {
       await expect
         .poll(
-          () =>
-            subscriptionReady && settledReadsAfterSubscription > 0 && homeQueriesInFlight === 0,
+          () => subscriptionReady && settledReadsAfterSubscription > 0 && homeQueriesInFlight === 0,
         )
         .toBe(true);
     },
