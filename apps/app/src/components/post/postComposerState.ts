@@ -451,6 +451,53 @@ export function createPostComposerContextKey(
   selectedProfileId: string,
   replyParentId?: string,
   repostSourceId?: string,
+  editPostId?: string,
 ): string {
-  return `${selectedProfileId}:${replyParentId ?? 'post'}:${repostSourceId ?? 'source-none'}`;
+  return `${selectedProfileId}:${replyParentId ?? 'post'}:${repostSourceId ?? 'source-none'}:${editPostId ?? 'edit-none'}`;
 }
+
+export type PostEditSnapshot = Readonly<{
+  bodyText: string;
+  contentWarning: string;
+  mediaIds: readonly string[];
+  sensitiveMedia: boolean;
+}>;
+
+export function isSamePostEditSnapshot(left: PostEditSnapshot, right: PostEditSnapshot): boolean {
+  return (
+    left.bodyText === right.bodyText &&
+    left.contentWarning === right.contentWarning &&
+    left.sensitiveMedia === right.sensitiveMedia &&
+    left.mediaIds.length === right.mediaIds.length &&
+    left.mediaIds.every((mediaId, index) => mediaId === right.mediaIds[index])
+  );
+}
+
+export function createPostEditMutationInput({
+  bodyText,
+  contentWarning,
+  mediaIds,
+  mentions,
+  postId,
+  sensitiveMedia,
+}: Readonly<{
+  bodyText: string;
+  contentWarning: string | null;
+  mediaIds: readonly string[];
+  mentions: readonly PostComposerMentionRange[];
+  postId: string;
+  sensitiveMedia: boolean;
+}>) {
+  const normalizedContentWarning = normalizePostContentPlainText(contentWarning ?? '');
+
+  return {
+    bodyText,
+    contentWarning: normalizedContentWarning || null,
+    id: postId,
+    media: [...mediaIds],
+    mentions: mentions.map(({ profileId, start, end }) => ({ end, profileId, start })),
+    sensitiveMedia,
+  };
+}
+
+export type PostEditMutationInput = ReturnType<typeof createPostEditMutationInput>;

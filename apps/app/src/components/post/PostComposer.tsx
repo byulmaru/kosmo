@@ -56,7 +56,7 @@ const postComposerTargetVisibilityValues = [
 ] as const;
 
 export type PostComposerVisibility = (typeof postComposerTargetVisibilityValues)[number];
-export type PostComposerMode = 'post' | 'quote' | 'reply';
+export type PostComposerMode = 'edit' | 'post' | 'quote' | 'reply';
 export type PostComposerMentionSelection = (
   candidate: PostComposerMentionCandidate,
   query: PostComposerMentionQuery,
@@ -214,6 +214,11 @@ const composerCopy: Record<
     title: string;
   }
 > = {
+  edit: {
+    bodyLabel: '게시글 본문',
+    submit: '수정',
+    title: '게시글 수정',
+  },
   post: {
     bodyLabel: '게시글 본문',
     submit: '게시',
@@ -559,14 +564,18 @@ export function PostComposer({
               mode === 'post'
                 ? undefined
                 : submitting
-                  ? '게시 중'
-                  : mode === 'reply'
-                    ? '답글 게시'
-                    : '인용 게시'
+                  ? mode === 'edit'
+                    ? '수정 중'
+                    : '게시 중'
+                  : mode === 'edit'
+                    ? '수정'
+                    : mode === 'reply'
+                      ? '답글 게시'
+                      : '인용 게시'
             }
             disabled={disabled}
             loading={submitting}
-            loadingText={mode === 'post' ? undefined : '게시 중'}
+            loadingText={mode === 'post' ? undefined : mode === 'edit' ? '수정 중' : '게시 중'}
             onPress={onSubmit}
             size="compact"
           >
@@ -595,7 +604,7 @@ export function PostComposer({
             {author}
           </View>
         ) : null}
-        {surface === 'rail' ? visibilityControl : null}
+        {surface === 'rail' && mode !== 'edit' ? visibilityControl : null}
         {surface === 'rail' ? (
           <IconButton
             accessibilityLabel="Composer 확장"
@@ -676,7 +685,7 @@ export function PostComposer({
             {beforeEditor}
             {editor}
           </ScrollView>
-          {visibilityControl}
+          {mode !== 'edit' ? visibilityControl : null}
           {editorFooter}
         </>
       ) : (
@@ -1029,10 +1038,12 @@ export function MobileFullscreenComposerShellCandidate({
         </Text>
         <View style={styles.mobileTrailingSlot}>
           <Button
-            accessibilityLabel={submitting && mode !== 'post' ? '게시 중' : undefined}
+            accessibilityLabel={
+              submitting && mode !== 'post' ? (mode === 'edit' ? '수정 중' : '게시 중') : undefined
+            }
             disabled={disabled}
             loading={submitting}
-            loadingText={mode === 'post' ? undefined : '게시 중'}
+            loadingText={mode === 'post' ? undefined : mode === 'edit' ? '수정 중' : '게시 중'}
             onPress={onSubmit}
             style={styles.mobileSubmitButton}
           >
@@ -1041,7 +1052,7 @@ export function MobileFullscreenComposerShellCandidate({
         </View>
       </View>
 
-      {!isReplyShell ? visibilityControl : null}
+      {!isReplyShell && mode !== 'edit' ? visibilityControl : null}
       <ScrollView
         ref={scrollRef}
         scrollEventThrottle={isReplyShell ? 1 : undefined}

@@ -10,6 +10,14 @@ const typecheckPostComposerRelationships = () => {
     replyParentVisibility: 'UNLISTED',
   } satisfies PostComposerProps);
   void ({ profile, repostSourceId: 'post-source' } satisfies PostComposerProps);
+  void ({ profile, editPostId: 'post-edit' } satisfies PostComposerProps);
+  // @ts-expect-error 수정과 답글 관계는 함께 쓸 수 없다.
+  const invalidEditRelationship: PostComposerProps = {
+    profile,
+    editPostId: 'post-edit',
+    replyParentId: 'post-parent',
+  };
+  void invalidEditRelationship;
   // @ts-expect-error Reply와 Quote 관계 입력은 동시에 제공할 수 없다.
   const invalidRelationships: PostComposerProps = {
     profile,
@@ -414,5 +422,74 @@ describe('PostComposer Reply context contract', () => {
       bodyText: '@alice',
       mentions: [],
     });
+  });
+});
+
+describe('post edit composer state', () => {
+  it('keeps the composer context key distinct per edited post', async () => {
+    const { createPostComposerContextKey } = await import('./postComposerState');
+
+    assert.notEqual(
+      createPostComposerContextKey('profile-1', undefined, undefined, 'post-a'),
+      createPostComposerContextKey('profile-1', undefined, undefined, 'post-b'),
+    );
+    assert.notEqual(
+      createPostComposerContextKey('profile-1', undefined, undefined, 'post-a'),
+      createPostComposerContextKey('profile-1'),
+    );
+  });
+
+  it('detects edits to body, content warning, sensitive flag, and media order', async () => {
+    const { isSamePostEditSnapshot } = await import('./postComposerState');
+    const base = {
+      bodyText: '본문',
+      contentWarning: '',
+      mediaIds: ['media-1', 'media-2'],
+      sensitiveMedia: false,
+    };
+
+    assert.equal(isSamePostEditSnapshot(base, { ...base, mediaIds: [...base.mediaIds] }), true);
+    assert.equal(isSamePostEditSnapshot(base, { ...base, bodyText: '다른 본문' }), false);
+    assert.equal(isSamePostEditSnapshot(base, { ...base, contentWarning: '스포일러' }), false);
+    assert.equal(isSamePostEditSnapshot(base, { ...base, sensitiveMedia: true }), false);
+    assert.equal(
+      isSamePostEditSnapshot(base, { ...base, mediaIds: ['media-2', 'media-1'] }),
+      false,
+    );
+    assert.equal(isSamePostEditSnapshot(base, { ...base, mediaIds: ['media-1'] }), false);
+  });
+
+  it('builds the edit mutation input with an id, nullable content warning, and passthrough media and mentions', async () => {
+    const { createPostEditMutationInput } = await import('./postComposerState');
+
+    assert.deepEqual(
+      createPostEditMutationInput({
+        bodyText: '@alice 안녕',
+        contentWarning: '',
+        mediaIds: ['media-1'],
+        mentions: [{ profileId: 'profile-alice', start: 0, end: 6 }],
+        postId: 'post-1',
+        sensitiveMedia: true,
+      }),
+      {
+        bodyText: '@alice 안녕',
+        contentWarning: null,
+        id: 'post-1',
+        media: ['media-1'],
+        mentions: [{ end: 6, profileId: 'profile-alice', start: 0 }],
+        sensitiveMedia: true,
+      },
+    );
+    assert.equal(
+      createPostEditMutationInput({
+        bodyText: '본문',
+        contentWarning: '스포일러',
+        mediaIds: [],
+        mentions: [],
+        postId: 'post-2',
+        sensitiveMedia: false,
+      }).contentWarning,
+      '스포일러',
+    );
   });
 });

@@ -99,11 +99,17 @@ const mediaRemoveGeometry = getIconButtonOverlayGeometry(
   spacing.xs,
 );
 
+export type PostComposerExistingMedia = Readonly<{
+  altText?: string | null;
+  mediaId: string;
+}>;
+
 export function PostComposerMediaControls({
   actions,
   disabled,
   dropTargetRef,
   editorRef,
+  initialSensitiveMedia,
   profileId,
   onValueChange,
   render,
@@ -112,6 +118,8 @@ export function PostComposerMediaControls({
   readonly disabled: boolean;
   readonly dropTargetRef?: RefObject<View | null>;
   readonly editorRef: RefObject<TextInput | null>;
+  readonly initialExistingMedia?: readonly PostComposerExistingMedia[];
+  readonly initialSensitiveMedia?: boolean;
   readonly profileId: string;
   readonly onValueChange: (value: PostComposerMediaValue) => void;
   readonly render?: (props: PostComposerMediaControlsRenderProps) => ReactNode;
@@ -120,7 +128,7 @@ export function PostComposerMediaControls({
   const { showToast } = useToast();
   const [media, setMedia] = useState<ComposerMediaItem[]>([]);
   const mediaRef = useRef<readonly ComposerMediaItem[]>(media);
-  const [sensitiveMedia, setSensitiveMedia] = useState(false);
+  const [sensitiveMedia, setSensitiveMedia] = useState(initialSensitiveMedia ?? false);
   const mounted = useRef(true);
   const removedMediaKeys = useRef(new Set<string>());
   const selectingMedia = useRef(false);
