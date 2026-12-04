@@ -420,7 +420,9 @@ export const MobileReplyInitialScrollYieldsToUserScrollContract: Story = {
     const scroll = canvas.getByTestId('mobile-fullscreen-composer-scroll');
     const parent = canvas.getByTestId('mobile-reply-parent');
     const parentContainer = parent.parentElement as HTMLElement;
-    const isAtBottom = () => scroll.scrollTop + scroll.clientHeight >= scroll.scrollHeight - 1;
+    const body = canvas.getByRole('textbox', { name: '답글 본문' }) as HTMLTextAreaElement;
+    const lineHeight = Number.parseFloat(getComputedStyle(body).lineHeight);
+    const bodyAutoSized = () => body.clientHeight >= lineHeight * 30 - 1;
 
     // Scroll away before the browser reports the initial scroll position, as a fast user can.
     await new Promise<void>((resolve, reject) => {
@@ -428,6 +430,7 @@ export const MobileReplyInitialScrollYieldsToUserScrollContract: Story = {
       const deadline = performance.now() + 3000;
       channel.port1.onmessage = () => {
         const landed =
+          bodyAutoSized() &&
           scroll.scrollTop > 0 &&
           Math.abs(
             parentContainer.getBoundingClientRect().bottom - scroll.getBoundingClientRect().top,
@@ -447,7 +450,13 @@ export const MobileReplyInitialScrollYieldsToUserScrollContract: Story = {
       };
       channel.port2.postMessage(null);
     });
-    expect(isAtBottom()).toBe(true);
+    const userScrollTop = scroll.scrollTop;
+    expect(userScrollTop).toBeGreaterThan(
+      parentContainer.getBoundingClientRect().bottom -
+        scroll.getBoundingClientRect().top +
+        userScrollTop +
+        80,
+    );
 
     fireEvent.click(canvas.getByTestId('mobile-reply-parent-resize'));
     await waitFor(() => expect(parent.style.height).toBe('260px'));
@@ -455,7 +464,7 @@ export const MobileReplyInitialScrollYieldsToUserScrollContract: Story = {
       await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     }
 
-    expect(isAtBottom()).toBe(true);
+    expect(scroll.scrollTop).toBeGreaterThanOrEqual(userScrollTop);
   },
 };
 export const MobilePlaygroundContract: Story = mobilePlaygroundContract;
