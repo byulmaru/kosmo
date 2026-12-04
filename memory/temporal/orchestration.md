@@ -35,6 +35,7 @@
   원본 Follow envelope가 있으면 ID와 published를 보존해 보내고, envelope가 없으면 exact approved pair의 현재 remote
   actor URI와 local actor URI로 ID와 published가 없는 Follow를 구성한다. 누락된 값을 임의로 만들지 않는다. 이는 별도
   Accept delivery 의무이며 일반 CREATE effect를 재구성하는 규칙은 아니다.
+- Profile lifecycle의 actor 상태 알림(`Delete`(Actor), actor `Update`)은 원격에서 멱등이다. 그래서 transaction Activity는 commit 뒤 재시도나 중복 요청이 이미 목표 상태를 관찰해도 목표 상태 기준으로 알림을 계획한다. 이것은 위 create effect 재구성 금지 규칙의 예외다.
 - Workflow start 실패가 이미 commit된 domain 결과를 바꾸지 않는 capability에서는 start 호출부가 deadline과 오류 격리를 명시한다.
 - Home follow reconciliation coordinator의 one-at-a-time 보장은 Workflow가 조정하는 Activity 호출 순서에 적용된다. Shared DB
   client에는 repository-defined `statement_timeout`이 없으므로 Activity timeout 뒤에도 underlying SQL query가

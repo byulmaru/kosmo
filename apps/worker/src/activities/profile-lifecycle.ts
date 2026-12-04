@@ -39,9 +39,39 @@ const isLocalProfile = async (tx: Transaction, profileId: string): Promise<boole
     .then(first)
     .then((row) => row?.kind === InstanceKind.LOCAL);
 
+/**
+ * A conditional UPDATE that matched no row. When the Profile already sits in the
+ * target state, a retry after a lost Activity completion or a duplicate request
+ * still plans the announcement for that state; the announcement is idempotent remotely.
+ */
+const conflictExecution = async (
+  tx: Transaction,
+  profileId: string,
+  target: { readonly state: ProfileState; readonly suspended: boolean },
+): Promise<ProfileLifecycleExecution> => {
+  const row = await tx
+    .select({ state: Profiles.state, kind: Instances.kind })
+    .from(Profiles)
+    .innerJoin(Instances, eq(Instances.id, Profiles.instanceId))
+    .where(eq(Profiles.id, profileId))
+    .then(first);
+  if (row?.state !== target.state) {
+    return { result: { kind: 'CONFLICT' }, effect: null };
+  }
+
+  return {
+    result: { kind: 'CONFLICT' },
+    effect: localEffect(row.kind === InstanceKind.LOCAL, {
+      kind: 'SUSPENSION_UPDATE',
+      suspended: target.suspended,
+    }),
+  };
+};
+
 const executeDelete = async (profileId: string): Promise<ProfileLifecycleExecution> => {
-  // Read before the transition: a failed read after commit would make the retry
-  // return UNCHANGED and lose the Delete effect.
+  // A retry after a lost Activity completion finds the Profile already disabled. The Delete
+  // announcement is idempotent, so plan it from the target state rather than this attempt's transition.
+  // Read locality first so a failed read cannot happen after the commit.
   const isLocal = await db.transaction((tx) => isLocalProfile(tx, profileId));
 
   let transitioned: boolean;
@@ -54,12 +84,8 @@ const executeDelete = async (profileId: string): Promise<ProfileLifecycleExecuti
     throw error;
   }
 
-  if (!transitioned) {
-    return { result: { kind: 'UNCHANGED' }, effect: null };
-  }
-
   return {
-    result: { kind: 'TRANSITIONED' },
+    result: { kind: transitioned ? 'TRANSITIONED' : 'UNCHANGED' },
     effect: localEffect(isLocal, { kind: 'DELETE_ACTOR' }),
   };
 };
@@ -76,7 +102,7 @@ const executeSuspend = (
       .returning({ id: Profiles.id })
       .then(first);
     if (!suspended) {
-      return { result: { kind: 'CONFLICT' }, effect: null };
+      return conflictExecution(tx, profileId, { state: ProfileState.SUSPENDED, suspended: true });
     }
 
     const isLocal = await isLocalProfile(tx, profileId);
@@ -95,7 +121,7 @@ const executeRestore = (profileId: string): Promise<ProfileLifecycleExecution> =
       .returning({ id: Profiles.id })
       .then(first);
     if (!restored) {
-      return { result: { kind: 'CONFLICT' }, effect: null };
+      return conflictExecution(tx, profileId, { state: ProfileState.ACTIVE, suspended: false });
     }
 
     const isLocal = await isLocalProfile(tx, profileId);

@@ -106,7 +106,7 @@ test('DELETE on a remote Active Profile transitions it without a federation effe
   assert.equal((await readProfile(profile.id)).state, ProfileState.DISABLED);
 });
 
-test('DELETE retried after the transition returns UNCHANGED without an effect', async () => {
+test('DELETE retried after the transition returns UNCHANGED and still plans a DELETE_ACTOR effect', async () => {
   const profile = await createProfile();
   await transitionProfileLifecycleActivity({ profileId: profile.id, command: { kind: 'DELETE' } });
 
@@ -115,7 +115,7 @@ test('DELETE retried after the transition returns UNCHANGED without an effect', 
     command: { kind: 'DELETE' },
   });
 
-  assert.deepEqual(retry, { result: { kind: 'UNCHANGED' }, effect: null });
+  assert.deepEqual(retry, { result: { kind: 'UNCHANGED' }, effect: { kind: 'DELETE_ACTOR' } });
   assert.equal((await readProfile(profile.id)).state, ProfileState.DISABLED);
 });
 
@@ -158,8 +158,30 @@ test('SUSPEND on a remote Active Profile transitions it without a federation eff
   assert.equal((await readProfile(profile.id)).state, ProfileState.SUSPENDED);
 });
 
-test('SUSPEND on a Profile that is not Active returns CONFLICT and writes nothing', async () => {
-  const profile = await createProfile({ state: ProfileState.SUSPENDED });
+test('SUSPEND retried on an already Suspended local Profile returns CONFLICT, keeps the first reason, and still plans a suspended update', async () => {
+  const profile = await createProfile();
+  await transitionProfileLifecycleActivity({
+    profileId: profile.id,
+    command: { kind: 'SUSPEND', reason: 'spam' },
+  });
+
+  const retry = await transitionProfileLifecycleActivity({
+    profileId: profile.id,
+    command: { kind: 'SUSPEND', reason: 'again' },
+  });
+
+  assert.deepEqual(retry, {
+    result: { kind: 'CONFLICT' },
+    effect: { kind: 'SUSPENSION_UPDATE', suspended: true },
+  });
+  assert.deepEqual(await readProfile(profile.id), {
+    state: ProfileState.SUSPENDED,
+    suspensionReason: 'spam',
+  });
+});
+
+test('SUSPEND on a local Disabled Profile returns CONFLICT without an effect and writes nothing', async () => {
+  const profile = await createProfile({ state: ProfileState.DISABLED });
 
   const execution = await transitionProfileLifecycleActivity({
     profileId: profile.id,
@@ -168,7 +190,7 @@ test('SUSPEND on a Profile that is not Active returns CONFLICT and writes nothin
 
   assert.deepEqual(execution, { result: { kind: 'CONFLICT' }, effect: null });
   assert.deepEqual(await readProfile(profile.id), {
-    state: ProfileState.SUSPENDED,
+    state: ProfileState.DISABLED,
     suspensionReason: null,
   });
 });
@@ -195,7 +217,7 @@ test('RESTORE on a local Suspended Profile clears the reason and plans a restore
   });
 });
 
-test('RESTORE on a Profile that is not Suspended returns CONFLICT and writes nothing', async () => {
+test('RESTORE retried on an already Active local Profile returns CONFLICT and still plans a restored update', async () => {
   const profile = await createProfile();
 
   const execution = await transitionProfileLifecycleActivity({
@@ -203,8 +225,23 @@ test('RESTORE on a Profile that is not Suspended returns CONFLICT and writes not
     command: { kind: 'RESTORE' },
   });
 
-  assert.deepEqual(execution, { result: { kind: 'CONFLICT' }, effect: null });
+  assert.deepEqual(execution, {
+    result: { kind: 'CONFLICT' },
+    effect: { kind: 'SUSPENSION_UPDATE', suspended: false },
+  });
   assert.equal((await readProfile(profile.id)).state, ProfileState.ACTIVE);
+});
+
+test('RESTORE on a local Disabled Profile returns CONFLICT without an effect and writes nothing', async () => {
+  const profile = await createProfile({ state: ProfileState.DISABLED });
+
+  const execution = await transitionProfileLifecycleActivity({
+    profileId: profile.id,
+    command: { kind: 'RESTORE' },
+  });
+
+  assert.deepEqual(execution, { result: { kind: 'CONFLICT' }, effect: null });
+  assert.equal((await readProfile(profile.id)).state, ProfileState.DISABLED);
 });
 
 test('SYNC re-announces the current state for each Profile state without writing', async () => {
