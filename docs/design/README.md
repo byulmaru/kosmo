@@ -41,6 +41,7 @@ KOSMO의 UI/시각 디자인, 상호작용 표현, 접근성 결정을 기록하
 - [hashtag-related-profiles.md](./hashtag-related-profiles.md) — Hashtag 관련 Profile 목록 탐색의 결과·상태 계약
 - [local-timeline.md](./local-timeline.md) — Home·Local 타임라인 탭, route, 상태와 재조회 계약
 - [notifications.md](./notifications.md) — 인앱 알림과 Native Push의 공통 정보 표시 경계
+- [post-edited.md](./post-edited.md) — Post 목록 카드의 `*` 표시와 상세 `마지막 수정` 줄
 
 - [public-content-onboarding.md](./public-content-onboarding.md) — 공개 방문자 안내의 Web 배치·닫기·접근성
 

@@ -30,6 +30,7 @@ const PostListRowFragment = graphql`
   fragment PostListRow_post on Post {
     id
     createdAt
+    lastEditedAt
     visibility
     content {
       id
@@ -448,9 +449,22 @@ function PostListRow({
             style={[styles.timeMetadata, { paddingTop: authorTopInset }]}
           >
             <Link asChild href={detailHref} push={Platform.OS !== 'web'}>
-              <Pressable accessibilityRole="link" style={styles.timeLink}>
+              <Pressable
+                accessibilityLabel={
+                  post.lastEditedAt
+                    ? `${formatTimelineTimestamp(post.createdAt)}, 수정됨`
+                    : undefined
+                }
+                accessibilityRole="link"
+                style={styles.timeLink}
+              >
                 <TimestampText testID="post-timestamp">
                   {formatTimelineTimestamp(post.createdAt)}
+                  {post.lastEditedAt ? (
+                    <Text aria-hidden importantForAccessibility="no" testID="post-edited-marker">
+                      {' *'}
+                    </Text>
+                  ) : null}
                 </TimestampText>
               </Pressable>
             </Link>

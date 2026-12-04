@@ -188,6 +188,7 @@ const postNode = (id: string, isPinned: boolean, kind = 'LOCAL') => ({
   id,
   isPinned,
   createdAt: '2026-09-30T00:00:00Z',
+  lastEditedAt: null,
   state: 'ACTIVE',
   visibility: 'PUBLIC',
   content: {

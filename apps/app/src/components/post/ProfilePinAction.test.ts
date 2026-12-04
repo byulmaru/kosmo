@@ -228,6 +228,7 @@ function pinPostData(postId: string, profileId: string, isPinned: boolean | null
     state: 'ACTIVE',
     visibility: 'PUBLIC',
     createdAt: '2026-09-30T00:00:00Z',
+    lastEditedAt: null,
     content: {
       __typename: 'PostContent',
       id: `${postId}:content`,
