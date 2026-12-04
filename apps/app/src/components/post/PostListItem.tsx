@@ -13,6 +13,7 @@ import { fontFamilies, radii, spacing, textStyles, typography } from '@/theme/to
 import { PostActionSurface } from './PostActionSurface';
 import { PostBody } from './PostBody';
 import { PostDetailBackground, PostDetailBackgroundFeedbackContext } from './PostDetailBackground';
+import { PostEditedMarker, withPostEditedLabel } from './PostEditedMarker';
 import { postListMetrics } from './postListMetrics';
 import { usePostMediaViewerHost } from './PostMediaViewerContext';
 import { usePostReplySurface } from './PostReplySurface';
@@ -452,7 +453,7 @@ function PostListRow({
               <Pressable
                 accessibilityLabel={
                   post.lastEditedAt
-                    ? `${formatTimelineTimestamp(post.createdAt)}, 수정됨`
+                    ? withPostEditedLabel(formatTimelineTimestamp(post.createdAt))
                     : undefined
                 }
                 accessibilityRole="link"
@@ -460,11 +461,7 @@ function PostListRow({
               >
                 <TimestampText testID="post-timestamp">
                   {formatTimelineTimestamp(post.createdAt)}
-                  {post.lastEditedAt ? (
-                    <Text aria-hidden importantForAccessibility="no" testID="post-edited-marker">
-                      {' *'}
-                    </Text>
-                  ) : null}
+                  {post.lastEditedAt ? <PostEditedMarker /> : null}
                 </TimestampText>
               </Pressable>
             </Link>

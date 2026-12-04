@@ -581,6 +581,14 @@ const quotePost = {
   repostCount: 3,
   viewerRepost: null,
 };
+const editedQuotePost = post({
+  bodyText: '수정된 인용 게시글입니다.',
+  createdAt: '2026-04-27T21:14:00.000Z',
+  id: 'edited-quote',
+  lastEditedAt: '2026-04-28T09:30:00.000Z',
+  profile: repostAuthor,
+  repostSource: sourcePost,
+});
 const mediaViewerQuotePost = {
   ...post({
     bodyText: `${longBody}\n${longBody}`,
@@ -992,6 +1000,7 @@ const storyPosts = [
   visibilityOwnershipQuotePost,
   visibilityOwnershipPureRepost,
   editedPost,
+  editedQuotePost,
 ];
 const composerAvatarUrl =
   'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="96" height="96"%3E%3Crect width="96" height="96" fill="%232563eb"/%3E%3C/svg%3E';
@@ -5507,6 +5516,17 @@ export const EditedPostListMarker: Story = {
     await expect(canvas.getByLabelText(/, 수정됨$/)).toBeVisible();
   },
   render: () => <ProductionPostListItemStory postId="edited" presentation="wide" />,
+};
+
+export const EditedQuotePostListMarker: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const timestamp = canvas.getByTestId('post-timestamp');
+    await expect(within(timestamp).getByTestId('post-edited-marker')).toBeVisible();
+    await expect(timestamp).toHaveTextContent(/ \*$/);
+    await expect(canvas.getByLabelText(/, 수정됨$/)).toBeVisible();
+  },
+  render: () => <ProductionPostListItemStory postId="edited-quote" presentation="wide" />,
 };
 
 export const PostMediaViewerCompact: Story = {

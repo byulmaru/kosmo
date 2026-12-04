@@ -11,6 +11,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { radii, spacing, textStyles } from '@/theme/tokens';
 import { PostContentRenderer } from './PostContentRenderer';
 import { PostDetailBackground } from './PostDetailBackground';
+import { PostEditedMarker, withPostEditedLabel } from './PostEditedMarker';
 import { PostVisibilityIcon } from './PostVisibilityIcon';
 import type { Href } from 'expo-router';
 import type { ReactNode } from 'react';
@@ -98,6 +99,7 @@ const PostSourcePresentationViewFragment = graphql`
   fragment PostSourcePresentationView_post on Post {
     id
     createdAt
+    lastEditedAt
     visibility
     content {
       bodyText
@@ -171,6 +173,7 @@ export function PostSourcePresentationView({
   const postProfileHref = `/${post.profile.relativeHandle}` as Href;
   const postDetailHref = `/${post.profile.relativeHandle}/${post.id}` as Href;
   const openPost = useCallback(() => router.push(postDetailHref), [postDetailHref, router]);
+  const postDetailLabel = `${post.profile.displayName ?? post.profile.relativeHandle}의 게시글 보기`;
   if (kind === 'invalid') {
     return null;
   }
@@ -188,12 +191,15 @@ export function PostSourcePresentationView({
       </View>
       <View pointerEvents="box-none" style={[styles.timeMetadata, { paddingTop: authorTopInset }]}>
         <PresentationLink
-          accessibilityLabel={`${post.profile.displayName ?? post.profile.relativeHandle}의 게시글 보기`}
+          accessibilityLabel={
+            post.lastEditedAt ? withPostEditedLabel(postDetailLabel) : postDetailLabel
+          }
           href={postDetailHref}
           style={styles.timestampLink}
         >
           <TimestampText testID="post-timestamp">
             {formatTimelineTimestamp(post.createdAt)}
+            {post.lastEditedAt ? <PostEditedMarker /> : null}
           </TimestampText>
         </PresentationLink>
         <View pointerEvents="none" style={styles.visibilityIconAlignment}>
