@@ -1,9 +1,9 @@
 diff --git a/index.js b/index.js
-index 501f80d347a4397d473dcee1d0567b6e1f694ec7..3351a5f9fd719c8c7130c07fd9a8da9bbb7bd7b9 100644
+index 4dfca40730089d0b7a8ad9818bc918240ca8cb89..454d50f086915fea0a38116c8719229d433910a9 100644
 --- a/index.js
 +++ b/index.js
-@@ -157,7 +157,7 @@ function customDecodeURIComponent(input) {
- 	return input;
+@@ -136,7 +136,7 @@ function customDecodeURIComponent(input) {
+ 	return input.replace(multiMatcher, run => decode(run));
  }
  
 -export default function decodeUriComponent(encodedURI) {
@@ -12,7 +12,7 @@ index 501f80d347a4397d473dcee1d0567b6e1f694ec7..3351a5f9fd719c8c7130c07fd9a8da9b
  		throw new TypeError(`Expected \`encodedURI\` to be of type \`string\`, got \`${typeof encodedURI}\``);
  	}
 diff --git a/package.json b/package.json
-index 8d01f060a3a2da1ee19861badf97d0b5db7192f6..bebb5dda3a2af3a24962b409487260836fb365a3 100644
+index 5991062db5af96559ed102a22431f2edf29595a0..d5b6a8d0c3ee715a62d2e6e7533baa0b64d571ef 100644
 --- a/package.json
 +++ b/package.json
 @@ -10,7 +10,6 @@
