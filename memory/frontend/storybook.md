@@ -2,6 +2,11 @@
 
 Read this entire file when adding or reviewing `apps/app` Storybook stories, Relay fixtures, or interaction coverage.
 
+## Figma에서 Production 화면까지
+
+- 공용 UI는 Figma 디자인 계약 → Storybook에서 Production 컴포넌트 구현·검토 → Production 화면 조립과 runtime 연결 순서로 옮긴다. Production 화면은 story 코드를 복사하지 않고 Storybook에서 검토한 같은 컴포넌트를 조립한다. Storybook에서 합의한 상태와 interaction이 사용자가 실제로 쓰는 코드에 그대로 남게 하려는 순서다.
+- Storybook에서 확인한 것만으로 Web·iOS·Android runtime이 끝났다고 보지 않는다. route, data, Relay, API, mutation, cache, 권한, 제품 정책과 플랫폼 동작은 대응 Product 이슈와 runtime 검증이 맡는다.
+
 ## Storybook
 
 - 상태 카탈로그는 `apps/app`의 React Native Web Storybook을 사용한다. Svelte story나 UI package를 병행하지 않는다.
