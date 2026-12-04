@@ -24,10 +24,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # Builds the PR's embedded JS bundle against dev servers and disables automatic OTA checks.
-  KOSMO_NATIVE_E2E: '1'
-  # The commit SHA is inlined into the JS bundle so the job can prove the installed bundle was built from this commit.
-  # A cached native binary with a stale bundle would otherwise still pass the static smoke flow.
+  # Builds the PR's embedded JS bundle against dev servers, disables automatic OTA checks, and keeps Sentry off.
+  EXPO_PUBLIC_KOSMO_NATIVE_E2E: '1'
+  # The commit SHA is inlined into the JS bundle only for provenance so the job can prove the installed bundle was built from this commit.
+  # A cached native binary with a stale bundle would otherwise still pass the static smoke flow. Sentry stays disabled in E2E builds.
   EXPO_PUBLIC_SENTRY_RELEASE: ${{ github.sha }}
   EXPO_NO_GIT_STATUS: '1'
   SENTRY_DISABLE_AUTO_UPLOAD: 'true'

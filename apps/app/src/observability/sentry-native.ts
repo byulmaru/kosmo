@@ -15,7 +15,9 @@ type FeedbackAttachment = {
 const channel = getPublicConfig('channel');
 const dsn = getPublicConfig('sentryDsn');
 const release = process.env.EXPO_PUBLIC_SENTRY_RELEASE;
-const enabled = Boolean(dsn && channel && release);
+// E2E builds carry a release only to prove bundle provenance; they must not report to Sentry.
+const isNativeE2E = process.env.EXPO_PUBLIC_KOSMO_NATIVE_E2E === '1';
+const enabled = Boolean(dsn && channel && release && !isNativeE2E);
 // Expo Router owns the navigation container, so the root layout registers it after mount.
 const navigationIntegration = Sentry.reactNavigationIntegration();
 
