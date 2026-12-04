@@ -9,6 +9,7 @@ import {
 } from './imageUploadErrors';
 import type { ImageManipulatorContext, ImageRef, ImageResult } from 'expo-image-manipulator';
 import type { ImagePickerAsset } from 'expo-image-picker';
+import type { AppState as AppStateModule } from 'react-native';
 import type { ImageUploadOperation, ImageUploadStage } from './imageUploadErrors';
 
 type IssuedImageUpload = {
@@ -313,7 +314,14 @@ type ForegroundWatch = { readonly leftForeground: () => boolean; readonly stop: 
 // The JS app-state module is optional at this boundary, so a missing or mocked one only drops the signal.
 async function watchForeground(): Promise<ForegroundWatch | undefined> {
   try {
-    const { AppState } = await import('react-native');
+    type ReactNativeModule = { readonly AppState?: typeof AppStateModule };
+    const reactNative: ReactNativeModule & { readonly default?: ReactNativeModule } =
+      await import('react-native');
+    // Node's CommonJS interop exposes the package only as `default`; bundlers expose named exports.
+    const AppState = reactNative.AppState ?? reactNative.default?.AppState;
+    if (!AppState) {
+      return undefined;
+    }
     let left = AppState.currentState !== 'active';
     const subscription = AppState.addEventListener('change', (state) => {
       if (state !== 'active') {
