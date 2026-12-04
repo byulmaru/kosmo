@@ -71,7 +71,7 @@ open/close lifecycle만 추가한다. Reply 또는 Quote 전용 Composer를 별�
 
 ## Local Post 제출과 요청 상태
 
-- 모든 Local Post·Reply·Quote 제출은 같은 게시 경로를 쓰고, 클라이언트가 요청 ID를 만들지 않는다. 서버는 바로 게시가 끝나면 실제 Post를, Media 처리가 더 필요하면 접수된 게시 요청을 결과로 준다. 어느 쪽인지는 서버가 정하며 클라이언트의 Media 상태 판단으로 바꾸지 않는다. 실제 Post와 접수된 요청 중 하나가 확인되면 Composer를 닫고 초안을 비운다. 둘 다 없으면 초안을 보존하고 일반 오류를 표시한다. 오류 뒤 수동 재제출은 이전 요청을 재생하지 않는 새 제출이며, 응답이 유실돼도 기존 요청을 확인하거나 재생하지 않는다. 바로 게시된 Post를 `PUBLISHED` 게시 요청처럼 꾸며 보이지 않는다. 실제 Post 구조와 권한은 [Post 객체](../domain/objects/post.md)를 따른다.
+- 모든 Local Post·Reply·Quote 제출은 같은 게시 경로를 쓰고, 클라이언트가 요청 ID를 만들지 않는다. 수정 mode 제출은 `editPost` mutation을 사용하며 [수정 Composer](#수정-composer) 규칙을 따른다. 서버는 바로 게시가 끝나면 실제 Post를, Media 처리가 더 필요하면 접수된 게시 요청을 결과로 준다. 어느 쪽인지는 서버가 정하며 클라이언트의 Media 상태 판단으로 바꾸지 않는다. 실제 Post와 접수된 요청 중 하나가 확인되면 Composer를 닫고 초안을 비운다. 둘 다 없으면 초안을 보존하고 일반 오류를 표시한다. 오류 뒤 수동 재제출은 이전 요청을 재생하지 않는 새 제출이며, 응답이 유실돼도 기존 요청을 확인하거나 재생하지 않는다. 바로 게시된 Post를 `PUBLISHED` 게시 요청처럼 꾸며 보이지 않는다. 실제 Post 구조와 권한은 [Post 객체](../domain/objects/post.md)를 따른다.
 - Native 원글·답글·인용은 실제 게시 성공 후 Composer가 완전히 닫히면 시스템 평점 요청을 시도한다. 요청 간격은 기기별 최소 120일이며 표시 여부는 OS가 결정한다. 게시 요청 접수, 취소와 Web 게시에서는 요청하지 않는다.
 - 접수된 요청의 제출 내용은 UI에 공개하지 않고 Composer에 복구하지 않는다. 서버 요청 상태는 `QUEUED`, `PROCESSING`, `PUBLISHING`, `CONFIRMING`, `FAILED`, `CANCELLED`, `PUBLISHED` 중 하나이며, 상태 백분율이나 남은 시간은 계산하지 않는다.
 - 제출 초안을 로컬에 영구 저장하거나 새 전역 게시글 이력을 만들지 않는다.
@@ -175,6 +175,19 @@ open/close lifecycle만 추가한다. Reply 또는 Quote 전용 Composer를 별�
 - 접수 대기 중에는 button에 spinner와 `게시 중` 상태를 표시하고 본문·Content Warning·Visibility와 닫기를 잠근다.
 - 서버 오류와 통신 오류는 기존 일반 오류 표현을 사용하고, 작성 내용을 보존한 채 Composer 입력을 다시 활성화한다. 사용자가 수동 재제출하면 서버가 새로 접수하는 별도 요청이 된다. 접수 뒤 실패한 요청은 `Local Post 제출과 요청 상태`의 `새 글 작성` 정책을 따른다.
 - Quote는 같은 작성 시도로 재시도하며, 비동기 미디어 처리 중에도 기존 요청에 합류한다. 다른 입력은 거절하고 최초 접수된 시도는 긴 미디어 처리 중에도 유지한다. 결과 미확인 시 draft와 identity를 유지하며, 성공·접수 확인 또는 명시적 폐기 뒤에만 다음 draft가 새 identity를 만든다. 시도 만료·입력 불일치는 새 Quote 작성이 필요함을 안내한다.
+
+## 수정 Composer
+
+- 수정 mode는 Post More menu의 `수정`에서 연다. `수정` 항목은 `post-edit` feature flag가 활성화된 경우에만 표시하며, 비활성화하면 수정 mode에 진입할 수 없다. 제목은 `게시글 수정`이며 Web modal과 fullscreen이 같은 규칙을 따른다.
+- 본문, Content Warning, Sensitive Media 표시와 기존 Media를 기존 Post 값으로 미리 채운다. 본문은 저장된 텍스트를 그대로 채우며, 본문에 입력된 Mention handle도 그대로 둔다. 저장할 때 서버가 입력된 handle을 다시 해석한다.
+- 공개 범위 선택과 Profile switcher는 표시하지 않는다.
+- 수정 Composer에서는 기존 Post의 Media를 읽기 전용 썸네일로만 보여 준다. 제거 버튼, 편집 버튼, Alt Text와 Sensitive Media
+  상태를 여는 control, 추가 버튼, drop과 paste 입력을 제공하지 않는다. 제출하면 기존 Media id를 원래 순서대로, Sensitive Media 값은
+  원래 값 그대로 보낸다. 기존 Media의 제거와 편집은 첫 전달 범위 밖이며 후속 작업은 [GitHub #1587](https://github.com/byulmaru/kosmo/issues/1587)에서 다룬다.
+- 제출 버튼 label은 `수정`이다. 시작 값과 같은지 비교하지 않고 항상 활성화하며, 바뀐 내용이 없으면 서버가 수정 없이 그대로 처리한다. 본문 길이 제한과 Media 업로드 중 차단 등 기존 제출 차단 조건은 그대로 적용한다.
+- 제출은 `editPost` mutation을 사용한다. 성공하면 Composer를 닫고 toast `게시글을 수정했어요`를 표시한다. 실패하면 Composer를 유지하고 입력값과 Media 목록을 보존하며 `게시글을 수정하지 못했어요. 내용을 확인하고 다시 시도해 주세요.`를 표시한다.
+- 수정 mode에서는 `X`, backdrop, `Escape`와 platform back에서 항상 기존 폐기 확인을 표시한다.
+- 게시글 내용이나 기존 Media 목록을 불러오지 못하면 수정 Composer를 열지 않고 닫은 뒤 danger toast `게시글을 불러오지 못했어요`를 표시한다. 빈 값으로 시작해 기존 본문이나 Media를 지우지 않는다.
 
 ## 공통 Visibility
 

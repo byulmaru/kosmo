@@ -12,7 +12,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { useTheme } from '@/theme/ThemeProvider';
 import { borderWidths, iconSizes, radius, space, textStyles } from '@/theme/tokens';
-import type { ComposerMediaItem } from './PostComposerMediaControls';
+import type { ComposerMediaItem, ComposerUploadMediaItem } from './PostComposerMediaControls';
 
 type PostComposerMediaEditTool = 'alt' | 'sensitive';
 
@@ -20,10 +20,11 @@ type PostComposerMediaItemsTargetBaseProps = {
   readonly compact?: boolean;
   readonly disabled: boolean;
   readonly onRemove: (key: string) => void;
+  readonly readOnly?: boolean;
   readonly sensitiveMedia: boolean;
 };
 
-export type PostComposerSelectedMediaItem = Omit<ComposerMediaItem, 'state'> & {
+export type PostComposerSelectedMediaItem = Omit<ComposerUploadMediaItem, 'state'> & {
   readonly state: 'selected';
 };
 
@@ -56,6 +57,7 @@ export function PostComposerMediaItemsTarget({
   onEdit,
   onRemove,
   onRetry,
+  readOnly = false,
   sensitiveMedia,
 }: PostComposerMediaItemsTargetProps) {
   const theme = useTheme();
@@ -97,7 +99,10 @@ export function PostComposerMediaItemsTarget({
           const itemNumber = index + 1;
           const ready = item.state === 'ready';
           const failed = item.state === 'failed';
-          const canEdit = ready || item.requiresReselection;
+          const canEdit =
+            !readOnly && item.kind !== 'existing' && (ready || item.requiresReselection);
+          const statusEditable = canEdit && onEdit ? onEdit : undefined;
+          const statusesVisible = readOnly ? ready : canEdit;
           const previewStyle = [
             styles.preview,
             item.state === 'uploading' ? styles.pendingPreview : null,
@@ -108,7 +113,7 @@ export function PostComposerMediaItemsTarget({
               accessibilityLabel={`첨부 이미지 ${itemNumber} 미리보기`}
               accessibilityRole="image"
               fadeDuration={0}
-              source={{ uri: item.asset.uri }}
+              source={{ uri: item.kind === 'existing' ? item.url : item.asset.uri }}
               style={previewStyle}
             />
           );
@@ -151,19 +156,21 @@ export function PostComposerMediaItemsTarget({
                 preview
               )}
 
-              <IconButton
-                accessibilityLabel={`첨부 이미지 ${itemNumber} 제거`}
-                disabled={disabled}
-                onPress={() => onRemove(item.key)}
-                style={styles.removeAction}
-                visualSize={actionVisualSize}
-                visualStyle={[
-                  styles.actionVisual,
-                  { backgroundColor: theme.backgroundSurface, borderColor: theme.borderSubtle },
-                ]}
-              >
-                <XIcon color={theme.foregroundPrimary} size={iconSizes[20]} />
-              </IconButton>
+              {readOnly ? null : (
+                <IconButton
+                  accessibilityLabel={`첨부 이미지 ${itemNumber} 제거`}
+                  disabled={disabled}
+                  onPress={() => onRemove(item.key)}
+                  style={styles.removeAction}
+                  visualSize={actionVisualSize}
+                  visualStyle={[
+                    styles.actionVisual,
+                    { backgroundColor: theme.backgroundSurface, borderColor: theme.borderSubtle },
+                  ]}
+                >
+                  <XIcon color={theme.foregroundPrimary} size={iconSizes[20]} />
+                </IconButton>
+              )}
 
               {canEdit && onEdit ? (
                 <IconButton
@@ -210,13 +217,13 @@ export function PostComposerMediaItemsTarget({
                 </IconButton>
               ) : null}
 
-              {canEdit && (item.altText.trim() || sensitiveMedia) ? (
+              {statusesVisible && (item.altText.trim() || sensitiveMedia) ? (
                 <View style={styles.statuses}>
                   {item.altText.trim() ? (
                     <StatusButton
                       accessibilityLabel={`첨부 이미지 ${itemNumber} ALT 편집`}
                       disabled={disabled}
-                      onPress={() => onEdit?.(item.key, 'alt')}
+                      onPress={statusEditable ? () => statusEditable(item.key, 'alt') : undefined}
                     >
                       <Text style={[styles.statusText, { color: theme.foregroundPrimary }]}>
                         ALT
@@ -227,7 +234,9 @@ export function PostComposerMediaItemsTarget({
                     <StatusButton
                       accessibilityLabel={`첨부 이미지 ${itemNumber} 민감한 이미지 설정 편집`}
                       disabled={disabled}
-                      onPress={() => onEdit?.(item.key, 'sensitive')}
+                      onPress={
+                        statusEditable ? () => statusEditable(item.key, 'sensitive') : undefined
+                      }
                     >
                       <FlagIcon color={theme.foregroundPrimary} size={iconSizes[16]} />
                       <Text style={[styles.statusText, { color: theme.foregroundPrimary }]}>
@@ -300,9 +309,23 @@ function StatusButton({
   readonly accessibilityLabel: string;
   readonly children: React.ReactNode;
   readonly disabled: boolean;
-  readonly onPress: () => void;
+  readonly onPress?: () => void;
 }) {
   const theme = useTheme();
+  const visual = (
+    <View
+      style={[
+        styles.statusVisual,
+        { backgroundColor: theme.backgroundSurface, borderColor: theme.borderSubtle },
+      ]}
+    >
+      {children}
+    </View>
+  );
+
+  if (!onPress) {
+    return <View style={styles.statusTarget}>{visual}</View>;
+  }
 
   return (
     <Pressable
@@ -316,14 +339,7 @@ function StatusButton({
         { opacity: disabled ? 0.45 : pressed ? 0.7 : 1 },
       ]}
     >
-      <View
-        style={[
-          styles.statusVisual,
-          { backgroundColor: theme.backgroundSurface, borderColor: theme.borderSubtle },
-        ]}
-      >
-        {children}
-      </View>
+      {visual}
     </Pressable>
   );
 }

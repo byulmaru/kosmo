@@ -1,4 +1,4 @@
-import { MoreHorizontal, Trash2 } from 'lucide-react-native';
+import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { graphql, useFragment, useMutation, useRelayEnvironment } from 'react-relay';
 import { ActionMenu } from '@/components/ui/ActionMenu';
@@ -7,6 +7,7 @@ import { ModalSheet } from '@/components/ui/ModalSheet';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useSession } from '@/session/SessionProvider';
 import { PostActionControl } from './PostActionControl';
+import { createPostOwnerMenuItems, isPostOwnerActionEligible } from './postOwnerMenu';
 import type { View } from 'react-native';
 import type { ActionMenuItem } from '@/components/ui/ActionMenu';
 import type { PostDeletionAction_post$key } from './__generated__/PostDeletionAction_post.graphql';
@@ -40,6 +41,7 @@ const postDeletionActionFragment = graphql`
 type Props = {
   items?: readonly ActionMenuItem[];
   pending?: boolean;
+  onEdit?: () => void;
   onTriggerReady?: (focus: () => void) => void;
   sheetIconSize?: 20 | 24;
   onDeleted?: () => void;
@@ -51,6 +53,7 @@ const failureMessage = '게시글을 삭제하지 못했습니다. 잠시 후 �
 export function PostDeletionAction({
   items = [],
   pending = false,
+  onEdit,
   onTriggerReady,
   sheetIconSize,
   onDeleted,
@@ -96,12 +99,7 @@ export function PostDeletionAction({
     setConfirmationOpen(false);
   }, [isDeleting, requesting]);
 
-  const eligible = Boolean(
-    selectedProfileId &&
-    data.state === 'ACTIVE' &&
-    data.content &&
-    data.profile.id === selectedProfileId,
-  );
+  const eligible = isPostOwnerActionEligible(selectedProfileId, data);
 
   const fail = useCallback(
     (error: Error) => {
@@ -166,19 +164,13 @@ export function PostDeletionAction({
     return null;
   }
 
-  const menuItems: readonly ActionMenuItem[] = eligible
-    ? [
-        ...items,
-        {
-          accessibilityLabel: '게시글 삭제',
-          icon: Trash2,
-          key: 'delete-post',
-          label: '삭제',
-          onSelect: () => setConfirmationOpen(true),
-          tone: 'danger',
-        },
-      ]
-    : items;
+  const menuItems = createPostOwnerMenuItems({
+    eligible,
+    icons: { delete: Trash2, edit: Pencil },
+    items,
+    onDelete: () => setConfirmationOpen(true),
+    onEdit,
+  });
 
   return (
     <>

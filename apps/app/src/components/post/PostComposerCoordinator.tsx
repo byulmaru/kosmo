@@ -13,7 +13,7 @@ import type { PostComposerCreatedPost } from './PostComposerController';
 import type { ReplyComposerSurfaceHandle } from './ReplyComposerSurface';
 
 export type PostComposerOwner = 'detail' | 'list';
-export type PostComposerMode = 'quote' | 'reply';
+export type PostComposerMode = 'edit' | 'quote' | 'reply';
 
 type ActivePostComposer = {
   key: string;

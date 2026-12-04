@@ -358,6 +358,8 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
 - 순수 Repost surface의 Action Bar target은 기존 배치 계약대로 direct Repost Source다. 따라서 More의 삭제
   표시 조건과 삭제 대상도 Source를 기준으로 하며, 바깥 Repost의 취소는 Repost action menu가 계속
   소유한다.
+- 작성자 본인의 More menu에는 `수정` 항목을 `삭제` 앞에 둔다. `수정` 항목은 `post-edit` feature flag가 활성화된
+  경우에만 표시하며, 비활성화하면 메뉴는 flag 도입 전과 같이 `삭제`만 남는다.
 - `링크 복사`와 `삭제`가 함께 제공되면 일반 action인 `링크 복사`를 먼저, destructive action인 `삭제`를
   마지막에 둔다. `삭제` item은 `Trash2` icon, theme `danger` 색과 접근성 이름 `게시글 삭제`로 파괴적 결과를
   label과 색상 모두로 구분한다.
@@ -385,6 +387,12 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
 - 실패하면 미리 삭제한 것처럼 보이지 않고 서버가 확정한 Post 표시를 그대로 유지한다. dialog는 열린 상태에서
   다시 입력할 수 있게 복구하고 공용 toast host에 `게시글을 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.`를
   alert 의미로 표시한다.
+
+## Post 수정 More menu
+
+- `수정` 항목의 표시 조건은 `Post 삭제 More menu`의 `삭제`와 같다. 현재 selected Profile이 Author Profile이고 target이 Content를 가진 Active Post일 때만 표시하며, 순수 Repost에는 표시하지 않는다.
+- 항목은 `Pencil` icon을 사용하며 `삭제` 바로 앞에 둔다. `링크 복사`가 함께 제공되면 순서는 `링크 복사`, `수정`, `삭제`다.
+- `수정`을 선택하면 More menu를 닫고 Post Composer를 수정 mode로 연다. 제출과 닫기 규칙은 [수정 Composer](./post-composer.md#수정-composer)를 따른다.
 
 ## 소유권과 후속 범위
 

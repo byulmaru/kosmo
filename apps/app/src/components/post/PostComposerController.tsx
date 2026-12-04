@@ -25,6 +25,7 @@ import { PostComposerProfileSwitcher } from './PostComposerProfileSwitcher';
 import {
   createPostComposerContextKey,
   createPostComposerMutationInput,
+  createPostEditMutationInput,
   findPostComposerMentionQuery,
   normalizePostComposerMentionDraft,
   replacePostComposerMentionQuery,
@@ -45,7 +46,10 @@ import type { PostComposerCreatePostMutation } from './__generated__/PostCompose
 import type { PostComposerMentionSuggestionsQuery } from './__generated__/PostComposerMentionSuggestionsQuery.graphql';
 import type { ComposerMediaEditorTool } from './ComposerMediaEditor';
 import type { PostComposerMode, PostComposerVisibility } from './PostComposer';
-import type { PostComposerMediaValue } from './PostComposerMediaControls';
+import type {
+  PostComposerExistingMedia,
+  PostComposerMediaValue,
+} from './PostComposerMediaControls';
 import type { PostComposerProfileRef } from './PostComposerProfileSwitcher';
 import type {
   PostComposerDraft,
@@ -54,6 +58,7 @@ import type {
   PostComposerMentionQuery,
   PostComposerMentionSearchState,
   PostComposerTextSelection,
+  PostEditMutationInput,
 } from './postComposerState';
 
 type Visibility = PostComposerVisibility;
@@ -76,6 +81,7 @@ function postRequestSubmissionError(error: unknown): { code: string; field?: str
       : {}),
   };
 }
+const editSubmitFailureMessage = '게시글을 수정하지 못했어요. 내용을 확인하고 다시 시도해 주세요.';
 const quoteSubmitUncertainMessage =
   '인용 게시 결과를 확인하지 못했습니다. 같은 내용으로 다시 시도해 주세요.';
 const quoteAdmissionConflictMessage =
@@ -170,9 +176,12 @@ type PostComposerBaseProps = {
   focusOnMount?: boolean;
   initialBodyText?: string;
   initialContentWarning?: string | null;
+  initialMedia?: readonly PostComposerExistingMedia[];
+  initialSensitiveMedia?: boolean;
   mentionCandidates?: PostComposerMentionCandidateResults;
   onPostCreated?: (post: PostComposerCreatedPost) => void;
   onPostRequestAccepted?: () => void;
+  onSubmitEdit?: (input: PostEditMutationInput) => Promise<void>;
   onSubmittingChange?: (submitting: boolean) => void;
   profile: PostComposer_profile$key;
   profiles?: readonly PostComposerProfileRef[];
@@ -202,18 +211,36 @@ type PostComposerPresentationProps =
 
 type PostComposerRelationshipProps =
   | {
+      editPostId?: never;
       replyParentId: string;
       replyParentVisibility: PostVisibility | '%future added value';
       repostSourceId?: never;
     }
-  | { replyParentId?: never; replyParentVisibility?: never; repostSourceId: string }
-  | { replyParentId?: never; replyParentVisibility?: never; repostSourceId?: never };
+  | {
+      editPostId?: never;
+      replyParentId?: never;
+      replyParentVisibility?: never;
+      repostSourceId: string;
+    }
+  | {
+      editPostId: string;
+      replyParentId?: never;
+      replyParentVisibility?: never;
+      repostSourceId?: never;
+    }
+  | {
+      editPostId?: never;
+      replyParentId?: never;
+      replyParentVisibility?: never;
+      repostSourceId?: never;
+    };
 
 export type PostComposerControllerProps = PostComposerBaseProps &
   PostComposerPresentationProps &
   PostComposerRelationshipProps;
 
 export function PostComposerController({
+  editPostId,
   profile: profileKey,
   profiles = [],
   replyParentId,
@@ -234,7 +261,12 @@ export function PostComposerController({
   }
 
   const profile = useFragment(PostComposerFragment, profileKey);
-  const contextKey = createPostComposerContextKey(profile.id, replyParentId, repostSourceId);
+  const contextKey = createPostComposerContextKey(
+    profile.id,
+    replyParentId,
+    repostSourceId,
+    editPostId,
+  );
   const contextKeyRef = useRef(contextKey);
   if (contextKeyRef.current !== contextKey) {
     contextKeyRef.current = contextKey;
@@ -252,11 +284,13 @@ export function PostComposerController({
     profileKey,
     profiles,
   };
-  const contentsProps: PostComposerContentsInputProps = replyParentId
-    ? { ...contentsCommonProps, replyParentId, replyParentVisibility }
-    : repostSourceId
-      ? { ...contentsCommonProps, repostSourceId }
-      : contentsCommonProps;
+  const contentsProps: PostComposerContentsInputProps = editPostId
+    ? { ...contentsCommonProps, editPostId }
+    : replyParentId
+      ? { ...contentsCommonProps, replyParentId, replyParentVisibility }
+      : repostSourceId
+        ? { ...contentsCommonProps, repostSourceId }
+        : contentsCommonProps;
 
   return <PostComposerContents key={contentsKey} {...contentsProps} accountId={accountId} />;
 }
@@ -276,6 +310,7 @@ type PostComposerContentsCommonProps = Omit<PostComposerBaseProps, 'profile' | '
 };
 
 type PostComposerContentsRelationshipProps =
+  | Extract<PostComposerRelationshipProps, { editPostId: string }>
   | Extract<PostComposerRelationshipProps, { replyParentId: string }>
   | Extract<PostComposerRelationshipProps, { repostSourceId: string }>
   | Extract<PostComposerRelationshipProps, { replyParentId?: never; repostSourceId?: never }>;
@@ -289,6 +324,7 @@ function PostComposerContents({
   contextGuard,
   contextGenerationRef,
   currentAccountIdRef,
+  editPostId,
   editorRef,
   expanded = true,
   expandControlRef,
@@ -296,8 +332,11 @@ function PostComposerContents({
   focusOnMount = false,
   initialBodyText,
   initialContentWarning,
+  initialMedia,
+  initialSensitiveMedia,
   onPostCreated,
   onPostRequestAccepted,
+  onSubmitEdit,
   accountId,
   onRequestClose,
   onSubmittingChange,
@@ -318,6 +357,7 @@ function PostComposerContents({
   const [selectedProfileKey, setSelectedProfileKey] = useState<PostComposerProfileRef | null>(null);
   const globalProfile = useFragment(PostComposerFragment, profileKey);
   const profile = useFragment(PostComposerFragment, selectedProfileKey ?? profileKey);
+  const editMode = Boolean(editPostId);
   const replyMode = Boolean(replyParentId);
   const quoteMode = Boolean(repostSourceId);
   const onSelectProfile = useCallback((_id: string, profileRef: PostComposerProfileRef) => {
@@ -427,7 +467,9 @@ function PostComposerContents({
     setProfilePickerOpen(dismiss !== null);
   }, []);
   const [mediaGeneration, setMediaGeneration] = useState(0);
-  const [commit, submitting] = useMutation<PostComposerCreatePostMutation>(CreatePostMutation);
+  const [commit, commitPending] = useMutation<PostComposerCreatePostMutation>(CreatePostMutation);
+  const [editSubmitting, setEditSubmitting] = useState(false);
+  const submitting = commitPending || editSubmitting;
   const quoteAdmissionIdRef = useRef<string | null>(null);
   const { showToast } = useToast();
   const mountedRef = useRef(true);
@@ -438,7 +480,7 @@ function PostComposerContents({
     contentWarningText.length > 0 ||
     media.items.length > 0 ||
     media.hasPendingMedia;
-  const hasUnsavedDraft = hasDraftContent || visibility !== defaultVisibility;
+  const hasUnsavedDraft = editMode || hasDraftContent || visibility !== defaultVisibility;
   const remaining = postBodyMaxLength - [...bodyText].length - [...contentWarningText].length;
   const disabled =
     accountId === null ||
@@ -515,6 +557,49 @@ function PostComposerContents({
       (environmentGenerationRef?.current ?? null) === submissionEnvironmentGeneration &&
       contextGuard?.current === submissionGuardGeneration &&
       currentAccountIdRef.current === submissionOwnerAccountId;
+
+    if (editPostId) {
+      if (!onSubmitEdit) {
+        return;
+      }
+      let editInput: PostEditMutationInput;
+      try {
+        editInput = createPostEditMutationInput({
+          bodyText,
+          contentWarning: contentWarningText,
+          mediaIds: media.getPostRequestMedia().map((item) => item.mediaId),
+          mentions,
+          postId: editPostId,
+          sensitiveMedia: media.sensitiveMedia,
+        });
+      } catch {
+        if (isCurrentSubmission()) {
+          showToast(editSubmitFailureMessage, { tone: 'danger' });
+        }
+        return;
+      }
+      setEditSubmitting(true);
+      onSubmitEdit(editInput).then(
+        () => {
+          if (mountedRef.current) {
+            setEditSubmitting(false);
+          }
+          if (!isCurrentSubmission()) {
+            return;
+          }
+          submittedCallback?.();
+        },
+        () => {
+          if (mountedRef.current) {
+            setEditSubmitting(false);
+          }
+          if (isCurrentSubmission()) {
+            showToast(editSubmitFailureMessage, { tone: 'danger' });
+          }
+        },
+      );
+      return;
+    }
 
     let input: PostComposerCreatePostMutation['variables']['input'];
     let aiProhibitImageCount = 0;
@@ -696,7 +781,13 @@ function PostComposerContents({
   }, [focusOnMount]);
 
   const productionSurface: PostComposerVisibility = visibility;
-  const composerMode: PostComposerMode = quoteMode ? 'quote' : replyMode ? 'reply' : 'post';
+  const composerMode: PostComposerMode = editMode
+    ? 'edit'
+    : quoteMode
+      ? 'quote'
+      : replyMode
+        ? 'reply'
+        : 'post';
   const pickerProfiles =
     selectedProfileKey && !profiles.includes(selectedProfileKey)
       ? [...profiles, selectedProfileKey]
@@ -744,9 +835,12 @@ function PostComposerContents({
         return (
           <PostComposerMediaControls
             actions={null}
+            allowMediaAdd={!editMode}
             disabled={submitting}
             dropTargetRef={dropTargetRef}
             editorRef={editor}
+            initialExistingMedia={initialMedia}
+            initialSensitiveMedia={initialSensitiveMedia}
             key={mediaGeneration}
             profileId={profile.id}
             onValueChange={setMedia}
@@ -763,7 +857,7 @@ function PostComposerContents({
             }) => {
               const productionAuthor = (
                 <View style={styles.productionAuthor}>
-                  {pickerProfiles.length > 1 ? (
+                  {pickerProfiles.length > 1 && !editMode ? (
                     <PostComposerProfileSwitcher
                       disabled={submitting || items.some((item) => item.state === 'uploading')}
                       onDismissChange={onProfilePickerDismissChange}
@@ -860,7 +954,8 @@ function PostComposerContents({
                 remaining,
                 sensitiveMedia,
                 showEmojiAction: false,
-                showMediaAction: items.length < 4,
+                mediaReadOnly: editMode,
+                showMediaAction: !editMode && items.length < 4,
                 showPollAction: false,
                 submitting,
                 visibility: productionSurface,
@@ -884,11 +979,13 @@ function PostComposerContents({
               const form = (
                 <Form
                   accessibilityLabel={
-                    composerMode === 'reply'
-                      ? '답글 작성'
-                      : composerMode === 'quote'
-                        ? '인용 게시글 작성'
-                        : '게시글 작성'
+                    composerMode === 'edit'
+                      ? '게시글 수정'
+                      : composerMode === 'reply'
+                        ? '답글 작성'
+                        : composerMode === 'quote'
+                          ? '인용 게시글 작성'
+                          : '게시글 작성'
                   }
                   onSubmit={() => submit()}
                   style={[
