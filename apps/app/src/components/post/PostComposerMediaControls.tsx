@@ -261,7 +261,7 @@ export function PostComposerMediaControls({
   };
 
   const addClipboardMediaFiles = (files: readonly File[]) => {
-    if (!mounted.current || disabled) {
+    if (!mounted.current || disabled || !allowMediaAdd) {
       return;
     }
 

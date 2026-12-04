@@ -96,6 +96,7 @@ export type PostComposerProps = Readonly<{
   sensitiveMedia: boolean;
   showCWAction?: boolean;
   showEmojiAction?: boolean;
+  mediaReadOnly?: boolean;
   showMediaAction?: boolean;
   showPollAction?: boolean;
   showSubmit?: boolean;
@@ -269,6 +270,7 @@ export function PostComposer({
   onPollAction,
   onSubmit,
   onVisibilityChange,
+  mediaReadOnly = false,
   remaining,
   sensitiveMedia,
   showCWAction = true,
@@ -323,6 +325,7 @@ export function PostComposer({
       onEdit={onMediaEdit}
       onRemove={onMediaRemove}
       onRetry={(item) => onMediaRetry(item.key)}
+      readOnly={mediaReadOnly}
       sensitiveMedia={sensitiveMedia}
     />
   );
@@ -734,6 +737,7 @@ export function MobileFullscreenComposerShellCandidate({
   onSubmit,
   onVisibilityChange,
   replyContext,
+  mediaReadOnly = false,
   remaining,
   sensitiveMedia,
   showCWAction = true,
@@ -998,6 +1002,7 @@ export function MobileFullscreenComposerShellCandidate({
         onEdit={onMediaEdit}
         onRemove={onMediaRemove}
         onRetry={(item) => onMediaRetry(item.key)}
+        readOnly={mediaReadOnly}
         sensitiveMedia={sensitiveMedia}
       />
     </View>

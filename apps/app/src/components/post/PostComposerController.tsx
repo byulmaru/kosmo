@@ -981,6 +981,7 @@ function PostComposerContents({
                 remaining,
                 sensitiveMedia,
                 showEmojiAction: false,
+                mediaReadOnly: editMode,
                 showMediaAction: !editMode && items.length < 4,
                 showPollAction: false,
                 submitting,
