@@ -112,6 +112,7 @@ mockModule(new URL('./RepostAction.tsx', import.meta.url), { RepostAction: 'Repo
 mockModule('@/components/profile/ProfileNameBlock', {
   ProfileNameBlock: 'ProfileNameBlock',
 });
+mockModule('@/components/FeatureFlagsContext', { useFeatureFlag: () => false });
 mockModule('@/components/ui/ActionMenu', { ActionMenu: 'ActionMenu' });
 mockModule('@/components/ui/Avatar', { Avatar: 'Avatar' });
 mockModule('@/components/ui/TimestampText', { TimestampText: 'Text' });

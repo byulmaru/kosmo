@@ -322,6 +322,7 @@ for (const name of ['PostActionAuthentication', 'PostComposerCoordinator', 'Post
     [`${name}Provider`]: ({ children }: { children: ReactNode }) => children,
   });
 }
+mockModule('@/components/FeatureFlagsContext', { useFeatureFlag: () => true });
 let rowRenders = 0;
 mockModule(new URL('../post/PostListItem.tsx', import.meta.url), {
   PostListItem: ({ post }: { post: { __id: string } }) => (
