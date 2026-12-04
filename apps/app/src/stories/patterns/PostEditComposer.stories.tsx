@@ -145,7 +145,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const PrefilledWithMentionCwAndImages: Story = {
+export const Prefilled: Story = {
   globals: { viewport: { isRotated: false, value: 'kosmoFull' } },
   play: async () => {
     const dialog = await screen.findByRole('dialog', { name: '게시글 수정 쓰기' });
@@ -154,6 +154,21 @@ export const PrefilledWithMentionCwAndImages: Story = {
     expect(dialogScope.getByTestId('edit-composer-dialog-surface')).toBeVisible();
     expect(dialogScope.getByText(/@kosmo-friend/)).toBeVisible();
     expect(dialogScope.getByRole('textbox', { name: '콘텐츠 경고' })).toHaveValue('스포일러 주의');
+    expect(dialogScope.getByRole('textbox', { name: '게시글 본문' })).toHaveTextContent(
+      '수정할 본문',
+    );
+    expect(dialogScope.getAllByRole('button', { name: /^첨부 이미지 \d+ 제거$/ })).toHaveLength(2);
+    expect(dialogScope.getByRole('button', { name: '수정' })).toBeDisabled();
+  },
+  render: () => <PostEditComposerStoryHost />,
+};
+
+export const ChangedEnablesSubmit: Story = {
+  globals: { viewport: { isRotated: false, value: 'kosmoFull' } },
+  play: async () => {
+    const dialog = await screen.findByRole('dialog', { name: '게시글 수정 쓰기' });
+    const dialogScope = within(dialog);
+
     expect(dialogScope.getByRole('button', { name: '수정' })).toBeDisabled();
 
     await userEvent.type(dialogScope.getByRole('textbox', { name: '게시글 본문' }), '!');
