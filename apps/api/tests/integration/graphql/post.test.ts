@@ -869,7 +869,7 @@ describe('Post Reply GraphQL 경계', () => {
   test('createPost keeps a selected Mention blocked by the explicitly selected composer Profile', async () => {
     const auth = await createAuthenticatedSession();
     const composer = await createProfile('composer-mention-author');
-    const mentioned = await createProfile('composer-blocked-mention');
+    const mentioned = await createProfile('composer_blocked_mention');
     await db.insert(AccountProfiles).values({
       accountId: auth.account.id,
       profileId: composer.id,
@@ -2296,8 +2296,8 @@ describe('Post Reply GraphQL 경계', () => {
 
   test('editPost keeps Mentions to Profiles in a Block relation in either direction', async () => {
     const auth = await createAuthenticatedSession();
-    const blockedByAuthor = await createProfile('edit-blocked-by-author');
-    const blockingAuthor = await createProfile('edit-blocking-author');
+    const blockedByAuthor = await createProfile('edit_blocked_by_author');
+    const blockingAuthor = await createProfile('edit_blocking_author');
     await db.insert(ProfileBlocks).values([
       { ownerProfileId: auth.profile.id, targetProfileId: blockedByAuthor.id },
       { ownerProfileId: blockingAuthor.id, targetProfileId: auth.profile.id },
