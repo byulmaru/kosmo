@@ -25,19 +25,52 @@ type FakeContext = {
   readonly resize: (size: { readonly height: number; readonly width: number }) => FakeContext;
 };
 type CaptureContext = Record<string, string | number>;
-type CaptureCall = { readonly context?: CaptureContext; readonly error: Error };
+type CaptureGrouping = {
+  readonly fingerprint?: readonly string[];
+  readonly tags?: Readonly<Record<string, string>>;
+};
+type CaptureCall = {
+  readonly context?: CaptureContext;
+  readonly error: Error;
+  readonly fingerprint?: readonly string[];
+  readonly tags?: Readonly<Record<string, string>>;
+};
+type AppStateListener = (state: string) => void;
 
 const manipulationUris: string[] = [];
 const captureCalls: CaptureCall[] = [];
-let captureHandledErrorImpl: (error: Error, context?: CaptureContext) => void;
+const appStateListeners = new Set<AppStateListener>();
+let captureHandledErrorImpl: (
+  error: Error,
+  context?: CaptureContext,
+  grouping?: CaptureGrouping,
+) => void;
 let createManipulatorContext: (uri: string) => FakeContext;
 
 mock.module('@/observability/sentry', {
   exports: {
-    captureHandledError: (error: Error, context?: CaptureContext) =>
-      captureHandledErrorImpl(error, context),
+    captureHandledError: (error: Error, context?: CaptureContext, grouping?: CaptureGrouping) =>
+      captureHandledErrorImpl(error, context, grouping),
   },
 } as unknown as Parameters<typeof mock.module>[1]);
+
+mock.module('react-native', {
+  exports: {
+    AppState: {
+      addEventListener: (_type: 'change', listener: AppStateListener) => {
+        appStateListeners.add(listener);
+        return { remove: () => appStateListeners.delete(listener) };
+      },
+      currentState: 'active',
+    },
+  },
+} as unknown as Parameters<typeof mock.module>[1]);
+
+function changeAppState(state: string) {
+  for (const listener of appStateListeners) {
+    listener(state);
+  }
+}
 
 mock.module('expo-image-manipulator', {
   exports: {
@@ -154,7 +187,14 @@ before(async () => {
 beforeEach(() => {
   manipulationUris.length = 0;
   captureCalls.length = 0;
-  captureHandledErrorImpl = (error, context) => captureCalls.push({ context, error });
+  appStateListeners.clear();
+  captureHandledErrorImpl = (error, context, grouping) =>
+    captureCalls.push({
+      context,
+      error,
+      fingerprint: grouping?.fingerprint,
+      tags: grouping?.tags,
+    });
   createManipulatorContext = () => installManipulator({ height: 100, width: 100 }).context;
 });
 
@@ -451,10 +491,11 @@ for (const testCase of [
     );
     assert.equal(issueCalled, false);
     assert.equal(fetchMock.mock.callCount(), 0);
-    assert.deepEqual(captureCalls[0]?.context, {
-      operation: 'normalize',
-      reason: 'unsupported-format',
-      stage: 'transfer',
+    assert.deepEqual(captureCalls[0]?.tags, {
+      'image_upload.left_foreground': 'false',
+      'image_upload.operation': 'normalize',
+      'image_upload.reason': 'unsupported-format',
+      'image_upload.stage': 'transfer',
     });
   });
 }
@@ -574,10 +615,13 @@ test('turns image conversion failures into transfer failures', async (t) => {
       !error.message.includes('private conversion detail'),
   );
   assert.equal(fetchMock.mock.callCount(), 0);
-  assert.deepEqual(captureCalls[0]?.context, {
-    operation: 'normalize',
-    reason: 'transient',
-    stage: 'transfer',
+  assert.deepEqual(captureCalls[0]?.tags, {
+    'image_upload.cause': 'Error',
+    'image_upload.failure_kind': 'exception',
+    'image_upload.left_foreground': 'false',
+    'image_upload.operation': 'normalize',
+    'image_upload.reason': 'transient',
+    'image_upload.stage': 'transfer',
   });
 });
 
@@ -600,12 +644,15 @@ test('captures normalized image read failures with a safe operation and status',
       error.observation?.operation === 'read' &&
       error.observation.status === 503,
   );
-  assert.deepEqual(captureCalls[0]?.context, {
-    operation: 'read',
-    reason: 'transient',
-    stage: 'transfer',
-    status: 503,
+  assert.deepEqual(captureCalls[0]?.tags, {
+    'image_upload.failure_kind': 'http',
+    'image_upload.left_foreground': 'false',
+    'image_upload.operation': 'read',
+    'image_upload.reason': 'transient',
+    'image_upload.stage': 'transfer',
+    'image_upload.status': '503',
   });
+  assert.deepEqual(captureCalls[0]?.fingerprint, ['image-upload', 'transfer', 'read', '503']);
 });
 
 test('captures normalized image fetch rejections as read failures', async (t) => {
@@ -631,10 +678,13 @@ test('captures normalized image fetch rejections as read failures', async (t) =>
       error.failure.reason === 'transient' &&
       !error.message.includes('private normalized read detail'),
   );
-  assert.deepEqual(captureCalls[0]?.context, {
-    operation: 'read',
-    reason: 'transient',
-    stage: 'transfer',
+  assert.deepEqual(captureCalls[0]?.tags, {
+    'image_upload.cause': 'Error',
+    'image_upload.failure_kind': 'transport',
+    'image_upload.left_foreground': 'false',
+    'image_upload.operation': 'read',
+    'image_upload.reason': 'transient',
+    'image_upload.stage': 'transfer',
   });
 });
 
@@ -662,11 +712,14 @@ test('captures normalized ArrayBuffer body rejections as read failures', async (
       error.failure.reason === 'transient' &&
       !error.message.includes('private normalized ArrayBuffer detail'),
   );
-  assert.deepEqual(captureCalls[0]?.context, {
-    operation: 'read',
-    reason: 'transient',
-    stage: 'transfer',
-    status: 200,
+  assert.deepEqual(captureCalls[0]?.tags, {
+    'image_upload.cause': 'Error',
+    'image_upload.failure_kind': 'transport',
+    'image_upload.left_foreground': 'false',
+    'image_upload.operation': 'read',
+    'image_upload.reason': 'transient',
+    'image_upload.stage': 'transfer',
+    'image_upload.status': '200',
   });
 });
 
@@ -823,10 +876,13 @@ test('preserves safe issue, transfer, and complete failure classification', asyn
   assert.equal(captureCalls.length, 1);
   assert.notEqual(captureCalls[0]?.error, rawIssue);
   assert.equal(captureCalls[0]?.error.message, 'Image upload failed');
-  assert.deepEqual(captureCalls[0]?.context, {
-    operation: 'issue',
-    reason: 'transient',
-    stage: 'issue',
+  assert.deepEqual(captureCalls[0]?.tags, {
+    'image_upload.cause': 'Error',
+    'image_upload.failure_kind': 'exception',
+    'image_upload.left_foreground': 'false',
+    'image_upload.operation': 'issue',
+    'image_upload.reason': 'transient',
+    'image_upload.stage': 'issue',
   });
 
   captureCalls.length = 0;
@@ -853,12 +909,14 @@ test('preserves safe issue, transfer, and complete failure classification', asyn
   );
   assert.equal(captureCalls.length, 1);
   assert.equal(captureCalls[0]?.error.message, 'Image upload failed');
-  assert.deepEqual(captureCalls[0]?.context, {
-    code: 'size_limit_exceeded',
-    operation: 'put',
-    reason: 'file-too-large',
-    stage: 'transfer',
-    status: 413,
+  assert.deepEqual(captureCalls[0]?.tags, {
+    'image_upload.code': 'size_limit_exceeded',
+    'image_upload.failure_kind': 'http',
+    'image_upload.left_foreground': 'false',
+    'image_upload.operation': 'put',
+    'image_upload.reason': 'file-too-large',
+    'image_upload.stage': 'transfer',
+    'image_upload.status': '413',
   });
 
   captureCalls.length = 0;
@@ -880,11 +938,155 @@ test('preserves safe issue, transfer, and complete failure classification', asyn
       !error.message.includes('private complete detail'),
   );
   assert.equal(captureCalls.length, 1);
-  assert.deepEqual(captureCalls[0]?.context, {
-    operation: 'complete',
-    reason: 'transient',
-    stage: 'complete',
+  assert.deepEqual(captureCalls[0]?.tags, {
+    'image_upload.cause': 'Error',
+    'image_upload.failure_kind': 'exception',
+    'image_upload.left_foreground': 'false',
+    'image_upload.operation': 'complete',
+    'image_upload.reason': 'transient',
+    'image_upload.stage': 'complete',
   });
+});
+
+function mockPutResponse(t: TestContext, createPutResponse: () => Response) {
+  return t.mock.method(
+    globalThis,
+    'fetch',
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) === 'file:///cache/normalized.webp') {
+        return new Response(new Blob(['webp'], { type: 'image/webp' }), { status: 200 });
+      }
+      assert.equal(init?.method, 'PUT');
+      return createPutResponse();
+    },
+  );
+}
+
+const alreadyUploadedResponse = () =>
+  new Response(
+    JSON.stringify({
+      error: { code: 'already_uploaded', message: 'upload URL has already been used' },
+    }),
+    { status: 409, headers: { 'content-type': 'application/json' } },
+  );
+
+test('completes an upload whose replayed PUT reports the source as already uploaded', async (t) => {
+  mockPutResponse(t, alreadyUploadedResponse);
+  const completed: string[] = [];
+
+  const mediaId = await uploadImage({
+    asset: createAsset(),
+    complete: async (id) => {
+      completed.push(id);
+    },
+    isActive: () => true,
+    issue: async () => ({ mediaId: 'media-stored', uploadUrl: 'https://upload.example/stored' }),
+  });
+
+  assert.equal(mediaId, 'media-stored');
+  assert.deepEqual(completed, ['media-stored']);
+  assert.equal(captureCalls.length, 0);
+});
+
+test('marks a completion failure that follows an already uploaded source', async (t) => {
+  mockPutResponse(t, alreadyUploadedResponse);
+
+  await assert.rejects(
+    uploadImage({
+      asset: createAsset(),
+      complete: async () => {
+        throw new Error('private complete detail');
+      },
+      isActive: () => true,
+      issue: async () => ({ mediaId: 'media-stored', uploadUrl: 'https://upload.example/stored' }),
+    }),
+    (error: unknown) =>
+      error instanceof ImageUploadError &&
+      error.failure.stage === 'complete' &&
+      error.failure.reason === 'transient',
+  );
+  assert.equal(captureCalls.length, 1);
+  assert.equal(captureCalls[0]?.tags?.['image_upload.already_uploaded'], 'true');
+  assert.equal(captureCalls[0]?.tags?.['image_upload.stage'], 'complete');
+});
+
+test('keeps an already uploaded source as a transfer failure when nothing completes it', async (t) => {
+  mockPutResponse(t, alreadyUploadedResponse);
+
+  await assert.rejects(
+    uploadImage({
+      asset: createAsset(),
+      isActive: () => true,
+      issue: async () => ({ mediaId: 'media-stored', uploadUrl: 'https://upload.example/stored' }),
+    }),
+    (error: unknown) =>
+      error instanceof ImageUploadError &&
+      error.failure.stage === 'transfer' &&
+      error.failure.reason === 'transient',
+  );
+  assert.deepEqual(captureCalls[0]?.tags, {
+    'image_upload.code': 'already_uploaded',
+    'image_upload.failure_kind': 'http',
+    'image_upload.left_foreground': 'false',
+    'image_upload.operation': 'put',
+    'image_upload.reason': 'transient',
+    'image_upload.stage': 'transfer',
+    'image_upload.status': '409',
+  });
+});
+
+for (const [name, createPutResponse] of [
+  [
+    'a different 409 code',
+    () => new Response(JSON.stringify({ error: { code: 'other_conflict' } }), { status: 409 }),
+  ],
+  ['a 409 without a code', () => new Response(null, { status: 409 })],
+  [
+    'already_uploaded with another status',
+    () => new Response(JSON.stringify({ error: { code: 'already_uploaded' } }), { status: 400 }),
+  ],
+] as const) {
+  test(`does not complete after ${name}`, async (t) => {
+    mockPutResponse(t, createPutResponse);
+    let completeCalled = false;
+
+    await assert.rejects(
+      uploadImage({
+        asset: createAsset(),
+        complete: async () => {
+          completeCalled = true;
+        },
+        isActive: () => true,
+        issue: async () => ({ mediaId: 'media-1', uploadUrl: 'https://upload.example/1' }),
+      }),
+      (error: unknown) => error instanceof ImageUploadError && error.failure.stage === 'transfer',
+    );
+    assert.equal(completeCalled, false);
+  });
+}
+
+test('reports whether the app left the foreground and how long the failing stage ran', async (t) => {
+  mockPutResponse(t, () => {
+    changeAppState('background');
+    changeAppState('active');
+    return new Response(null, { status: 503 });
+  });
+
+  await assert.rejects(
+    uploadImage({
+      asset: createAsset(),
+      complete: async () => undefined,
+      isActive: () => true,
+      issue: async () => ({ mediaId: 'media-1', uploadUrl: 'https://upload.example/1' }),
+    }),
+    ImageUploadError,
+  );
+  assert.equal(captureCalls[0]?.tags?.['image_upload.left_foreground'], 'true');
+  const { stageElapsedMs, totalElapsedMs } = captureCalls[0]?.context ?? {};
+  assert.equal(typeof stageElapsedMs, 'number');
+  assert.equal(typeof totalElapsedMs, 'number');
+  assert.ok(Number(stageElapsedMs) >= 0 && Number(stageElapsedMs) <= Number(totalElapsedMs));
+  assert.equal(appStateListeners.size, 0);
 });
 
 test('normalizes a generic PUT rejection as a safe transient transfer failure', async (t) => {
@@ -911,11 +1113,15 @@ test('normalizes a generic PUT rejection as a safe transient transfer failure', 
       !String(error).includes(rawDetail),
   );
   assert.equal(captureCalls.length, 1);
-  assert.deepEqual(captureCalls[0]?.context, {
-    operation: 'put',
-    reason: 'transient',
-    stage: 'transfer',
+  assert.deepEqual(captureCalls[0]?.tags, {
+    'image_upload.cause': 'Error',
+    'image_upload.failure_kind': 'transport',
+    'image_upload.left_foreground': 'false',
+    'image_upload.operation': 'put',
+    'image_upload.reason': 'transient',
+    'image_upload.stage': 'transfer',
   });
+  assert.deepEqual(captureCalls[0]?.fingerprint, ['image-upload', 'transfer', 'put', 'transport']);
 });
 
 test('does not capture a stale failure after the upload becomes inactive', async () => {
@@ -985,10 +1191,11 @@ test('uses the active operation when an existing upload error has no observation
   assert.equal(captureCalls.length, 1);
   assert.notEqual(captureCalls[0]?.error, normalizedError);
   assert.equal(captureCalls[0]?.error.cause, undefined);
-  assert.deepEqual(captureCalls[0]?.context, {
-    operation: 'normalize',
-    reason: 'transient',
-    stage: 'transfer',
+  assert.deepEqual(captureCalls[0]?.tags, {
+    'image_upload.left_foreground': 'false',
+    'image_upload.operation': 'normalize',
+    'image_upload.reason': 'transient',
+    'image_upload.stage': 'transfer',
   });
 });
 
@@ -1062,11 +1269,16 @@ for (const boundary of [
         const stage =
           boundary === 'issue' ? 'issue' : boundary === 'complete' ? 'complete' : 'transfer';
         assert.deepEqual(error.failure, { reason: 'transient', stage });
-        assert.deepEqual(captureCalls[0]?.context, {
-          operation: boundary.startsWith('read-') ? 'read' : boundary,
-          reason: 'transient',
-          stage,
-          ...(boundary === 'read-body' ? { status: 200 } : {}),
+        assert.deepEqual(captureCalls[0]?.tags, {
+          'image_upload.cause': 'TypeError',
+          'image_upload.failure_kind': ['issue', 'normalize', 'complete'].includes(boundary)
+            ? 'exception'
+            : 'transport',
+          'image_upload.left_foreground': 'false',
+          'image_upload.operation': boundary.startsWith('read-') ? 'read' : boundary,
+          'image_upload.reason': 'transient',
+          'image_upload.stage': stage,
+          ...(boundary === 'read-body' ? { 'image_upload.status': '200' } : {}),
         });
         return true;
       },
@@ -1124,10 +1336,13 @@ test('excludes Expo image URIs from capture while preserving frozen original err
       assert.equal(original.stack, originalStack);
       assert.equal(root.message, `Could not load the image: ${assetUri}; source ${sourceUri}`);
       assert.equal(root.stack, rootStack);
-      assert.deepEqual(captureCalls[0]?.context, {
-        operation: 'normalize',
-        reason: 'transient',
-        stage: 'transfer',
+      assert.deepEqual(captureCalls[0]?.tags, {
+        'image_upload.cause': 'Error',
+        'image_upload.failure_kind': 'exception',
+        'image_upload.left_foreground': 'false',
+        'image_upload.operation': 'normalize',
+        'image_upload.reason': 'transient',
+        'image_upload.stage': 'transfer',
       });
       return true;
     },
@@ -1157,10 +1372,13 @@ test('excludes the saved URI from capture while preserving read diagnostics for 
       assert.equal(captureCalls[0].error.stack?.includes(resultUri), false);
       assert.equal(original.message, `Read failed: ${resultUri}; see https://docs.example/read`);
       assert.equal(original.stack, originalStack);
-      assert.deepEqual(captureCalls[0]?.context, {
-        operation: 'read',
-        reason: 'transient',
-        stage: 'transfer',
+      assert.deepEqual(captureCalls[0]?.tags, {
+        'image_upload.cause': 'Error',
+        'image_upload.failure_kind': 'transport',
+        'image_upload.left_foreground': 'false',
+        'image_upload.operation': 'read',
+        'image_upload.reason': 'transient',
+        'image_upload.stage': 'transfer',
       });
       return true;
     },

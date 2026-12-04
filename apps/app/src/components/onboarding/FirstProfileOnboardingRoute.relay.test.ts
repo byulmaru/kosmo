@@ -47,6 +47,9 @@ let flow: ReturnType<typeof Feature.useFirstProfileOnboarding>;
 let storedProfileId: string | null = null;
 let transferFailure = false;
 let transferCount = 0;
+let transferAlreadyUploaded = false;
+const transferOptions: unknown[] = [];
+const uploadReports: unknown[] = [];
 let handledErrors: Array<{ error: unknown; context?: Record<string, string | number> }> = [];
 let pickerResult: object;
 let RelayActorProvider: typeof RelayActorProviderExport;
@@ -106,12 +109,16 @@ mockModule('@/components/ui/StateView', {
 });
 mockModule('@/components/media/imageUpload', {
   releaseImagePreview: () => undefined,
-  reportImageUploadError: () => undefined,
-  transferImage: async () => {
+  reportImageUploadError: (_error: unknown, diagnostics: unknown) => {
+    uploadReports.push(diagnostics);
+  },
+  transferImage: async (_asset: unknown, _uploadUrl: string, options: unknown) => {
     transferCount += 1;
+    transferOptions.push(options);
     if (transferFailure) {
       throw new Error('transfer failed');
     }
+    return { alreadyUploaded: transferAlreadyUploaded };
   },
 });
 
@@ -355,6 +362,9 @@ beforeEach(async () => {
   storedProfileId = null;
   transferFailure = false;
   transferCount = 0;
+  transferAlreadyUploaded = false;
+  transferOptions.length = 0;
+  uploadReports.length = 0;
   handledErrors = [];
   sessionValue = { accountId: 'account-1', sessionId: 'session-1', status: 'valid' };
   pickerResult = {
@@ -811,6 +821,23 @@ describe('first profile step mutations', () => {
     assert.equal(displayedStep(), 'tags');
     assert.equal(flow.createdProfile?.id, 'profile-1');
     assert.equal(transferCount, 2);
+  });
+
+  it('completes an already uploaded source and marks its completion failure', async () => {
+    await createFirst();
+    await selected();
+    await act(async () => flow.pickImage('avatar'));
+    transferAlreadyUploaded = true;
+    await next('details');
+    await resolve('FirstProfileOnboardingIssueMediaMutation', {
+      issueMediaUploadUrl: { media: { id: 'media-1' }, uploadUrl: 'https://upload.example/one' },
+    });
+    assert.deepEqual(transferOptions, [{ completesUpload: true }]);
+    await resolve('FirstProfileOnboardingCompleteMediaMutation', null, [
+      { message: 'completion unavailable', extensions: { code: 'NOT_FOUND' } },
+    ]);
+    assert.equal(flow.result.kind, 'error');
+    assert.deepEqual(uploadReports, [{ alreadyUploaded: true }]);
   });
 
   it('redirects a new entry with an existing Profile instead of resuming by handle', async () => {

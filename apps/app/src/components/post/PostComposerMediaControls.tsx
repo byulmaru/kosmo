@@ -8,6 +8,7 @@ import {
   asImageUploadError,
   formatImageUploadFailureMessage,
   formatImageUploadRetryLabel,
+  ImageUploadGraphQLError,
 } from '@/components/media/imageUploadErrors';
 import {
   getIconButtonHitSlop,
@@ -169,7 +170,9 @@ export function PostComposerMediaControls({
               variables: { input: { actorProfileId: profileId } },
               onCompleted: (response, errors) => {
                 if (errors?.length) {
-                  reject(new Error('이미지 업로드를 시작하지 못했습니다.'));
+                  reject(
+                    new ImageUploadGraphQLError('이미지 업로드를 시작하지 못했습니다.', errors),
+                  );
                   return;
                 }
                 resolve({

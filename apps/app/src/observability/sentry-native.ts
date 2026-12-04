@@ -20,6 +20,10 @@ const enabled = Boolean(dsn && channel && release);
 const navigationIntegration = Sentry.reactNavigationIntegration();
 
 type HandledErrorContext = Readonly<Record<string, string | number | boolean>>;
+type HandledErrorGrouping = {
+  readonly fingerprint?: readonly string[];
+  readonly tags?: Readonly<Record<string, string>>;
+};
 
 if (enabled) {
   const ownOrigins = getOwnOriginPatterns();
@@ -76,7 +80,11 @@ export const captureReactError = (cause: unknown, info: ErrorInfo): void => {
   });
 };
 
-export const captureHandledError = (error: unknown, context?: HandledErrorContext): void => {
+export const captureHandledError = (
+  error: unknown,
+  context?: HandledErrorContext,
+  grouping?: HandledErrorGrouping,
+): void => {
   if (!enabled) {
     return;
   }
@@ -87,6 +95,12 @@ export const captureHandledError = (error: unknown, context?: HandledErrorContex
     Sentry.withScope((scope) => {
       if (context) {
         scope.setExtras(context);
+      }
+      if (grouping?.tags) {
+        scope.setTags(grouping.tags);
+      }
+      if (grouping?.fingerprint) {
+        scope.setFingerprint([...grouping.fingerprint]);
       }
 
       Sentry.captureException(capturedError, {
