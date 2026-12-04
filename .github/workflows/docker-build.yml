@@ -56,8 +56,6 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=docker-build
-          cache-to: type=gha,mode=max,scope=docker-build,ignore-error=true
           no-cache-filters: app-build
           build-args: |
             SENTRY_ORG=${{ vars.SENTRY_ORG }}
