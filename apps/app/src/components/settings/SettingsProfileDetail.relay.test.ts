@@ -71,6 +71,7 @@ mockModule('react-relay', {
   },
 });
 mockModule('react-native', {
+  ActivityIndicator: 'ActivityIndicator',
   Platform: { OS: 'web' },
   Pressable: 'Pressable',
   ScrollView: 'ScrollView',
@@ -197,6 +198,7 @@ mockModule('@/session/logout', {
   useAccountDeletionCleanup: () => ({ error: null, logout: () => undefined, pending: false }),
 });
 mockModule('@/theme/ThemeProvider', {
+  useReducedMotion: () => false,
   useTheme: () => new Proxy({}, { get: (_target, key) => `theme-${String(key)}` }),
 });
 mockModule('expo-router', { useRouter: () => ({ replace: () => undefined }) });

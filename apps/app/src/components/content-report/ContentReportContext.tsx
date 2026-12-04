@@ -1,5 +1,6 @@
 import { Flag } from 'lucide-react-native';
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { RelayActorBoundary, useRelayActorLifecycleKey } from '@/relay/RelayActorProvider';
 import { ContentReportOverlay } from './ContentReportOverlay';
 import type { ContentReportTargetType } from '@kosmo/core/enums';
 import type { PropsWithChildren } from 'react';
@@ -47,24 +48,40 @@ const ContentReportContext = createContext<ContentReportContextValue>({
   openContentReport: () => undefined,
 });
 
+type OpenedContentReport = Readonly<{
+  actorKey: string;
+  target: ContentReportTarget;
+}>;
+
 export function ContentReportProvider({ children }: PropsWithChildren) {
-  const [target, setTarget] = useState<ContentReportTarget | null>(null);
-  const openContentReport = useCallback((nextTarget: ContentReportTarget) => {
-    setTarget(nextTarget);
-  }, []);
+  const actorKey = useRelayActorLifecycleKey();
+  const [opened, setOpened] = useState<OpenedContentReport | null>(null);
+  // A report opened under a previous actor must not stay visible after the actor switches,
+  // because its target may belong to that actor's view. Comparing the key here discards it
+  // without an effect that would briefly render the stale report.
+  const target = opened && opened.actorKey === actorKey ? opened.target : null;
+  const openContentReport = useCallback(
+    (nextTarget: ContentReportTarget) => {
+      setOpened({ actorKey, target: nextTarget });
+    },
+    [actorKey],
+  );
   const closeContentReport = useCallback(() => {
-    setTarget(null);
+    setOpened(null);
   }, []);
   const value = useMemo(() => ({ openContentReport }), [openContentReport]);
 
   return (
     <ContentReportContext.Provider value={value}>
       {children}
-      <ContentReportOverlay
-        onRequestClose={closeContentReport}
-        target={target}
-        visible={target !== null}
-      />
+      {/* The overlay holds actor-scoped content, so it remounts with the actor lifecycle. */}
+      <RelayActorBoundary>
+        <ContentReportOverlay
+          onRequestClose={closeContentReport}
+          target={target}
+          visible={target !== null}
+        />
+      </RelayActorBoundary>
     </ContentReportContext.Provider>
   );
 }

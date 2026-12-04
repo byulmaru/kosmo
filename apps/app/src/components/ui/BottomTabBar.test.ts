@@ -132,3 +132,47 @@ test('BottomTabBar content height matches the rendered platform contract', () =>
   assert.equal(getBottomTabBarContentHeight('ios'), 56);
   assert.equal(getBottomTabBarContentHeight('android'), 56);
 });
+
+async function renderComposeTab(composeDisabled: boolean, navigated: string[]) {
+  let renderer: ReactTestRenderer | undefined;
+  await act(async () => {
+    renderer = create(
+      createElement(bottomTabBarModule!.BottomTabBar, {
+        composeDisabled,
+        currentDestination: 'home',
+        onNavigate: (destination: string) => navigated.push(destination),
+        platform: 'ios',
+        profile: { label: '프로필' },
+      }),
+    );
+  });
+  assert.ok(renderer);
+  const compose = renderer.root
+    .findAllByType(PressableHost)
+    .find((tab) => tab.props.accessibilityLabel === '글쓰기');
+  assert.ok(compose);
+  return { compose, renderer };
+}
+
+test('Native BottomTabBar disables the compose control while composeDisabled is set', async () => {
+  assert.ok(bottomTabBarModule);
+  const navigated: string[] = [];
+  const { compose, renderer } = await renderComposeTab(true, navigated);
+
+  assert.deepEqual(compose.props.accessibilityState, { disabled: true, selected: false });
+  assert.equal(compose.props.disabled, true);
+
+  await act(async () => renderer.unmount());
+});
+
+test('Native BottomTabBar enables the compose control and navigates once composeDisabled is cleared', async () => {
+  assert.ok(bottomTabBarModule);
+  const navigated: string[] = [];
+  const { compose, renderer } = await renderComposeTab(false, navigated);
+
+  assert.deepEqual(compose.props.accessibilityState, { disabled: false, selected: false });
+  compose.props.onPress();
+  assert.deepEqual(navigated, ['compose']);
+
+  await act(async () => renderer.unmount());
+});

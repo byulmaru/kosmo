@@ -113,7 +113,9 @@ afterEach(async () => {
   renderer = undefined;
 });
 
-async function renderSidebar(props: { guestPublicContent?: boolean } = {}) {
+async function renderSidebar(
+  props: { composeDisabled?: boolean; guestPublicContent?: boolean } = {},
+) {
   await act(async () => {
     renderer = create(createElement(SidebarNavigation, { ...props, query: {} as never }));
   });
@@ -172,4 +174,9 @@ test('Production adapter starts guest authentication through the existing BFF en
   control?.props.onPress?.({ nativeEvent: { button: 0 } });
 
   assert.equal(loginPressCount, 1);
+});
+
+test('Production adapter forwards the compose disabled state to the presentation', async () => {
+  const pending = await renderSidebar({ composeDisabled: true });
+  assert.equal(pending.composeDisabled, true);
 });

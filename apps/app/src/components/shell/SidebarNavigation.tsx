@@ -42,6 +42,7 @@ const SidebarNavigationFragment = graphql`
 
 type Props = {
   compact?: boolean;
+  composeDisabled?: boolean;
   guestPublicContent?: boolean;
   onComposeOpen?: () => void;
   feedbackActive?: boolean;
@@ -67,6 +68,7 @@ const hrefs: Partial<Record<NavigationDestination, Href>> = {
 
 export function SidebarNavigation({
   compact = false,
+  composeDisabled = false,
   guestPublicContent = false,
   onComposeOpen,
   feedbackActive = false,
@@ -214,6 +216,7 @@ export function SidebarNavigation({
         testID={surface === 'drawer' ? 'mobile-sidebar-scroll' : undefined}
       >
         <SidebarNavigationPresentation
+          composeDisabled={composeDisabled}
           currentDestination={currentDestination}
           guestPublicContent={guestPublicContent}
           logoutError={logoutError}

@@ -16,6 +16,11 @@ let renderer: ReactTestRenderer | undefined;
 const back = mock.fn();
 const openNavigationDrawer = mock.fn();
 const router = { back, replace: () => undefined };
+// Route tests cover screen behavior; the actor boundary is covered by ActorRouteBoundary.test.ts.
+mockModule('@/relay/ActorRouteBoundary', {
+  withActorRoute: (Component: unknown) => Component,
+});
+
 mockModule('expo-router', {
   useLocalSearchParams: () => ({ postId: 'post', profileHandle: '@writer' }),
   usePathname: () => '/@writer/post',

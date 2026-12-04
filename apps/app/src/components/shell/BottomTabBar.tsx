@@ -28,6 +28,7 @@ const BottomTabBarFragment = graphql`
 `;
 
 type Props = {
+  composeDisabled?: boolean;
   onComposeOpen?: () => void;
   profile?: BottomTabBar_profile$key | null;
 };
@@ -44,7 +45,11 @@ export function isBottomTabDestination(href: Href) {
   return typeof href === 'string' && Object.values(hrefs).some((tabHref) => tabHref === href);
 }
 
-export function BottomTabBar({ onComposeOpen, profile: profileKey }: Props) {
+export function BottomTabBar({
+  composeDisabled = false,
+  onComposeOpen,
+  profile: profileKey,
+}: Props) {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const shellChrome = useShellChrome();
@@ -105,6 +110,7 @@ export function BottomTabBar({ onComposeOpen, profile: profileKey }: Props) {
 
   return (
     <BottomTabBarPresentation
+      composeDisabled={composeDisabled}
       currentDestination={currentDestination}
       onNavigate={() => undefined}
       platform={Platform.OS === 'web' ? 'web' : Platform.OS === 'ios' ? 'ios' : 'android'}

@@ -37,6 +37,7 @@ import type { NavigationDestination, NavigationProfile } from './navigationChrom
 export type SidebarPresentation = 'compact' | 'drawer' | 'full';
 
 export type SidebarNavigationProps = {
+  composeDisabled?: boolean;
   currentDestination?: NavigationDestination | null;
   guestPublicContent?: boolean;
   logoutError?: string | null;
@@ -452,6 +453,7 @@ function SidebarControl({
 }
 
 export function SidebarNavigation({
+  composeDisabled = false,
   currentDestination = null,
   guestPublicContent = false,
   logoutError = null,
@@ -570,6 +572,7 @@ export function SidebarNavigation({
               <SidebarControl
                 compact
                 destination="compose"
+                disabled={composeDisabled}
                 Icon={SquarePen}
                 label="글쓰기"
                 onPress={() => onNavigate('compose')}

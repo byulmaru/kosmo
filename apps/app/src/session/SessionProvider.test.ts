@@ -572,3 +572,225 @@ function SessionProbe() {
   const session = useSession();
   return createElement('Session', session);
 }
+
+let useActorSettledHook: () => boolean;
+const settledRenders: boolean[] = [];
+
+describe('SessionProvider actor settled gate', () => {
+  before(async () => {
+    ({ useActorSettled: useActorSettledHook } = await import('./SessionProvider'));
+  });
+
+  beforeEach(() => {
+    settledRenders.length = 0;
+  });
+
+  it('is settled immediately for a guest', async () => {
+    serverSessionId = null;
+    serverAccountId = null;
+
+    await renderSettled();
+
+    assert.equal(readSettled(), true);
+    assert.deepEqual(resetActorCalls, []);
+  });
+
+  it('is unsettled for a saved Profile until resetActor applies it to the new key', async () => {
+    let resolveProfileRead!: (profileId: string | null) => void;
+    const profileRead = new Promise<string | null>((resolve) => {
+      resolveProfileRead = resolve;
+    });
+    pendingProfileRead = profileRead;
+    persistedProfileId = 'profile-client';
+    serverSelectedProfileId = 'profile-client';
+
+    await renderSettled();
+    assert.equal(readSettled(), false);
+    assert.deepEqual(resetActorCalls, []);
+
+    await act(async () => {
+      resolveProfileRead('profile-client');
+      await profileRead;
+    });
+    assert.deepEqual(resetActorCalls, ['profile-client']);
+
+    actorProfileId = 'profile-client';
+    actorLifecycleKey = 'actor-2';
+    await updateSettled();
+
+    assert.equal(readSettled(), true);
+    assert.equal(readSession().selectedProfileId, 'profile-client');
+  });
+
+  it('becomes settled once the server-only Profile is applied', async () => {
+    let resolveProfileRead!: (profileId: string | null) => void;
+    const profileRead = new Promise<string | null>((resolve) => {
+      resolveProfileRead = resolve;
+    });
+    pendingProfileRead = profileRead;
+    serverSelectedProfileId = 'profile-server';
+
+    await renderSettled();
+    assert.equal(readSettled(), false);
+
+    await act(async () => {
+      resolveProfileRead(null);
+      await profileRead;
+    });
+    assert.deepEqual(resetActorCalls, ['profile-server']);
+
+    await updateSettled();
+    assert.equal(readSettled(), true);
+    assert.equal(readSession().selectedProfileId, 'profile-server');
+  });
+
+  it('becomes settled after the storage read completes when no Profile exists anywhere', async () => {
+    let resolveProfileRead!: (profileId: string | null) => void;
+    const profileRead = new Promise<string | null>((resolve) => {
+      resolveProfileRead = resolve;
+    });
+    pendingProfileRead = profileRead;
+    serverSelectedProfileId = null;
+
+    await renderSettled();
+    assert.equal(readSettled(), false);
+
+    await act(async () => {
+      resolveProfileRead(null);
+      await profileRead;
+    });
+
+    assert.equal(readSettled(), true);
+    assert.deepEqual(resetActorCalls, []);
+    assert.deepEqual(writes, []);
+  });
+
+  it('becomes settled when the rejected-actor reset chain ends', async () => {
+    actorProfileId = 'profile-client';
+    serverSelectedProfileId = null;
+
+    await renderSettled();
+    assert.equal(readSettled(), false);
+
+    await updateSettled();
+
+    assert.deepEqual(resetActorCalls, [null]);
+    assert.equal(readSettled(), true);
+  });
+
+  it('becomes settled for a session failure on the current key while the status is still valid', async () => {
+    deferActorReset = true;
+    serverSelectedProfileId = 'profile-server';
+
+    await renderSettled();
+    assert.equal(readSettled(), false);
+    assert.equal(readSession().status, 'valid');
+    assert.equal(readSession().selectedProfileId, null);
+
+    const reporter = latestSessionErrorReporter;
+    assert.ok(reporter);
+    await act(async () => reporter.props.onError('auth-1', 'actor-1'));
+
+    assert.equal(readSettled(), true);
+    assert.equal(readSession().status, 'valid');
+    assert.equal(readSession().selectedProfileId, null);
+  });
+
+  it('is settled when the Session has no account even if a Profile is selected', async () => {
+    serverAccountId = null;
+    serverAccountName = null;
+    serverSessionId = 'session-1';
+    serverSelectedProfileId = 'profile-server';
+
+    await renderSettled();
+
+    assert.equal(readSettled(), true);
+    assert.deepEqual(resetActorCalls, []);
+  });
+
+  it('is unsettled while a user Profile switch waits for the new key Session', async () => {
+    actorProfileId = 'profile-a';
+    serverSelectedProfileId = 'profile-a';
+
+    await renderSettled();
+    assert.equal(readSettled(), true);
+    settledRenders.length = 0;
+
+    actorProfileId = 'profile-b';
+    serverSelectedProfileId = 'profile-b';
+    actorLifecycleKey = 'actor-2';
+    await updateSettled();
+
+    assert.equal(settledRenders[0], false);
+    assert.equal(readSettled(), true);
+    assert.equal(readSession().selectedProfileId, 'profile-b');
+  });
+
+  it('is unsettled while an auth change waits for the new identity to restore', async () => {
+    await renderSettled();
+    // 초기 restore가 mock actor에 profile을 적용한 뒤 render될 때까지 bounded하게 기다린다.
+    for (let i = 0; i < 8 && !readSettled(); i += 1) {
+      await updateSettled();
+    }
+    assert.equal(readSettled(), true);
+    settledRenders.length = 0;
+
+    authLifecycleKey = 'auth-2';
+    actorLifecycleKey = 'actor-3';
+    serverAccountId = 'account-2';
+    serverAccountName = 'Second account';
+    serverSessionId = 'session-2';
+    serverSelectedProfileId = 'profile-second';
+    await updateSettled();
+
+    assert.equal(settledRenders[0], false);
+    // accountChanged는 actor를 null로 비우고, 이어지는 restore가 mock actor에 profile을 적용한다.
+    // mock resetActor는 render를 일으키지 않으므로 restore 체인이 끝날 때까지 bounded하게 다시 render한다.
+    for (let i = 0; i < 8 && readSession().selectedProfileId !== 'profile-second'; i += 1) {
+      await updateSettled();
+    }
+
+    assert.equal(readSettled(), true);
+    assert.equal(readSession().accountId, 'account-2');
+    assert.equal(readSession().selectedProfileId, 'profile-second');
+  });
+});
+
+async function renderSettled() {
+  await act(async () => {
+    renderer = create(settledProviderElement());
+  });
+  assert.ok(renderer);
+}
+
+async function updateSettled() {
+  assert.ok(renderer);
+  await act(async () => {
+    renderer?.update(settledProviderElement());
+    for (let i = 0; i < 5; i += 1) {
+      await Promise.resolve();
+    }
+  });
+}
+
+function settledProviderElement() {
+  return createElement(
+    SessionProvider,
+    null,
+    createElement(SessionProbe),
+    createElement(SettledProbe),
+  );
+}
+
+function readSettled(): boolean {
+  assert.ok(renderer);
+  const settledProbe = renderer.root.findAll((node) => (node.type as unknown) === 'Settled')[0];
+  assert.ok(settledProbe);
+  return settledProbe.props.value;
+}
+
+function SettledProbe() {
+  const settled = useActorSettledHook();
+  settledRenders.push(settled);
+  return createElement('Settled', { value: settled });
+}

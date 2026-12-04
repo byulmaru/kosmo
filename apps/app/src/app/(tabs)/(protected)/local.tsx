@@ -1,5 +1,8 @@
 import { TimelineRoute } from '@/components/timeline/TimelineRoute';
+import { withActorRoute } from '@/relay/ActorRouteBoundary';
 
-export default function LocalRoute() {
+function LocalRoute() {
   return <TimelineRoute initialTab="local" />;
 }
+
+export default withActorRoute(LocalRoute);

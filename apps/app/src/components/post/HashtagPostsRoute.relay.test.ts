@@ -27,6 +27,11 @@ type Request = {
   respond: (data: object) => void;
 };
 
+// Route tests cover screen behavior; the actor boundary is covered by ActorRouteBoundary.test.ts.
+mockModule('@/relay/ActorRouteBoundary', {
+  withActorRoute: (Component: unknown) => Component,
+});
+
 mockModule('react-relay', {
   ...ReactRelay,
   graphql: (parts: TemplateStringsArray) => {

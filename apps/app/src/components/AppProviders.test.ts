@@ -492,12 +492,17 @@ function lazyLoadQuery(
 }
 
 function ShellRecoveryRoute() {
-  return createElement(RouteBoundary, {
-    children: createElement(ShellRecoveryContent),
-    error: (retry) => createElement('Retry', { onPress: retry }),
-    loading: createElement('Loading'),
-    title: 'Shell failed',
-  });
+  // Models the leaf route's own actor boundary, which wraps the RouteBoundary and its Retry.
+  return createElement(
+    MockRelayActorBoundary,
+    null,
+    createElement(RouteBoundary, {
+      children: createElement(ShellRecoveryContent),
+      error: (retry) => createElement('Retry', { onPress: retry }),
+      loading: createElement('Loading'),
+      title: 'Shell failed',
+    }),
+  );
 }
 
 function NativeSessionFixture() {
@@ -1128,7 +1133,7 @@ describe('AppProviders runtime composition', () => {
     });
 
     assert.equal(renderer?.root.findAll((node) => String(node.type) === 'Ready').length, 0);
-    // 셸에는 loader용과 children용 RelayActorBoundary가 함께 있다. 라우트 실패 Retry는 그중 정확히 한 경계 안에 떠야 한다.
+    // Only the route's leaf boundary may wrap the Retry; shell owners must not wrap route children.
     assert.ok(renderer);
     const actorBoundariesWithRetry = renderer.root
       .findAll((node) => String(node.type) === 'RelayActorBoundary')

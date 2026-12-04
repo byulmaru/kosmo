@@ -188,8 +188,9 @@ export function RelayActorProvider({
 }
 
 /**
- * Remounts an actor-dependent subtree without remounting app-level providers such as navigation,
- * theme, or toast state.
+ * Remounts its children when the actor lifecycle changes. Wrap only actor-dependent leaves: route
+ * components (via `withActorRoute`), shell owners that must follow the actor, or overlays holding
+ * actor-scoped content. Never wrap a navigator, since remounting it drops the native back stack.
  */
 export function RelayActorBoundary({ children }: PropsWithChildren) {
   const actorLifecycleKey = useRelayActorLifecycleKey();

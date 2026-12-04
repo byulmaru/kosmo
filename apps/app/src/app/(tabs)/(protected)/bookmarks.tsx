@@ -3,6 +3,7 @@ import { BookmarkConnectionList } from '@/components/bookmark/BookmarkConnection
 import { BookmarkList } from '@/components/bookmark/BookmarkList';
 import { RouteBoundary, useRouteBoundary } from '@/components/RouteBoundary';
 import { MobileWebRouteMenu } from '@/components/shell/MobileWebRouteMenu';
+import { withActorRoute } from '@/relay/ActorRouteBoundary';
 import { useSession } from '@/session/SessionProvider';
 import type { BookmarksPageQuery } from './__generated__/BookmarksPageQuery.graphql';
 
@@ -18,7 +19,7 @@ const BookmarksQuery = graphql`
   }
 `;
 
-export default function BookmarksScreen() {
+function BookmarksScreen() {
   return (
     <>
       <MobileWebRouteMenu />
@@ -57,3 +58,5 @@ function BookmarksContent() {
 
   return profile ? <BookmarkConnectionList profile={profile} /> : <BookmarkList profileRequired />;
 }
+
+export default withActorRoute(BookmarksScreen);

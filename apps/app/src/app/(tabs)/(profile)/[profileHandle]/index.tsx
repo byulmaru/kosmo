@@ -3,10 +3,12 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import { PostList } from '@/components/post/PostList';
+import { ProfileRouteFrame } from '@/components/profile/ProfileRouteFrame';
 import { ProfileRouteContainer, useProfileRoute } from '@/components/profile/ProfileRouteShell';
 import { normalizeProfileHandle } from '@/components/profile/route';
 import { RouteBoundary, useRouteBoundary } from '@/components/RouteBoundary';
 import { StateView } from '@/components/ui/StateView';
+import { withActorRoute } from '@/relay/ActorRouteBoundary';
 import type { ReactElement } from 'react';
 import type { ProfilePostListPageQuery as ProfilePostListPageQueryType } from './__generated__/ProfilePostListPageQuery.graphql';
 
@@ -32,10 +34,19 @@ const ProfilePostListPageQuery = graphql`
   }
 `;
 
-export default function ProfilePostListPage() {
-  const active = useIsFocused();
+function ProfilePostListPage() {
   // A Web Slot remount can leave child-local params empty when returning to a profile.
   const handle = normalizeProfileHandle(useCurrentRouteInfo()?.params.profileHandle);
+
+  return (
+    <ProfileRouteFrame handle={handle} kind="profile">
+      <ProfilePostListPageRoute handle={handle} />
+    </ProfileRouteFrame>
+  );
+}
+
+function ProfilePostListPageRoute({ handle }: { handle: string }) {
+  const active = useIsFocused();
   const { chrome, scrollKey } = useProfileRoute();
   const header = <>{chrome}</>;
 
@@ -115,3 +126,5 @@ function ProfilePostListPageContent({
 const styles = StyleSheet.create({
   root: { flex: 1, minHeight: 0, width: '100%' },
 });
+
+export default withActorRoute(ProfilePostListPage);

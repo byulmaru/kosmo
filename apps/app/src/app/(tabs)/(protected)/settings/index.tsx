@@ -6,8 +6,9 @@ import { MobileWebRouteChrome } from '@/components/shell/MobileWebRouteChrome';
 import { NavigationDrawerTrigger } from '@/components/shell/NavigationDrawerTrigger';
 import { getShellLayout } from '@/components/shell/shellLayout';
 import { RouteScrollContainer } from '@/components/ui/RouteScrollContainer';
+import { withActorRoute } from '@/relay/ActorRouteBoundary';
 
-export default function SettingsRoute() {
+function SettingsRoute() {
   const { width } = useWindowDimensions();
   const web = Platform.OS === 'web';
   const layout = getShellLayout(web, width);
@@ -48,3 +49,5 @@ const styles = StyleSheet.create({
   nativeRoot: { flex: 1, minWidth: 0, width: '100%' },
   webRoot: { minWidth: 0, width: '100%' },
 });
+
+export default withActorRoute(SettingsRoute);

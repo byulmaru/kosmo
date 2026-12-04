@@ -8,6 +8,7 @@ import { RouteBoundary, useRouteBoundary } from '@/components/RouteBoundary';
 import { MobileWebRouteMenu } from '@/components/shell/MobileWebRouteMenu';
 import { IconButton } from '@/components/ui/IconButton';
 import { StateView } from '@/components/ui/StateView';
+import { withActorRoute } from '@/relay/ActorRouteBoundary';
 import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
 import type { ReactNode } from 'react';
@@ -33,7 +34,7 @@ const HashtagPostsPageQuery = graphql`
   }
 `;
 
-export default function HashtagPostsScreen() {
+function HashtagPostsScreen() {
   const active = useIsFocused();
 
   return (
@@ -166,3 +167,5 @@ const styles = StyleSheet.create({
     width: 44,
   },
 });
+
+export default withActorRoute(HashtagPostsScreen);

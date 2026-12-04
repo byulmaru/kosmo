@@ -37,9 +37,18 @@ type RightRailProps = {
   open?: boolean;
 };
 let rightRailProps: RightRailProps | undefined;
-let bottomTabBarProps: { onComposeOpen?: () => void } | undefined;
+let bottomTabBarProps: { composeDisabled?: boolean; onComposeOpen?: () => void } | undefined;
 let sidebarNavigationProps:
-  | { guestPublicContent?: boolean; onComposeOpen?: () => void }
+  | {
+      compact?: boolean;
+      composeDisabled?: boolean;
+      guestPublicContent?: boolean;
+      onComposeOpen?: () => void;
+    }
+  | undefined;
+// The shell also renders a non-compact SidebarNavigation, so the compact instance is tracked separately.
+let compactSidebarNavigationProps:
+  | { composeDisabled?: boolean; onComposeOpen?: () => void }
   | undefined;
 let invitationProps:
   | {
@@ -64,6 +73,9 @@ let shellChromeProps:
 let rightRailFooterCount = 0;
 let notificationStreamMounts = 0;
 let notificationStreamProfileIds: string[] = [];
+let actorKey = 'actor:0';
+let actorSettled = true;
+let routeMountCount = 0;
 
 function MockBottomTabBar(props: typeof bottomTabBarProps) {
   bottomTabBarProps = props;
@@ -71,9 +83,16 @@ function MockBottomTabBar(props: typeof bottomTabBarProps) {
 }
 
 function MockSidebarNavigation(props: typeof sidebarNavigationProps) {
+  if (props?.compact) {
+    compactSidebarNavigationProps = {
+      composeDisabled: props.composeDisabled,
+      ...(Object.hasOwn(props, 'onComposeOpen') ? { onComposeOpen: props.onComposeOpen } : {}),
+    };
+  }
   if (props) {
     sidebarNavigationProps = {
       ...sidebarNavigationProps,
+      composeDisabled: props.composeDisabled,
       guestPublicContent: props.guestPublicContent,
       ...(Object.hasOwn(props, 'onComposeOpen') ? { onComposeOpen: props.onComposeOpen } : {}),
     };
@@ -93,6 +112,14 @@ const mockModule = (specifier: string | URL, exports: object) =>
 
 function PassThrough({ children }: PropsWithChildren): ReactNode {
   return children;
+}
+
+// Route-level mounts are counted on mount only, so a remount shows up as a second increment.
+function MountedRoute() {
+  useEffect(() => {
+    routeMountCount += 1;
+  }, []);
+  return null;
 }
 
 mockModule('expo-router', {
@@ -186,8 +213,10 @@ mockModule('@/components/ui/useSafeAreaPadding', {
   useSafeAreaPadding: () => ({}),
 });
 mockModule('@/relay/RelayActorProvider', {
-  RelayActorBoundary: PassThrough,
-  useRelayActorLifecycleKey: () => 'actor:0',
+  // Mirrors the real boundary: a keyed element remounts its children when the actor key changes.
+  RelayActorBoundary: ({ children }: PropsWithChildren) =>
+    createElement(PassThrough, { key: actorKey }, children),
+  useRelayActorLifecycleKey: () => actorKey,
   // 계정이 바뀌면 auth 키도 바뀐다. 실제로는 resetSession이 두 키를 함께 올린다.
   useRelayAuthLifecycleKey: () => `auth:${accountId ?? 'guest'}`,
 });
@@ -206,6 +235,7 @@ mockModule('@/components/notification/NotificationStreamUpdates', {
 });
 
 mockModule('@/session/SessionProvider', {
+  useActorSettled: () => actorSettled,
   useSession: () => ({
     accountId,
     status: sessionStatus ?? (accountId ? 'valid' : 'guest'),
@@ -301,12 +331,16 @@ afterEach(async () => {
   bottomTabBarProps = undefined;
   rightRailProps = undefined;
   sidebarNavigationProps = undefined;
+  compactSidebarNavigationProps = undefined;
   invitationProps = undefined;
   sessionStatus = null;
   shellChromeProps = undefined;
   rightRailFooterCount = 0;
   notificationStreamMounts = 0;
   notificationStreamProfileIds = [];
+  actorKey = 'actor:0';
+  actorSettled = true;
+  routeMountCount = 0;
   router.back.mock.resetCalls();
   router.dismissTo.mock.resetCalls();
   router.push.mock.resetCalls();
@@ -712,6 +746,43 @@ describe('UniversalShell screen fallback focus target', () => {
     assert.deepEqual(notificationStreamProfileIds, ['profile-a']);
   });
 
+  it('keeps the route subtree mounted when the actor changes', async () => {
+    sessionProfile = { id: 'profile-a' };
+    await act(async () => {
+      renderer = create(createElement(UniversalShell, null, createElement(MountedRoute)));
+    });
+    assert.equal(routeMountCount, 1);
+
+    sessionProfile = { id: 'profile-b' };
+    actorKey = 'actor:1';
+    await act(async () => {
+      renderer?.update(createElement(UniversalShell, null, createElement(MountedRoute)));
+    });
+
+    assert.equal(routeMountCount, 1);
+    assert.equal(notificationStreamProfileIds.at(-1), 'profile-b');
+  });
+
+  it('does not mount the notification stream for the previous actor before the session settles', async () => {
+    sessionProfile = { id: 'profile-a' };
+    await renderShell();
+    assert.equal(notificationStreamMounts, 1);
+
+    sessionProfile = { id: 'profile-b' };
+    actorKey = 'actor:1';
+    actorSettled = false;
+    await act(async () => {
+      renderer?.update(createElement(UniversalShell));
+    });
+    assert.equal(notificationStreamMounts, 0);
+
+    actorSettled = true;
+    await act(async () => {
+      renderer?.update(createElement(UniversalShell));
+    });
+    assert.equal(notificationStreamProfileIds.at(-1), 'profile-b');
+  });
+
   it('compact와 mobile compose control은 route 이동 없이 같은 Host를 연다', async () => {
     layout = 'compact';
     sessionProfile = { id: 'profile-1' };
@@ -742,6 +813,38 @@ describe('UniversalShell screen fallback focus target', () => {
     assert.equal(mobileHost?.mode, 'mobile');
     assert.equal(mobileHost?.open, true);
     assert.equal(router.push.mock.callCount(), 0);
+  });
+
+  it('keeps compose disabled until the shell data settles, then opens the composer', async () => {
+    // Reads through a function so TypeScript does not narrow the reset `let` to `undefined`.
+    const isRightRailOpen = () => rightRailProps?.open;
+    sessionProfile = { id: 'profile-1' };
+    layout = 'compact';
+    actorSettled = false;
+    await renderShell();
+    assert.equal(compactSidebarNavigationProps?.composeDisabled, true);
+    await act(async () => compactSidebarNavigationProps?.onComposeOpen?.());
+    assert.notEqual(rightRailProps?.open, true);
+    await act(async () => renderer?.unmount());
+    renderer = null;
+
+    layout = 'mobile';
+    platform.OS = 'android';
+    rightRailProps = undefined;
+    await renderShell();
+    assert.equal(bottomTabBarProps?.composeDisabled, true);
+    await act(async () => bottomTabBarProps?.onComposeOpen?.());
+    assert.notEqual(isRightRailOpen(), true);
+    await act(async () => renderer?.unmount());
+    renderer = null;
+
+    actorSettled = true;
+    layout = 'compact';
+    rightRailProps = undefined;
+    await renderShell();
+    assert.equal(compactSidebarNavigationProps?.composeDisabled, false);
+    await act(async () => compactSidebarNavigationProps?.onComposeOpen?.());
+    assert.equal(isRightRailOpen(), true);
   });
 });
 

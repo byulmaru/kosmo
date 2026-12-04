@@ -4,9 +4,11 @@ import {
   ProfileConnectionList,
   ProfileConnectionListState,
 } from '@/components/profile/ProfileConnectionList';
+import { ProfileRouteFrame } from '@/components/profile/ProfileRouteFrame';
 import { ProfileRouteContainer, useProfileRoute } from '@/components/profile/ProfileRouteShell';
 import { normalizeProfileHandle } from '@/components/profile/route';
 import { RouteBoundary, useRouteBoundary } from '@/components/RouteBoundary';
+import { withActorRoute } from '@/relay/ActorRouteBoundary';
 import type { ProfileFollowersPageQuery as ProfileFollowersPageQueryType } from './__generated__/ProfileFollowersPageQuery.graphql';
 
 const ProfileFollowersPageQuery = graphql`
@@ -18,12 +20,21 @@ const ProfileFollowersPageQuery = graphql`
   }
 `;
 
-export default function ProfileFollowersPage() {
+function ProfileFollowersPage() {
   const active = useIsFocused();
   const { profileHandle } = useLocalSearchParams<{
     profileHandle?: string | string[];
   }>();
   const handle = normalizeProfileHandle(profileHandle);
+
+  return (
+    <ProfileRouteFrame handle={handle} kind="followers">
+      <ProfileFollowersPageRoute active={active} handle={handle} />
+    </ProfileRouteFrame>
+  );
+}
+
+function ProfileFollowersPageRoute({ active, handle }: { active: boolean; handle: string }) {
   const { chrome, scrollKey } = useProfileRoute();
 
   return (
@@ -55,3 +66,5 @@ function ProfileFollowersPageContent({ active, handle }: { active: boolean; hand
     <ProfileConnectionList active={active} kind="followers" profile={data.profileByHandle} />
   ) : null;
 }
+
+export default withActorRoute(ProfileFollowersPage);

@@ -11,10 +11,11 @@ import { MobileWebRouteChrome } from '@/components/shell/MobileWebRouteChrome';
 import { IconButton } from '@/components/ui/IconButton';
 import { RouteScrollContainer } from '@/components/ui/RouteScrollContainer';
 import { getPublicConfig } from '@/config/public';
+import { withActorRoute } from '@/relay/ActorRouteBoundary';
 import { useTheme } from '@/theme/ThemeProvider';
 import { layoutRecipes } from '@/theme/tokens';
 
-export default function SettingsDeveloperRoute() {
+function SettingsDeveloperRoute() {
   const router = useRouter();
   const theme = useTheme();
   const detailHeaderMode = useSettingsDetailHeaderMode();
@@ -124,3 +125,5 @@ const styles = StyleSheet.create({
   root: { width: '100%' },
   webRoot: { minWidth: 0, width: '100%' },
 });
+
+export default withActorRoute(SettingsDeveloperRoute);
