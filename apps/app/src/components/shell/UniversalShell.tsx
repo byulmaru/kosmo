@@ -30,7 +30,7 @@ import {
   useRelayActorLifecycleKey,
   useRelayAuthLifecycleKey,
 } from '@/relay/RelayActorProvider';
-import { useSession } from '@/session/SessionProvider';
+import { useActorSettled, useSession } from '@/session/SessionProvider';
 import { useTheme } from '@/theme/ThemeProvider';
 import { breakpoints, spacing } from '@/theme/tokens';
 import { BottomTabBar } from './BottomTabBar';
@@ -202,11 +202,16 @@ function UniversalShellContent({ children }: { children?: ReactNode }) {
   }, []);
   const actorKey = useRelayActorLifecycleKey();
   const authKey = useRelayAuthLifecycleKey();
+  const actorSettled = useActorSettled();
   const [loadedShell, setLoadedShell] = useState<LoadedShellData | null>(null);
   // Data loaded for a previous actor or account is not shown while the current query is pending.
   // accountId is read from the session without actor gating, so the auth key must gate it too.
+  // The settled check covers the window where the session has not yet confirmed the new actor.
   const data =
-    loadedShell && loadedShell.actorKey === actorKey && loadedShell.authKey === authKey
+    actorSettled &&
+    loadedShell &&
+    loadedShell.actorKey === actorKey &&
+    loadedShell.authKey === authKey
       ? loadedShell.data
       : null;
   const profile = data?.currentSession?.selectedProfile ?? null;
@@ -442,6 +447,12 @@ function UniversalShellContent({ children }: { children?: ReactNode }) {
           { borderColor: theme.borderSubtle },
         ]}
       >
+        {profile ? (
+          // Kept beside the route so tab navigation does not tear down the notification stream.
+          <RelayActorBoundary>
+            <NotificationStreamUpdates profileId={profile.id} />
+          </RelayActorBoundary>
+        ) : null}
         <View
           style={[
             styles.route,
@@ -461,10 +472,7 @@ function UniversalShellContent({ children }: { children?: ReactNode }) {
           testID="universal-shell-content"
         >
           <PostMediaViewerScreenFallbackProvider fallbackFocus={screenFallbackRef}>
-            <RelayActorBoundary>
-              {profile ? <NotificationStreamUpdates profileId={profile.id} /> : null}
-              <ContentReportProvider>{children}</ContentReportProvider>
-            </RelayActorBoundary>
+            <ContentReportProvider>{children}</ContentReportProvider>
           </PostMediaViewerScreenFallbackProvider>
           <PublicContentInvitation
             onDismiss={() => {

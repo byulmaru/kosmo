@@ -184,7 +184,7 @@ function ProfileFrameContent({
   showPageHeader: boolean;
 }) {
   const { fetchKey } = useRouteBoundary();
-  const { selectedProfileId, sessionId } = useSession();
+  const { sessionId } = useSession();
   const data = useLazyLoadQuery<ProfileLayoutQueryType>(
     ProfileLayoutQuery,
     { handle },
@@ -257,7 +257,6 @@ function ProfileFrameContent({
         />
       ) : null}
       <ProfileHero
-        key={selectedProfileId}
         action={relationshipAction}
         heading={!showPageHeader}
         moreItems={sessionId ? [reportItem] : undefined}

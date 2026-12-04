@@ -64,6 +64,9 @@ let shellChromeProps:
 let rightRailFooterCount = 0;
 let notificationStreamMounts = 0;
 let notificationStreamProfileIds: string[] = [];
+let actorKey = 'actor:0';
+let actorSettled = true;
+let routeMountCount = 0;
 
 function MockBottomTabBar(props: typeof bottomTabBarProps) {
   bottomTabBarProps = props;
@@ -93,6 +96,14 @@ const mockModule = (specifier: string | URL, exports: object) =>
 
 function PassThrough({ children }: PropsWithChildren): ReactNode {
   return children;
+}
+
+// Route-level mounts are counted on mount only, so a remount shows up as a second increment.
+function MountedRoute() {
+  useEffect(() => {
+    routeMountCount += 1;
+  }, []);
+  return null;
 }
 
 mockModule('expo-router', {
@@ -186,8 +197,10 @@ mockModule('@/components/ui/useSafeAreaPadding', {
   useSafeAreaPadding: () => ({}),
 });
 mockModule('@/relay/RelayActorProvider', {
-  RelayActorBoundary: PassThrough,
-  useRelayActorLifecycleKey: () => 'actor:0',
+  // Mirrors the real boundary: a keyed element remounts its children when the actor key changes.
+  RelayActorBoundary: ({ children }: PropsWithChildren) =>
+    createElement(PassThrough, { key: actorKey }, children),
+  useRelayActorLifecycleKey: () => actorKey,
   // 계정이 바뀌면 auth 키도 바뀐다. 실제로는 resetSession이 두 키를 함께 올린다.
   useRelayAuthLifecycleKey: () => `auth:${accountId ?? 'guest'}`,
 });
@@ -206,6 +219,7 @@ mockModule('@/components/notification/NotificationStreamUpdates', {
 });
 
 mockModule('@/session/SessionProvider', {
+  useActorSettled: () => actorSettled,
   useSession: () => ({
     accountId,
     status: sessionStatus ?? (accountId ? 'valid' : 'guest'),
@@ -307,6 +321,9 @@ afterEach(async () => {
   rightRailFooterCount = 0;
   notificationStreamMounts = 0;
   notificationStreamProfileIds = [];
+  actorKey = 'actor:0';
+  actorSettled = true;
+  routeMountCount = 0;
   router.back.mock.resetCalls();
   router.dismissTo.mock.resetCalls();
   router.push.mock.resetCalls();
@@ -710,6 +727,43 @@ describe('UniversalShell screen fallback focus target', () => {
 
     assert.equal(notificationStreamMounts, 1);
     assert.deepEqual(notificationStreamProfileIds, ['profile-a']);
+  });
+
+  it('keeps the route subtree mounted when the actor changes', async () => {
+    sessionProfile = { id: 'profile-a' };
+    await act(async () => {
+      renderer = create(createElement(UniversalShell, null, createElement(MountedRoute)));
+    });
+    assert.equal(routeMountCount, 1);
+
+    sessionProfile = { id: 'profile-b' };
+    actorKey = 'actor:1';
+    await act(async () => {
+      renderer?.update(createElement(UniversalShell, null, createElement(MountedRoute)));
+    });
+
+    assert.equal(routeMountCount, 1);
+    assert.equal(notificationStreamProfileIds.at(-1), 'profile-b');
+  });
+
+  it('does not mount the notification stream for the previous actor before the session settles', async () => {
+    sessionProfile = { id: 'profile-a' };
+    await renderShell();
+    assert.equal(notificationStreamMounts, 1);
+
+    sessionProfile = { id: 'profile-b' };
+    actorKey = 'actor:1';
+    actorSettled = false;
+    await act(async () => {
+      renderer?.update(createElement(UniversalShell));
+    });
+    assert.equal(notificationStreamMounts, 0);
+
+    actorSettled = true;
+    await act(async () => {
+      renderer?.update(createElement(UniversalShell));
+    });
+    assert.equal(notificationStreamProfileIds.at(-1), 'profile-b');
   });
 
   it('compact와 mobile compose control은 route 이동 없이 같은 Host를 연다', async () => {
