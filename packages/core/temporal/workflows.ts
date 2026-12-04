@@ -6,4 +6,4 @@ export type * from './post-content-reprocessing';
 export * from './post-create';
 export * from './remote-post';
 export * from './remote-profile';
-export { boundedWorkflowId } from './workflow-id';
+export { HASHED_WORKFLOW_ID_PATCH, hashedWorkflowId } from './workflow-id';

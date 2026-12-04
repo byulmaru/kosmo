@@ -1,5 +1,5 @@
 import { normalizeHandle } from '../utils';
-import { boundedWorkflowId } from './workflow-id';
+import { hashedWorkflowId, legacyPlainWorkflowId } from './workflow-id';
 import type { WorkflowDefinition } from './client';
 
 export const REMOTE_PROFILE_LOOKUP_WORKFLOW_TYPE = 'remoteProfileLookupWorkflow';
@@ -30,49 +30,56 @@ export type RemoteProfileLookupInput =
   | RemoteProfileHandleLookupInput
   | RemoteProfileActorLookupInput;
 
+const remoteProfileLookupPayload = (input: RemoteProfileLookupInput): string => {
+  if ('domain' in input) {
+    return JSON.stringify([
+      input.domain,
+      normalizeHandle(input.handle),
+      input.profileId ?? 'configured-local',
+    ]);
+  }
+
+  return JSON.stringify([
+    input.actorUri,
+    input.profileId ?? 'configured-local',
+    input.contextOrigin ?? 'configured-local',
+    input.receipt?.activityUri ?? input.receipt?.receivedAt ?? 'without-receipt',
+  ]);
+};
+
+// Pre-patch Workflow ID, used only where a child start is replayed from history.
+export const legacyRemoteProfileLookupWorkflowId = (input: RemoteProfileLookupInput): string =>
+  legacyPlainWorkflowId(REMOTE_PROFILE_LOOKUP_WORKFLOW_TYPE, remoteProfileLookupPayload(input));
+
 export const remoteProfileLookupWorkflow: WorkflowDefinition<
   (input: RemoteProfileLookupInput) => Promise<string | null>
 > = {
   workflow: REMOTE_PROFILE_LOOKUP_WORKFLOW_TYPE,
-  workflowIdFromArgs: (input) => {
-    if ('domain' in input) {
-      return boundedWorkflowId(
-        REMOTE_PROFILE_LOOKUP_WORKFLOW_TYPE,
-        JSON.stringify([
-          input.domain,
-          normalizeHandle(input.handle),
-          input.profileId ?? 'configured-local',
-        ]),
-      );
-    }
-
-    return boundedWorkflowId(
-      REMOTE_PROFILE_LOOKUP_WORKFLOW_TYPE,
-      JSON.stringify([
-        input.actorUri,
-        input.profileId ?? 'configured-local',
-        input.contextOrigin ?? 'configured-local',
-        input.receipt?.activityUri ?? input.receipt?.receivedAt ?? 'without-receipt',
-      ]),
-    );
-  },
+  workflowIdFromArgs: (input) =>
+    hashedWorkflowId(REMOTE_PROFILE_LOOKUP_WORKFLOW_TYPE, remoteProfileLookupPayload(input)),
 };
 
 export const REMOTE_PROFILE_REFRESH_WORKFLOW_TYPE = 'remoteProfileRefreshWorkflow';
+
+const remoteProfileRefreshPayload = (input: RemoteProfileMaterializationInput): string =>
+  JSON.stringify(
+    input.contextOrigin !== undefined
+      ? [input.actorUri, input.profileId ?? 'configured-local', input.contextOrigin]
+      : [input.actorUri, input.profileId ?? 'configured-local'],
+  );
+
+// Pre-patch Workflow ID, used only where a child start is replayed from history.
+export const legacyRemoteProfileRefreshWorkflowId = (
+  input: RemoteProfileMaterializationInput,
+): string =>
+  legacyPlainWorkflowId(REMOTE_PROFILE_REFRESH_WORKFLOW_TYPE, remoteProfileRefreshPayload(input));
 
 export const remoteProfileRefreshWorkflow: WorkflowDefinition<
   (input: RemoteProfileMaterializationInput) => Promise<string>
 > = {
   workflow: REMOTE_PROFILE_REFRESH_WORKFLOW_TYPE,
   workflowIdFromArgs: (input) =>
-    boundedWorkflowId(
-      REMOTE_PROFILE_REFRESH_WORKFLOW_TYPE,
-      JSON.stringify(
-        input.contextOrigin !== undefined
-          ? [input.actorUri, input.profileId ?? 'configured-local', input.contextOrigin]
-          : [input.actorUri, input.profileId ?? 'configured-local'],
-      ),
-    ),
+    hashedWorkflowId(REMOTE_PROFILE_REFRESH_WORKFLOW_TYPE, remoteProfileRefreshPayload(input)),
 };
 
 export type RemoteProfileUpdateInput = {
@@ -91,7 +98,7 @@ export const remoteProfileUpdateWorkflow: WorkflowDefinition<
 > = {
   workflow: REMOTE_PROFILE_UPDATE_WORKFLOW_TYPE,
   workflowIdFromArgs: (input) =>
-    boundedWorkflowId(
+    hashedWorkflowId(
       REMOTE_PROFILE_UPDATE_WORKFLOW_TYPE,
       JSON.stringify([
         input.actorUri,

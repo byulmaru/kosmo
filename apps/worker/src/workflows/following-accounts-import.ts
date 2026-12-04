@@ -1,7 +1,7 @@
 import {
-  boundedWorkflowId,
   FOLLOWING_ACCOUNTS_IMPORT_MAX_ADDRESSES,
-  REMOTE_PROFILE_LOOKUP_WORKFLOW_TYPE,
+  HASHED_WORKFLOW_ID_PATCH,
+  legacyRemoteProfileLookupWorkflowId,
   remoteProfileLookupWorkflow,
 } from '@kosmo/core/temporal/workflows';
 import { profileHandleSchema, remoteProfileHandleSchema } from '@kosmo/core/validation';
@@ -9,6 +9,7 @@ import {
   ApplicationFailure,
   continueAsNew,
   log,
+  patched,
   proxyActivities,
   workflowInfo,
 } from '@temporalio/workflow';
@@ -112,11 +113,10 @@ export async function followingAccountsImportWorkflow(
               {
                 ...remoteProfileLookupWorkflow,
                 workflowIdFromArgs: (lookupInput: RemoteProfileLookupInput) => {
-                  const lookupId = remoteProfileLookupWorkflow.workflowIdFromArgs(lookupInput);
-                  return boundedWorkflowId(
-                    REMOTE_PROFILE_LOOKUP_WORKFLOW_TYPE,
-                    `${lookupId.slice(REMOTE_PROFILE_LOOKUP_WORKFLOW_TYPE.length + 1)}:following-import:${parentWorkflowId}:${index}`,
-                  );
+                  const lookupId = patched(HASHED_WORKFLOW_ID_PATCH)
+                    ? remoteProfileLookupWorkflow.workflowIdFromArgs(lookupInput)
+                    : legacyRemoteProfileLookupWorkflowId(lookupInput);
+                  return `${lookupId}:following-import:${parentWorkflowId}:${index}`;
                 },
               },
               {

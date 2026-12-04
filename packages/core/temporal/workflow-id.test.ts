@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { remoteProfileLookupWorkflow } from './remote-profile';
-import { boundedWorkflowId, MAX_WORKFLOW_ID_LENGTH } from './workflow-id';
+import { hashedWorkflowId, legacyPlainWorkflowId } from './workflow-id';
 
 const longLookupInput = {
   actorUri: 'https://hackers.pub/ap/actors/01959320-e9b1-7535-b3b6-a5347a5765b5',
@@ -14,35 +14,44 @@ const longLookupInput = {
   },
 };
 
-test('boundedWorkflowId returns the plain ID when it fits the limit', () => {
-  assert.equal(boundedWorkflowId('prefix', '["short"]'), 'prefix:["short"]');
+const sha256Hex = (payload: string): string =>
+  createHash('sha256').update(payload, 'utf8').digest('hex');
+
+test('hashedWorkflowId hashes even a short payload with the SHA-256 of the payload', () => {
+  assert.equal(hashedWorkflowId('prefix', '["short"]'), `prefix:sha256:${sha256Hex('["short"]')}`);
 });
 
-test('boundedWorkflowId keeps a payload whose plain ID is exactly at the limit', () => {
-  const prefix = 'prefix';
-  const payload = 'x'.repeat(MAX_WORKFLOW_ID_LENGTH - prefix.length - 1);
-  const id = boundedWorkflowId(prefix, payload);
+test('hashedWorkflowId output is the same length regardless of payload size', () => {
+  const short = hashedWorkflowId('prefix', 'a');
+  const long = hashedWorkflowId('prefix', 'b'.repeat(10_000));
 
-  assert.equal(id, `${prefix}:${payload}`);
-  assert.equal(id.length, MAX_WORKFLOW_ID_LENGTH);
+  assert.equal(short.length, long.length);
+  assert.equal(long, `prefix:sha256:${sha256Hex('b'.repeat(10_000))}`);
 });
 
-test('boundedWorkflowId hashes an over-limit payload with the SHA-256 of the payload', () => {
-  const prefix = 'prefix';
-  const payload = 'y'.repeat(MAX_WORKFLOW_ID_LENGTH);
-  const digest = createHash('sha256').update(payload, 'utf8').digest('hex');
-
-  assert.equal(boundedWorkflowId(prefix, payload), `${prefix}:sha256:${digest}`);
+test('legacyPlainWorkflowId keeps the pre-patch plain format', () => {
+  assert.equal(legacyPlainWorkflowId('prefix', '["short"]'), 'prefix:["short"]');
 });
 
-test('remote profile lookup Workflow ID stays bounded for a long Like receipt', () => {
-  const id = remoteProfileLookupWorkflow.workflowIdFromArgs(longLookupInput);
+test('remote profile lookup Workflow ID is hashed for a short actor input', () => {
+  const input = {
+    actorUri: 'https://hackers.pub/ap/actors/01959320-e9b1-7535-b3b6-a5347a5765b5',
+    contextOrigin: 'https://kos.moe',
+  };
+  const payload = JSON.stringify([
+    input.actorUri,
+    'configured-local',
+    input.contextOrigin,
+    'without-receipt',
+  ]);
 
-  assert.ok(id.length <= MAX_WORKFLOW_ID_LENGTH);
-  assert.ok(id.startsWith('remoteProfileLookupWorkflow:sha256:'));
+  assert.equal(
+    remoteProfileLookupWorkflow.workflowIdFromArgs(input),
+    `remoteProfileLookupWorkflow:sha256:${sha256Hex(payload)}`,
+  );
 });
 
-test('remote profile lookup Workflow ID is stable for the same long input', () => {
+test('remote profile lookup Workflow ID is stable for the same input', () => {
   assert.equal(
     remoteProfileLookupWorkflow.workflowIdFromArgs(longLookupInput),
     remoteProfileLookupWorkflow.workflowIdFromArgs({
@@ -52,7 +61,7 @@ test('remote profile lookup Workflow ID is stable for the same long input', () =
   );
 });
 
-test('remote profile lookup Workflow ID differs when a long input differs', () => {
+test('remote profile lookup Workflow ID differs when the input differs', () => {
   const id = remoteProfileLookupWorkflow.workflowIdFromArgs(longLookupInput);
 
   assert.notEqual(
@@ -74,31 +83,6 @@ test('remote profile lookup Workflow ID differs when a long input differs', () =
   );
 });
 
-test('boundedWorkflowId hashes a payload one character over the limit', () => {
-  const prefix = 'prefix';
-  const payload = 'z'.repeat(MAX_WORKFLOW_ID_LENGTH - prefix.length);
-  const digest = createHash('sha256').update(payload, 'utf8').digest('hex');
-
-  assert.equal(boundedWorkflowId(prefix, payload), `${prefix}:sha256:${digest}`);
-});
-
-test('remote profile lookup Workflow ID keeps the plain format for a short input', () => {
-  const input = {
-    actorUri: 'https://hackers.pub/ap/actors/01959320-e9b1-7535-b3b6-a5347a5765b5',
-    contextOrigin: 'https://kos.moe',
-  };
-
-  assert.equal(
-    remoteProfileLookupWorkflow.workflowIdFromArgs(input),
-    `remoteProfileLookupWorkflow:${JSON.stringify([
-      input.actorUri,
-      'configured-local',
-      input.contextOrigin,
-      'without-receipt',
-    ])}`,
-  );
-});
-
 test('remote profile lookup Workflow ID hashes the hackers.pub Like whose plain ID is 259 characters', () => {
   const payload = JSON.stringify([
     longLookupInput.actorUri,
@@ -107,15 +91,14 @@ test('remote profile lookup Workflow ID hashes the hackers.pub Like whose plain 
     longLookupInput.receipt.activityUri,
   ]);
   const plain = `remoteProfileLookupWorkflow:${payload}`;
-  const digest = createHash('sha256').update(payload, 'utf8').digest('hex');
   const id = remoteProfileLookupWorkflow.workflowIdFromArgs(longLookupInput);
 
   assert.equal(plain.length, 259);
-  assert.equal(id, `remoteProfileLookupWorkflow:sha256:${digest}`);
-  assert.ok(id.length <= MAX_WORKFLOW_ID_LENGTH);
+  assert.equal(id, `remoteProfileLookupWorkflow:sha256:${sha256Hex(payload)}`);
+  assert.ok(id.length <= 255);
 });
 
-test('remote profile lookup Workflow ID stays bounded when the activity URI path is padded further', () => {
+test('remote profile lookup Workflow ID stays within the varchar(255) limit for a padded activity URI', () => {
   const id = remoteProfileLookupWorkflow.workflowIdFromArgs({
     ...longLookupInput,
     receipt: {
@@ -124,6 +107,6 @@ test('remote profile lookup Workflow ID stays bounded when the activity URI path
     },
   });
 
-  assert.ok(id.length <= MAX_WORKFLOW_ID_LENGTH);
+  assert.ok(id.length <= 255);
   assert.ok(id.startsWith('remoteProfileLookupWorkflow:sha256:'));
 });

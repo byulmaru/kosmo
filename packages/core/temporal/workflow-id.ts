@@ -1,17 +1,18 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 
-export const MAX_WORKFLOW_ID_LENGTH = 255;
+// Gates the hashed Workflow ID for child starts computed inside Workflow code. Earlier histories
+// recorded the plain ID, so replay must keep producing it until those executions are gone.
+export const HASHED_WORKFLOW_ID_PATCH = 'hashed-remote-workflow-id-v1';
 
-// Temporal Postgres stores workflow_id as varchar(255). IDs at or under the limit keep the plain
-// format so in-flight dedup and replay of already-recorded child Workflow IDs are unchanged.
+// Temporal Postgres stores workflow_id as varchar(255). URI and handle payloads have no upper
+// bound, so they are always hashed instead of switching formats at a length threshold.
 // The workflow sandbox forbids node:crypto, hence @noble/hashes.
-export function boundedWorkflowId(prefix: string, payload: string): string {
-  const plain = `${prefix}:${payload}`;
-  if (plain.length <= MAX_WORKFLOW_ID_LENGTH) {
-    return plain;
-  }
+export function hashedWorkflowId(prefix: string, payload: string): string {
+  return `${prefix}:sha256:${bytesToHex(sha256(new TextEncoder().encode(payload)))}`;
+}
 
-  const digest = bytesToHex(sha256(new TextEncoder().encode(payload)));
-  return `${prefix}:sha256:${digest}`;
+// Only for replaying child starts recorded before HASHED_WORKFLOW_ID_PATCH. Do not use for new starts.
+export function legacyPlainWorkflowId(prefix: string, payload: string): string {
+  return `${prefix}:${payload}`;
 }

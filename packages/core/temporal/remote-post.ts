@@ -1,4 +1,4 @@
-import { boundedWorkflowId } from './workflow-id';
+import { hashedWorkflowId, legacyPlainWorkflowId } from './workflow-id';
 import type { WorkflowDefinition } from './client';
 import type { ActivityPubPostCreateInput } from './post-create';
 
@@ -57,18 +57,22 @@ export type RemotePostLookupResult =
       readonly documentBytes: number;
     };
 
+const remotePostLookupPayload = (input: RemotePostLookupInput): string =>
+  JSON.stringify([
+    input.objectUri,
+    input.signingProfileId ?? 'configured-local',
+    input.advertisingActorUri ?? 'any-author',
+    input.maxDocumentBytes ?? REMOTE_POST_LOOKUP_MAX_DOCUMENT_BYTES,
+  ]);
+
+// Pre-patch Workflow ID, used only where a child start is replayed from history.
+export const legacyRemotePostLookupWorkflowId = (input: RemotePostLookupInput): string =>
+  legacyPlainWorkflowId(REMOTE_POST_LOOKUP_WORKFLOW_TYPE, remotePostLookupPayload(input));
+
 export const remotePostLookupWorkflow: WorkflowDefinition<
   (input: RemotePostLookupInput) => Promise<RemotePostLookupResult>
 > = {
   workflow: REMOTE_POST_LOOKUP_WORKFLOW_TYPE,
   workflowIdFromArgs: (input) =>
-    boundedWorkflowId(
-      REMOTE_POST_LOOKUP_WORKFLOW_TYPE,
-      JSON.stringify([
-        input.objectUri,
-        input.signingProfileId ?? 'configured-local',
-        input.advertisingActorUri ?? 'any-author',
-        input.maxDocumentBytes ?? REMOTE_POST_LOOKUP_MAX_DOCUMENT_BYTES,
-      ]),
-    ),
+    hashedWorkflowId(REMOTE_POST_LOOKUP_WORKFLOW_TYPE, remotePostLookupPayload(input)),
 };
