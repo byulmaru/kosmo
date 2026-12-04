@@ -2281,6 +2281,52 @@ describe('Notification GraphQL Node boundary', () => {
     );
   });
 
+  test('counts unread Notifications for many Profiles without a query per Profile', async () => {
+    const auth = await createAuthenticatedSession();
+    const profileIds = [encodeGlobalId('Profile', auth.profile.id)];
+    for (const [index, unread] of [0, 1, 2, 3].entries()) {
+      const recipient = await createProfile(`batched-count-recipient-${index}`);
+      await addMembership(auth.account.id, recipient.id, AccountProfileRole.MEMBER);
+      for (let count = 0; count < unread; count += 1) {
+        const related = await createProfile(`batched-count-related-${index}-${count}`);
+        await createFollowNotification(recipient.id, related.id, undefined, auth.account.id);
+      }
+      profileIds.push(encodeGlobalId('Profile', recipient.id));
+    }
+    await createOperationalNotification(auth.account.id, {
+      href: '/batched-count-notice',
+      title: 'Batched count notice',
+    });
+
+    const single = await countDatabaseStatements(() =>
+      loadUnreadNotificationCounts(profileIds.slice(0, 1), auth.token),
+    );
+    const many = await countDatabaseStatements(() =>
+      loadUnreadNotificationCounts(profileIds, auth.token),
+    );
+
+    assertNoGraphQLErrors(single.result);
+    assertNoGraphQLErrors(many.result);
+    assert.deepEqual(
+      many.result.data?.nodes.map((profile) => profile?.unreadNotificationCount),
+      [1, 1, 2, 3, 4],
+    );
+    // Sentry flagged one membership and one count query per Profile in the app shell.
+    assert.equal(many.statements, single.statements);
+
+    const foreign = await createAuthenticatedSession();
+    const mixed = await loadUnreadNotificationCounts(
+      [profileIds[1]!, encodeGlobalId('Profile', foreign.profile.id)],
+      auth.token,
+    );
+    assert.deepEqual(
+      mixed.data?.nodes.map((profile) => profile?.unreadNotificationCount),
+      [1, null],
+    );
+    assert.equal(mixed.errors?.length, 1);
+    assert.equal(mixed.errors?.[0]?.extensions?.code, 'PERMISSION_DENIED');
+  });
+
   test('integrates Reaction rows into Node, mixed list, unread count and Read', async () => {
     const auth = await createAuthenticatedSession();
     const recipient = await createProfile('reaction-recipient');
@@ -3934,6 +3980,22 @@ const loadUnreadNotificationCounts = (ids: string[], token?: string) =>
     { ids },
     token,
   );
+
+const countDatabaseStatements = async <T>(run: () => Promise<T>) => {
+  const unsafe = pg.unsafe;
+  let statements = 0;
+  pg.unsafe = ((...args: Parameters<typeof unsafe>) => {
+    statements += 1;
+    return unsafe.apply(pg, args);
+  }) as typeof unsafe;
+
+  try {
+    const result = await run();
+    return { result, statements };
+  } finally {
+    pg.unsafe = unsafe;
+  }
+};
 
 const assertNoGraphQLErrors = (result: GraphQLResult<unknown>) => {
   assert.equal(result.errors, undefined, JSON.stringify(result.errors));

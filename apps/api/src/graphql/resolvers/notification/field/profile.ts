@@ -1,26 +1,20 @@
-import { AccountProfiles, db, Notifications } from '@kosmo/core/db';
+import { db, Notifications } from '@kosmo/core/db';
 import { PermissionDeniedError } from '@kosmo/core/error';
 import { resolveCursorConnection } from '@pothos/plugin-relay';
-import { and, asc, count, desc, eq, getColumns, gt, isNull, lt } from 'drizzle-orm';
+import { and, asc, desc, getColumns, gt, lt } from 'drizzle-orm';
 import { builder } from '@/graphql/builder';
+import { viewerAccountProfileLoader } from '@/graphql/resolvers/profile/loader/membership';
 import { Profile } from '@/graphql/resolvers/profile/ref';
 import { visibleViewerNotificationWhere } from '../access/visibility';
+import { unreadNotificationCountByProfileIdLoader } from '../loader/unread-count';
 import { Notification, NotificationConnection } from '../ref';
-import type { Database } from '@kosmo/core/db';
+import type { UserContext } from '@/context';
 import type { NotificationRow } from '../ref';
 
-const requireProfileNotificationMembership = async (
-  accountId: string,
-  profileId: string,
-  database: Database,
-) => {
-  const membership = await database
-    .select({ id: AccountProfiles.id })
-    .from(AccountProfiles)
-    .where(and(eq(AccountProfiles.accountId, accountId), eq(AccountProfiles.profileId, profileId)))
-    .limit(1);
+const requireProfileNotificationMembership = async (ctx: UserContext, profileId: string) => {
+  const membership = await viewerAccountProfileLoader(ctx).load(profileId);
 
-  if (membership.length === 0) {
+  if (!membership) {
     throw new PermissionDeniedError('Profile membership is required');
   }
 };
@@ -30,7 +24,7 @@ builder.objectField(Profile, 'notifications', (t) =>
     {
       type: Notification,
       resolve: async (profile, args, ctx) => {
-        await requireProfileNotificationMembership(ctx.session.accountId, profile.id, db);
+        await requireProfileNotificationMembership(ctx, profile.id);
 
         return resolveCursorConnection<Promise<NotificationRow[]>>(
           { args, toCursor: ({ id }) => id },
@@ -59,19 +53,10 @@ builder.objectField(Profile, 'unreadNotificationCount', (t) =>
     type: 'Int',
     nullable: true,
     resolve: async (profile, _, ctx) => {
-      await requireProfileNotificationMembership(ctx.session.accountId, profile.id, db);
+      await requireProfileNotificationMembership(ctx, profile.id);
 
-      const [result] = await db
-        .select({ count: count() })
-        .from(Notifications)
-        .where(
-          and(
-            visibleViewerNotificationWhere({ ctx, profileId: profile.id }),
-            isNull(Notifications.readAt),
-          ),
-        );
-
-      return result?.count ?? 0;
+      const { count } = await unreadNotificationCountByProfileIdLoader(ctx).load(profile.id);
+      return count;
     },
   }),
 );
