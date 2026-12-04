@@ -2281,6 +2281,89 @@ describe('Notification GraphQL Node boundary', () => {
     );
   });
 
+  test('counts unread Notifications for many Profiles without a query per Profile', async () => {
+    const auth = await createAuthenticatedSession();
+    const profileIds = [encodeGlobalId('Profile', auth.profile.id)];
+    for (const [index, unread] of [0, 1, 2, 3].entries()) {
+      const recipient = await createProfile(`batched-count-recipient-${index}`);
+      await addMembership(auth.account.id, recipient.id, AccountProfileRole.MEMBER);
+      for (let count = 0; count < unread; count += 1) {
+        const related = await createProfile(`batched-count-related-${index}-${count}`);
+        await createFollowNotification(recipient.id, related.id, undefined, auth.account.id);
+      }
+      profileIds.push(encodeGlobalId('Profile', recipient.id));
+    }
+    await createOperationalNotification(auth.account.id, {
+      href: '/batched-count-notice',
+      title: 'Batched count notice',
+    });
+    const singleProfileAuth = await createAuthenticatedSession();
+
+    // Sentry flagged one membership and one count query per Profile in the app shell query.
+    const singleShell = await recordDatabaseStatements(() =>
+      loadShellUnreadNotificationCounts(singleProfileAuth.token),
+    );
+    const manyShell = await recordDatabaseStatements(() =>
+      loadShellUnreadNotificationCounts(auth.token),
+    );
+    assertNoGraphQLErrors(singleShell.result);
+    assertNoGraphQLErrors(manyShell.result);
+    assert.deepEqual(
+      manyShell.result.data?.me?.profiles.map(({ id, unreadNotificationCount }) => [
+        id,
+        unreadNotificationCount,
+      ]),
+      [
+        [profileIds[0], 1],
+        [profileIds[1], 1],
+        [profileIds[2], 2],
+        [profileIds[3], 3],
+        [profileIds[4], 4],
+      ],
+    );
+    assert.equal(
+      manyShell.result.data?.currentSession?.selectedProfile?.unreadNotificationCount,
+      1,
+    );
+    assert.ok(singleShell.statements.length > 0);
+    assert.equal(
+      manyShell.statements.length,
+      singleShell.statements.length,
+      JSON.stringify({ single: singleShell.statements, many: manyShell.statements }, null, 2),
+    );
+
+    const singleNode = await recordDatabaseStatements(() =>
+      loadUnreadNotificationCounts(profileIds.slice(0, 1), auth.token),
+    );
+    const manyNodes = await recordDatabaseStatements(() =>
+      loadUnreadNotificationCounts(profileIds, auth.token),
+    );
+    assertNoGraphQLErrors(singleNode.result);
+    assertNoGraphQLErrors(manyNodes.result);
+    assert.deepEqual(
+      manyNodes.result.data?.nodes.map((profile) => profile?.unreadNotificationCount),
+      [1, 1, 2, 3, 4],
+    );
+    assert.ok(singleNode.statements.length > 0);
+    assert.equal(
+      manyNodes.statements.length,
+      singleNode.statements.length,
+      JSON.stringify({ single: singleNode.statements, many: manyNodes.statements }, null, 2),
+    );
+
+    const foreign = await createAuthenticatedSession();
+    const mixed = await loadUnreadNotificationCounts(
+      [profileIds[1]!, encodeGlobalId('Profile', foreign.profile.id)],
+      auth.token,
+    );
+    assert.deepEqual(
+      mixed.data?.nodes.map((profile) => profile?.unreadNotificationCount),
+      [1, null],
+    );
+    assert.equal(mixed.errors?.length, 1);
+    assert.equal(mixed.errors?.[0]?.extensions?.code, 'PERMISSION_DENIED');
+  });
+
   test('integrates Reaction rows into Node, mixed list, unread count and Read', async () => {
     const auth = await createAuthenticatedSession();
     const recipient = await createProfile('reaction-recipient');
@@ -3932,6 +4015,37 @@ const loadUnreadNotificationCounts = (ids: string[], token?: string) =>
       }
     }`,
     { ids },
+    token,
+  );
+
+const recordDatabaseStatements = async <T>(run: () => Promise<T>) => {
+  const unsafe = pg.unsafe;
+  const statements: string[] = [];
+  pg.unsafe = ((...args: Parameters<typeof unsafe>) => {
+    statements.push(args[0]);
+    return unsafe.apply(pg, args);
+  }) as typeof unsafe;
+
+  try {
+    const result = await run();
+    return { result, statements };
+  } finally {
+    pg.unsafe = unsafe;
+  }
+};
+
+const loadShellUnreadNotificationCounts = (token: string) =>
+  requestGraphQL<{
+    currentSession: {
+      selectedProfile: { id: string; unreadNotificationCount: number } | null;
+    } | null;
+    me: { profiles: Array<{ id: string; unreadNotificationCount: number }> } | null;
+  }>(
+    `query ShellUnreadNotificationCounts {
+      me { profiles { id unreadNotificationCount } }
+      currentSession { selectedProfile { id unreadNotificationCount } }
+    }`,
+    {},
     token,
   );
 
