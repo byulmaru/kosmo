@@ -14,21 +14,26 @@ concurrency:
 
 jobs:
   test-suites:
-    name: Test (${{ matrix.name }})
+    name: Test (${{ matrix.suite }}${{ matrix.shard && format(' {0}/{1}', matrix.shard, matrix.shard_total) || '' }})
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     env:
       KOSMO_TEST_REDIS_URL: ${{ matrix.redis && 'redis://127.0.0.1:63799' || '' }}
-      KOSMO_TEST_SHARD: ${{ matrix.shard || '' }}
+      KOSMO_TEST_SHARD: ${{ matrix.shard && format('{0}/{1}', matrix.shard, matrix.shard_total) || '' }}
     strategy:
       fail-fast: false
       matrix:
+        # Suites listed here run as suite × shard jobs. Entries in `include` whose suite is
+        # not listed here become single unsharded jobs.
+        suite: [Fedify, API]
+        shard: [1, 2, 3]
+        shard_total: [3]
         include:
-          - name: Root
+          - suite: Root
             command: pnpm test:eslint
-          - name: Admin
+          - suite: Admin
             command: pnpm --filter @kosmo/admin test
-          - name: Helm
+          - suite: Helm
             command: |
               set -euo pipefail
               helm lint apps/helm --set env=dev
@@ -37,41 +42,26 @@ jobs:
               helm template kosmo apps/helm --namespace kosmo-prod --set env=prod --set imageDigest=sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa >/dev/null
               ruby apps/helm/temporal-namespace.test.rb
               ruby scripts/production-release.test.rb
-          - name: Core
+          - suite: Core
             command: pnpm test:temporal -- pnpm --filter @kosmo/core test
             database: true
             redis: true
-          - name: Fedify 1/3
+          - suite: Fedify
             command: pnpm test:temporal -- pnpm --filter @kosmo/fedify test
             database: true
-            shard: '1/3'
-          - name: Fedify 2/3
-            command: pnpm test:temporal -- pnpm --filter @kosmo/fedify test
-            database: true
-            shard: '2/3'
-          - name: Fedify 3/3
-            command: pnpm test:temporal -- pnpm --filter @kosmo/fedify test
-            database: true
-            shard: '3/3'
-          - name: API 1/2
+          - suite: API
             command: pnpm test:temporal -- pnpm --filter @kosmo/api test
             database: true
             redis: true
-            shard: '1/2'
-          - name: API 2/2
-            command: pnpm test:temporal -- pnpm --filter @kosmo/api test
-            database: true
-            redis: true
-            shard: '2/2'
-          - name: App
+          - suite: App
             command: pnpm --filter @kosmo/app test
             playwright: true
-          - name: Web
+          - suite: Web
             command: pnpm --filter @kosmo/web check && pnpm --filter @kosmo/web test:unit
-          - name: Worker unit, workflow
+          - suite: Worker unit, workflow
             command: pnpm --filter @kosmo/worker test:unit && pnpm test:temporal -- pnpm --filter @kosmo/worker test:workflow
             redis: true
-          - name: Worker database
+          - suite: Worker database
             command: pnpm test:temporal -- pnpm --filter @kosmo/worker test:database
             database: true
             redis: true
@@ -128,7 +118,7 @@ jobs:
           docker compose -f docker-compose.test.yml up -d redis
           timeout 30 sh -c 'until docker compose -f docker-compose.test.yml exec -T redis redis-cli ping >/dev/null 2>&1; do sleep 1; done'
 
-      - name: Run ${{ matrix.name }} tests
+      - name: Run ${{ matrix.suite }} tests
         run: ${{ matrix.command }}
 
       - name: Clean up test database
