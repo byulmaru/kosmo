@@ -60,6 +60,10 @@ spec:
               value: kosmo_runtime
             - name: PGDATABASE
               value: kosmo
+            - name: TEMPORAL_ADDRESS
+              value: {{ .Values.temporal.frontendAddress | quote }}
+            - name: TEMPORAL_NAMESPACE
+              value: {{ include "kosmo.temporalNamespaceName" . | quote }}
           startupProbe:
             httpGet:
               path: /healthz
