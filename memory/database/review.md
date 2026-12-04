@@ -33,10 +33,6 @@
 - Are CDN URL and Object Storage key responsibilities kept separate?
 - Are ActivityPub/AT Protocol detail tables deferred until implementation needs are concrete?
 - Is the MVP schema small while preserving expensive-to-change boundaries?
-- Does each explicit application lock protect a documented critical invariant whose failure would cause severe or
-  difficult-to-reverse harm?
-- Could a constraint, atomic conditional write, conflict handling, idempotency, or bounded retry replace the lock?
-- Are benign social races, especially Follow Request races, handled without explicit pessimistic locking?
 
 ## Response Shape For Reviews
 

@@ -1,10 +1,5 @@
 # Commit Policy Memory
 
-## Purpose
-
-- 커밋 단위, staging 범위, 커밋 메시지를 판단할 때 적용한다.
-- 기본 운영 규칙은 먼저 `memory/commit-pr.md`를 따른다.
-
 ## Commit Policy
 
 - 커밋은 "완전히 정리된 서사"보다 "되돌릴 수 있는 작업 체크포인트"에 가깝게 취급한다.

@@ -25,10 +25,7 @@
 
 ## Disposable test database
 
-- 공용 `kosmo_test` schema가 현재 코드보다 뒤처져 DB-backed 테스트가 실패하면 `pnpm db:test:reset && pnpm db:test:push`로 초기화한 뒤 다시 검증한다.
-- 병렬 작업이나 테스트 간 격리가 필요하면 `node scripts/test-db.mjs run -- <command>`로 고유 test database를 할당한다.
 - Core services, Fedify, API integration과 Worker database 테스트는 `packages/core/db/test-file-database.ts` preload로 테스트 파일 프로세스마다 실행 DB를 template으로 복제한 `<실행 DB>_file_<hex>` DB를 쓰고, 최대 4개 파일을 동시에 실행한다. 복제 DB는 `scripts/test-db.mjs`의 `run`과 `drop`이 실행 DB와 함께 지운다. 테스트 파일은 다른 파일이 만든 데이터에 의존하지 않고 필요한 데이터를 직접 준비한다. 동시 실행 수 4는 CI runner(4 vCPU)에 맞춘 값이며, 바꿀 때는 `docker-compose.test.yml`의 `max_connections`도 함께 검토한다.
 - test database의 schema 불일치를 구현 결함으로 판단하기 전에 위 초기화 또는 격리 절차로 재현 여부를 확인한다.
 - workspace package의 기본 `test`는 해당 package의 전체 테스트를 실행한다. 타입 검사와 schema 검사는 Lint 워크플로가 실행하는 `lint:*` script가 소유하므로 `test`에 다시 넣지 않는다. API integration처럼 DB가 필요한 suite는 package 단위 aggregate script 하나가 격리 DB를 준비해 전체 suite를 실행하며, 개별 테스트 파일 선택용 root script를 추가하지 않는다.
-- CI는 Worker의 unit·workflow 그룹과 database 그룹을 별도 잡으로 실행한다.
 - 특정 API integration 파일만 디버깅할 때는 package manifest에 파일별 alias를 늘리지 말고 준비된 test DB에서 Node test runner에 파일 경로를 직접 전달한다.

@@ -6,8 +6,6 @@
 
 ## CodeGraph in linked worktrees
 
-- 이 저장소에서 CodeGraph가 초기화된 것으로 보는 기준은 현재 worktree에 `.codegraph/codegraph.db`가 있는 경우다. `.codegraph/`에 `.gitignore`만 있으면 초기화된 index가 아니다.
-- linked worktree에서는 사용자 승인 없이 `codegraph init`을 실행하지 않는다.
 - 현재 worktree에 local index가 없으면 `git worktree list --porcelain`으로 `main` checkout을 찾는다. 그 checkout에 `.codegraph/codegraph.db`가 있으면 절대 경로를 CodeGraph의 `projectPath`로 전달해 read-only structural baseline으로만 사용하며, machine-specific checkout 경로를 repository 파일에 기록하지 않는다.
 - shared baseline을 사용하기 전 `codegraph status <main-checkout-path>`로 index freshness를 확인한다. freshness를 확인할 수 없거나 pending/stale이면 baseline 전체를 stale로 보고 current-worktree reads와 targeted searches를 사용한다.
 - baseline에 의존하기 전 baseline과 current worktree의 차이, staged·unstaged·untracked 경로를 양쪽에서 수집한다. 해당 경로와 이를 가로지르는 관계의 CodeGraph 결과는 hint로만 보고 current worktree를 직접 확인한다.

@@ -1,7 +1,7 @@
 schema: spec-driven-decisions
 
 context: |
-  OpenSpec은 선택적인 단기 세션 하네스다. 현재 사용자 합의와 canonical·Linear의
+  OpenSpec은 선택적인 단기 세션 하네스다. 현재 사용자 합의와 canonical·GitHub issue의
   비즈니스 요구사항·관찰 가능한 보장·정책·범위를 실행하는 데 필요한 goal,
   non-goals, constraints, verification, progress만 기록한다.
   하네스는 요구사항·권위·영구 구현 결정을 추가하지 않으며, 불필요한 내용은

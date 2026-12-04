@@ -15,12 +15,14 @@
 `ProfileNameBlock`은 이름과 핸들만 소유하고, 소비처는 아래 규격을 명시적으로 선택한다.
 화면 폭에 따라 typography를 자동 축소하지 않는다.
 
-| variant   | 이름                         | 핸들                      | 소비처                                        |
-| --------- | ---------------------------- | ------------------------- | --------------------------------------------- |
-| `default` | `UI/Label/L` — 16/24/600     | `UI/Copy/M` — 14/20/400   | 게시물·작성기·원문 출처·프로필 공개 범위 설정 |
-| `compact` | `UI/Label/M` — 14/20/600     | `UI/Copy/S` — 12/15.6/400 | `ProfileListItem`, `FollowRequestListItem`    |
-| `inline`  | `UI/Label/L` — 16/24/600     | `UI/Copy/M` — 14/20/400   | Reply/Mention 알림 작성자 한 줄               |
-| `hero`    | `UI/Heading/M` — 24/27.6/700 | `UI/Copy/M` — 14/20/400   | `ProfileHero`                                 |
+각 variant의 이름·핸들 크기, weight, line-height는 `apps/app/src/theme/tokens.ts`의 `textStyles`가 정한다.
+
+| variant   | 소비처                                        |
+| --------- | --------------------------------------------- |
+| `default` | 게시물·작성기·원문 출처·프로필 공개 범위 설정 |
+| `compact` | `ProfileListItem`, `FollowRequestListItem`    |
+| `inline`  | Reply/Mention 알림 작성자 한 줄               |
+| `hero`    | `ProfileHero`                                 |
 
 - `default`와 `compact`는 이름·핸들을 각각 한 줄로 말줄임하며, 필요한 경우 `href`로 identity 전체를 링크로 만든다.
 - `inline`은 이름과 핸들을 같은 줄에 두고 이름을 우선한다. 폭이 부족하면 핸들이 먼저 줄어들고 이름도

@@ -15,15 +15,6 @@ Canonical 비즈니스 요구사항
 필요한 경우에만 위 작업을 돕는 OpenSpec 세션 하네스
 ```
 
-정리하면, 사용자와 현재 canonical·GitHub Issue에 명시된 비즈니스 요구사항이 authority다. OpenSpec은 그것을
-실행하는 동안 작업 기억을 제공할 수 있지만 authority를 대신하지 않는다.
-
-OpenSpec CLI나 skill이 제공하는 기본 artifact·gate·lifecycle은 이 저장소의 scope·authority·optionality 정책을
-덮지 않는다. 예전 Domain·Issue·OpenSpec artifact를 다음 단계로 넘기는 gate는 구현 prerequisite가 아니다.
-제품·배포의 실제 운영 승인 gate와 과거에 확정된 비즈니스 결정은 각자의 권위를 그대로 유지한다. Historical
-archive는 필요하면 `--skip-specs`로 처리하며, 세션을 닫을 때는 실제로 남은 요구사항과 검증 증거만
-pending/handoff로 보존한다.
-
 ## 현재 사용자 합의
 
 현재 사용자 합의는 이 작업 범위에서 사용자가 명확하게 지시·선택·확인한 내용이다. 일반 대화도 충분하며
@@ -106,15 +97,6 @@ middleware를 사용한다”는 구현 선택이다.
 
 ### 수명과 수정
 
-- 하네스는 세션과 현재 작업 결과에 종속된다. 구현 중 발견한 사실에 따라 언제든 줄이거나 고친다.
-- 필요 없어진 task는 수행하지 않고 `Not needed`로 표시하거나 삭제한다. checkbox를 채우기 위해 구현을 늘리지
-  않는다. 아직 필요한 비즈니스 요구사항을 불필요하다는 이유로 버리지 말고 `Pending` 또는 handoff로 남긴다.
-- 완료된 작업은 PR의 코드·테스트·검증 결과가 source of truth다. OpenSpec task 완료나 archive는 PR readiness,
-  GitHub Issue 완료 또는 배포 승인의 전제조건이 아니다.
-- 사용·완료·superseded된 하네스는 가능하면 구현 PR 안에서 `--skip-specs`로 archive한다. 이는 저장 정리와
-  과거 맥락을 위한 기본 선호일 뿐 PR readiness·completion gate가 아니며, 이 선호만을 위한 archive-only
-  issue·PR를 만들지 않는다. 실제로 남은 요구사항·검증은 pending/handoff로 보존한다. 오래된 change, strict
-  validation 통과, 다른 OpenSpec의 참조만으로 현재 요구사항·구현·리뷰 범위를 넓히지 않는다.
 - 기존 OpenSpec을 이어받을 때는 매번 현재 사용자 요청과 canonical·GitHub Issue를 독립적으로 확인한다. 이전
   artifact의 내용은 참고 자료일 뿐 자동으로 상속되는 요구사항이 아니다.
 
@@ -140,10 +122,6 @@ OpenSpec의 scenario가 현재 요구사항에 필요하지 않다면 그 scenar
   검증을 대신하지 않는다.
 - 리뷰 finding은 canonical·GitHub Issue·사용자 지시의 요구사항, 실제 runtime 동작, 보안·운영 위험과 검증 증거를
   근거로 작성한다. OpenSpec에만 적힌 구현 task나 접근을 지키지 않았다는 이유로 blocker를 만들지 않는다.
-- PR에 기록할 중요한 결정은 관찰 가능한 행동, 데이터 의미, 보안, 호환성, 롤아웃 또는 가역성에 영향을 주는
-  선택이다. 이 결정이 제품 계약을 바꾸면 PR에만 남기지 않고 canonical·GitHub Issue를 먼저 갱신한다.
-- 구현 선택과 후속 아이디어는 PR의 구현 맥락으로 남긴다. 독립적인 비즈니스 결과·운영 위험·롤아웃 결과가
-  생긴 경우에만 후속 이슈를 만들고, 제품 정책·보안 보장·롤아웃 결정은 canonical·GitHub Issue에 남긴다.
 
 ## 완료 기준
 
@@ -153,11 +131,6 @@ PR과 작업은 다음을 충족하면 완료할 수 있다.
 - 필요한 문서 변경이 canonical·GitHub Issue에 반영됐다.
 - 담당 테스트와 focused validation이 실제 결과와 실패 경로를 증명한다.
 - 알려진 제한과 후속 범위의 ownership이 PR 또는 GitHub Issue에 드러난다.
-
-OpenSpec을 만들었다는 이유로 별도의 gate 승인, 모든 task 수행, 전체 change archive 또는 다른 PR의 완료를
-기다리지 않는다. 여러 PR이 하나의 사용자 결과를 나누어 전달하는 경우에도 각 PR은 자신이 소유한 결과와
-검증을 기준으로 readiness를 판단한다. 필요한 cross-slice 통합 검증은 해당 scoped 결과의 완료 증거로 계속
-수행하며, 독립된 결과·owner·lifecycle이 있을 때만 별도 이슈로 분리한다.
 
 ## 예외와 금지 패턴
 

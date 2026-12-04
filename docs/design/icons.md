@@ -76,44 +76,46 @@ back에 chevron을 사용하지 않는다.
 
 ## Current Lucide inventory
 
-| 영역             | semantic role              | Lucide glyph                   | 주요 production 소비처                                                                  |
-| ---------------- | -------------------------- | ------------------------------ | --------------------------------------------------------------------------------------- |
-| Shell            | 홈                         | `House`                        | `BottomTabBar`, `SidebarNavigation`                                                     |
-| Shell            | 검색                       | `Search`                       | `BottomTabBar`, `SidebarNavigation`, Search input                                       |
-| Shell            | 글쓰기                     | `SquarePen`                    | `BottomTabBar`, `SidebarNavigation`                                                     |
-| Shell            | 알림                       | `Bell`                         | `BottomTabBar`, `SidebarNavigation`                                                     |
-| Shell            | 프로필                     | Avatar `28` / `UserRound` `20` | `SidebarNavigation`                                                                     |
-| Shell            | 팔로우 요청                | `UserRoundPlus`                | Home, `SidebarNavigation`                                                               |
-| Shell            | 북마크                     | `Bookmark`                     | `SidebarNavigation`, `PostActionBar`                                                    |
-| Shell            | 설정                       | `Settings`                     | `SidebarNavigation`                                                                     |
-| Shell            | 디스코드 커뮤니티 참여하기 | `UsersRound` (20, stroke 2)    | Web `SidebarNavigation`; Figma sync·runtime 검증 대기                                   |
-| Shell            | 피드백                     | `Mail`                         | `SidebarNavigation`                                                                     |
-| Shell            | 메뉴·drawer 열기           | `Menu`                         | Search route, `UniversalShell`                                                          |
-| Shell            | 로그아웃                   | `LogOut`                       | `SidebarNavigation`, `ActionMenu`                                                       |
-| Profile switcher | 펼치기·접기                | `ChevronDown`, `ChevronUp`     | `ProfileSwitcher`                                                                       |
-| Profile switcher | 프로필 추가                | `Plus`                         | `ProfileSwitcher`                                                                       |
-| Profile switcher | 선택됨                     | `Check`                        | `ProfileSwitcher`                                                                       |
-| Navigation       | 뒤로                       | `ArrowLeft` 또는 `ChevronLeft` | Search, Profile Edit, Post detail, Settings, `UniversalShell`; Confirmed migration 참고 |
-| Navigation       | 다음 destination           | `ChevronRight`                 | Settings rows                                                                           |
-| Post action      | 답글                       | `MessageCircle`                | `PostActionBar`, list metadata, reply notification                                      |
-| Post action      | 재게시                     | `Repeat2`                      | `RepostAction`, repost notification                                                     |
-| Post action      | 인용                       | `Quote`                        | `RepostAction` 인용하기 메뉴                                                            |
-| Post action      | 반응                       | `Heart`                        | `PostActionBar`                                                                         |
-| Post action      | 더보기                     | `MoreHorizontal`               | `PostActionBar`, deletion menu trigger                                                  |
-| Post action      | 삭제                       | `Trash2`                       | `PostDeletionAction`                                                                    |
-| Post action      | 링크 복사                  | `Link2`                        | `PostMoreMenu`                                                                          |
-| Media            | 이미지 추가                | `ImagePlus`                    | `PostComposerMediaControls`                                                             |
-| Media            | 업로드 다시 시도           | `RefreshCw`                    | `PostComposerMediaControls`                                                             |
-| Media            | 학습방지 필터 적용 상태    | `Shield`                       | `PostMediaImage`, `ViewerImage`, `PostRequestCard`                                      |
-| Profile          | 이미지 편집                | `Camera`                       | `ProfileEditImageFields`                                                                |
-| Visibility       | 공개                       | `Globe`                        | 공개 범위 표시                                                                          |
-| Visibility       | 조용한 공개                | `Moon`                         | 공개 범위 표시                                                                          |
-| Visibility       | 팔로워만                   | `Lock`                         | 공개 범위 표시                                                                          |
-| Visibility       | 언급한 프로필만            | `AtSign`                       | 공개 범위 표시                                                                          |
-| Search           | 최근 검색                  | `History`                      | Search route                                                                            |
-| Notification     | 팔로우                     | `UserPlus`                     | `NotificationListItem`                                                                  |
-| Notification     | 반응                       | `Smile`                        | `NotificationListItem`                                                                  |
-| Notification     | 수정 알림                  | `Pencil`                       | `NotificationListItem`                                                                  |
+소비처는 `apps/app/src`에서 해당 Lucide export를 검색해 확인한다. 이 표는 semantic role과 glyph 매핑만 보존한다.
+
+| 영역             | semantic role              | Lucide glyph                   |
+| ---------------- | -------------------------- | ------------------------------ |
+| Shell            | 홈                         | `House`                        |
+| Shell            | 검색                       | `Search`                       |
+| Shell            | 글쓰기                     | `SquarePen`                    |
+| Shell            | 알림                       | `Bell`                         |
+| Shell            | 프로필                     | Avatar `28` / `UserRound` `20` |
+| Shell            | 팔로우 요청                | `UserRoundPlus`                |
+| Shell            | 북마크                     | `Bookmark`                     |
+| Shell            | 설정                       | `Settings`                     |
+| Shell            | 디스코드 커뮤니티 참여하기 | `UsersRound` (20, stroke 2)    |
+| Shell            | 피드백                     | `Mail`                         |
+| Shell            | 메뉴·drawer 열기           | `Menu`                         |
+| Shell            | 로그아웃                   | `LogOut`                       |
+| Profile switcher | 펼치기·접기                | `ChevronDown`, `ChevronUp`     |
+| Profile switcher | 프로필 추가                | `Plus`                         |
+| Profile switcher | 선택됨                     | `Check`                        |
+| Navigation       | 뒤로                       | `ArrowLeft` 또는 `ChevronLeft` |
+| Navigation       | 다음 destination           | `ChevronRight`                 |
+| Post action      | 답글                       | `MessageCircle`                |
+| Post action      | 재게시                     | `Repeat2`                      |
+| Post action      | 인용                       | `Quote`                        |
+| Post action      | 반응                       | `Heart`                        |
+| Post action      | 더보기                     | `MoreHorizontal`               |
+| Post action      | 삭제                       | `Trash2`                       |
+| Post action      | 링크 복사                  | `Link2`                        |
+| Media            | 이미지 추가                | `ImagePlus`                    |
+| Media            | 업로드 다시 시도           | `RefreshCw`                    |
+| Media            | 학습방지 필터 적용 상태    | `Shield`                       |
+| Profile          | 이미지 편집                | `Camera`                       |
+| Visibility       | 공개                       | `Globe`                        |
+| Visibility       | 조용한 공개                | `Moon`                         |
+| Visibility       | 팔로워만                   | `Lock`                         |
+| Visibility       | 언급한 프로필만            | `AtSign`                       |
+| Search           | 최근 검색                  | `History`                      |
+| Notification     | 팔로우                     | `UserPlus`                     |
+| Notification     | 반응                       | `Smile`                        |
+| Notification     | 수정 알림                  | `Pencil`                       |
 
 ## Confirmed migration
 

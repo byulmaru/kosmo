@@ -1,13 +1,5 @@
 # Git PR Workflow Memory
 
-## Purpose
-
-- 브랜치 생성, push, PR 생성/수정, 기본 stacked PR 작업을 할 때 적용한다.
-- 기본 운영 규칙은 먼저 `memory/commit-pr.md`를 따른다.
-- 커밋 단위와 staging은 `memory/commit-policy.md`를 따른다.
-- 복잡한 rebase, reparent, squash merge 이후 Stack 유지보수는
-  `memory/git-stack-maintenance.md`를 따른다.
-
 ## Source Of Truth
 
 - `gh stack view --json`의 trunk와 branch order, Git 브랜치 ancestry, GitHub PR REST API의
@@ -23,8 +15,6 @@
   - 없을 때 사용자 환경에 설치: `gh extension install github/gh-stack`
 - extension은 사용자 로컬 GitHub CLI에 설치하며 repository dependency나 workspace package로
   추가하지 않는다.
-- extension이 없으면 설치하고, `gh stack` 오류는 원인을 진단해 복구 가능한 설치·환경·사용법 문제를 고친 뒤 공식 명령으로 재시도한다. 복구할 수 없으면 현재 local/remote 상태와 blocker를 보고한다.
-  `gh pr create`, extension이 제안하는 ordinary unstacked PR fallback, 수동 Stack/base metadata 수정으로 우회하지 않는다.
 - 1-layer Stack은 local tracking과 `gh stack submit` 경로를 사용하지만 GitHub REST의 PR
   `stack` 필드는 `null`이다. 원격 Stack 객체는 PR이 2개 이상일 때 생성된다.
 
@@ -41,8 +31,6 @@
 
 ## Branch Policy
 
-- 브랜치 이름은 자유롭게 정하며 이슈 번호를 반드시 포함할 필요는 없다.
-- 관련 GitHub issue는 PR 본문에 `Closes #<번호>`(작업으로 해결) 또는 `Refs #<번호>`(참조만)로 연결한다.
 - 이미 열린 이슈의 완료 과정에서 발견된 작은 후속 수정·hotfix가 같은 목표와 검증 책임 안에 있으면 새
   GitHub issue를 만들지 않고 같은 PR 본문에서 기존 이슈를 `Closes #`로 연결한다. 새 deliverable, 독립된
   우선순위·소유권 또는 별도 완료 조건이 생긴 경우에만 이슈를 분리한다.
@@ -52,15 +40,14 @@
 
 ## Create A Branch
 
-- 새 작업은 단일 PR이어도 1-layer Stack으로 시작한다.
-  - `git fetch origin`
+- `git fetch origin`
   - `git switch main`
   - `git pull --ff-only`
   - `gh stack init --base main <branch>`
 - 후속 PR 브랜치는 current top에서만 Stack에 추가한다.
   - `gh stack top`
   - `gh stack add <branch>`
-- `gh stack add`는 현재 HEAD에서 새 branch를 만들고 Stack top으로 checkout한다. branch 이름은 자유롭게 정하고, 관련 GitHub issue는 PR 본문의 `Closes #`/`Refs #`로 연결한다.
+- `gh stack add`는 현재 HEAD에서 새 branch를 만들고 Stack top으로 checkout한다.
 
 ## Adopt Existing Branches Or Pull Requests
 
@@ -105,8 +92,6 @@
 
 ## CI And PR Completion
 
-- 구현 요청은 사용자가 명시적으로 PR을 요청하지 않아도 공식 `gh-stack` PR 제출을 기본으로 한다. 명시적인 local-only/no-PR 요청은 따른다. 변경이 검토 가능한 상태가 되면 생성·제출해 CI를 일찍 시작한다.
-- 테스트는 로컬에서 실행하지 않고 CI에서 실행한다. 로컬 테스트 실행을 PR 준비 조건으로 요구하지 않는다. PR 완료 보고와 Ready 전환은 PR 범위의 구현·문서와 필수 CI 검증을 모두 마친 뒤에 한다. 필수 CI는 최신 PR head SHA에서 모두 성공해야 하며, queued·pending·실패·확인 불가 상태에서는 완료로 보고하지 않는다.
 - `gh stack push` 또는 `gh stack submit` 뒤 최신 PR head SHA와 해당 commit의 필수 check 상태를 다시 조회한다. 변경으로 인한 CI 실패는 수정한 뒤 `gh stack push`로 게시하고 새 head SHA의 필수 CI 결과를 확인한다. 필요한 check가 누락·차단되었거나 외부 사유로 확인 불가능하면 최신 SHA와 check 상태를 근거로 완료가 미해결임을 보고하며 통과로 간주하지 않는다.
 - CI 성공은 PR check에 포함된 범위의 증거다. production·remote Sentry·device 동작 검증이나 merge·배포 승인을 뜻하지 않는다.
 
