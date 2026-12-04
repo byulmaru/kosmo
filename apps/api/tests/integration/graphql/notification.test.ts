@@ -2297,22 +2297,59 @@ describe('Notification GraphQL Node boundary', () => {
       href: '/batched-count-notice',
       title: 'Batched count notice',
     });
+    const singleProfileAuth = await createAuthenticatedSession();
 
-    const single = await countDatabaseStatements(() =>
+    // Sentry flagged one membership and one count query per Profile in the app shell query.
+    const singleShell = await recordDatabaseStatements(() =>
+      loadShellUnreadNotificationCounts(singleProfileAuth.token),
+    );
+    const manyShell = await recordDatabaseStatements(() =>
+      loadShellUnreadNotificationCounts(auth.token),
+    );
+    assertNoGraphQLErrors(singleShell.result);
+    assertNoGraphQLErrors(manyShell.result);
+    assert.deepEqual(
+      manyShell.result.data?.me?.profiles.map(({ id, unreadNotificationCount }) => [
+        id,
+        unreadNotificationCount,
+      ]),
+      [
+        [profileIds[0], 1],
+        [profileIds[1], 1],
+        [profileIds[2], 2],
+        [profileIds[3], 3],
+        [profileIds[4], 4],
+      ],
+    );
+    assert.equal(
+      manyShell.result.data?.currentSession?.selectedProfile?.unreadNotificationCount,
+      1,
+    );
+    assert.ok(singleShell.statements.length > 0);
+    assert.equal(
+      manyShell.statements.length,
+      singleShell.statements.length,
+      JSON.stringify({ single: singleShell.statements, many: manyShell.statements }, null, 2),
+    );
+
+    const singleNode = await recordDatabaseStatements(() =>
       loadUnreadNotificationCounts(profileIds.slice(0, 1), auth.token),
     );
-    const many = await countDatabaseStatements(() =>
+    const manyNodes = await recordDatabaseStatements(() =>
       loadUnreadNotificationCounts(profileIds, auth.token),
     );
-
-    assertNoGraphQLErrors(single.result);
-    assertNoGraphQLErrors(many.result);
+    assertNoGraphQLErrors(singleNode.result);
+    assertNoGraphQLErrors(manyNodes.result);
     assert.deepEqual(
-      many.result.data?.nodes.map((profile) => profile?.unreadNotificationCount),
+      manyNodes.result.data?.nodes.map((profile) => profile?.unreadNotificationCount),
       [1, 1, 2, 3, 4],
     );
-    // Sentry flagged one membership and one count query per Profile in the app shell.
-    assert.equal(many.statements, single.statements);
+    assert.ok(singleNode.statements.length > 0);
+    assert.equal(
+      manyNodes.statements.length,
+      singleNode.statements.length,
+      JSON.stringify({ single: singleNode.statements, many: manyNodes.statements }, null, 2),
+    );
 
     const foreign = await createAuthenticatedSession();
     const mixed = await loadUnreadNotificationCounts(
@@ -3981,11 +4018,11 @@ const loadUnreadNotificationCounts = (ids: string[], token?: string) =>
     token,
   );
 
-const countDatabaseStatements = async <T>(run: () => Promise<T>) => {
+const recordDatabaseStatements = async <T>(run: () => Promise<T>) => {
   const unsafe = pg.unsafe;
-  let statements = 0;
+  const statements: string[] = [];
   pg.unsafe = ((...args: Parameters<typeof unsafe>) => {
-    statements += 1;
+    statements.push(args[0]);
     return unsafe.apply(pg, args);
   }) as typeof unsafe;
 
@@ -3996,6 +4033,21 @@ const countDatabaseStatements = async <T>(run: () => Promise<T>) => {
     pg.unsafe = unsafe;
   }
 };
+
+const loadShellUnreadNotificationCounts = (token: string) =>
+  requestGraphQL<{
+    currentSession: {
+      selectedProfile: { id: string; unreadNotificationCount: number } | null;
+    } | null;
+    me: { profiles: Array<{ id: string; unreadNotificationCount: number }> } | null;
+  }>(
+    `query ShellUnreadNotificationCounts {
+      me { profiles { id unreadNotificationCount } }
+      currentSession { selectedProfile { id unreadNotificationCount } }
+    }`,
+    {},
+    token,
+  );
 
 const assertNoGraphQLErrors = (result: GraphQLResult<unknown>) => {
   assert.equal(result.errors, undefined, JSON.stringify(result.errors));
