@@ -354,7 +354,6 @@ export const MobileReplyLongBodyAutoSizeContract: Story = {
       );
     };
 
-    // The reply shell scrolls the parent out of view after its first layout; interact after that.
     await waitFor(() =>
       expect(parent.getBoundingClientRect().bottom).toBeLessThanOrEqual(
         scroll.getBoundingClientRect().top + 1,
@@ -424,7 +423,6 @@ export const MobileReplyInitialScrollYieldsToUserScrollContract: Story = {
     const lineHeight = Number.parseFloat(getComputedStyle(body).lineHeight);
     const bodyAutoSized = () => body.clientHeight >= lineHeight * 30 - 1;
 
-    // Scroll away before the browser reports the initial scroll position, as a fast user can.
     await new Promise<void>((resolve, reject) => {
       const channel = new MessageChannel();
       const deadline = performance.now() + 3000;
