@@ -368,6 +368,7 @@ function postNode(
     __typename: 'Post',
     id,
     createdAt: '2026-10-20T00:00:00Z',
+    lastEditedAt: null,
     state: 'ACTIVE',
     visibility: 'PUBLIC',
     isPinned: false,

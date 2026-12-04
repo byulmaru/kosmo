@@ -407,6 +407,7 @@ function payload(
           __typename: 'Post',
           id,
           createdAt: '2026-09-26T00:00:00Z',
+          lastEditedAt: null,
           profile,
           content: {
             id: `content-${id}`,

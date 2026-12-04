@@ -1,0 +1,13 @@
+import { Text } from 'react-native';
+
+export function PostEditedMarker() {
+  return (
+    <Text aria-hidden importantForAccessibility="no" testID="post-edited-marker">
+      {' *'}
+    </Text>
+  );
+}
+
+export function withPostEditedLabel(label: string): string {
+  return `${label}, 수정됨`;
+}

@@ -121,7 +121,10 @@ mockModule('@/theme/useOverlayMotion', {
 });
 mockModule('@/components/profile/ProfileNameBlock', { ProfileNameBlock: () => null });
 mockModule('@/components/ui/Avatar', { Avatar: () => null });
-mockModule('@/components/ui/TimestampText', { TimestampText: () => null });
+mockModule('@/components/ui/TimestampText', {
+  TimestampText: ({ children, testID }: { children?: ReactNode; testID?: string }) =>
+    createElement(native.Text, { testID }, children),
+});
 mockModule('@/lib/date', { formatTimelineTimestamp: () => 'timestamp' });
 mockModule('./PostBody', { PostBody: () => null });
 mockModule('./PostMediaViewerContext', { usePostMediaViewerHost: () => () => undefined });
@@ -200,6 +203,10 @@ const postData = {
   repostSource: null,
 };
 const post = postData as unknown as PostListItem_post$key;
+const editedPost = {
+  ...postData,
+  lastEditedAt: '2026-10-15T00:00:00.000Z',
+} as unknown as PostListItem_post$key;
 
 function feedbackIsPressed(): boolean {
   const tag = nativeHarness.tagByTestID('post-list-item-feedback');
@@ -292,6 +299,19 @@ test('the card pressed feedback follows direct touch and clears on release or ca
   assert.ok(feedbackIsPressed());
   await cancel(t);
   assertFeedbackRest();
+});
+
+test('a list card without a last edit time has no edited marker or label', async (t) => {
+  await mountPost(t);
+  assert.ok(nativeHarness.tagByTestID('post-timestamp'));
+  assert.equal(nativeHarness.tagByTestID('post-edited-marker'), undefined);
+  assert.equal(nativeHarness.tagByAccessibilityLabel('timestamp, 수정됨'), undefined);
+});
+
+test('a list card with a last edit time shows the marker and the edited label', async (t) => {
+  await mountPost(t, editedPost);
+  assert.ok(nativeHarness.tagByTestID('post-edited-marker'));
+  assert.ok(nativeHarness.tagByAccessibilityLabel('timestamp, 수정됨'));
 });
 
 test('an active ActionMenu row selects once without pressing its PostListItem ancestor', async (t) => {

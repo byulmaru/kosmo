@@ -860,6 +860,7 @@ function storyPost(postId: string, contentId: string | null) {
         }
       : null,
     createdAt: '2026-08-04T00:00:00.000Z',
+    lastEditedAt: null,
     id: postId,
     profile: {
       avatar: null,

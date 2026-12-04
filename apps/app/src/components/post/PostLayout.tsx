@@ -4,7 +4,7 @@ import { graphql, useFragment } from 'react-relay';
 import { ProfileNameBlock } from '@/components/profile/ProfileNameBlock';
 import { NavigationLink } from '@/components/shell/NavigationLink';
 import { Avatar } from '@/components/ui/Avatar';
-import { formatPostDate } from '@/lib/date';
+import { formatPostDate, formatPostEditedDate } from '@/lib/date';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
 import { usePostActionAuthentication } from './PostActionAuthentication';
@@ -27,6 +27,7 @@ const PostLayoutFragment = graphql`
   fragment PostLayout_post on Post {
     id
     createdAt
+    lastEditedAt
     visibility
     replyCount
     content {
@@ -287,6 +288,14 @@ export function PostLayout({
           <Text style={[styles.meta, { color: theme.textSecondary }]}>
             {formatPostDate(post.createdAt)} ·{' '}
             {visibilityLabels[post.visibility] ?? post.visibility}
+          </Text>
+        ) : null}
+        {!compact && post.lastEditedAt ? (
+          <Text
+            style={[styles.meta, { color: theme.textSecondary }]}
+            testID="post-layout-edited-meta"
+          >
+            {`마지막 수정 ${formatPostEditedDate(post.lastEditedAt)}`}
           </Text>
         ) : null}
         <View style={styles.engagement} testID="post-layout-engagement">

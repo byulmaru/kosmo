@@ -292,6 +292,7 @@ function makeCreatedPost({
     __typename: 'Post',
     content,
     createdAt: '2026-11-03T00:00:00.000Z',
+    lastEditedAt: null,
     id,
     isPinned: false,
     profile,

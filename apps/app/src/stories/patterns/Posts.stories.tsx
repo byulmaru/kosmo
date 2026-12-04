@@ -172,6 +172,12 @@ const oldPost = post({
   createdAt: '2026-04-27T21:14:00.000Z',
   id: 'old',
 });
+const editedPost = post({
+  bodyText: '수정된 게시글입니다.',
+  createdAt: '2026-04-27T21:14:00.000Z',
+  id: 'edited',
+  lastEditedAt: '2026-04-28T09:30:00.000Z',
+});
 const visibilityPosts = (['PUBLIC', 'UNLISTED', 'FOLLOWERS', 'DIRECT'] as const).map((visibility) =>
   post({
     bodyText: `${visibility} 게시글.`,
@@ -575,6 +581,14 @@ const quotePost = {
   repostCount: 3,
   viewerRepost: null,
 };
+const editedQuotePost = post({
+  bodyText: '수정된 인용 게시글입니다.',
+  createdAt: '2026-04-27T21:14:00.000Z',
+  id: 'edited-quote',
+  lastEditedAt: '2026-04-28T09:30:00.000Z',
+  profile: repostAuthor,
+  repostSource: sourcePost,
+});
 const mediaViewerQuotePost = {
   ...post({
     bodyText: `${longBody}\n${longBody}`,
@@ -985,6 +999,8 @@ const storyPosts = [
   visibilityOwnershipSourcePost,
   visibilityOwnershipQuotePost,
   visibilityOwnershipPureRepost,
+  editedPost,
+  editedQuotePost,
 ];
 const composerAvatarUrl =
   'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="96" height="96"%3E%3Crect width="96" height="96" fill="%232563eb"/%3E%3C/svg%3E';
@@ -3011,6 +3027,16 @@ function StoryPathname({ testID }: { testID: string }) {
     <Text style={{ display: 'none' }} testID={testID}>
       {usePathname()}
     </Text>
+  );
+}
+
+function PostLayoutEditedStory() {
+  const { posts } = usePostsStoryData();
+
+  return (
+    <PostLayout
+      post={requireFragment(requirePostById(posts, editedPost.id).layout, 'post layout edited')}
+    />
   );
 }
 
@@ -5481,6 +5507,28 @@ export const OrdinaryPost: Story = {
   render: () => <ProductionPostListItemStory postId="short" presentation="wide" />,
 };
 
+export const EditedPostListMarker: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const timestamp = canvas.getByTestId('post-timestamp');
+    await expect(within(timestamp).getByTestId('post-edited-marker')).toHaveTextContent('*');
+    await expect(timestamp).toHaveTextContent(/ \*$/);
+    await expect(canvas.getByLabelText(/, 수정됨$/)).toBeVisible();
+  },
+  render: () => <ProductionPostListItemStory postId="edited" presentation="wide" />,
+};
+
+export const EditedQuotePostListMarker: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const timestamp = canvas.getByTestId('post-timestamp');
+    await expect(within(timestamp).getByTestId('post-edited-marker')).toBeVisible();
+    await expect(timestamp).toHaveTextContent(/ \*$/);
+    await expect(canvas.getByLabelText(/, 수정됨$/)).toBeVisible();
+  },
+  render: () => <ProductionPostListItemStory postId="edited-quote" presentation="wide" />,
+};
+
 export const PostMediaViewerCompact: Story = {
   globals: { viewport: { isRotated: false, value: 'kosmoMobile' } },
   parameters: {
@@ -6030,6 +6078,15 @@ export const PostLayoutOwnsReactionSummary: Story = {
     expect(getComputedStyle(actionBarFrame).paddingBottom).toBe('12px');
   },
   render: () => <PostLayoutReactionSummaryStory />,
+};
+
+export const PostLayoutEditedMeta: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const editedMeta = await canvas.findByTestId('post-layout-edited-meta');
+    expect(editedMeta).toHaveTextContent(/^마지막 수정 \d{4}\. \d{2}\. \d{2} \S/);
+  },
+  render: () => <PostLayoutEditedStory />,
 };
 
 export const LinkedBodyKeepsDetailNavigationIsolated: Story = {

@@ -13,6 +13,7 @@ import { fontFamilies, radii, spacing, textStyles, typography } from '@/theme/to
 import { PostActionSurface } from './PostActionSurface';
 import { PostBody } from './PostBody';
 import { PostDetailBackground, PostDetailBackgroundFeedbackContext } from './PostDetailBackground';
+import { PostEditedMarker, withPostEditedLabel } from './PostEditedMarker';
 import { postListMetrics } from './postListMetrics';
 import { usePostMediaViewerHost } from './PostMediaViewerContext';
 import { usePostReplySurface } from './PostReplySurface';
@@ -30,6 +31,7 @@ const PostListRowFragment = graphql`
   fragment PostListRow_post on Post {
     id
     createdAt
+    lastEditedAt
     visibility
     content {
       id
@@ -448,9 +450,18 @@ function PostListRow({
             style={[styles.timeMetadata, { paddingTop: authorTopInset }]}
           >
             <Link asChild href={detailHref} push={Platform.OS !== 'web'}>
-              <Pressable accessibilityRole="link" style={styles.timeLink}>
+              <Pressable
+                accessibilityLabel={
+                  post.lastEditedAt
+                    ? withPostEditedLabel(formatTimelineTimestamp(post.createdAt))
+                    : undefined
+                }
+                accessibilityRole="link"
+                style={styles.timeLink}
+              >
                 <TimestampText testID="post-timestamp">
                   {formatTimelineTimestamp(post.createdAt)}
+                  {post.lastEditedAt ? <PostEditedMarker /> : null}
                 </TimestampText>
               </Pressable>
             </Link>

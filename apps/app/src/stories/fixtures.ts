@@ -150,6 +150,7 @@ export type StoryPost = {
   createdAt: string;
   id: string;
   isPinned: boolean;
+  lastEditedAt: string | null;
   profile: StoryProfile;
   reactionCounts: Array<{ count: number; type: string }>;
   repostCount: number;
@@ -169,6 +170,7 @@ export function post({
   contentWarning = null,
   id = 'post-1',
   isPinned = false,
+  lastEditedAt = null,
   media = [],
   profile: author = profile(),
   reactionCounts = [],
@@ -185,6 +187,7 @@ export function post({
   contentWarning?: string | null;
   id?: string;
   isPinned?: boolean;
+  lastEditedAt?: string | null;
   media?: Array<
     Omit<StoryMedia, 'aiProhibitFilterApplied'> & {
       aiProhibitFilterApplied?: StoryMedia['aiProhibitFilterApplied'];
@@ -225,6 +228,7 @@ export function post({
     createdAt,
     id,
     isPinned,
+    lastEditedAt,
     profile: author,
     reactionCounts,
     repostCount,
