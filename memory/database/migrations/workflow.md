@@ -5,8 +5,7 @@
 PostgreSQL/Drizzle schema를 변경하거나 리뷰할 때 이 문서를 사용한다. 특히 column/table/enum/constraint를
 rename, drop, rewrite하거나 기존 row의 의미를 바꾸는 변경은 구현 전에 이 절차로 전달 단위를 나눈다.
 
-이 문서는 repository 작업 순서와 production migration safety gate를 정의한다. 현재 dev migration runner의
-사용법은 `memory/script.md`, schema shape와 naming은 `memory/database-design.md`를 따른다. GitHub Issue에는
+이 문서는 repository 작업 순서와 production migration safety gate를 정의한다. schema shape와 naming은 `memory/database-design.md`를 따른다. GitHub Issue에는
 호환성·롤백·운영 결과를 기록하고, OpenSpec은 필요할 때 현재 세션의 검증 체크리스트로만 사용한다.
 
 ## Classify Before Generating SQL

@@ -13,7 +13,7 @@
 ## Authority / Provenance
 
 - Canonical: `docs/domain/objects/notification.md`의 Type별 생성 관계·조회 정책, `docs/domain/objects/profile-mute.md`의 상태·관계·조회 정책·제외/보류, `docs/domain/objects/profile-block.md`의 조회 정책.
-- Architecture: `docs/architecture/core-services.md`, `memory/coding-style.md`, `memory/temporal-workflows.md`.
+- Architecture: `docs/architecture/core-services.md`.
 - Design scope: `docs/design/notifications.md`, `docs/design/profile-mute-block.md`는 표시·상호작용의 소유 문서다. 이번 change는 UI 계약을 변경하지 않는다.
 - Linear Contract / Implementation: [PROD-327](https://linear.app/byulmaru/issue/PROD-327)의 전달 결과·포함/제외 범위·완료 조건과 `Domain / Issue Gate 승인 — 2026-09-10`. 이 작업의 사용자 메시지 `정정안 승인, OpenSpec 작성`으로 upstream 정정과 OpenSpec 작성 전환을 승인받았다.
 - Upstream: [PROD-273](https://linear.app/byulmaru/issue/PROD-273)·[PROD-276](https://linear.app/byulmaru/issue/PROD-276)의 기존 source 계약, [PROD-813](https://linear.app/byulmaru/issue/PROD-813)·[PROD-814](https://linear.app/byulmaru/issue/PROD-814)의 capability와 [PROD-822](https://linear.app/byulmaru/issue/PROD-822)의 최신 Block 정책을 소비한다. source 생성 연결과 이 change 전체의 구현·통합 검증·동기화·archive는 PROD-327이 소유한다.

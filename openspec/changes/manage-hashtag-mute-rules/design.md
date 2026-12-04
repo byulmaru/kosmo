@@ -12,7 +12,7 @@
 | 기존 Profile Mute | `packages/core/services/profile-mute.ts`와 `apps/api/src/graphql/resolvers/profile/loader/mute.ts`는 Profile 대상·영구 뮤트 경로다. 그대로 복사하면 Scope·Decision·미래 만료를 처리하지 못한다.                          |
 | 요청 Profile      | `apps/api/src/context.ts`가 Active Account, membership, selected Profile의 조회 가능 상태를 검증하고 `apps/api/src/graphql/builder.ts`가 Member 이상의 role을 검사한다. Local 생성 조건은 해당 action에서 추가 확인한다. |
 | 구현 부재         | `packages`, `apps/api`에서 `HashtagMute`, `hashtagMute`, `hashtag_mute`, `MuteScope`, `MuteDecision`을 검색했으나 저장·API 구현을 찾지 못했다.                                                                           |
-| 실행 경계         | `docs/architecture/core-services.md`, `memory/temporal/orchestration.md`, `memory/temporal/activities.md`의 Temporal-first 경계를 새 mutation의 접근 방식으로 사용한다.                                                  |
+| 실행 경계         | `docs/architecture/core-services.md`의 Temporal-first 경계를 새 mutation의 접근 방식으로 사용한다.                                                                                                                       |
 
 ## Practical Approach
 
