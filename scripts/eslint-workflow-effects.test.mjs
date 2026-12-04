@@ -35,6 +35,24 @@ test('allows Workflow code to check settlement results', async () => {
   assert.equal(await lintErrorCount(source), 0);
 });
 
+test('rejects reading the legacy Workflow ID outside child.ts', async () => {
+  const source = `export async function workflow(definition: { legacyWorkflowIdFromArgs: string }) {
+  return definition.legacyWorkflowIdFromArgs;
+}`;
+
+  assert.ok((await lintErrorCount(source)) > 0);
+});
+
+test('allows reading the legacy Workflow ID in child.ts while keeping settlement rules', async () => {
+  const childPath = 'apps/worker/src/workflows/child.ts';
+  const legacyRead = `export function legacyId(definition: { legacyWorkflowIdFromArgs: string }) {
+  return definition.legacyWorkflowIdFromArgs;
+}`;
+
+  assert.equal(await lintErrorCount(legacyRead, childPath), 0);
+  assert.ok((await lintErrorCount(discardedSettlement, childPath)) > 0);
+});
+
 test('allows discarded results outside Workflow source', async () => {
   assert.equal(
     await lintErrorCount(discardedSettlement, 'apps/worker/src/activities/example.ts'),

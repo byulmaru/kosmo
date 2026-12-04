@@ -173,26 +173,7 @@ const config = ts.config(
       '@eslint-react/no-class-component': 'error',
     },
   },
-  workflowEffects,
-  {
-    files: ['**/*.ts'],
-    rules: {
-      'no-restricted-properties': [
-        'error',
-        {
-          property: 'legacyWorkflowIdFromArgs',
-          message:
-            'Start the child through withHashedWorkflowIdPatch() so only pre-patch histories replay the legacy ID.',
-        },
-      ],
-    },
-  },
-  {
-    files: ['apps/worker/src/workflows/child.ts', 'packages/core/temporal/client.test.ts'],
-    rules: {
-      'no-restricted-properties': 'off',
-    },
-  },
+  ...workflowEffects,
   {
     files: ['apps/web/e2e/**/*.{js,mjs,ts}'],
     linterOptions: { noInlineConfig: true },
