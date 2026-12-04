@@ -4,6 +4,7 @@ import { InstanceKind, InstanceState, ProfileState } from '@kosmo/core/enums';
 import { and, eq, isNotNull } from 'drizzle-orm';
 import { ensureDrizzleLocalProfileActor } from './local-actor-store';
 import { localOutboundFederation } from './local-outbound-federation';
+import { getProfileActorOrderingKey } from './local-profile-lifecycle-delivery';
 import { createLocalProfilePerson } from './local-profile-person';
 import { dispatchActivityPubActivity } from './outbound-recipient-dispatch';
 
@@ -67,5 +68,6 @@ export const sendLocalProfileUpdate = async ({
     actorProfileId: profileId,
     context,
     directProfileIds: [],
+    orderingKey: getProfileActorOrderingKey(profileId),
   });
 };

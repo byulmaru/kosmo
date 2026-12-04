@@ -17,15 +17,16 @@ import {
   PostState,
   PostVisibility,
   ProfileMediaKind,
-  ProfileState,
 } from '@kosmo/core/enums';
 import { getPostContentMediaIds } from '@kosmo/core/post-content';
 import {
   canonicalizePostContentDocument,
   postContentDocumentToText,
 } from '@kosmo/core/post-content/server-document';
+import { profileLifecycleWorkflow } from '@kosmo/core/temporal/profile-lifecycle';
 import { and, asc, count, desc, eq, gt, ilike, inArray, isNotNull, lt, max, or } from 'drizzle-orm';
 import { z } from 'zod';
+import type { ProfileLifecycleCommand } from '@kosmo/core/temporal/profile-lifecycle';
 
 export const profileIdSchema = z.uuid();
 export const profileOriginSchema = z.enum(['LOCAL', 'REMOTE']);
@@ -366,24 +367,26 @@ export const getProfile = async (id: string): Promise<ProfileDetail | undefined>
   };
 };
 
-export const suspendProfile = async (id: string, reason: string | null): Promise<boolean> => {
-  const rows = await db
-    .update(Profiles)
-    .set({ state: ProfileState.SUSPENDED, suspensionReason: reason })
-    .where(and(eq(Profiles.id, id), eq(Profiles.state, ProfileState.ACTIVE)))
-    .returning({ id: Profiles.id });
+// Read-only Profile pages must not need Temporal configuration, which the client requires at import.
+const runLifecycleCommand = async (profileId: string, command: ProfileLifecycleCommand) => {
+  const { runWorkflow } = await import('@kosmo/core/temporal/client');
+  return runWorkflow(profileLifecycleWorkflow, {
+    args: [{ profileId }],
+    updateArgs: [command],
+    mode: 'update-with-start',
+    workflowIdConflictPolicy: 'USE_EXISTING',
+    workflowIdReusePolicy: 'ALLOW_DUPLICATE',
+  });
+};
 
-  return rows.length > 0;
+export const suspendProfile = async (id: string, reason: string | null): Promise<boolean> => {
+  const result = await runLifecycleCommand(id, { kind: 'SUSPEND', reason });
+  return result.kind === 'TRANSITIONED';
 };
 
 export const restoreProfile = async (id: string): Promise<boolean> => {
-  const rows = await db
-    .update(Profiles)
-    .set({ state: ProfileState.ACTIVE, suspensionReason: null })
-    .where(and(eq(Profiles.id, id), eq(Profiles.state, ProfileState.SUSPENDED)))
-    .returning({ id: Profiles.id });
-
-  return rows.length > 0;
+  const result = await runLifecycleCommand(id, { kind: 'RESTORE' });
+  return result.kind === 'TRANSITIONED';
 };
 
 export const updateDefaultPostVisibility = async (

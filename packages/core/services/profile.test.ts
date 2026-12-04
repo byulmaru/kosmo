@@ -108,7 +108,8 @@ test('disableProfile은 profile lifecycle과 active session 정리를 소유한�
     }
     await db.update(Profiles).set({ followersCount: 0 }).where(eq(Profiles.id, followee.id));
 
-    await Promise.all([disableProfile(profile.id), disableProfile(profile.id)]);
+    const transitions = await Promise.all([disableProfile(profile.id), disableProfile(profile.id)]);
+    assert.deepEqual(transitions.toSorted(), [false, true]);
 
     assert.deepEqual(
       publishedEvents.filter(({ channel }) => channel === `profileDisabled:${profile.id}`),
@@ -163,7 +164,7 @@ test('disableProfile은 profile lifecycle과 active session 정리를 소유한�
       followerProfileId: followee.id,
       followeeProfileId: follower.id,
     });
-    await disableProfile(profile.id);
+    assert.equal(await disableProfile(profile.id), false);
     assert.equal(
       publishedEvents.filter(({ channel }) => channel === `profileDisabled:${profile.id}`).length,
       3,

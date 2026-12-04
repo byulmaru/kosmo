@@ -57,6 +57,7 @@ export {
   executeProfileBlockTransitionActivity,
   executeProfileUnblockTransitionActivity,
 } from './activities/profile-block';
+export { transitionProfileLifecycleActivity } from './activities/profile-lifecycle';
 export {
   listPushNotificationInstallations as listPushNotificationInstallationsActivity,
   sendPushNotification as sendPushNotificationActivity,
@@ -127,6 +128,10 @@ export {
 export {
   sendReaction as sendReactionActivity,
   sendReactionUndo as sendReactionUndoActivity,
+} from '@kosmo/fedify';
+export {
+  sendLocalProfileDelete as sendLocalProfileDeleteActivity,
+  sendLocalProfileSuspensionUpdate as sendLocalProfileSuspensionUpdateActivity,
 } from '@kosmo/fedify';
 export { sendLocalProfileUpdate as sendLocalProfileUpdateActivity } from '@kosmo/fedify';
 export {

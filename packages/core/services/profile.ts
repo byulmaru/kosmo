@@ -22,7 +22,7 @@ const disableProfileOnce = (profileId: string, handle?: Database) =>
         .then(first);
 
       if (existing?.state === ProfileState.DISABLED) {
-        return;
+        return false;
       }
 
       throw new NotFoundError('Profile not found');
@@ -71,11 +71,15 @@ const disableProfileOnce = (profileId: string, handle?: Database) =>
       .update(Sessions)
       .set({ activeProfileId: null })
       .where(eq(Sessions.activeProfileId, profileId));
+
+    return true;
   });
 
-export const disableProfile = async (profileId: string, handle?: Database): Promise<void> => {
+/** Resolves to `true` only when this call moved the Profile from Active to Disabled. */
+export const disableProfile = async (profileId: string, handle?: Database): Promise<boolean> => {
+  let disabled: boolean;
   try {
-    await disableProfileOnce(profileId, handle);
+    disabled = await disableProfileOnce(profileId, handle);
   } catch (error) {
     const deadlock =
       error instanceof DrizzleQueryError &&
@@ -87,8 +91,9 @@ export const disableProfile = async (profileId: string, handle?: Database): Prom
       throw error;
     }
 
-    await disableProfileOnce(profileId, handle);
+    disabled = await disableProfileOnce(profileId, handle);
   }
 
   await publishProfileDisabled(profileId);
+  return disabled;
 };

@@ -8,6 +8,7 @@ export interface CreateLocalProfilePersonOptions<TContextData> {
   readonly context: Context<TContextData>;
   readonly profile: LocalProfileActorProfile;
   readonly keyPairs: readonly ActorKeyPair[];
+  readonly suspended?: boolean;
 }
 
 const getPublicKeyAlgorithmName = (keyPair: ActorKeyPair): string =>
@@ -30,6 +31,7 @@ export const createLocalProfilePerson = <TContextData>({
   context,
   keyPairs,
   profile,
+  suspended = false,
 }: CreateLocalProfilePersonOptions<TContextData>): Person => {
   const rsaKeyPair = keyPairs.find(
     (keyPair) => getPublicKeyAlgorithmName(keyPair) === 'RSASSA-PKCS1-v1_5',
@@ -53,24 +55,34 @@ export const createLocalProfilePerson = <TContextData>({
     ? [new URL(profile.migrationSourceUri)]
     : [];
 
-  return new Person({
+  const identity = {
     id: actorUri,
-    icon: createProfileImage(profile.avatar),
-    image: createProfileImage(profile.header),
     preferredUsername: profile.handle,
-    name: profile.name,
-    summary: profile.bio,
     url: profileUri,
     published: profile.createdAt,
     inbox: inboxUri,
     outbox: outboxUri,
     followers: context.getFollowersUri(profile.id),
     following: context.getFollowingUri(profile.id),
-    featured: featuredUri,
     publicKey: rsaKeyPair.cryptographicKey,
     assertionMethods: ed25519KeyPairs.map((keyPair) => keyPair.multikey),
     manuallyApprovesFollowers: profile.followPolicy === ProfileFollowPolicy.APPROVAL_REQUIRED,
-    aliases: migrationSourceAliases,
     endpoints: new Endpoints({ sharedInbox: sharedInboxUri }),
+  };
+
+  if (suspended) {
+    // Suspension blocks public display, so remote copies get only what they need to
+    // keep verifying signatures and addressing the actor.
+    return new Person({ ...identity, suspended: true });
+  }
+
+  return new Person({
+    ...identity,
+    icon: createProfileImage(profile.avatar),
+    image: createProfileImage(profile.header),
+    name: profile.name,
+    summary: profile.bio,
+    featured: featuredUri,
+    aliases: migrationSourceAliases,
   });
 };

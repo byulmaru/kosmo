@@ -44,6 +44,7 @@
     "./temporal/push-notification": "./temporal/push-notification.ts",
     "./temporal/profile-block": "./temporal/profile-block.ts",
     "./temporal/profile-block-failure": "./temporal/profile-block-failure.ts",
+    "./temporal/profile-lifecycle": "./temporal/profile-lifecycle.ts",
     "./temporal/profile-migration": "./temporal/profile-migration.ts",
     "./temporal/task-queue": "./temporal/task-queue.ts",
     "./temporal/workflows": "./temporal/workflows.ts",
