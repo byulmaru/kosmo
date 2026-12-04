@@ -9,6 +9,7 @@ import { visibleNotificationWhere, visibleViewerNotificationWhere } from './acce
 import {
   followNotificationSourceByIdLoader,
   followRequestNotificationSourceByIdLoader,
+  postEditedNotificationSourceByIdLoader,
   postNotificationSourceByIdLoader,
   reactionNotificationSourceByIdLoader,
 } from './loader/source';
@@ -23,6 +24,7 @@ export type RepostNotificationRow = NotificationRow;
 export type ReplyNotificationRow = NotificationRow;
 export type QuoteNotificationRow = NotificationRow;
 export type MentionNotificationRow = NotificationRow;
+export type PostEditedNotificationRow = NotificationRow;
 export type OperationalNotificationRow = Omit<NotificationRow, 'data'> & {
   data: OperationalNotificationData;
 };
@@ -64,6 +66,10 @@ export const getNotificationSourceMetadata = async (
       const source = await postNotificationSourceByIdLoader(ctx).load(notification.sourceId);
       return source ? { postId: source.repostSourceId, profileId: source.profileId } : null;
     })
+    .with(NotificationKind.POST_EDITED, async () => {
+      const source = await postEditedNotificationSourceByIdLoader(ctx).load(notification.sourceId);
+      return source ? { postId: source.postId, profileId: source.profileId } : null;
+    })
     .with(NotificationKind.OPERATIONAL, () => null)
     .exhaustive();
 
@@ -76,6 +82,7 @@ export const notificationNodeType = (kind: string) =>
     .with(NotificationKind.QUOTE, () => 'QuoteNotification' as const)
     .with(NotificationKind.REPLY, () => 'ReplyNotification' as const)
     .with(NotificationKind.MENTION, () => 'MentionNotification' as const)
+    .with(NotificationKind.POST_EDITED, () => 'PostEditedNotification' as const)
     .with(NotificationKind.OPERATIONAL, () => 'OperationalNotification' as const)
     .otherwise(() => null);
 
@@ -88,6 +95,7 @@ export const notificationKindForNodeType = (typename: string) =>
     .with('QuoteNotification', () => NotificationKind.QUOTE)
     .with('ReplyNotification', () => NotificationKind.REPLY)
     .with('MentionNotification', () => NotificationKind.MENTION)
+    .with('PostEditedNotification', () => NotificationKind.POST_EDITED)
     .with('OperationalNotification', () => NotificationKind.OPERATIONAL)
     .otherwise(() => null);
 
@@ -272,6 +280,29 @@ export const MentionNotification = createObjectRef<MentionNotificationRow>(
 );
 
 MentionNotification.implement({
+  interfaces: [Notification],
+  fields: (t) => ({
+    createdAt: t.expose('createdAt', { type: 'DateTime' }),
+    readAt: t.expose('readAt', { type: 'DateTime', nullable: true }),
+  }),
+});
+
+export const PostEditedNotification = createObjectRef<PostEditedNotificationRow>(
+  'PostEditedNotification',
+  (ids, ctx) =>
+    db
+      .select(getColumns(Notifications))
+      .from(Notifications)
+      .where(
+        and(
+          inArray(Notifications.id, ids),
+          eq(Notifications.kind, NotificationKind.POST_EDITED),
+          visibleNotificationWhere({ ctx }),
+        ),
+      ),
+);
+
+PostEditedNotification.implement({
   interfaces: [Notification],
   fields: (t) => ({
     createdAt: t.expose('createdAt', { type: 'DateTime' }),

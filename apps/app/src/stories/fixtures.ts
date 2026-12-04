@@ -492,6 +492,26 @@ export function quoteNotification({
   };
 }
 
+export function postEditedNotification({
+  createdAt = Temporal.Now.instant().subtract({ minutes: 2 }).toString(),
+  id = 'notification-post-edited-1',
+  post: relatedPost = post(),
+  readAt = null,
+}: {
+  createdAt?: string;
+  id?: string;
+  post?: StoryPost | null;
+  readAt?: string | null;
+} = {}) {
+  return {
+    __typename: 'PostEditedNotification' as const,
+    createdAt,
+    id,
+    post: relatedPost,
+    readAt,
+  };
+}
+
 export function notificationsProfile(
   notifications: Array<
     | ReturnType<typeof followNotification>
@@ -501,6 +521,7 @@ export function notificationsProfile(
     | ReturnType<typeof replyNotification>
     | ReturnType<typeof repostNotification>
     | ReturnType<typeof quoteNotification>
+    | ReturnType<typeof postEditedNotification>
     | {
         __typename: 'OperationalNotification';
         body: string | null;

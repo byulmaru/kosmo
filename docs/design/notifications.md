@@ -226,6 +226,13 @@ Reaction/Repost의 사진을 게시글 이동 영역에서 분리한다.
 - Foreground와 background 모두 OS 알림을 표시하며 custom in-app Push banner를 추가하지 않는다. 알림 대상,
   본문 privacy, 만료와 이동은 [Push 정책](../domain/decisions/0029-native-push-notification-policy.md)을 따른다.
 
+## 수정 알림 표시 (ADR 0033)
+
+- Notification kind `postEdited`(`PostEditedNotification`)는 수정된 Post 전체를 보여 주는 게시글 행으로 표시하며, 위치 텍스트는 `게시글을 수정했습니다`다.
+- 행 라벨은 `수정 알림`이고 아이콘은 `Pencil`이다. 작성자 Profile과 Post 이동과 읽음 처리는 Mention과 Reply 게시글 행과 같다.
+- 수정된 Post나 본문을 더는 볼 수 없으면 기존 SourceUnavailable 문구를 `수정 알림` kind로 표시한다.
+- 수신 대상과 생성 규칙은 [ADR 0033](../domain/decisions/0033-author-post-content-edit-update-note.md)을 따른다. 수정은 새 Mention 알림을 만들지 않는다.
+
 ## 표시와 합성
 
 - Follow/FollowRequest/Reaction/Repost는 48px kind rail 안에 32px 아이콘을 표시한다. 원형 배경을

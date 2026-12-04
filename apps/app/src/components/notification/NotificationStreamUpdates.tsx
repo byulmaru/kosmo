@@ -33,6 +33,9 @@ const notificationStreamSubscription = graphql`
           ... on QuoteNotification {
             ...QuoteNotificationListItem_notification @alias(as: "quote")
           }
+          ... on PostEditedNotification {
+            ...PostEditedNotificationListItem_notification @alias(as: "postEdited")
+          }
           ... on OperationalNotification {
             ...OperationalNotificationListItem_notification @alias(as: "operational")
           }

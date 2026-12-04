@@ -5,6 +5,7 @@ import { expect, fireEvent, fn, screen, userEvent, waitFor, within } from 'story
 import { MentionNotificationPost } from '@/components/notification/MentionNotificationPost';
 import { ReactionNotificationListItem } from '@/components/notification/NotificationListItem';
 import { NotificationListItemView } from '@/components/notification/NotificationListItemView';
+import { PostEditedNotificationPost } from '@/components/notification/PostEditedNotificationPost';
 import { QuoteNotificationPost } from '@/components/notification/QuoteNotificationPost';
 import { ReplyNotificationPost } from '@/components/notification/ReplyNotificationPost';
 import { PostActionAuthenticationProvider } from '@/components/post/PostActionAuthentication';
@@ -99,7 +100,7 @@ const defaultPlaygroundNotification: Omit<
   unread: false,
 };
 
-type PostNotificationKind = 'mention' | 'quote' | 'reply';
+type PostNotificationKind = 'mention' | 'postEdited' | 'quote' | 'reply';
 
 function PostNotificationStory({
   kind,
@@ -118,6 +119,7 @@ function PostNotificationStory({
             ...ReplyNotificationPost_post @alias(as: "post")
             ...MentionNotificationPost_post @alias(as: "mention")
             ...QuoteNotificationPost_post @alias(as: "quote")
+            ...PostEditedNotificationPost_post @alias(as: "postEdited")
           }
         }
         composer: node(id: "notification-viewer") {
@@ -129,7 +131,7 @@ function PostNotificationStory({
     `,
     {},
   );
-  if (!data.node?.post || !data.node.mention || !data.node.quote) {
+  if (!data.node?.post || !data.node.mention || !data.node.quote || !data.node.postEdited) {
     throw new Error('Reply story Post fixture is missing.');
   }
   const notificationPost =
@@ -137,6 +139,8 @@ function PostNotificationStory({
       <ReplyNotificationPost onActivate={onActivate} post={data.node.post} />
     ) : kind === 'mention' ? (
       <MentionNotificationPost onActivate={onActivate} post={data.node.mention} />
+    ) : kind === 'postEdited' ? (
+      <PostEditedNotificationPost onActivate={onActivate} post={data.node.postEdited} />
     ) : (
       <QuoteNotificationPost onActivate={onActivate} post={data.node.quote} />
     );
@@ -196,6 +200,11 @@ export function NotificationExample(args: Args) {
   };
   if (args.kind === 'reply') {
     return <PostNotificationStory kind="reply" onActivate={args.onNavigate} unread={args.unread} />;
+  }
+  if (args.kind === 'postEdited') {
+    return (
+      <PostNotificationStory kind="postEdited" onActivate={args.onNavigate} unread={args.unread} />
+    );
   }
   if (args.kind === 'operational') {
     return (
@@ -288,7 +297,15 @@ const meta = {
     onNavigate: { action: 'navigate', control: false },
     kind: {
       control: 'select',
-      options: ['follow', 'followRequest', 'reaction', 'repost', 'reply', 'operational'],
+      options: [
+        'follow',
+        'followRequest',
+        'reaction',
+        'repost',
+        'reply',
+        'postEdited',
+        'operational',
+      ],
     },
     name: { control: 'text', if: { arg: 'kind', neq: 'reply' } },
     timestamp: { control: 'text', if: { arg: 'kind', neq: 'reply' } },
@@ -384,6 +401,17 @@ export const GroupedKinds: Story = {
 };
 
 export const Reply: Story = { args: { kind: 'reply' } };
+
+export const PostEdited: Story = {
+  args: { kind: 'postEdited', unread: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByTestId('notification-reason')).toHaveTextContent(
+      '게시글을 수정했습니다',
+    );
+    await expect(canvas.getByRole('link', { name: '수정 알림 게시글로 이동' })).toBeInTheDocument();
+  },
+};
 
 export const Operational: Story = {
   args: {
@@ -1034,7 +1062,7 @@ export const PostNotificationRailActivationContract: Story = {
   },
   render: (args) => (
     <View>
-      {(['mention', 'reply', 'quote'] as const).map((kind) => (
+      {(['mention', 'postEdited', 'reply', 'quote'] as const).map((kind) => (
         <View key={kind} testID={`post-notification-${kind}`}>
           <PostNotificationStory kind={kind} onActivate={args.onNavigate} unread />
         </View>
@@ -1043,7 +1071,7 @@ export const PostNotificationRailActivationContract: Story = {
   ),
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    for (const kind of ['mention', 'reply', 'quote'] as const) {
+    for (const kind of ['mention', 'postEdited', 'reply', 'quote'] as const) {
       const group = within(canvas.getByTestId(`post-notification-${kind}`));
       const rail = group.getByTestId(`${kind}-notification-rail`);
       const icon = group.getByTestId(`${kind}-notification-kind`);

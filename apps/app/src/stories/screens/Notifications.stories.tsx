@@ -20,6 +20,7 @@ import {
   mentionNotification,
   notificationsProfile,
   post,
+  postEditedNotification,
   profile,
   quoteNotification,
   reactionNotification,
@@ -230,6 +231,7 @@ const sourceUnavailableNotifications = [
     post: notificationPost({ bodyText: null, id: 'notification-unavailable-quote-post' }),
   }),
   mentionNotification({ id: 'notification-unavailable-mention', post: null }),
+  postEditedNotification({ id: 'notification-unavailable-postEdited', post: null }),
   repostNotification({
     id: 'notification-unavailable-repost',
     post: null,
@@ -820,6 +822,7 @@ export const SourceUnavailableNotificationFallbacks: Story = {
       ['notification-source-unavailable-reply', '답글 알림'],
       ['notification-source-unavailable-quote', '인용 알림'],
       ['notification-source-unavailable-mention', '멘션 알림'],
+      ['notification-source-unavailable-postEdited', '수정 알림'],
       ['notification-source-unavailable-repost', '재게시 알림'],
     ] as const;
 
@@ -856,6 +859,7 @@ export const SourceUnavailableNotificationFallbacks: Story = {
             'notification-unavailable-reply',
             'notification-unavailable-quote',
             'notification-unavailable-mention',
+            'notification-unavailable-postEdited',
             'notification-unavailable-repost',
           ],
         },

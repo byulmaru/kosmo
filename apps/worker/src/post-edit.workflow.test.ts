@@ -34,12 +34,14 @@ const updatedOutcome = {
 
 type EffectCalls = {
   linkPreview: unknown[];
+  edited: unknown[];
   homeRemoval: unknown[];
   update: unknown[];
 };
 
 const effectCalls = (): EffectCalls => ({
   linkPreview: [],
+  edited: [],
   homeRemoval: [],
   update: [],
 });
@@ -47,6 +49,9 @@ const effectCalls = (): EffectCalls => ({
 const effectActivities = (calls: EffectCalls) => ({
   collectPostLinkPreviewActivity: async (args: unknown) => {
     calls.linkPreview.push(args);
+  },
+  createPostEditedNotificationsActivity: async (args: unknown) => {
+    calls.edited.push(args);
   },
   removeIneligibleHomeTimelinePostActivity: async (args: unknown) => {
     calls.homeRemoval.push(args);
@@ -100,7 +105,7 @@ const runPostEdit = async (
   });
 };
 
-test('Post edit updated는 revision 기준 link preview, Update 전파, Home 정리를 시작한다', async (t) => {
+test('Post edit updated는 revision 기준 link preview와 edited 알림, Update 전파, Home 정리를 시작한다', async (t) => {
   const calls = effectCalls();
   const { outcome, workflowError } = await runPostEdit(t, {
     activities: {
@@ -121,6 +126,7 @@ test('Post edit updated는 revision 기준 link preview, Update 전파, Home 정
       contentId: newContentId,
     },
   });
+  assert.deepEqual(calls.edited, [{ accountId: input.accountId, contentId: newContentId }]);
   assert.deepEqual(calls.update, [{ contentId: newContentId, postId }]);
   assert.deepEqual(calls.homeRemoval, [{ postId }]);
   assert.deepEqual(calls.linkPreview, [{ contentId: newContentId, postId }]);
@@ -178,8 +184,8 @@ test('Post edit effect 실패는 Workflow 실패로 드러나되 다른 effect �
   const { outcome, workflowError } = await runPostEdit(t, {
     activities: {
       ...effectActivities(calls),
-      removeIneligibleHomeTimelinePostActivity: async () => {
-        throw ApplicationFailure.nonRetryable('home removal effect failed');
+      createPostEditedNotificationsActivity: async () => {
+        throw ApplicationFailure.nonRetryable('edited effect failed');
       },
       editPostTransitionActivity: async () => updatedOutcome,
     },

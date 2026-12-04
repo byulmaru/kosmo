@@ -36,6 +36,7 @@ const inputSchema = z.strictObject({
   sensitiveMedia: z.boolean(),
 }) satisfies z.ZodType<PostEditInput>;
 const {
+  createPostEditedNotificationsActivity,
   editPostTransitionActivity,
   removeIneligibleHomeTimelinePostActivity,
   reserveIdActivity,
@@ -83,6 +84,7 @@ export async function postEditWorkflow(input: PostEditInput): Promise<void> {
   const { contentId, postId } = execution.result;
   await startPostLinkPreviewCollection(postId, contentId);
   await settleEffects([
+    createPostEditedNotificationsActivity({ accountId: parsed.data.accountId, contentId }),
     sendLocalPostUpdateActivity({ contentId, postId }),
     removeIneligibleHomeTimelinePostActivity({ postId }),
   ]);

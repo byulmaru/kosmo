@@ -581,6 +581,14 @@ type PostContentLinkPreview {
   url: String!
 }
 
+type PostEditedNotification implements Node & Notification {
+  createdAt: DateTime!
+  id: ID!
+  post: Post
+  profile: Profile
+  readAt: DateTime
+}
+
 type PostRequest implements Node {
   authorProfile: Profile
   bodyText: String!

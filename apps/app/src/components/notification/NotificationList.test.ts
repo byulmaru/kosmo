@@ -175,6 +175,7 @@ mockModule('@/theme/tokens', {
 mockModule('./NotificationListItem', {
   FollowRequestNotificationListItem: () => null,
   MentionNotificationListItem: () => null,
+  PostEditedNotificationListItem: () => null,
   NotificationListItem: ({
     notification,
   }: {

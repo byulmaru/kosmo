@@ -9,6 +9,7 @@ import {
   firstOrThrow,
   Instances,
   Media,
+  Notifications,
   pg,
   PostContentHashtags,
   PostContents,
@@ -23,6 +24,7 @@ import {
   InstanceState,
   MediaSource,
   MediaState,
+  NotificationKind,
   PostState,
   PostVisibility,
   ProfileFollowPolicy,
@@ -32,6 +34,8 @@ import { getPostContentMediaIds, readPostContentDocumentV1 } from '@kosmo/core/p
 import { postContentDocumentFromTextAndMedia } from '@kosmo/core/post-content/server';
 import { currentPostMentionWhere, visiblePostWhere } from '@kosmo/core/visibility';
 import { and, eq, sql } from 'drizzle-orm';
+import { deletePostRelatedNotificationsActivity } from './delete-post-related-notifications';
+import { createPostEditedNotificationsActivity } from './notification';
 import { editPostTransitionActivity } from './post-edit';
 import type { PostContentMentionReference } from '@kosmo/core/post-content/server';
 
@@ -469,4 +473,194 @@ test('Post edit는 기존 Media 순서 변경을 새 revision 문서에 반영�
   const document = readPostContentDocumentV1(stored.document);
   assert.ok(document);
   assert.deepEqual(getPostContentMediaIds(document), [second.id, first.id]);
+});
+
+const postEditedRecipientProfileIds = async (contentId: string) =>
+  (
+    await db
+      .select({ profileId: Notifications.recipientProfileId })
+      .from(Notifications)
+      .where(
+        and(
+          eq(Notifications.kind, NotificationKind.POST_EDITED),
+          eq(Notifications.sourceId, contentId),
+        ),
+      )
+  )
+    .map(({ profileId }) => profileId)
+    .sort();
+
+test('Post edit 알림은 수정 시점에 Post와 관계된 Local Profile에게 POST_EDITED로 만들고 push를 시작하지 않는다', async (t) => {
+  const { temporalClient } = await import('@kosmo/core/temporal/client');
+  const author = await createAuthor('edit-notify-author');
+  const existing = await createAuthor('edit-notify-existing');
+  const added = await createAuthor('edit-notify-added');
+  const reposter = await createAuthor('edit-notify-reposter');
+  const beforeBody = `Hi @${existing.profile.handle}`;
+  const { postId } = await createEditablePost(author, beforeBody, {
+    mentions: [mentionFor(existing.profile, beforeBody)],
+  });
+  await db.insert(Posts).values({
+    currentContentId: null,
+    profileId: reposter.profile.id,
+    replyParentId: null,
+    repostSourceId: postId,
+    state: PostState.ACTIVE,
+    visibility: PostVisibility.PUBLIC,
+  });
+
+  const afterBody = `Hi @${existing.profile.handle} @${added.profile.handle}`;
+  const input = editInput(author, postId, {
+    bodyText: afterBody,
+    mentions: [mentionFor(existing.profile, afterBody), mentionFor(added.profile, afterBody)],
+  });
+  assert.equal((await editPostTransitionActivity(input)).ok, true);
+
+  const start = t.mock.method(temporalClient.workflow, 'start', async () => undefined as never);
+  await createPostEditedNotificationsActivity({
+    accountId: input.accountId,
+    contentId: input.contentId,
+  });
+
+  assert.deepEqual(
+    await postEditedRecipientProfileIds(input.contentId),
+    [existing.profile.id, added.profile.id, reposter.profile.id].sort(),
+  );
+  assert.equal(start.mock.callCount(), 0);
+});
+
+test('Post edit 알림은 작성자와 비활성 Profile을 수신자에서 제외한다', async () => {
+  const author = await createAuthor('edit-exclude-author');
+  const disabled = await createAuthor('edit-exclude-disabled');
+  const active = await createAuthor('edit-exclude-active');
+  await db
+    .update(Profiles)
+    .set({ state: ProfileState.DISABLED })
+    .where(eq(Profiles.id, disabled.profile.id));
+  const { postId } = await createEditablePost(author, 'plain');
+
+  const bodyText = `@${author.profile.handle} @${disabled.profile.handle} @${active.profile.handle}`;
+  const input = editInput(author, postId, {
+    bodyText,
+    mentions: [author.profile, disabled.profile, active.profile].map((profile) =>
+      mentionFor(profile, bodyText),
+    ),
+  });
+  assert.equal((await editPostTransitionActivity(input)).ok, true);
+
+  await createPostEditedNotificationsActivity({
+    accountId: input.accountId,
+    contentId: input.contentId,
+  });
+
+  assert.deepEqual(await postEditedRecipientProfileIds(input.contentId), [active.profile.id]);
+});
+
+test('Post edit 알림은 이미 다른 revision이 현재가 된 contentId로는 만들지 않는다', async () => {
+  const author = await createAuthor('edit-stale-author');
+  const recipient = await createAuthor('edit-stale-recipient');
+  const firstBody = `first @${recipient.profile.handle}`;
+  const { postId } = await createEditablePost(author, 'base');
+  const first = editInput(author, postId, {
+    bodyText: firstBody,
+    mentions: [mentionFor(recipient.profile, firstBody)],
+  });
+  assert.equal((await editPostTransitionActivity(first)).ok, true);
+  const second = editInput(author, postId, { bodyText: 'second' });
+  assert.equal((await editPostTransitionActivity(second)).ok, true);
+
+  await createPostEditedNotificationsActivity({
+    accountId: first.accountId,
+    contentId: first.contentId,
+  });
+
+  assert.deepEqual(await postEditedRecipientProfileIds(first.contentId), []);
+});
+
+test('Post edit 알림은 같은 revision을 다시 처리해도 Recipient별로 한 번만 남는다', async () => {
+  const author = await createAuthor('edit-idempotent-author');
+  const recipient = await createAuthor('edit-idempotent-recipient');
+  const bodyText = `Hi @${recipient.profile.handle}`;
+  const { postId } = await createEditablePost(author, 'base');
+  const input = editInput(author, postId, {
+    bodyText,
+    mentions: [mentionFor(recipient.profile, bodyText)],
+  });
+  assert.equal((await editPostTransitionActivity(input)).ok, true);
+
+  await createPostEditedNotificationsActivity({
+    accountId: input.accountId,
+    contentId: input.contentId,
+  });
+  await createPostEditedNotificationsActivity({
+    accountId: input.accountId,
+    contentId: input.contentId,
+  });
+
+  assert.deepEqual(await postEditedRecipientProfileIds(input.contentId), [recipient.profile.id]);
+});
+
+test('Post edit 알림은 원작성 Account가 아니라 수정한 Account를 actor로 제외한다', async () => {
+  const creator = await createAuthor('edit-actor-creator');
+  const author = await createAuthor('edit-actor-author');
+  const editor = await createAuthor('edit-actor-editor');
+  const recipient = await createAuthor('edit-actor-recipient');
+  await db.insert(AccountProfiles).values([
+    { accountId: editor.account.id, profileId: author.profile.id, role: AccountProfileRole.MEMBER },
+    {
+      accountId: editor.account.id,
+      profileId: recipient.profile.id,
+      role: AccountProfileRole.MEMBER,
+    },
+  ]);
+  const bodyText = `Hi @${recipient.profile.handle}`;
+  const { postId } = await createEditablePost(author, 'base');
+  await db.update(Posts).set({ actorAccountId: creator.account.id }).where(eq(Posts.id, postId));
+  const input = {
+    ...editInput(author, postId, {
+      bodyText,
+      mentions: [mentionFor(recipient.profile, bodyText)],
+    }),
+    accountId: editor.account.id,
+  };
+  assert.equal((await editPostTransitionActivity(input)).ok, true);
+
+  await createPostEditedNotificationsActivity({
+    accountId: editor.account.id,
+    contentId: input.contentId,
+  });
+
+  const recipientAccountIds = await db
+    .select({ accountId: Notifications.recipientAccountId })
+    .from(Notifications)
+    .where(
+      and(
+        eq(Notifications.kind, NotificationKind.POST_EDITED),
+        eq(Notifications.sourceId, input.contentId),
+        eq(Notifications.recipientProfileId, recipient.profile.id),
+      ),
+    )
+    .then((rows) => rows.map(({ accountId }) => accountId));
+  assert.deepEqual(recipientAccountIds, [recipient.account.id]);
+});
+
+test('Post 삭제 정리는 Post의 revision에 붙은 POST_EDITED 알림을 제거한다', async () => {
+  const author = await createAuthor('edit-cleanup-author');
+  const recipient = await createAuthor('edit-cleanup-recipient');
+  const bodyText = `Hi @${recipient.profile.handle}`;
+  const { postId } = await createEditablePost(author, 'base');
+  const input = editInput(author, postId, {
+    bodyText,
+    mentions: [mentionFor(recipient.profile, bodyText)],
+  });
+  assert.equal((await editPostTransitionActivity(input)).ok, true);
+  await createPostEditedNotificationsActivity({
+    accountId: input.accountId,
+    contentId: input.contentId,
+  });
+  assert.deepEqual(await postEditedRecipientProfileIds(input.contentId), [recipient.profile.id]);
+
+  await deletePostRelatedNotificationsActivity(postId);
+
+  assert.deepEqual(await postEditedRecipientProfileIds(input.contentId), []);
 });

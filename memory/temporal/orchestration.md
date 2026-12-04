@@ -133,9 +133,9 @@
   하며, 운영 요청은 이 경계를 검증한 뒤에만 연결한다.
 - Post Content 수정 `postEditWorkflow`는 `updated` 결과에만 effects를 시작한다. `unchanged`는 새 revision이 없으므로
   아무 effects도 시작하지 않는다. `updated`이면 link-preview collection을 `contentId`를 포함한
-  `post-link-preview:${postId}:${contentId}` ID로 `ABANDON` start하고, `settleEffects`로 `sendLocalPostUpdate`와
-  `removeIneligibleHomeTimelinePost` Activity를 실행한다. 수정 effects는 아직 출시 전 Workflow 변경이므로
-  `patched` marker를 두지 않는다.
+  `post-link-preview:${postId}:${contentId}` ID로 `ABANDON` start하고, `settleEffects`로 POST_EDITED 알림 생성,
+  `sendLocalPostUpdate`, `removeIneligibleHomeTimelinePost` Activity를 실행한다. POST_EDITED 알림은 수정한 Account를
+  actor로 두고 push를 보내지 않는다. 수정 effects는 아직 출시 전 Workflow 변경이므로 `patched` marker를 두지 않는다.
 - Shared `PostCreateWorkflowArgs`의 optional mode는 `publish` 또는 `import`를 허용하며, 생략은 `publish`와 같다.
   V1/V2 공통 Workflow가 mode를 검증하지만 두 mode 모두 같은 Post persistence Activity와 인자를 사용한다. `created`
   결과이며 mode가 `publish`이거나 생략된 경우에만 post-create effects child를 시작한다. `import`는 결과 상태와 관계없이

@@ -1797,6 +1797,40 @@ describe('Notification GraphQL Node boundary', () => {
     assert.ok(await notificationReadAt(notification.id));
   });
 
+  test('resolves POST_EDITED rows with the author profile and the edited post', async () => {
+    const auth = await createAuthenticatedSession();
+    const author = await createProfile('post-edited-author');
+    const post = await createContentPost(author.id);
+    const notification = await db
+      .insert(Notifications)
+      .values({
+        kind: NotificationKind.POST_EDITED,
+        recipientAccountId: auth.account.id,
+        recipientProfileId: auth.profile.id,
+        sourceId: post.currentContentId!,
+      })
+      .returning()
+      .then(firstOrThrow);
+
+    const connection = await loadNotificationConnection(
+      encodeGlobalId('Profile', auth.profile.id),
+      auth.token,
+      { first: 10 },
+    );
+
+    assertNoGraphQLErrors(connection);
+    const edge = connection.data?.node?.notifications?.edges.find(
+      ({ node }) => node.id === encodeGlobalId('PostEditedNotification', notification.id),
+    );
+    assert.deepEqual(edge?.node, {
+      __typename: 'PostEditedNotification',
+      id: encodeGlobalId('PostEditedNotification', notification.id),
+      readAt: null,
+      profile: { id: encodeGlobalId('Profile', author.id) },
+      post: { id: encodeGlobalId('Post', post.id) },
+    });
+  });
+
   test('resolves Mention source fields independently of recipient-owned row visibility', async () => {
     const auth = await createAuthenticatedSession();
     const recipient = auth.profile;
@@ -3967,6 +4001,7 @@ const loadNotificationConnection = (
                 ... on QuoteNotification { profile { id } post { id } }
                 ... on ReplyNotification { profile { id } post { id } }
                 ... on MentionNotification { profile { id } post { id } }
+                ... on PostEditedNotification { profile { id } post { id } }
               }
             }
             pageInfo { endCursor hasNextPage }

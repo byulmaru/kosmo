@@ -2239,6 +2239,7 @@ test('Profile Notification의 유형별 기본 notification payload를 전달한
             [NotificationKind.REPLY]: 'ReplyNotification',
             [NotificationKind.QUOTE]: 'QuoteNotification',
             [NotificationKind.MENTION]: 'MentionNotification',
+            [NotificationKind.POST_EDITED]: 'PostEditedNotification',
             [NotificationKind.OPERATIONAL]: 'OperationalNotification',
           } satisfies Record<NotificationKind, string>
         )[kind],

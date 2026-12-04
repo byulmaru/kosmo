@@ -1,4 +1,10 @@
-import { getDatabaseConnection, Notifications, Posts, Reactions } from '@kosmo/core/db';
+import {
+  getDatabaseConnection,
+  Notifications,
+  PostContents,
+  Posts,
+  Reactions,
+} from '@kosmo/core/db';
 import { NotificationKind } from '@kosmo/core/enums';
 import { and, eq, inArray, or } from 'drizzle-orm';
 
@@ -33,6 +39,16 @@ export async function deletePostRelatedNotificationsActivity(postId: string): Pr
           inArray(
             Notifications.sourceId,
             database.select({ id: Posts.id }).from(Posts).where(eq(Posts.replyParentId, postId)),
+          ),
+        ),
+        and(
+          eq(Notifications.kind, NotificationKind.POST_EDITED),
+          inArray(
+            Notifications.sourceId,
+            database
+              .select({ id: PostContents.id })
+              .from(PostContents)
+              .where(eq(PostContents.postId, postId)),
           ),
         ),
         and(

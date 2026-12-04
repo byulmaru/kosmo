@@ -113,6 +113,7 @@ back에 chevron을 사용하지 않는다.
 | Search           | 최근 검색                  | `History`                      | Search route                                                                            |
 | Notification     | 팔로우                     | `UserPlus`                     | `NotificationListItem`                                                                  |
 | Notification     | 반응                       | `Smile`                        | `NotificationListItem`                                                                  |
+| Notification     | 수정 알림                  | `Pencil`                       | `NotificationListItem`                                                                  |
 
 ## Confirmed migration
 

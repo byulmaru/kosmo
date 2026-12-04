@@ -1,4 +1,12 @@
-import { AtSign, MessageCircle, Quote, Repeat2, Smile, UserRoundPlus } from 'lucide-react-native';
+import {
+  AtSign,
+  MessageCircle,
+  Pencil,
+  Quote,
+  Repeat2,
+  Smile,
+  UserRoundPlus,
+} from 'lucide-react-native';
 
 export const notificationKindPresentations = {
   follow: { Icon: UserRoundPlus, label: '팔로우 알림' },
@@ -8,4 +16,5 @@ export const notificationKindPresentations = {
   mention: { Icon: AtSign, label: '멘션 알림' },
   reply: { Icon: MessageCircle, label: '답글 알림' },
   quote: { Icon: Quote, label: '인용 알림' },
+  postEdited: { Icon: Pencil, label: '수정 알림' },
 } as const;
