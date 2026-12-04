@@ -93,7 +93,10 @@ test('Update(Person)는 canonical actor 표현과 안정적인 activity identity
   assert.equal(icon.url?.toString(), avatar.url);
   assert.equal(image.url?.toString(), header.url);
   assert.deepEqual(first.sender, { identifier: local.profile.id });
-  assert.deepEqual(first.options, { preferSharedInbox: true });
+  assert.deepEqual(first.options, {
+    orderingKey: `profile-actor:${local.profile.id}`,
+    preferSharedInbox: true,
+  });
   assert.deepEqual(
     first.recipients.map((recipient) => recipient.id?.href),
     [active.actorUri],
@@ -166,7 +169,7 @@ type LocalFixture = Awaited<ReturnType<typeof createLocalProfile>>;
 
 interface SendActivityCall {
   readonly activity: Activity;
-  readonly options: { readonly preferSharedInbox: boolean };
+  readonly options: { readonly preferSharedInbox: boolean; readonly orderingKey?: string };
   readonly recipients: Recipient[];
   readonly sender: { readonly identifier: string };
 }
@@ -188,7 +191,7 @@ const createContextFixture = async (local: LocalFixture, fail = false) => {
       sender: { identifier: string },
       recipients: Recipient | Recipient[],
       activity: Activity,
-      options: { preferSharedInbox: boolean },
+      options: { preferSharedInbox: boolean; orderingKey?: string },
     ) => {
       if (fail) {
         throw new Error('delivery failed');

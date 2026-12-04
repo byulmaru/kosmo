@@ -68,7 +68,10 @@ test('삭제된 Profile은 원격 팔로워와 원격 팔로이 서버에 Delete
     [PUBLIC_COLLECTION.href],
   );
   assert.deepEqual(call.sender, { identifier: local.profile.id });
-  assert.deepEqual(call.options, { preferSharedInbox: true });
+  assert.deepEqual(call.options, {
+    orderingKey: `profile-actor:${local.profile.id}`,
+    preferSharedInbox: true,
+  });
   assert.deepEqual(
     call.recipients.map((recipient) => recipient.id?.href).toSorted(),
     [follower.actorUri, followee.actorUri].toSorted(),
@@ -177,6 +180,10 @@ test('정지된 Profile은 표시 정보를 뺀 suspended actor Update를 팔로
   assert.equal(fixture.calls.length, 1);
   const [call] = fixture.calls;
   assert.ok(call?.activity instanceof Update);
+  assert.deepEqual(call.options, {
+    orderingKey: `profile-actor:${local.profile.id}`,
+    preferSharedInbox: true,
+  });
   assert.equal(
     call.activity.id?.href,
     `${fixture.actorUri.href}/updates/00000000-0000-8000-8000-000000000021`,
@@ -217,7 +224,12 @@ test('정지 해제는 suspended 표시가 없는 전체 actor Update를 보낸�
     updateId: '00000000-0000-8000-8000-000000000022',
   });
 
-  const activity = fixture.calls[0]?.activity;
+  const call = fixture.calls[0];
+  assert.deepEqual(call?.options, {
+    orderingKey: `profile-actor:${local.profile.id}`,
+    preferSharedInbox: true,
+  });
+  const activity = call?.activity;
   assert.ok(activity instanceof Update);
   const object = await activity.getObject();
   assert.ok(object instanceof Person);
@@ -225,7 +237,7 @@ test('정지 해제는 suspended 표시가 없는 전체 actor Update를 보낸�
   assert.equal(object.name?.toString(), local.profile.displayName);
 });
 
-test('정지 상태가 이미 바뀌었으면 늦은 정지 Update를 보내지 않는다', async () => {
+test('해제 뒤 늦게 실행된 정지 전송과 정지 중 해제 전송은 보내지 않는다', async () => {
   const local = await createLocalProfile();
   const follower = await createRemoteActor({});
   await db.insert(ProfileFollows).values({
@@ -250,11 +262,51 @@ test('정지 상태가 이미 바뀌었으면 늦은 정지 Update를 보내지 
   assert.equal(fixture.calls.length, 0);
 });
 
+test('정지와 해제 전송은 같은 Profile 순서 키를 쓴다', async () => {
+  const local = await createLocalProfile();
+  const follower = await createRemoteActor({});
+  await db.insert(ProfileFollows).values({
+    followeeProfileId: local.profile.id,
+    followerProfileId: follower.profileId,
+  });
+  const fixture = await createContextFixture(local);
+  await setState(local.profile.id, ProfileState.SUSPENDED);
+  mock.method(localOutboundFederation, 'createContext', () => fixture.context);
+
+  await sendLocalProfileSuspensionUpdate({
+    profileId: local.profile.id,
+    suspended: true,
+    updateId: '00000000-0000-8000-8000-000000000025',
+  });
+  await setState(local.profile.id, ProfileState.ACTIVE);
+  await sendLocalProfileSuspensionUpdate({
+    profileId: local.profile.id,
+    suspended: false,
+    updateId: '00000000-0000-8000-8000-000000000026',
+  });
+
+  assert.equal(fixture.calls.length, 2);
+  const [suspendedCall, restoredCall] = fixture.calls;
+  const orderingKey = `profile-actor:${local.profile.id}`;
+  assert.equal(suspendedCall?.options.orderingKey, orderingKey);
+  assert.equal(restoredCall?.options.orderingKey, orderingKey);
+  const suspendedActivity = suspendedCall?.activity;
+  const restoredActivity = restoredCall?.activity;
+  assert.ok(suspendedActivity instanceof Update);
+  assert.ok(restoredActivity instanceof Update);
+  const suspendedObject = await suspendedActivity.getObject();
+  const restoredObject = await restoredActivity.getObject();
+  assert.ok(suspendedObject instanceof Person);
+  assert.ok(restoredObject instanceof Person);
+  assert.equal(suspendedObject.suspended, true);
+  assert.equal(restoredObject.suspended, null);
+});
+
 type LocalFixture = Awaited<ReturnType<typeof createLocalProfile>>;
 
 interface SendActivityCall {
   readonly activity: Activity;
-  readonly options: { readonly preferSharedInbox: boolean };
+  readonly options: { readonly preferSharedInbox: boolean; readonly orderingKey?: string };
   readonly recipients: Recipient[];
   readonly sender: { readonly identifier: string };
 }
@@ -282,7 +334,7 @@ const createContextFixture = async (local: LocalFixture, fail = false) => {
       sender: { identifier: string },
       recipients: Recipient | Recipient[],
       activity: Activity,
-      options: { preferSharedInbox: boolean },
+      options: { preferSharedInbox: boolean; orderingKey?: string },
     ) => {
       if (fail) {
         throw new Error('delivery failed');

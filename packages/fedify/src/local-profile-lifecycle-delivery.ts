@@ -8,6 +8,11 @@ import { createLocalProfilePerson } from './local-profile-person';
 import { dispatchActivityPubActivity } from './outbound-recipient-dispatch';
 import type { Activity } from '@fedify/vocab';
 
+// Deliveries that replace the same actor's remote representation must keep their order,
+// otherwise a retried older suspension/update can land after a newer one.
+export const getProfileActorOrderingKey = (profileId: string): string =>
+  `profile-actor:${profileId}`;
+
 const findLocalProfileInState = (profileId: string, state: ProfileState) =>
   db
     .select({
@@ -56,6 +61,7 @@ const dispatchToFollowersAndFollowees = async ({
     actorProfileId: profileId,
     context,
     directProfileIds: followeeProfileIds,
+    orderingKey: getProfileActorOrderingKey(profileId),
   });
 };
 
