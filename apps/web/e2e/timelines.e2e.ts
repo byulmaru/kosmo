@@ -10,6 +10,7 @@ import {
 } from './db-fixtures';
 import { expect, test } from './fixtures';
 import { isGraphQLOperation, waitForGraphQLOperation } from './graphql';
+import { installHomeRevalidationReadiness } from './home-revalidation';
 import type { Page } from '@playwright/test';
 
 test.use({ trace: 'retain-on-failure' });
@@ -659,10 +660,16 @@ for (const width of [390, 1440]) {
       await page.setViewportSize({ width, height: 720 });
       const refreshOperation = timeline === 'home' ? 'HomePageQuery' : 'LocalContentRefetchQuery';
       const initialOperation = timeline === 'home' ? 'HomePageQuery' : 'LocalPageQuery';
+      const homeRevalidation =
+        timeline === 'home' ? await installHomeRevalidationReadiness(page) : null;
       const initialResponse = waitForGraphQLOperation(page, initialOperation);
       await page.goto(`/${timeline}`);
       await (await initialResponse).finished();
       await expect(page.getByRole('article')).toHaveCount(10);
+      if (homeRevalidation) {
+        await homeRevalidation.waitForSettled();
+        await homeRevalidation.dispose();
+      }
       const tab = page
         .getByRole('tablist', { name: '타임라인' })
         .getByRole('tab', { name: timeline === 'home' ? '홈' : '로컬', exact: true });
