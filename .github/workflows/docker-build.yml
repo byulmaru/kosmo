@@ -65,3 +65,39 @@ jobs:
             SENTRY_UPLOAD_REQUIRED=1
           secret-envs: |
             sentry_auth_token=SENTRY_AUTH_TOKEN
+
+  # The Docker build context has no git history, so commit association must run
+  # in a job with a full checkout. set-commits is idempotent, so releases that
+  # share this SHA (for example expo-ota) do not need a duplicate call.
+  sentry_release_commits:
+    name: Sentry Release Commits
+    needs: docker_build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Link commits to Sentry release
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+          SENTRY_URL: ${{ vars.SENTRY_URL || 'https://sentry.byulma.run/' }}
+          SENTRY_RELEASE: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          : "${SENTRY_AUTH_TOKEN:?SENTRY_AUTH_TOKEN secret is required}"
+          : "${SENTRY_ORG:?SENTRY_ORG variable is required}"
+          : "${SENTRY_PROJECT:?SENTRY_PROJECT variable is required}"
+
+          npx --yes @sentry/cli@3.6.0 releases new "$SENTRY_RELEASE"
+          npx --yes @sentry/cli@3.6.0 releases set-commits "$SENTRY_RELEASE" --auto
