@@ -35,9 +35,13 @@ let renderer: ReactTestRenderer | null = null;
 let mutationResponse: unknown = null;
 let mutationErrors: { message: string }[] | null = null;
 const mutationVariables: unknown[] = [];
+const closeCalls: string[] = [];
+const toastCalls: { message: string; options: unknown }[] = [];
 
 const shellControls = {
-  close: () => undefined,
+  close: () => {
+    closeCalls.push('close');
+  },
   contextGuard: {},
   editorRef: { current: null },
   presentation: 'fullscreen',
@@ -45,6 +49,9 @@ const shellControls = {
   renderSurface: ({ form }: { form: ReactNode }) => form,
   requestClose: () => undefined,
   setSubmitting: () => undefined,
+  showToast: (message: string, options: unknown) => {
+    toastCalls.push({ message, options });
+  },
 };
 
 const mockModule = (specifier: string | URL, exports: object) =>
@@ -62,7 +69,7 @@ mockModule('react-relay', {
   ],
 });
 mockModule('relay-runtime', {
-  getDataIDsFromFragment: (_fragment: unknown, value: { id?: string }) => value.id,
+  getDataIDsFromFragment: (_fragment: unknown, value: { id?: string } | null) => value?.id,
   getFragment: () => ({}),
 });
 mockModule(new URL('./ReplyComposerSurface.tsx', import.meta.url), {
@@ -95,6 +102,8 @@ afterEach(async () => {
   mutationResponse = null;
   mutationErrors = null;
   mutationVariables.length = 0;
+  closeCalls.length = 0;
+  toastCalls.length = 0;
 });
 
 const post = {
@@ -177,4 +186,23 @@ test('수정 응답에 post가 없으면 서버 오류 메시지로 reject한다
     controllerProps?.onSubmitEdit?.({ id: 'post-1', media: [] }) ?? Promise.resolve(),
     { message: '수정할 수 없어요' },
   );
+});
+
+test('게시글 내용이나 Media를 불러오지 못하면 Composer를 열지 않고 닫은 뒤 danger toast를 표시한다', async () => {
+  await act(async () => {
+    renderer = create(
+      createElement(PostEditComposerSurface, {
+        onRequestClose: () => undefined,
+        open: true,
+        post: null as never,
+        profile: profile as never,
+      }),
+    );
+  });
+
+  assert.equal(controllerProps, undefined);
+  assert.deepEqual(closeCalls, ['close']);
+  assert.deepEqual(toastCalls, [
+    { message: '게시글을 불러오지 못했어요', options: { tone: 'danger' } },
+  ]);
 });

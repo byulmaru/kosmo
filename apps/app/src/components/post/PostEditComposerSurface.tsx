@@ -1,4 +1,4 @@
-import { forwardRef, useCallback } from 'react';
+import { forwardRef, useCallback, useEffect, useRef } from 'react';
 import { graphql, useFragment, useMutation } from 'react-relay';
 import { getDataIDsFromFragment, getFragment } from 'relay-runtime';
 import { ComposerSurfaceShell } from './ComposerSurfaceShell';
@@ -15,11 +15,11 @@ import type { PostEditMutationInput } from './postComposerState';
 const postEditComposerSurfacePostFragment = graphql`
   fragment PostEditComposerSurface_post on Post {
     id
-    content {
+    content @required(action: NONE) {
       bodyText
       contentWarning
       document
-      media {
+      media @required(action: NONE) {
         altText
         id
         thumbhash
@@ -107,7 +107,16 @@ function PostEditComposerBody({
   const profile = useFragment(ReplyComposerSurfaceProfileFragment, profileKey);
   const [commitEdit] = useMutation<PostEditComposerSurfaceEditPostMutation>(editPostMutation);
   const { presentation } = controls;
-  const content = post.content;
+  const unavailableReportedRef = useRef(false);
+
+  useEffect(() => {
+    if (post || unavailableReportedRef.current) {
+      return;
+    }
+    unavailableReportedRef.current = true;
+    controls.close();
+    controls.showToast('게시글을 불러오지 못했어요', { tone: 'danger' });
+  }, [controls, post]);
 
   const onSubmitEdit = useCallback(
     (input: PostEditMutationInput) =>
@@ -130,21 +139,27 @@ function PostEditComposerBody({
     [commitEdit],
   );
 
+  if (!post) {
+    return null;
+  }
+
+  const content = post.content;
+
   return (
     <PostComposerController
       contextGuard={controls.contextGuard}
       editPostId={post.id}
       editorRef={controls.editorRef}
       focusOnMount
-      initialBodyText={content?.bodyText ?? ''}
-      initialContentWarning={content?.contentWarning ?? null}
-      initialMedia={(content?.media ?? []).map((media) => ({
+      initialBodyText={content.bodyText}
+      initialContentWarning={content.contentWarning ?? null}
+      initialMedia={content.media.map((media) => ({
         altText: media.altText,
         mediaId: media.id,
         thumbhash: media.thumbhash,
         url: media.url ?? '',
       }))}
-      initialSensitiveMedia={content?.document.body.attrs?.sensitiveMedia ?? false}
+      initialSensitiveMedia={content.document.body.attrs?.sensitiveMedia ?? false}
       onPostRequestAccepted={() => {
         controls.close();
         controls.showToast('게시글을 수정했어요', { tone: 'success' });

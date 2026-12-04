@@ -187,6 +187,7 @@ open/close lifecycle만 추가한다. Reply 또는 Quote 전용 Composer를 별�
 - 제출 버튼 label은 `수정`이다. 시작 값과 같은지 비교하지 않고 항상 활성화하며, 바뀐 내용이 없으면 서버가 수정 없이 그대로 처리한다. 본문 길이 제한과 Media 업로드 중 차단 등 기존 제출 차단 조건은 그대로 적용한다.
 - 제출은 `editPost` mutation을 사용한다. 성공하면 Composer를 닫고 toast `게시글을 수정했어요`를 표시한다. 실패하면 Composer를 유지하고 입력값과 Media 목록을 보존하며 `게시글을 수정하지 못했어요. 내용을 확인하고 다시 시도해 주세요.`를 표시한다.
 - 수정 mode에서는 `X`, backdrop, `Escape`와 platform back에서 항상 기존 폐기 확인을 표시한다.
+- 게시글 내용이나 기존 Media 목록을 불러오지 못하면 수정 Composer를 열지 않고 닫은 뒤 danger toast `게시글을 불러오지 못했어요`를 표시한다. 빈 값으로 시작해 기존 본문이나 Media를 지우지 않는다.
 
 ## 공통 Visibility
 
