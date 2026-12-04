@@ -354,6 +354,12 @@ export const MobileReplyLongBodyAutoSizeContract: Story = {
       );
     };
 
+    await waitFor(() =>
+      expect(parent.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        scroll.getBoundingClientRect().top + 1,
+      ),
+    );
+
     await waitFor(() => expect(body).toHaveValue(mobileReplyLongBody));
     await waitFor(() => expect(body.clientHeight).toBeGreaterThanOrEqual(lineHeight * 30 - 1));
     await userEvent.click(body);
@@ -399,6 +405,64 @@ export const MobileReplyLongBodyAutoSizeContract: Story = {
     await userEvent.type(body, '짧은 답글', { skipClick: true });
     await waitFor(() => expect(body).toHaveValue('짧은 답글'));
     expect(body).toHaveFocus();
+  },
+};
+export const MobileReplyInitialScrollYieldsToUserScrollContract: Story = {
+  ...mobileReplyShellContract,
+  args: {
+    ...mobileReplyShellContract.args,
+    body: mobileReplyLongBody,
+    remaining: 81,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const scroll = canvas.getByTestId('mobile-fullscreen-composer-scroll');
+    const parent = canvas.getByTestId('mobile-reply-parent');
+    const parentContainer = parent.parentElement as HTMLElement;
+    const body = canvas.getByRole('textbox', { name: '답글 본문' }) as HTMLTextAreaElement;
+    const lineHeight = Number.parseFloat(getComputedStyle(body).lineHeight);
+    const bodyAutoSized = () => body.clientHeight >= lineHeight * 30 - 1;
+
+    await new Promise<void>((resolve, reject) => {
+      const channel = new MessageChannel();
+      const deadline = performance.now() + 3000;
+      channel.port1.onmessage = () => {
+        const landed =
+          bodyAutoSized() &&
+          scroll.scrollTop > 0 &&
+          Math.abs(
+            parentContainer.getBoundingClientRect().bottom - scroll.getBoundingClientRect().top,
+          ) <= 1;
+        if (landed) {
+          scroll.scrollTop = scroll.scrollHeight;
+          channel.port1.close();
+          resolve();
+          return;
+        }
+        if (performance.now() > deadline) {
+          channel.port1.close();
+          reject(new Error('initial reply scroll did not reach the body'));
+          return;
+        }
+        channel.port2.postMessage(null);
+      };
+      channel.port2.postMessage(null);
+    });
+    const userScrollTop = scroll.scrollTop;
+    expect(userScrollTop).toBeGreaterThan(
+      parentContainer.getBoundingClientRect().bottom -
+        scroll.getBoundingClientRect().top +
+        userScrollTop +
+        80,
+    );
+
+    fireEvent.click(canvas.getByTestId('mobile-reply-parent-resize'));
+    await waitFor(() => expect(parent.style.height).toBe('260px'));
+    for (let frame = 0; frame < 5; frame += 1) {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    }
+
+    expect(scroll.scrollTop).toBeGreaterThanOrEqual(userScrollTop);
   },
 };
 export const MobilePlaygroundContract: Story = mobilePlaygroundContract;

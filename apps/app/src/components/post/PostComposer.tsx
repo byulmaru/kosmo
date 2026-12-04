@@ -796,6 +796,11 @@ export function MobileFullscreenComposerShellCandidate({
       if (!scrollNode || offset > scrollNode.scrollHeight - scrollNode.clientHeight) {
         return;
       }
+      scrollRef.current?.scrollTo({ animated: false, y: offset });
+      if (Math.abs(scrollNode.scrollTop - offset) <= 1) {
+        initialScrollPendingRef.current = false;
+      }
+      return;
     }
     scrollRef.current?.scrollTo({ animated: false, y: offset });
   };
