@@ -3,7 +3,6 @@
 **Authority / Provenance**
 
 - `docs/design/figma.md`
-- `docs/design/storybook.md`
 - `PROD-940`
 
 **Deliverable**
@@ -29,7 +28,6 @@
 **Authority / Provenance**
 
 - `docs/design/figma.md`
-- `docs/design/storybook.md`
 - `docs/design/accessibility.md`
 - `PROD-940`
 

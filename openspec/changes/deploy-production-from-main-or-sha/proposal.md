@@ -15,7 +15,7 @@
 
 ## Authority / Provenance
 
-- Canonical: 없음. 이 변경은 제품 도메인·디자인이 아니라 repository와 운영 release 계약을 변경하며, 운영 절차는 `docs/operations/production-release.md`, `docs/operations/production-migrations.md`, `docs/operations/openpanel.md`, `docs/operations/sentry.md`가 설명한다.
+- Canonical: 없음. 이 변경은 제품 도메인·디자인이 아니라 repository와 운영 release 계약을 변경하며, 운영 절차는 `docs/operations/production-release.md`, `docs/operations/production-migrations.md`, `docs/operations/sentry.md`가 설명한다.
 - Linear Contract: `PROD-783`
 - Linear Implementations: `PROD-783`, `PROD-790`, `PROD-791`
 
@@ -35,5 +35,5 @@
 - `apps/helm/templates/postgres-runtime-roles.yaml`: CNPG가 생략하는 runtime DatabaseRole의 false/empty 기본값과 Argo CD sync 정합성
 - `apps/terraform/argocd.tf`, `apps/terraform/ecr.tf`: production bootstrap source와 release overlay ownership을 유지하면서 사용하지 않는 ECR repository·OIDC push role·lifecycle 선언을 제거
 - 외부 Vault GitHub Actions role과 GitHub `prod` Environment: exact `environment:prod` identity, required reviewer와 deployment policy
-- `docs/operations/production-release.md`, `docs/operations/production-migrations.md`, `docs/operations/openpanel.md`, `docs/operations/sentry.md`, `apps/terraform/README.md`
+- `docs/operations/production-release.md`, `docs/operations/production-migrations.md`, `docs/operations/sentry.md`, `apps/terraform/README.md`
 - `openspec/specs/production-release/spec.md`, `openspec/changes/adopt-production-release-branch/**`와 관련 active production/Sentry decision 설명

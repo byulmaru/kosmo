@@ -12,7 +12,7 @@
 
 ## Authority / Provenance
 
-- Canonical: `docs/design/figma.md`, `docs/design/storybook.md`
+- Canonical: `docs/design/figma.md`
 - Linear Contract: `PROD-940` (`PROD-566`의 기존 화면 계약을 좁게 수정)
 - Linear Implementations: `PROD-940`
 
