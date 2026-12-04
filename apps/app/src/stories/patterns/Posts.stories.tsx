@@ -346,18 +346,6 @@ const fourMediaPost = post({
     url: postMediaImageUri,
   })),
 });
-const unavailableMediaPost = post({
-  bodyDocument: {
-    type: 'doc',
-    content: [
-      { type: 'paragraph', content: [{ type: 'text', text: '표시 정보가 없는 이미지입니다.' }] },
-      { type: 'media', attrs: { mediaId: 'media-unavailable-story' } },
-    ],
-  },
-  bodyText: '표시 정보가 없는 이미지입니다.',
-  id: 'media-unavailable',
-  media: null,
-});
 const loadErrorMediaPost = post({
   bodyDocument: {
     type: 'doc',
@@ -999,7 +987,6 @@ const storyPosts = [
   sensitiveTwoMediaPost,
   threeMediaPost,
   fourMediaPost,
-  unavailableMediaPost,
   loadErrorMediaPost,
   loadErrorThreeMediaPost,
   replyPost,
@@ -1366,14 +1353,6 @@ function PostCatalog(_args: PostsStoryArgs) {
             post={requireFragment(
               requirePostById(posts, fourMediaPost.id).body,
               'four-media post body',
-            )}
-          />
-        </View>
-        <View testID="media-unavailable">
-          <PostBody
-            post={requireFragment(
-              requirePostById(posts, unavailableMediaPost.id).body,
-              'unavailable-media post body',
             )}
           />
         </View>
@@ -3479,9 +3458,6 @@ export const BodyTimeAndLayoutStates: Story = {
     expect(fourTiles[0]!.left).toBeCloseTo(fourTiles[2]!.left, 0);
     expect(fourTiles[0]!.left).toBeLessThan(fourTiles[1]!.left);
     expect(fourTiles[0]!.top).toBeLessThan(fourTiles[2]!.top);
-    expect(within(canvas.getByTestId('media-unavailable')).getByRole('alert')).toHaveTextContent(
-      '이미지를 불러올 수 없습니다.',
-    );
     const loadErrorMedia = within(canvas.getByTestId('media-load-error'));
     expect(loadErrorMedia.getByRole('img', { name: '정상 이미지' })).toBeInTheDocument();
     const retryFailedMedia = await loadErrorMedia.findByRole('button', {

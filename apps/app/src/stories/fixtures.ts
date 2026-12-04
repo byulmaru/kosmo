@@ -144,7 +144,7 @@ export type StoryPost = {
     };
     id: string;
     linkPreview: null;
-    media: StoryMedia[] | null;
+    media: StoryMedia[];
     mentionedProfiles: StoryProfile[];
   } | null;
   createdAt: string;
@@ -192,7 +192,7 @@ export function post({
     Omit<StoryMedia, 'aiProhibitFilterApplied'> & {
       aiProhibitFilterApplied?: StoryMedia['aiProhibitFilterApplied'];
     }
-  > | null;
+  >;
   profile?: StoryProfile;
   reactionCounts?: StoryPost['reactionCounts'];
   repostCount?: number;
@@ -218,11 +218,10 @@ export function post({
             contentWarning,
             id: `content-${id}`,
             linkPreview: null,
-            media:
-              media?.map((item) => ({
-                ...item,
-                aiProhibitFilterApplied: item.aiProhibitFilterApplied ?? null,
-              })) ?? null,
+            media: media.map((item) => ({
+              ...item,
+              aiProhibitFilterApplied: item.aiProhibitFilterApplied ?? null,
+            })),
             mentionedProfiles: [],
           },
     createdAt,
