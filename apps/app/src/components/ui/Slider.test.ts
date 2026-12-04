@@ -358,6 +358,24 @@ test('Slider accepts only the active primary pointer and cancels without committ
   assert.deepEqual(commits, [80]);
 });
 
+test('Slider maps a Web pointer press that arrives before its layout callback', () => {
+  const values: number[] = [];
+  const renderer = renderSlider({ onValueChange: (value) => values.push(value) });
+  const slider = sliderNode(renderer);
+
+  act(() =>
+    slider.props.onPointerDown?.({
+      currentTarget: {
+        getBoundingClientRect: () => ({ left: 0, width: 124 }),
+        setPointerCapture: () => undefined,
+      },
+      nativeEvent: { button: 0, isPrimary: true, locationX: 32, pointerId: 1 },
+    }),
+  );
+
+  assert.deepEqual(values, [20]);
+});
+
 test('disabled Slider blocks responder drag callbacks', () => {
   const values: number[] = [];
   const commits: number[] = [];
