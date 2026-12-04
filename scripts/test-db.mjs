@@ -47,6 +47,7 @@ function main() {
 
   if (command === 'drop') {
     if (getContainerId()) {
+      dropFileDatabases(getDatabaseName(databaseUrl));
       dropDatabase(getDatabaseName(databaseUrl));
     }
 
@@ -70,6 +71,7 @@ function main() {
     childStatus = runChild(childCommand, databaseUrl);
   } finally {
     try {
+      dropFileDatabases(getDatabaseName(databaseUrl));
       dropDatabase(getDatabaseName(databaseUrl));
     } catch (error) {
       cleanupError = error;
@@ -187,6 +189,7 @@ function ensurePostgres() {
 }
 
 function recreateDatabase(databaseName) {
+  dropFileDatabases(databaseName);
   dropDatabase(databaseName);
   runPostgresCommand([
     'createdb',
@@ -229,6 +232,44 @@ function ensureRuntimeRoles() {
       COMMIT;
     `,
   ]);
+}
+
+function dropFileDatabases(runDatabaseName) {
+  const prefix = `${runDatabaseName}_file_`;
+  const fileDatabaseNames = listDatabaseNames().filter((name) => name.startsWith(prefix));
+
+  for (const name of fileDatabaseNames) {
+    dropDatabase(name);
+  }
+
+  console.error(
+    `Dropped ${fileDatabaseNames.length} per-file test databases for ${runDatabaseName}.`,
+  );
+}
+
+function listDatabaseNames() {
+  const output = capture(compose.bin, [
+    ...compose.args,
+    '-f',
+    composeFile,
+    'exec',
+    '-T',
+    serviceName,
+    'psql',
+    '--username',
+    process.env.POSTGRES_USER ?? 'kosmo',
+    '--dbname',
+    'postgres',
+    '--tuples-only',
+    '--no-align',
+    '--command',
+    'SELECT datname FROM pg_database',
+  ]);
+
+  return output
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '');
 }
 
 function dropDatabase(databaseName) {

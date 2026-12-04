@@ -14,20 +14,14 @@ concurrency:
 
 jobs:
   test-suites:
-    name: Test (${{ matrix.suite }}${{ matrix.shard && format(' {0}/{1}', matrix.shard, matrix.shard_total) || '' }})
+    name: Test (${{ matrix.suite }})
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     env:
       KOSMO_TEST_REDIS_URL: ${{ matrix.redis && 'redis://127.0.0.1:63799' || '' }}
-      KOSMO_TEST_SHARD: ${{ matrix.shard && format('{0}/{1}', matrix.shard, matrix.shard_total) || '' }}
     strategy:
       fail-fast: false
       matrix:
-        # Suites listed here run as suite × shard jobs. Entries in `include` whose suite is
-        # not listed here become single unsharded jobs.
-        suite: [Fedify, API]
-        shard: [1, 2, 3]
-        shard_total: [3]
         include:
           - suite: Root
             command: pnpm test:eslint
