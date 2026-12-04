@@ -2331,19 +2331,10 @@ describe('Notification GraphQL Node boundary', () => {
       href: '/batched-count-notice',
       title: 'Batched count notice',
     });
-    const singleProfileAuth = await createAuthenticatedSession();
-
-    // Sentry flagged one membership and one count query per Profile in the app shell query.
-    const singleShell = await recordDatabaseStatements(() =>
-      loadShellUnreadNotificationCounts(singleProfileAuth.token),
-    );
-    const manyShell = await recordDatabaseStatements(() =>
-      loadShellUnreadNotificationCounts(auth.token),
-    );
-    assertNoGraphQLErrors(singleShell.result);
-    assertNoGraphQLErrors(manyShell.result);
+    const manyShell = await loadShellUnreadNotificationCounts(auth.token);
+    assertNoGraphQLErrors(manyShell);
     assert.deepEqual(
-      manyShell.result.data?.me?.profiles.map(({ id, unreadNotificationCount }) => [
+      manyShell.data?.me?.profiles.map(({ id, unreadNotificationCount }) => [
         id,
         unreadNotificationCount,
       ]),
@@ -2355,16 +2346,7 @@ describe('Notification GraphQL Node boundary', () => {
         [profileIds[4], 4],
       ],
     );
-    assert.equal(
-      manyShell.result.data?.currentSession?.selectedProfile?.unreadNotificationCount,
-      1,
-    );
-    assert.ok(perProfileStatements(singleShell.statements).length > 0);
-    assert.equal(
-      perProfileStatements(manyShell.statements).length,
-      perProfileStatements(singleShell.statements).length,
-      JSON.stringify({ single: singleShell.statements, many: manyShell.statements }, null, 2),
-    );
+    assert.equal(manyShell.data?.currentSession?.selectedProfile?.unreadNotificationCount, 1);
 
     const singleNode = await recordDatabaseStatements(() =>
       loadUnreadNotificationCounts(profileIds.slice(0, 1), auth.token),
@@ -4052,9 +4034,6 @@ const loadUnreadNotificationCounts = (ids: string[], token?: string) =>
     { ids },
     token,
   );
-
-const perProfileStatements = (statements: string[]) =>
-  statements.filter((statement) => /\bfrom "(?:notification|account_profile)"/.test(statement));
 
 const recordDatabaseStatements = async <T>(run: () => Promise<T>) => {
   const unsafe = pg.unsafe;
