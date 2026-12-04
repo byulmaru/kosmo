@@ -366,6 +366,21 @@ export const getProfile = async (id: string): Promise<ProfileDetail | undefined>
   };
 };
 
+// Admin has no other Temporal dependency, so the client is loaded only when federation is
+// needed and a missing configuration cannot block moderation itself.
+const startSuspensionFederation = async (profileId: string, suspended: boolean) => {
+  try {
+    const { startProfileSuspensionEffects } = await import('@kosmo/core/services');
+    await startProfileSuspensionEffects(profileId, suspended);
+  } catch (error) {
+    console.error('Profile Suspension federation could not start', {
+      error,
+      profileId,
+      suspended,
+    });
+  }
+};
+
 export const suspendProfile = async (id: string, reason: string | null): Promise<boolean> => {
   const rows = await db
     .update(Profiles)
@@ -373,7 +388,11 @@ export const suspendProfile = async (id: string, reason: string | null): Promise
     .where(and(eq(Profiles.id, id), eq(Profiles.state, ProfileState.ACTIVE)))
     .returning({ id: Profiles.id });
 
-  return rows.length > 0;
+  if (rows.length === 0) {
+    return false;
+  }
+  await startSuspensionFederation(id, true);
+  return true;
 };
 
 export const restoreProfile = async (id: string): Promise<boolean> => {
@@ -383,7 +402,11 @@ export const restoreProfile = async (id: string): Promise<boolean> => {
     .where(and(eq(Profiles.id, id), eq(Profiles.state, ProfileState.SUSPENDED)))
     .returning({ id: Profiles.id });
 
-  return rows.length > 0;
+  if (rows.length === 0) {
+    return false;
+  }
+  await startSuspensionFederation(id, false);
+  return true;
 };
 
 export const updateDefaultPostVisibility = async (

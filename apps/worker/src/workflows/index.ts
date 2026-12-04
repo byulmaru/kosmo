@@ -25,6 +25,7 @@ export { profileDeleteEffectsWorkflow } from './profile-delete';
 export { profileFollowPairWorkflow } from './profile-follow-pair';
 export { profileFollowRemovalWorkflow } from './profile-follow-removal';
 export { profileMigrationMoveWorkflow } from './profile-migration';
+export { profileSuspensionEffectsWorkflow } from './profile-suspension';
 export { profileUnblockWorkflow } from './profile-unblock';
 export { profileUpdateEffectsWorkflow } from './profile-update';
 export { pushNotificationDeliveryWorkflow } from './push-notification';

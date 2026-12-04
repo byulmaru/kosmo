@@ -2,7 +2,7 @@ import '@kosmo/core/polyfill';
 
 import assert from 'node:assert/strict';
 import { after, afterEach, mock, test } from 'node:test';
-import { Delete, PUBLIC_COLLECTION } from '@fedify/vocab';
+import { Delete, Person, PUBLIC_COLLECTION, Update } from '@fedify/vocab';
 import {
   ActivityPubActors,
   db,
@@ -21,7 +21,10 @@ import {
 } from '@kosmo/core/enums';
 import { eq } from 'drizzle-orm';
 import { localOutboundFederation } from './local-outbound-federation';
-import { sendLocalProfileDelete } from './local-profile-delete-delivery';
+import {
+  sendLocalProfileDelete,
+  sendLocalProfileSuspensionUpdate,
+} from './local-profile-lifecycle-delivery';
 import type { Context } from '@fedify/fedify';
 import type { Activity, Recipient } from '@fedify/vocab';
 import type { LocalOutboundContextData } from './local-outbound-federation';
@@ -153,6 +156,100 @@ test('recipient delivery 실패는 Activity retry가 받을 수 있도록 reject
   );
 });
 
+test('정지된 Profile은 표시 정보를 뺀 suspended actor Update를 팔로워와 팔로이 서버에 보낸다', async () => {
+  const local = await createLocalProfile();
+  const follower = await createRemoteActor({ sharedInbox: true });
+  const followee = await createRemoteActor({});
+  await db.insert(ProfileFollows).values([
+    { followeeProfileId: local.profile.id, followerProfileId: follower.profileId },
+    { followeeProfileId: followee.profileId, followerProfileId: local.profile.id },
+  ]);
+  const fixture = await createContextFixture(local);
+  await setState(local.profile.id, ProfileState.SUSPENDED);
+  mock.method(localOutboundFederation, 'createContext', () => fixture.context);
+
+  await sendLocalProfileSuspensionUpdate({
+    profileId: local.profile.id,
+    suspended: true,
+    updateId: '00000000-0000-8000-8000-000000000021',
+  });
+
+  assert.equal(fixture.calls.length, 1);
+  const [call] = fixture.calls;
+  assert.ok(call?.activity instanceof Update);
+  assert.equal(
+    call.activity.id?.href,
+    `${fixture.actorUri.href}/updates/00000000-0000-8000-8000-000000000021`,
+  );
+  assert.deepEqual(
+    call.activity.toIds.map((uri) => uri.href),
+    [fixture.followersUri.href],
+  );
+  const object = await call.activity.getObject();
+  assert.ok(object instanceof Person);
+  assert.equal(object.id?.href, fixture.actorUri.href);
+  assert.equal(object.suspended, true);
+  assert.equal(object.preferredUsername?.toString(), local.profile.handle);
+  assert.equal(object.name, null);
+  assert.equal(object.summary, null);
+  assert.equal(object.featuredId, null);
+  assert.ok(object.publicKeyId);
+  assert.ok(object.inboxId);
+  assert.deepEqual(
+    call.recipients.map((recipient) => recipient.id?.href).toSorted(),
+    [follower.actorUri, followee.actorUri].toSorted(),
+  );
+});
+
+test('정지 해제는 suspended 표시가 없는 전체 actor Update를 보낸다', async () => {
+  const local = await createLocalProfile();
+  const follower = await createRemoteActor({});
+  await db.insert(ProfileFollows).values({
+    followeeProfileId: local.profile.id,
+    followerProfileId: follower.profileId,
+  });
+  const fixture = await createContextFixture(local);
+  mock.method(localOutboundFederation, 'createContext', () => fixture.context);
+
+  await sendLocalProfileSuspensionUpdate({
+    profileId: local.profile.id,
+    suspended: false,
+    updateId: '00000000-0000-8000-8000-000000000022',
+  });
+
+  const activity = fixture.calls[0]?.activity;
+  assert.ok(activity instanceof Update);
+  const object = await activity.getObject();
+  assert.ok(object instanceof Person);
+  assert.equal(object.suspended, null);
+  assert.equal(object.name?.toString(), local.profile.displayName);
+});
+
+test('정지 상태가 이미 바뀌었으면 늦은 정지 Update를 보내지 않는다', async () => {
+  const local = await createLocalProfile();
+  const follower = await createRemoteActor({});
+  await db.insert(ProfileFollows).values({
+    followeeProfileId: local.profile.id,
+    followerProfileId: follower.profileId,
+  });
+  const fixture = await createContextFixture(local);
+  mock.method(localOutboundFederation, 'createContext', () => fixture.context);
+
+  await sendLocalProfileSuspensionUpdate({
+    profileId: local.profile.id,
+    suspended: true,
+    updateId: '00000000-0000-8000-8000-000000000023',
+  });
+  await setState(local.profile.id, ProfileState.SUSPENDED);
+  await sendLocalProfileSuspensionUpdate({
+    profileId: local.profile.id,
+    suspended: false,
+    updateId: '00000000-0000-8000-8000-000000000024',
+  });
+
+  assert.equal(fixture.calls.length, 0);
+});
+
 type LocalFixture = Awaited<ReturnType<typeof createLocalProfile>>;
 
 interface SendActivityCall {
@@ -162,8 +259,10 @@ interface SendActivityCall {
   readonly sender: { readonly identifier: string };
 }
 
-const disable = (profileId: string) =>
-  db.update(Profiles).set({ state: ProfileState.DISABLED }).where(eq(Profiles.id, profileId));
+const disable = (profileId: string) => setState(profileId, ProfileState.DISABLED);
+
+const setState = (profileId: string, state: ProfileState) =>
+  db.update(Profiles).set({ state }).where(eq(Profiles.id, profileId));
 
 /** Publishes the actor keys while the Profile is still Active, as a real federated Profile would. */
 const createContextFixture = async (local: LocalFixture, fail = false) => {
@@ -176,6 +275,9 @@ const createContextFixture = async (local: LocalFixture, fail = false) => {
     canonicalOrigin: actual.canonicalOrigin,
     getActorKeyPairs: actual.getActorKeyPairs.bind(actual),
     getActorUri: actual.getActorUri.bind(actual),
+    getFeaturedUri: actual.getFeaturedUri.bind(actual),
+    getFollowersUri: actual.getFollowersUri.bind(actual),
+    getFollowingUri: actual.getFollowingUri.bind(actual),
     sendActivity: async (
       sender: { identifier: string },
       recipients: Recipient | Recipient[],
@@ -198,6 +300,7 @@ const createContextFixture = async (local: LocalFixture, fail = false) => {
     actorUri: actual.getActorUri(local.profile.id),
     calls,
     context,
+    followersUri: actual.getFollowersUri(local.profile.id),
   };
 };
 

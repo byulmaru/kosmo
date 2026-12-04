@@ -1649,6 +1649,44 @@ test(
 );
 
 test(
+  'Profile Suspension Effects Workflow는 정지 여부를 그대로 Activity에 전달한다',
+  { timeout: 120_000 },
+  async (t) => {
+    const environment = await createTestWorkflowEnvironment();
+    t.after(() => environment.teardown());
+    const taskQueue = `${KOSMO_TASK_QUEUE}-profile-suspension-test-${process.pid}`;
+    const input = {
+      profileId: '00000000-0000-8000-8000-000000000221',
+      suspended: true,
+      updateId: '00000000-0000-8000-8000-000000000222',
+    };
+    const calls: unknown[] = [];
+
+    const worker = await Worker.create({
+      activities: {
+        sendLocalProfileSuspensionUpdateActivity: async (received: unknown) => {
+          calls.push(received);
+        },
+      },
+      connection: environment.nativeConnection,
+      namespace: environment.namespace,
+      taskQueue,
+      ...testWorkflowSource,
+    });
+
+    await worker.runUntil(async () => {
+      await environment.client.workflow.execute('profileSuspensionEffectsWorkflow', {
+        args: [input],
+        taskQueue,
+        workflowId: input.updateId,
+      });
+    });
+
+    assert.deepEqual(calls, [input]);
+  },
+);
+
+test(
   'Pair Follow Update는 pending request ID를 history에 보존하고 effects보다 먼저 반환한다',
   { timeout: 120_000 },
   async (t) => {

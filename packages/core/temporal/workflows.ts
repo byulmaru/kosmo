@@ -5,5 +5,6 @@ export * from './media-upload';
 export type * from './post-content-reprocessing';
 export * from './post-create';
 export * from './profile-delete';
+export * from './profile-suspension';
 export * from './remote-post';
 export * from './remote-profile';

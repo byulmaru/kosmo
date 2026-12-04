@@ -40,7 +40,10 @@ export {
   sendLocalPostQuoteRevocations,
   sendLocalPostUpdate,
 } from './src/local-post-delivery';
-export { sendLocalProfileDelete } from './src/local-profile-delete-delivery';
+export {
+  sendLocalProfileDelete,
+  sendLocalProfileSuspensionUpdate,
+} from './src/local-profile-lifecycle-delivery';
 export { sendLocalProfileUpdate } from './src/local-profile-update-delivery';
 export { configureFedifyInboxLogging } from './src/logging';
 export { closeFedifyMetrics, startFedifyMetrics } from './src/metrics';

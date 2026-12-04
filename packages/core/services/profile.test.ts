@@ -50,7 +50,8 @@ mock.module(new URL('../redis/client.ts', import.meta.url), {
   },
 });
 
-const { disableProfile, startProfileDeleteEffects } = await import('./profile.ts');
+const { disableProfile, startProfileDeleteEffects, startProfileSuspensionEffects } =
+  await import('./profile.ts');
 
 after(async () => pg.end());
 
@@ -321,4 +322,33 @@ test('startProfileDeleteEffects는 Workflow start 실패를 삭제 결과로 전
 
   assert.equal(errors.mock.callCount(), 1);
   assert.equal(errors.mock.calls[0]?.arguments[0], 'Profile Delete effects Workflow start failed');
+});
+
+test('startProfileSuspensionEffects는 정지 여부를 담아 연합 Workflow를 시작한다', async (t) => {
+  const start = t.mock.method(temporalClient.workflow, 'start', async () => undefined as never);
+  const profileId = crypto.randomUUID();
+
+  await startProfileSuspensionEffects(profileId, true);
+  await startProfileSuspensionEffects(profileId, false);
+
+  assert.equal(start.mock.callCount(), 2);
+  const [suspend, restore] = start.mock.calls.map((call) => call.arguments);
+  assert.equal(suspend?.[0], 'profileSuspensionEffectsWorkflow');
+  assert.equal(suspend?.[1]?.taskQueue, KOSMO_TASK_QUEUE);
+  const suspendArgs = suspend?.[1]?.args?.[0] as {
+    profileId: string;
+    suspended: boolean;
+    updateId: string;
+  };
+  const restoreArgs = restore?.[1]?.args?.[0] as typeof suspendArgs;
+  assert.deepEqual(
+    { profileId: suspendArgs.profileId, suspended: suspendArgs.suspended },
+    { profileId, suspended: true },
+  );
+  assert.equal(
+    suspend?.[1]?.workflowId,
+    `profileSuspensionEffectsWorkflow:${suspendArgs.updateId}`,
+  );
+  assert.equal(restoreArgs.suspended, false);
+  assert.notEqual(suspendArgs.updateId, restoreArgs.updateId);
 });

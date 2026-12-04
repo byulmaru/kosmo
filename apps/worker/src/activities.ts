@@ -128,7 +128,10 @@ export {
   sendReaction as sendReactionActivity,
   sendReactionUndo as sendReactionUndoActivity,
 } from '@kosmo/fedify';
-export { sendLocalProfileDelete as sendLocalProfileDeleteActivity } from '@kosmo/fedify';
+export {
+  sendLocalProfileDelete as sendLocalProfileDeleteActivity,
+  sendLocalProfileSuspensionUpdate as sendLocalProfileSuspensionUpdateActivity,
+} from '@kosmo/fedify';
 export { sendLocalProfileUpdate as sendLocalProfileUpdateActivity } from '@kosmo/fedify';
 export {
   sendProfileBlock as sendProfileBlockActivity,

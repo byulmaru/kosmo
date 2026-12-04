@@ -28,7 +28,7 @@ import {
 } from '@kosmo/core/enums';
 import { postContentDocumentFromTextAndMedia } from '@kosmo/core/post-content/server';
 import { asc, eq, inArray } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import {
   actions as profileActions,
   load as loadProfile,
@@ -42,6 +42,11 @@ import {
   listProfiles,
   updateDefaultPostVisibility,
 } from './profiles';
+
+const { startProfileSuspensionEffects } = vi.hoisted(() => ({
+  startProfileSuspensionEffects: vi.fn(async () => undefined),
+}));
+vi.mock('@kosmo/core/services', () => ({ startProfileSuspensionEffects }));
 
 const profileIds = Array.from(
   { length: 55 },
@@ -144,6 +149,10 @@ const addPostContent = async (
 };
 
 describe('Admin Profile read projections', () => {
+  beforeEach(() => {
+    startProfileSuspensionEffects.mockClear();
+  });
+
   beforeAll(async () => {
     await db.insert(Instances).values([
       {
@@ -798,6 +807,7 @@ describe('Admin Profile read projections', () => {
     expect(
       await callModerationAction('suspend', targetProfileId, '  repeated spam reports  '),
     ).toEqual({ moderationSuccess: 'suspended' });
+    expect(startProfileSuspensionEffects).toHaveBeenLastCalledWith(targetProfileId, true);
     expect(await readProfile(targetProfileId)).toMatchObject({
       state: ProfileState.SUSPENDED,
       suspensionReason: 'repeated spam reports',
@@ -814,6 +824,7 @@ describe('Admin Profile read projections', () => {
     expect(await callModerationAction('restore', targetProfileId)).toEqual({
       moderationSuccess: 'restored',
     });
+    expect(startProfileSuspensionEffects).toHaveBeenLastCalledWith(targetProfileId, false);
     expect(await readProfile(targetProfileId)).toMatchObject({
       state: ProfileState.ACTIVE,
       suspensionReason: null,
@@ -868,6 +879,7 @@ describe('Admin Profile read projections', () => {
         params: { id: disabledProfileId },
         request: makeRequest('disabled profiles must remain disabled'),
       } as Parameters<typeof profileActions.suspend>[0]);
+      expect(startProfileSuspensionEffects).not.toHaveBeenCalled();
       expect(result).toMatchObject({
         status: 409,
         data: { moderationError: 'Profile state changed. Refresh and try again.' },
