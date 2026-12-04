@@ -141,10 +141,13 @@ export const startPostCreateEffects = async (
   }
 };
 
-const startPostLinkPreviewCollection = async (postId: string): Promise<void> => {
+export const startPostLinkPreviewCollection = async (
+  postId: string,
+  contentId?: string,
+): Promise<void> => {
   try {
     await runChildWorkflow(linkPreviewCollectionWorkflowDefinition, {
-      args: [{ postId }],
+      args: [{ contentId, postId }],
       cancellationType: ChildWorkflowCancellationType.ABANDON,
       mode: 'start',
       parentClosePolicy: ParentClosePolicy.ABANDON,

@@ -2162,6 +2162,124 @@ describe('Post Reply GraphQL 경계', () => {
     assert.equal(stored.deletedAt, null);
   });
 
+  test('editPost는 수정 후 본문으로 Content를 교체하고 lastEditedAt을 기록한다', async () => {
+    const auth = await createAuthenticatedSession();
+    const post = await createContentPost(auth.profile.id, { bodyText: '수정 전 본문' });
+    const before = await db.select().from(Posts).where(eq(Posts.id, post.id)).then(firstOrThrow);
+    assert.equal(before.lastEditedAt, null);
+
+    const result = await requestEditPost(post.id, '수정 후 본문', auth.token);
+    assertNoGraphQLErrors(result);
+    assert.equal(result.data?.editPost.post.id, encodeGlobalId('Post', post.id));
+
+    const stored = await db.select().from(Posts).where(eq(Posts.id, post.id)).then(firstOrThrow);
+    assert.notEqual(stored.currentContentId, before.currentContentId);
+    assert.ok(stored.lastEditedAt);
+    const content = await db
+      .select()
+      .from(PostContents)
+      .where(eq(PostContents.id, stored.currentContentId!))
+      .then(firstOrThrow);
+    assert.deepEqual(content.document, postContentDocumentFromText('수정 후 본문'));
+  });
+
+  test('editPost는 다른 Profile의 Post 수정을 거부하고 Content와 lastEditedAt을 바꾸지 않는다', async () => {
+    const auth = await createAuthenticatedSession();
+    const otherAuthor = await createProfile('edit-foreign-author');
+    const post = await createContentPost(otherAuthor.id, { bodyText: '원문' });
+
+    const result = await requestEditPost(post.id, '변조된 본문', auth.token);
+    assert.ok(result.errors?.length);
+
+    const stored = await db.select().from(Posts).where(eq(Posts.id, post.id)).then(firstOrThrow);
+    assert.equal(stored.currentContentId, post.currentContentId);
+    assert.equal(stored.lastEditedAt, null);
+  });
+
+  test('실제 createPost가 만든 Post는 같은 입력의 editPost를 변경 없음으로 처리한다', async () => {
+    const auth = await createAuthenticatedSession();
+    const bodyText = 'intro #nochangetag https://example.com/path?q=1\n둘째 줄';
+    const created = await requestCreatePost(
+      {
+        bodyText,
+        contentWarning: 'spoiler',
+        sensitiveMedia: false,
+        visibility: PostVisibility.PUBLIC,
+      },
+      auth.token,
+    );
+    assertNoGraphQLErrors(created);
+    await waitForLocalPostCreateWorkflows();
+    const before = await storedPostByAuthor(auth.profile.id);
+    assert.notEqual(before.currentContentId, null);
+
+    const edited = await requestEditPost(before.id, bodyText, auth.token, {
+      contentWarning: 'spoiler',
+      sensitiveMedia: false,
+    });
+    assertNoGraphQLErrors(edited);
+
+    const after = await storedPostByAuthor(auth.profile.id);
+    assert.equal(after.currentContentId, before.currentContentId);
+    assert.equal(after.lastEditedAt, null);
+  });
+
+  test('실제 createPost로 만든 Quote는 hashtag가 있어도 같은 입력의 editPost를 변경 없음으로 처리한다', async () => {
+    const auth = await createAuthenticatedSession();
+    const sourceAuthor = await createProfile('quote-noop-source-author');
+    const source = await createContentfulPost(sourceAuthor.id, { bodyText: 'quote noop source' });
+    const bodyText = 'quote body #quotenochangetag';
+    const created = await requestCreatePost(
+      {
+        bodyText,
+        repostSourceId: encodeGlobalId('Post', source.id),
+        visibility: PostVisibility.PUBLIC,
+      },
+      auth.token,
+    );
+    assertNoGraphQLErrors(created);
+    await waitForLocalPostCreateWorkflows();
+    const before = await storedPostByAuthor(auth.profile.id, source.id);
+    assert.notEqual(before.currentContentId, null);
+
+    const edited = await requestEditPost(before.id, bodyText, auth.token);
+    assertNoGraphQLErrors(edited);
+
+    const after = await storedPostByAuthor(auth.profile.id, source.id);
+    assert.equal(after.currentContentId, before.currentContentId);
+    assert.equal(after.lastEditedAt, null);
+  });
+
+  test('실제 createPost로 선택한 Mention이 있는 Post는 같은 mentions로 editPost하면 변경 없음으로 처리한다', async () => {
+    const auth = await createAuthenticatedSession();
+    const mentioned = await createProfile('edit_noop_mention');
+    const relativeHandle = `@${mentioned.handle}`;
+    const bodyText = `hi ${relativeHandle} #mentionnochangetag`;
+    const start = bodyText.indexOf(relativeHandle);
+    const mentions = [
+      {
+        end: start + relativeHandle.length,
+        profileId: encodeGlobalId('Profile', mentioned.id),
+        start,
+      },
+    ];
+    const created = await requestCreatePost(
+      { bodyText, mentions, visibility: PostVisibility.PUBLIC },
+      auth.token,
+    );
+    assertNoGraphQLErrors(created);
+    await waitForLocalPostCreateWorkflows();
+    const before = await storedPostByAuthor(auth.profile.id);
+    assert.notEqual(before.currentContentId, null);
+
+    const edited = await requestEditPost(before.id, bodyText, auth.token, { mentions });
+    assertNoGraphQLErrors(edited);
+
+    const after = await storedPostByAuthor(auth.profile.id);
+    assert.equal(after.currentContentId, before.currentContentId);
+    assert.equal(after.lastEditedAt, null);
+  });
+
   test('Content 삭제는 Source owner에서 commit·effects를 처리하고 재요청은 Tombstone을 유지한다', async () => {
     const auth = await createAuthenticatedSession();
     const replyParent = await createContentPost(auth.profile.id);
@@ -3297,6 +3415,44 @@ const requestDeletePost = (postId: string, token?: string) =>
     { input: { id: encodeGlobalId('Post', postId) } },
     token,
   );
+
+const requestEditPost = (
+  postId: string,
+  bodyText: string,
+  token?: string,
+  overrides: {
+    contentWarning?: string | null;
+    mentions?: Array<{ end: number; profileId: string; start: number }>;
+    sensitiveMedia?: boolean;
+  } = {},
+) =>
+  requestGraphQL<{ editPost: { post: { id: string } } }>(
+    `mutation EditPost($input: EditPostInput!) {
+      editPost(input: $input) { post { id } }
+    }`,
+    {
+      input: {
+        bodyText,
+        id: encodeGlobalId('Post', postId),
+        media: [],
+        sensitiveMedia: false,
+        ...overrides,
+      },
+    },
+    token,
+  );
+
+const storedPostByAuthor = (profileId: string, repostSourceId?: string) =>
+  db
+    .select()
+    .from(Posts)
+    .where(
+      and(
+        eq(Posts.profileId, profileId),
+        repostSourceId ? eq(Posts.repostSourceId, repostSourceId) : undefined,
+      ),
+    )
+    .then(firstOrThrow);
 
 const assertNoGraphQLErrors = (result: GraphQLResult<unknown>) => {
   assert.equal(result.errors, undefined, JSON.stringify(result.errors));

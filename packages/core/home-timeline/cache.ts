@@ -1,7 +1,8 @@
-import { and, asc, eq, exists, gt, inArray, or } from 'drizzle-orm';
+import { and, asc, eq, exists, gt, inArray, ne, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { Temporal } from 'temporal-polyfill';
-import { db, Instances, Posts, ProfileFollows, Profiles } from '../db';
+import { db, Instances, PostContents, PostMentions, Posts, ProfileFollows, Profiles } from '../db';
+import { InstanceKind, ProfileState } from '../enums';
 import { runRedisCommand } from '../redis/client';
 import { homePostListWhere } from '../visibility/home-post-list';
 import { publishHomeTimelinePostAdded } from './events';
@@ -463,6 +464,55 @@ export const removeHomeTimelinePost = async ({
     }
     afterProfileId = candidatePage.nextCursor ?? undefined;
   } while (afterProfileId !== undefined);
+};
+
+export const removeIneligibleHomeTimelinePost = async ({
+  postId,
+}: {
+  readonly postId: string;
+}): Promise<void> => {
+  if (!process.env.REDIS_URL?.trim()) {
+    return;
+  }
+
+  const mentionedProfiles = await db
+    .selectDistinct({ profileId: PostMentions.profileId })
+    .from(PostMentions)
+    .innerJoin(Profiles, eq(Profiles.id, PostMentions.profileId))
+    .innerJoin(Instances, eq(Instances.id, Profiles.instanceId))
+    .innerJoin(Posts, eq(Posts.id, postId))
+    .where(
+      and(
+        or(
+          eq(PostMentions.postId, postId),
+          inArray(
+            PostMentions.postContentId,
+            db
+              .select({ id: PostContents.id })
+              .from(PostContents)
+              .where(eq(PostContents.postId, postId)),
+          ),
+        ),
+        ne(PostMentions.profileId, Posts.profileId),
+        eq(Profiles.state, ProfileState.ACTIVE),
+        eq(Instances.kind, InstanceKind.LOCAL),
+      ),
+    );
+
+  for (const { profileId } of mentionedProfiles) {
+    if (!(await getCachedHomeTimelinePostIds(profileId, [postId])).has(postId)) {
+      continue;
+    }
+    if ((await queryHomeTimeline({ profileId, postIds: [postId], limit: 1 })).length > 0) {
+      continue;
+    }
+    const removalResult = await runRedisCommand((client) =>
+      client.zRem(feedKey(profileId), postId),
+    );
+    if (removalResult === null) {
+      throw new Error('Redis unavailable while removing ineligible Home timeline post');
+    }
+  }
 };
 
 const reconcileScript = `

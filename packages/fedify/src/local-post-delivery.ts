@@ -5,6 +5,7 @@ import {
   db,
   first,
   Instances,
+  PostContents,
   PostMentions,
   Posts,
   Profiles,
@@ -19,7 +20,7 @@ import {
 } from '@kosmo/core/enums';
 import { loadQuoteConsentForPost } from '@kosmo/core/services';
 import { currentPostMentionWhere } from '@kosmo/core/visibility';
-import { and, eq, inArray, isNotNull } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { isHttpUri } from './activitypub-uri';
 import { localOutboundFederation } from './local-outbound-federation';
@@ -94,7 +95,19 @@ const getMentionDeliveryRecipients = async (postId: string, contentId: string) =
   };
 };
 
-export const sendLocalPostCreate = async (postId: string): Promise<void> => {
+const getMentionedProfileIdsAcrossRevisions = async (postId: string): Promise<string[]> => {
+  const rows = await db
+    .selectDistinct({ profileId: PostMentions.profileId })
+    .from(PostMentions)
+    .innerJoin(PostContents, eq(PostContents.id, PostMentions.postContentId))
+    .where(or(eq(PostMentions.postId, postId), eq(PostContents.postId, postId)));
+  return rows.map(({ profileId }) => profileId);
+};
+
+const sendLocalPostNote = async (
+  postId: string,
+  update?: { readonly contentId: string },
+): Promise<void> => {
   const source = await db
     .select({
       canonicalOrigin: Instances.canonicalOrigin,
@@ -133,7 +146,13 @@ export const sendLocalPostCreate = async (postId: string): Promise<void> => {
     source.visibility === PostVisibility.UNLISTED
       ? await getMentionDeliveryRecipients(postId, source.contentId)
       : null;
-  if (source.visibility === PostVisibility.DIRECT && !mentionRecipients?.profileIds.length) {
+  const historicalMentionProfileIds =
+    update && mentionRecipients ? await getMentionedProfileIdsAcrossRevisions(postId) : [];
+  if (
+    source.visibility === PostVisibility.DIRECT &&
+    !mentionRecipients?.profileIds.length &&
+    !historicalMentionProfileIds.length
+  ) {
     return;
   }
 
@@ -158,12 +177,12 @@ export const sendLocalPostCreate = async (postId: string): Promise<void> => {
   }
 
   const objectUri = noteUri(projection.canonicalOrigin, postId);
-  const activity = new Create({
+  const activity = new (update ? Update : Create)({
     actor: context.getActorUri(projection.authorProfileId),
     ccs: projection.object.ccIds,
-    id: new URL('#create', objectUri),
+    id: new URL(update ? `#update-${encodeURIComponent(update.contentId)}` : '#create', objectUri),
     object: projection.object,
-    published: projection.createdAt,
+    published: (update && projection.lastEditedAt) ?? projection.createdAt,
     tos: projection.object.toIds,
   });
   const directProfileId =
@@ -179,11 +198,19 @@ export const sendLocalPostCreate = async (postId: string): Promise<void> => {
     context,
     directProfileIds: [
       ...(mentionRecipients?.profileIds ?? []),
+      ...historicalMentionProfileIds,
       ...(directProfileId ? [directProfileId] : []),
     ],
     ...(source.visibility === PostVisibility.DIRECT ? { directOnly: true } : {}),
   });
 };
+
+export const sendLocalPostCreate = (postId: string): Promise<void> => sendLocalPostNote(postId);
+
+export const sendLocalPostUpdate = (input: {
+  readonly postId: string;
+  readonly contentId: string;
+}): Promise<void> => sendLocalPostNote(input.postId, { contentId: input.contentId });
 
 export type QuoteConsentEffect = {
   readonly postId: string;

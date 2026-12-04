@@ -46,6 +46,8 @@ export type LocalPostMutationInput = {
   visibility: PostVisibility;
 };
 
+type LocalPostMentionInput = NonNullable<LocalPostMutationInput['mentions']>[number];
+
 export const CreatePostMediaRightsInput = builder.inputType('CreatePostMediaRightsInput', {
   fields: (t) => ({
     commercial: t.field({ type: MediaUsePermission }),
@@ -114,18 +116,20 @@ const withLocalPostContentValidation = <Schema extends z.ZodType>(schema: Schema
 
 export const localPostCreateInputSchema = withLocalPostContentValidation(localPostInputBaseSchema);
 
-export async function prepareLocalPostInput(
-  input: LocalPostMutationInput,
-  ctx: SessionContext,
-): Promise<LocalPostInput & { readonly accountId: string }> {
-  const media = input.media ?? [];
-  const bodyText = normalizePostContentPlainText(input.bodyText);
-  const contentWarning = normalizePostContentPlainText(input.contentWarning ?? '');
-  const profileId = await resolveComposerProfileId(ctx, input.actorProfileId?.id);
-  const mentions = input.mentions ?? [];
+export async function resolveLocalPostMentionReferences({
+  bodyText,
+  mentions,
+  profileId,
+  rawBodyText,
+}: {
+  readonly bodyText: string;
+  readonly mentions: readonly LocalPostMentionInput[];
+  readonly profileId: string;
+  readonly rawBodyText: string;
+}): Promise<PostContentMentionReference[]> {
   let mentionReferences: PostContentMentionReference[] = [];
 
-  if (mentions.length * 2 > input.bodyText.length) {
+  if (mentions.length * 2 > rawBodyText.length) {
     throw new ValidationError('Mention selection exceeds body text', { field: 'mentions' });
   }
 
@@ -294,6 +298,25 @@ export async function prepareLocalPostInput(
       }
     }
   }
+
+  return mentionReferences;
+}
+
+export async function prepareLocalPostInput(
+  input: LocalPostMutationInput,
+  ctx: SessionContext,
+): Promise<LocalPostInput & { readonly accountId: string }> {
+  const media = input.media ?? [];
+  const bodyText = normalizePostContentPlainText(input.bodyText);
+  const contentWarning = normalizePostContentPlainText(input.contentWarning ?? '');
+  const profileId = await resolveComposerProfileId(ctx, input.actorProfileId?.id);
+  const mentions = input.mentions ?? [];
+  const mentionReferences = await resolveLocalPostMentionReferences({
+    bodyText,
+    mentions,
+    profileId,
+    rawBodyText: input.bodyText,
+  });
 
   return {
     accountId: ctx.session.accountId,

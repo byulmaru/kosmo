@@ -64,6 +64,7 @@ let sendLocalPostQuoteDecision: typeof LocalPostDelivery.sendLocalPostQuoteDecis
 let sendLocalPostQuoteRevocation: typeof LocalPostDelivery.sendLocalPostQuoteRevocation;
 let sendLocalPostQuoteRevocations: typeof LocalPostDelivery.sendLocalPostQuoteRevocations;
 let sendLocalPostQuoteRequest: typeof LocalPostDelivery.sendLocalPostQuoteRequest;
+let sendLocalPostUpdate: typeof LocalPostDelivery.sendLocalPostUpdate;
 let projectLocalPostNote: typeof ProjectLocalPostNote;
 let testAccountIds: string[] = [];
 let testInstanceIds: string[] = [];
@@ -101,6 +102,7 @@ describe('ActivityPub Local Post delivery', () => {
       sendLocalPostQuoteRequest,
       sendLocalPostQuoteRevocation,
       sendLocalPostQuoteRevocations,
+      sendLocalPostUpdate,
     } = await import('./local-post-delivery'));
     ({ projectLocalPostNote } = await import('./local-post-note'));
     const { localInstance } = await seedDatabase({ publicOrigin });
@@ -443,6 +445,205 @@ describe('ActivityPub Local Post delivery', () => {
       expectedActorUris,
     );
     assert.deepEqual(fixture.calls[1]?.activity.ccIds, []);
+  });
+
+  test('DIRECT Update는 수정 전후 Mention 대상의 합집합에 현재 Note 표현을 보낸다', async () => {
+    const author = await createProfile({ kind: InstanceKind.LOCAL });
+    const removedTarget = await createRemoteActor({
+      handle: 'update-direct-removed',
+      sharedInbox: true,
+    });
+    const addedTarget = await createRemoteActor({
+      handle: 'update-direct-added',
+      sharedInbox: true,
+    });
+    const post = await createPost(author.id, { visibility: PostVisibility.DIRECT });
+    assert.ok(post.currentContentId);
+    await addPostMentions(post.currentContentId, [removedTarget.profile.id]);
+    const editedContentId = await createPostContentWithMentions(post.id, [addedTarget.profile.id]);
+    await db
+      .update(Posts)
+      .set({ currentContentId: editedContentId, lastEditedAt: Temporal.Now.instant() })
+      .where(eq(Posts.id, post.id));
+    const fixture = createContextFixture();
+    mock.method(localOutboundFederation, 'createContext', () => fixture.context);
+
+    await sendLocalPostUpdate({
+      contentId: editedContentId,
+      postId: post.id,
+    });
+
+    assert.equal(fixture.calls.length, 1);
+    const activity = fixture.calls[0]?.activity;
+    assert.ok(activity instanceof Update);
+    assert.equal(activity.id?.pathname, `/ap/note/${post.id}`);
+    assert.equal(activity.id?.hash, `#update-${editedContentId}`);
+    assert.deepEqual(
+      fixture.calls[0]?.recipients.map((recipient) => recipient.id?.href).sort(),
+      [addedTarget.actorUri, removedTarget.actorUri].sort(),
+    );
+    assert.deepEqual(
+      activity.toIds.map((uri) => uri.href),
+      [addedTarget.actorUri],
+    );
+    assert.deepEqual(activity.ccIds, []);
+    const note = await activity.getObject();
+    assert.ok(note instanceof Note);
+    assert.ok(note.updated);
+    assert.deepEqual(
+      note.toIds.map((uri) => uri.href),
+      [addedTarget.actorUri],
+    );
+  });
+
+  test('DIRECT Update는 이전 revision 중 어디에서든 Mention된 대상에게 현재 Note를 보낸다', async () => {
+    const author = await createProfile({ kind: InstanceKind.LOCAL });
+    const earlyTarget = await createRemoteActor({
+      handle: 'update-direct-early',
+      sharedInbox: true,
+    });
+    const middleTarget = await createRemoteActor({
+      handle: 'update-direct-middle',
+      sharedInbox: true,
+    });
+    const post = await createPost(author.id, { visibility: PostVisibility.DIRECT });
+    assert.ok(post.currentContentId);
+    await addPostMentions(post.currentContentId, [earlyTarget.profile.id]);
+    const middleContentId = await createPostContentWithMentions(post.id, [middleTarget.profile.id]);
+    await db
+      .update(PostMentions)
+      .set({ postId: null })
+      .where(eq(PostMentions.postContentId, middleContentId));
+    const editedContentId = await db
+      .insert(PostContents)
+      .values({ document: postContentDocumentFromText('edited body'), postId: post.id })
+      .returning()
+      .then(firstOrThrow)
+      .then((content) => content.id);
+    await db
+      .update(Posts)
+      .set({ currentContentId: editedContentId, lastEditedAt: Temporal.Now.instant() })
+      .where(eq(Posts.id, post.id));
+    const fixture = createContextFixture();
+    mock.method(localOutboundFederation, 'createContext', () => fixture.context);
+
+    await sendLocalPostUpdate({ contentId: editedContentId, postId: post.id });
+
+    assert.equal(fixture.calls.length, 1);
+    const activity = fixture.calls[0]?.activity;
+    assert.ok(activity instanceof Update);
+    assert.equal(activity.id?.hash, `#update-${editedContentId}`);
+    assert.deepEqual(
+      fixture.calls[0]?.recipients.map((recipient) => recipient.id?.href).sort(),
+      [earlyTarget.actorUri, middleTarget.actorUri].sort(),
+    );
+    assert.deepEqual(
+      activity.toIds.map((uri) => uri.href),
+      [],
+    );
+  });
+
+  test('PUBLIC Update는 followers와 수정 전후 Mention 대상에게 보낸다', async () => {
+    const author = await createProfile({ kind: InstanceKind.LOCAL });
+    const follower = await createRemoteActor({ handle: 'update-public-follower' });
+    const removedTarget = await createRemoteActor({
+      handle: 'update-public-removed',
+      sharedInbox: true,
+    });
+    const addedTarget = await createRemoteActor({
+      handle: 'update-public-added',
+      sharedInbox: true,
+    });
+    await db.insert(ProfileFollows).values({
+      followeeProfileId: author.id,
+      followerProfileId: follower.profile.id,
+    });
+    const post = await createPost(author.id, { visibility: PostVisibility.PUBLIC });
+    assert.ok(post.currentContentId);
+    await addPostMentions(post.currentContentId, [removedTarget.profile.id]);
+    const editedContentId = await createPostContentWithMentions(post.id, [addedTarget.profile.id]);
+    await db
+      .update(Posts)
+      .set({ currentContentId: editedContentId, lastEditedAt: Temporal.Now.instant() })
+      .where(eq(Posts.id, post.id));
+    const fixture = createContextFixture();
+    mock.method(localOutboundFederation, 'createContext', () => fixture.context);
+
+    await sendLocalPostUpdate({
+      contentId: editedContentId,
+      postId: post.id,
+    });
+
+    assert.equal(fixture.calls.length, 1);
+    assert.ok(fixture.calls[0]?.activity instanceof Update);
+    const recipientUris = fixture.calls[0]?.recipients.map((recipient) => recipient.id?.href) ?? [];
+    for (const actorUri of [follower.actorUri, removedTarget.actorUri, addedTarget.actorUri]) {
+      assert.ok(recipientUris.includes(actorUri), actorUri);
+    }
+  });
+
+  test('오래된 contentId의 Update 작업도 현재 Post 내용을 보내고 식별자는 요청 contentId를 쓴다', async () => {
+    const author = await createProfile({ kind: InstanceKind.LOCAL });
+    const removedTarget = await createRemoteActor({
+      handle: 'update-superseded-removed',
+      sharedInbox: true,
+    });
+    const post = await createPost(author.id, { visibility: PostVisibility.PUBLIC });
+    assert.ok(post.currentContentId);
+    await addPostMentions(post.currentContentId, [removedTarget.profile.id]);
+    const latest = await db
+      .insert(PostContents)
+      .values({ document: postContentDocumentFromText('latest body'), postId: post.id })
+      .returning()
+      .then(firstOrThrow);
+    await db
+      .update(Posts)
+      .set({ currentContentId: latest.id, lastEditedAt: Temporal.Now.instant() })
+      .where(eq(Posts.id, post.id));
+    const fixture = createContextFixture();
+    mock.method(localOutboundFederation, 'createContext', () => fixture.context);
+
+    await sendLocalPostUpdate({
+      contentId: post.currentContentId,
+      postId: post.id,
+    });
+
+    assert.equal(fixture.calls.length, 1);
+    const activity = fixture.calls[0]?.activity;
+    assert.ok(activity instanceof Update);
+    assert.equal(activity.id?.hash, `#update-${post.currentContentId}`);
+    const note = await activity.getObject();
+    assert.ok(note instanceof Note);
+    assert.match(note.content?.toString() ?? '', /latest body/u);
+    assert.ok(
+      fixture.calls[0]?.recipients.some(
+        (recipient) => recipient.id?.href === removedTarget.actorUri,
+      ),
+    );
+  });
+
+  test('삭제된 Post의 Update는 전송하지 않는다', async () => {
+    const author = await createProfile({ kind: InstanceKind.LOCAL });
+    const removedTarget = await createRemoteActor({
+      handle: 'update-deleted-removed',
+      sharedInbox: true,
+    });
+    const post = await createPost(author.id, { visibility: PostVisibility.PUBLIC });
+    assert.ok(post.currentContentId);
+    await addPostMentions(post.currentContentId, [removedTarget.profile.id]);
+    await db
+      .update(Posts)
+      .set({ deletedAt: Temporal.Now.instant(), state: PostState.DELETED })
+      .where(eq(Posts.id, post.id));
+    const fixture = createContextFixture();
+    mock.method(localOutboundFederation, 'createContext', () => fixture.context);
+
+    await sendLocalPostUpdate({
+      contentId: post.currentContentId,
+      postId: post.id,
+    });
+
+    assert.equal(fixture.calls.length, 0);
   });
 
   test('Mention이 없거나 local Profile만 언급한 DIRECT Create/Delete는 전송하지 않는다', async () => {

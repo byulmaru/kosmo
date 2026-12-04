@@ -256,6 +256,19 @@ type DeleteReactionPayload {
   reactionId: ID
 }
 
+input EditPostInput {
+  bodyText: String!
+  contentWarning: String
+  id: ID!
+  media: [ID!]!
+  mentions: [CreatePostMentionInput!]
+  sensitiveMedia: Boolean!
+}
+
+type EditPostPayload {
+  post: Post!
+}
+
 input ExchangeNativeOidcSessionInput {
   code: String!
   codeVerifier: String!
@@ -417,6 +430,7 @@ type Mutation {
   deletePost(input: DeletePostInput!): DeletePostPayload!
   deleteProfile(input: DeleteProfileInput!): DeleteProfilePayload!
   deleteReaction(input: DeleteReactionInput!): DeleteReactionPayload!
+  editPost(input: EditPostInput!): EditPostPayload!
   exchangeNativeOidcSession(input: ExchangeNativeOidcSessionInput!): ExchangeNativeOidcSessionPayload!
   followProfile(input: FollowProfileInput!): FollowProfilePayload!
   importFollowingAccounts(input: ImportFollowingAccountsInput!): ImportFollowingAccountsPayload!
@@ -516,6 +530,7 @@ type Post implements Node {
   createdAt: DateTime!
   id: ID!
   isPinned: Boolean
+  lastEditedAt: DateTime
   profile: Profile!
   reactionCounts: [ReactionCount!]!
   reactionProfiles(after: String, before: String, first: Int, last: Int, type: String!): ProfileConnection!

@@ -17,6 +17,7 @@ export {
   reconcileHomeTimelineFollowActivity,
   reconcileHomeTimelineFollowChangesActivity,
 } from './activities/home-timeline';
+export { reserveIdActivity } from './activities/id';
 export { collectPostLinkPreviewActivity } from './activities/link-preview';
 export { finalizeMediaUploadActivity, prepareMediaUploadActivity } from './activities/media-upload';
 export { executeNaturalLanguageMuteRuleActivity } from './activities/natural-language-mute-rule';
@@ -38,6 +39,7 @@ export { reprocessLocalPostContentActivity } from './activities/post-content-rep
 export { createPostActivity, generatePostIdActivity } from './activities/post-create';
 export { createPostActivity as createPostActivityV2 } from './activities/post-create';
 export { capturePostCreatedActivity } from './activities/post-created';
+export { editPostTransitionActivity } from './activities/post-edit';
 export {
   checkPostRequestMediaUploadActivity,
   getPostRequestMediaStateActivity,
@@ -95,6 +97,7 @@ export {
   invalidateHomeTimelines as invalidateHomeTimelinesActivity,
   listHomeTimelineRecipientPage as loadHomeTimelineRecipientPageActivity,
   removeHomeTimelinePost as removeHomeTimelinePostActivity,
+  removeIneligibleHomeTimelinePost as removeIneligibleHomeTimelinePostActivity,
 } from '@kosmo/core/home-timeline/cache';
 export {
   executeProfileFollowPairTransition as executeProfileFollowPairTransitionActivity,
@@ -114,6 +117,7 @@ export {
   sendLocalPostDelete as sendLocalPostDeleteActivity,
   sendLocalPostQuoteRequest as sendLocalPostQuoteRequestActivity,
   sendLocalPostQuoteRevocations as sendLocalPostQuoteRevocationsActivity,
+  sendLocalPostUpdate as sendLocalPostUpdateActivity,
 } from '@kosmo/fedify';
 export {
   sendRepostAnnounce as sendRepostAnnounceActivity,

@@ -6,7 +6,7 @@ import {
   touchHomeTimeline,
 } from '@kosmo/core/home-timeline/cache';
 import { queryHomeTimelineForInsertion } from '@kosmo/core/home-timeline/query';
-import { homePostProfileStateWhere } from '@kosmo/core/visibility';
+import { directPostViewerAccessWhere, homePostProfileStateWhere } from '@kosmo/core/visibility';
 import { resolveCursorConnection } from '@pothos/plugin-relay';
 import { and, eq, exists, getColumns, inArray, isNotNull, isNull, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -40,6 +40,7 @@ const parseHomeCursor = (cursor: string | undefined): HomeCursor | null | undefi
 const activeCachedPosts = async (
   entries: readonly HomeTimelineEntry[],
   scoresByRow: WeakMap<PostRow, number>,
+  profileId: string,
 ): Promise<PostRow[]> => {
   if (entries.length === 0) {
     return [];
@@ -73,6 +74,7 @@ const activeCachedPosts = async (
           isNull(Posts.repostSourceId),
           sourceExistsForContentlessRepost,
         ),
+        directPostViewerAccessWhere({ post: Posts, viewerProfileId: profileId }),
       ),
     );
   const rowsById = new Map(rows.map((row) => [row.id, row]));
@@ -127,7 +129,7 @@ const readCachedHomeTimeline = async ({
 
   while (true) {
     const entries = read.entries;
-    const cachedRows = await activeCachedPosts(entries, scoresByRow);
+    const cachedRows = await activeCachedPosts(entries, scoresByRow, profileId);
     rows.push(...cachedRows);
     for (const { id } of cachedRows) {
       includedPostIds.add(id);

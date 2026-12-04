@@ -18,6 +18,7 @@ export { reprocessLocalPostContentsWorkflow } from './post-content-reprocessing'
 export { postCreateWorkflow } from './post-create';
 export { postCreateWorkflow as postCreateWorkflowV2 } from './post-create';
 export { postDeleteMutationWorkflow } from './post-delete-mutation';
+export { postEditWorkflow } from './post-edit';
 export { postRequestWorkflow } from './post-request';
 export { profileBlockWorkflow } from './profile-block';
 export { profileFollowPairWorkflow } from './profile-follow-pair';
