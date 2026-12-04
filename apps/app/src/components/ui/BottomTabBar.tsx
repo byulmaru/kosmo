@@ -29,6 +29,7 @@ const items = [
 ] as const;
 
 type BottomTabBarItemProps = {
+  composeDisabled: boolean;
   contentHeight: number;
   controlRef?: RefObject<NativeView | null>;
   destination: BottomTabDestination;
@@ -107,6 +108,7 @@ function BottomTabBarItem({
   destination,
   label,
   onNavigate,
+  composeDisabled,
   platform,
   profile,
   renderControl,
@@ -116,7 +118,9 @@ function BottomTabBarItem({
   const theme = useTheme();
   const reducedMotion = useReducedMotion();
   const [focusVisible, setFocusVisible] = useState(false);
-  const disabled = destination === 'profile' && profile === null;
+  const disabled =
+    (destination === 'profile' && profile === null) ||
+    (destination === 'compose' && composeDisabled);
   const active = selected && !disabled;
   const color = disabled
     ? theme.stateDisabledForeground
@@ -227,6 +231,7 @@ function BottomTabBarItem({
 
 export function BottomTabBar({
   composeControlRef,
+  composeDisabled = false,
   currentDestination = null,
   onNavigate,
   platform = 'web',
@@ -255,6 +260,7 @@ export function BottomTabBar({
       {items.map(({ destination, label }) => (
         <BottomTabBarItem
           contentHeight={contentHeight}
+          composeDisabled={composeDisabled}
           controlRef={destination === 'compose' ? composeControlRef : undefined}
           destination={destination}
           key={destination}

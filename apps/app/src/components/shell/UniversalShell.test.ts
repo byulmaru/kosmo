@@ -37,9 +37,18 @@ type RightRailProps = {
   open?: boolean;
 };
 let rightRailProps: RightRailProps | undefined;
-let bottomTabBarProps: { onComposeOpen?: () => void } | undefined;
+let bottomTabBarProps: { composeDisabled?: boolean; onComposeOpen?: () => void } | undefined;
 let sidebarNavigationProps:
-  | { guestPublicContent?: boolean; onComposeOpen?: () => void }
+  | {
+      compact?: boolean;
+      composeDisabled?: boolean;
+      guestPublicContent?: boolean;
+      onComposeOpen?: () => void;
+    }
+  | undefined;
+// The shell also renders a non-compact SidebarNavigation, so the compact instance is tracked separately.
+let compactSidebarNavigationProps:
+  | { composeDisabled?: boolean; onComposeOpen?: () => void }
   | undefined;
 let invitationProps:
   | {
@@ -74,9 +83,16 @@ function MockBottomTabBar(props: typeof bottomTabBarProps) {
 }
 
 function MockSidebarNavigation(props: typeof sidebarNavigationProps) {
+  if (props?.compact) {
+    compactSidebarNavigationProps = {
+      composeDisabled: props.composeDisabled,
+      ...(Object.hasOwn(props, 'onComposeOpen') ? { onComposeOpen: props.onComposeOpen } : {}),
+    };
+  }
   if (props) {
     sidebarNavigationProps = {
       ...sidebarNavigationProps,
+      composeDisabled: props.composeDisabled,
       guestPublicContent: props.guestPublicContent,
       ...(Object.hasOwn(props, 'onComposeOpen') ? { onComposeOpen: props.onComposeOpen } : {}),
     };
@@ -315,6 +331,7 @@ afterEach(async () => {
   bottomTabBarProps = undefined;
   rightRailProps = undefined;
   sidebarNavigationProps = undefined;
+  compactSidebarNavigationProps = undefined;
   invitationProps = undefined;
   sessionStatus = null;
   shellChromeProps = undefined;
@@ -796,6 +813,38 @@ describe('UniversalShell screen fallback focus target', () => {
     assert.equal(mobileHost?.mode, 'mobile');
     assert.equal(mobileHost?.open, true);
     assert.equal(router.push.mock.callCount(), 0);
+  });
+
+  it('keeps compose disabled until the shell data settles, then opens the composer', async () => {
+    // Reads through a function so TypeScript does not narrow the reset `let` to `undefined`.
+    const isRightRailOpen = () => rightRailProps?.open;
+    sessionProfile = { id: 'profile-1' };
+    layout = 'compact';
+    actorSettled = false;
+    await renderShell();
+    assert.equal(compactSidebarNavigationProps?.composeDisabled, true);
+    await act(async () => compactSidebarNavigationProps?.onComposeOpen?.());
+    assert.notEqual(rightRailProps?.open, true);
+    await act(async () => renderer?.unmount());
+    renderer = null;
+
+    layout = 'mobile';
+    platform.OS = 'android';
+    rightRailProps = undefined;
+    await renderShell();
+    assert.equal(bottomTabBarProps?.composeDisabled, true);
+    await act(async () => bottomTabBarProps?.onComposeOpen?.());
+    assert.notEqual(isRightRailOpen(), true);
+    await act(async () => renderer?.unmount());
+    renderer = null;
+
+    actorSettled = true;
+    layout = 'compact';
+    rightRailProps = undefined;
+    await renderShell();
+    assert.equal(compactSidebarNavigationProps?.composeDisabled, false);
+    await act(async () => compactSidebarNavigationProps?.onComposeOpen?.());
+    assert.equal(isRightRailOpen(), true);
   });
 });
 

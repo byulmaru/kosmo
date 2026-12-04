@@ -424,6 +424,7 @@ function UniversalShellContent({ children }: { children?: ReactNode }) {
         >
           <SidebarNavigation
             compact={compact}
+            composeDisabled={!data}
             feedbackActive={feedbackOverlayVisible}
             guestPublicContent={guestPublicContent}
             onComposeOpen={layout === 'compact' ? openComposer : undefined}
@@ -495,7 +496,7 @@ function UniversalShellContent({ children }: { children?: ReactNode }) {
         </View>
         {mobile && !guestMobileRoot ? (
           <View aria-hidden={drawerOpen || undefined} style={web ? webFixedBottomBar : undefined}>
-            <BottomTabBar onComposeOpen={openComposer} profile={profile} />
+            <BottomTabBar composeDisabled={!data} onComposeOpen={openComposer} profile={profile} />
           </View>
         ) : null}
       </View>

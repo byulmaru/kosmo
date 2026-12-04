@@ -14,6 +14,7 @@ import type { BottomTabBar as Component } from './BottomTabBar';
 const platform = { OS: 'ios' };
 let pathname = '/home';
 let renderer: ReactTestRenderer | undefined;
+let composeDisabled = false;
 const calls: string[] = [];
 const destinations: BottomTabDestination[] = [
   'home',
@@ -33,23 +34,26 @@ mockModule('react-relay', {
 });
 mockModule(new URL('../ui/BottomTabBar.tsx', import.meta.url), {
   BottomTabBar: (props: {
+    composeDisabled?: boolean;
     currentDestination: BottomTabDestination;
     renderControl: (props: BottomTabBarRenderControlProps) => ReactNode;
   }) =>
     createElement(
       'TabBar',
       {},
-      destinations.map((destination) =>
-        createElement(
+      destinations.map((destination) => {
+        const disabled = destination === 'compose' && props.composeDisabled === true;
+        return createElement(
           'Control',
           { key: destination, destination },
           props.renderControl({
-            children: createElement('Button', { destination }),
+            children: createElement('Button', { destination, disabled }),
             destination,
+            disabled,
             selected: destination === props.currentDestination,
           } as BottomTabBarRenderControlProps),
-        ),
-      ),
+        );
+      }),
     ),
 });
 mockModule(new URL('./NavigationLink.tsx', import.meta.url), {
@@ -77,11 +81,18 @@ async function render(os: string, path: string) {
   await act(async () => {
     renderer = create(
       createElement(BottomTabBar, {
+        composeDisabled,
         profile: { relativeHandle: '@me', displayName: 'Me' } as never,
         onComposeOpen: () => calls.push('compose'),
       }),
     );
   });
+}
+function composeButton() {
+  return renderer!.root
+    .findAll((node) => (node.type as unknown) === 'Control')
+    .find((node) => node.props.destination === 'compose')!
+    .find((node) => (node.type as unknown) === 'Button');
 }
 function link(destination: BottomTabDestination) {
   return renderer!.root
@@ -118,7 +129,27 @@ describe('bottom navigation reselection', () => {
       });
     }
   }
+  it('disables compose while composeDisabled is set and opens it afterwards', async () => {
+    composeDisabled = true;
+    await render('ios', '/home');
+    assert.equal(composeButton().props.disabled, true);
+
+    composeDisabled = false;
+    await act(async () => {
+      renderer!.update(
+        createElement(BottomTabBar, {
+          composeDisabled,
+          profile: { relativeHandle: '@me', displayName: 'Me' } as never,
+          onComposeOpen: () => calls.push('compose'),
+        }),
+      );
+    });
+    assert.equal(composeButton().props.disabled, false);
+    composeButton().props.onPress();
+    assert.deepEqual(calls, ['compose']);
+  });
   it('compose still opens the shared composer', async () => {
+    composeDisabled = false;
     await render('ios', '/search');
     const control = renderer!.root
       .findAll((node) => (node.type as unknown) === 'Control')

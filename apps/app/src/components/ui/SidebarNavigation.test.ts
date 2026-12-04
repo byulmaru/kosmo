@@ -232,3 +232,41 @@ describe('guest public-content sidebar', () => {
     }
   });
 });
+
+describe('compact compose control while the shell has no data', () => {
+  async function renderCompactCompose(composeDisabled: boolean, navigated: string[]) {
+    await act(async () => {
+      renderer = create(
+        createElement(SidebarNavigation, {
+          composeDisabled,
+          onLogout: () => undefined,
+          onNavigate: (destination) => navigated.push(destination),
+          presentation: 'compact',
+        }),
+      );
+    });
+    assert.ok(renderer);
+    const compose = renderer.root
+      .findAllByType('Pressable' as never)
+      .find((node) => node.props.accessibilityLabel === '글쓰기');
+    assert.ok(compose);
+    return compose;
+  }
+
+  it('is disabled and does not open the composer while the shell is loading', async () => {
+    const navigated: string[] = [];
+    const compose = await renderCompactCompose(true, navigated);
+
+    assert.equal(compose.props.disabled, true);
+    assert.equal(compose.props.accessibilityState?.disabled, true);
+  });
+
+  it('is enabled and opens the composer once data arrives', async () => {
+    const navigated: string[] = [];
+    const compose = await renderCompactCompose(false, navigated);
+
+    assert.equal(compose.props.disabled, false);
+    compose.props.onPress();
+    assert.deepEqual(navigated, ['compose']);
+  });
+});

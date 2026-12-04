@@ -30,6 +30,7 @@ export type BottomTabDestination = Extract<
 
 export type BottomTabBarProps = {
   composeControlRef?: RefObject<View | null>;
+  composeDisabled?: boolean;
   currentDestination?: BottomTabDestination | null;
   onNavigate: (destination: BottomTabDestination) => void;
   platform?: NavigationChromePlatform;
