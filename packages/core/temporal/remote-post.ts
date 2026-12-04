@@ -1,5 +1,5 @@
-import { hashedWorkflowId, legacyPlainWorkflowId } from './workflow-id';
-import type { WorkflowDefinition } from './client';
+import { hashedWorkflowId } from './workflow-id';
+import type { WorkflowDefinition, WorkflowDefinitionWithLegacyId } from './client';
 import type { ActivityPubPostCreateInput } from './post-create';
 
 export const REMOTE_POST_LOOKUP_WORKFLOW_TYPE = 'remotePostLookupWorkflow';
@@ -65,14 +65,12 @@ const remotePostLookupPayload = (input: RemotePostLookupInput): string =>
     input.maxDocumentBytes ?? REMOTE_POST_LOOKUP_MAX_DOCUMENT_BYTES,
   ]);
 
-// Pre-patch Workflow ID, used only where a child start is replayed from history.
-export const legacyRemotePostLookupWorkflowId = (input: RemotePostLookupInput): string =>
-  legacyPlainWorkflowId(REMOTE_POST_LOOKUP_WORKFLOW_TYPE, remotePostLookupPayload(input));
-
-export const remotePostLookupWorkflow: WorkflowDefinition<
+export const remotePostLookupWorkflow: WorkflowDefinitionWithLegacyId<
   (input: RemotePostLookupInput) => Promise<RemotePostLookupResult>
 > = {
   workflow: REMOTE_POST_LOOKUP_WORKFLOW_TYPE,
   workflowIdFromArgs: (input) =>
     hashedWorkflowId(REMOTE_POST_LOOKUP_WORKFLOW_TYPE, remotePostLookupPayload(input)),
+  legacyWorkflowIdFromArgs: (input) =>
+    `${REMOTE_POST_LOOKUP_WORKFLOW_TYPE}:${remotePostLookupPayload(input)}`,
 };

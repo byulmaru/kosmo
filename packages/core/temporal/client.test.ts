@@ -29,8 +29,13 @@ const { REMOTE_POST_LOOKUP_MAX_DOCUMENT_BYTES, remotePostLookupWorkflow } =
   await import('./remote-post');
 const { POST_CREATE_WORKFLOW_TYPE, postCreateWorkflow } = await import('./post-create');
 
-const hashedWorkflowId = (prefix: string, payload: string): string =>
-  `${prefix}:sha256:${createHash('sha256').update(payload, 'utf8').digest('hex')}`;
+const hashPlainWorkflowId = (plainId: string): string => {
+  const separator = plainId.indexOf(':');
+  const digest = createHash('sha256')
+    .update(plainId.slice(separator + 1))
+    .digest('hex');
+  return `${plainId.slice(0, separator)}:sha256:${digest}`;
+};
 
 const localPostCreateArgs = (requestId: string): PostCreateWorkflowArgs => ({
   input: {
@@ -88,19 +93,18 @@ test('Temporal namespace가 없으면 client module import에서 거부한다', 
 test('Remote Post lookup Workflow ID includes its signing, attribution, and byte-budget constraints', () => {
   const input = { objectUri: 'https://remote.example/notes/1' };
   const id = remotePostLookupWorkflow.workflowIdFromArgs(input);
+  const legacyId = remotePostLookupWorkflow.legacyWorkflowIdFromArgs(input);
 
   assert.equal(
-    id,
-    hashedWorkflowId(
-      'remotePostLookupWorkflow',
-      JSON.stringify([
-        input.objectUri,
-        'configured-local',
-        'any-author',
-        REMOTE_POST_LOOKUP_MAX_DOCUMENT_BYTES,
-      ]),
-    ),
+    legacyId,
+    `remotePostLookupWorkflow:${JSON.stringify([
+      input.objectUri,
+      'configured-local',
+      'any-author',
+      REMOTE_POST_LOOKUP_MAX_DOCUMENT_BYTES,
+    ])}`,
   );
+  assert.equal(id, hashPlainWorkflowId(legacyId));
   assert.equal(
     remotePostLookupWorkflow.workflowIdFromArgs({
       ...input,
@@ -763,7 +767,7 @@ test('remote Profile Workflow builder는 normalized handle과 profileId를 실�
     'withDeadline',
     async (_deadline: number | Date, callback: () => Promise<unknown>) => callback(),
   );
-  const workflowName = remoteProfileLookupWorkflow.workflow as string;
+  const workflowName = remoteProfileLookupWorkflow.workflow;
 
   try {
     await runWorkflow(remoteProfileLookupWorkflow, {
@@ -784,14 +788,14 @@ test('remote Profile Workflow builder는 normalized handle과 profileId를 실�
       assert.ok(options);
       return options.workflowId;
     });
-    assert.deepEqual(workflowIds, [
-      hashedWorkflowId(workflowName, `["${domain}","alice","configured-local"]`),
-      hashedWorkflowId(workflowName, `["${domain}","alice","configured-local"]`),
-      hashedWorkflowId(
-        workflowName,
-        `["${domain}","alice","00000000-0000-8000-8000-000000000001"]`,
-      ),
-    ]);
+    assert.deepEqual(
+      workflowIds,
+      [
+        `${workflowName}:["${domain}","alice","configured-local"]`,
+        `${workflowName}:["${domain}","alice","configured-local"]`,
+        `${workflowName}:["${domain}","alice","00000000-0000-8000-8000-000000000001"]`,
+      ].map(hashPlainWorkflowId),
+    );
   } finally {
     deadline.mock.restore();
     execute.mock.restore();
@@ -855,35 +859,21 @@ test('Remote Profile lookup ID stability', () => {
     },
   ] satisfies RemoteProfileLookupInput[];
   const ids = inputs.map((input) => workflowIdFromArgs(input));
+  const legacyIds = inputs.map((input) =>
+    remoteProfileLookupWorkflow.legacyWorkflowIdFromArgs(input),
+  );
 
-  const workflowName = remoteProfileLookupWorkflow.workflow as string;
-  assert.deepEqual(ids, [
-    hashedWorkflowId(workflowName, `["remote.example","alice","configured-local"]`),
-    hashedWorkflowId(
-      workflowName,
-      `["${actorUri}","configured-local","configured-local","without-receipt"]`,
-    ),
-    hashedWorkflowId(
-      workflowName,
-      `["${actorUri}","configured-local","${contextOrigin}","without-receipt"]`,
-    ),
-    hashedWorkflowId(
-      workflowName,
-      `["${actorUri}","${profileId}","${contextOrigin}","${activityUri}"]`,
-    ),
-    hashedWorkflowId(
-      workflowName,
-      `["${actorUri}","${profileId}","${contextOrigin}","${activityUri}"]`,
-    ),
-    hashedWorkflowId(
-      workflowName,
-      `["${actorUri}","${otherProfileId}","${contextOrigin}","${activityUri}"]`,
-    ),
-    hashedWorkflowId(
-      workflowName,
-      `["${actorUri}","${profileId}","${contextOrigin}","${receivedAt}"]`,
-    ),
+  const workflowName = remoteProfileLookupWorkflow.workflow;
+  assert.deepEqual(legacyIds, [
+    `${workflowName}:["remote.example","alice","configured-local"]`,
+    `${workflowName}:["${actorUri}","configured-local","configured-local","without-receipt"]`,
+    `${workflowName}:["${actorUri}","configured-local","${contextOrigin}","without-receipt"]`,
+    `${workflowName}:["${actorUri}","${profileId}","${contextOrigin}","${activityUri}"]`,
+    `${workflowName}:["${actorUri}","${profileId}","${contextOrigin}","${activityUri}"]`,
+    `${workflowName}:["${actorUri}","${otherProfileId}","${contextOrigin}","${activityUri}"]`,
+    `${workflowName}:["${actorUri}","${profileId}","${contextOrigin}","${receivedAt}"]`,
   ]);
+  assert.deepEqual(ids, legacyIds.map(hashPlainWorkflowId));
   assert.equal(workflowIdFromArgs(inputs[3]!), ids[3]);
   assert.equal(workflowIdFromArgs(inputs[4]!), ids[3]);
   assert.notEqual(ids[3], ids[5]);
@@ -910,9 +900,8 @@ test('Remote Profile Update ID는 같은 receipt에서 안정적이고 actor·re
 
   assert.equal(
     id,
-    hashedWorkflowId(
-      remoteProfileUpdateWorkflow.workflow as string,
-      `["${input.actorUri}","${input.receipt.activityUri}","${input.receipt.receivedAt}"]`,
+    hashPlainWorkflowId(
+      `${remoteProfileUpdateWorkflow.workflow}:["${input.actorUri}","${input.receipt.activityUri}","${input.receipt.receivedAt}"]`,
     ),
   );
   assert.equal(workflowIdFromArgs(input), id);
@@ -923,9 +912,8 @@ test('Remote Profile Update ID는 같은 receipt에서 안정적이고 actor·re
   const fallbackId = workflowIdFromArgs(receiptWithoutActivityId);
   assert.equal(
     fallbackId,
-    hashedWorkflowId(
-      remoteProfileUpdateWorkflow.workflow as string,
-      `["${input.actorUri}","${input.receipt.receivedAt}","${input.receipt.receivedAt}"]`,
+    hashPlainWorkflowId(
+      `${remoteProfileUpdateWorkflow.workflow}:["${input.actorUri}","${input.receipt.receivedAt}","${input.receipt.receivedAt}"]`,
     ),
   );
   assert.equal(workflowIdFromArgs(receiptWithoutActivityId), fallbackId);
@@ -952,19 +940,47 @@ test('Remote Profile Update ID는 같은 receipt에서 안정적이고 actor·re
 
 test('Remote Profile refresh ID는 기존 actor·profile identity를 유지한다', () => {
   const actorUri = 'https://remote.example/users/alice';
-  const workflowIdFromArgs = remoteProfileRefreshWorkflow.workflowIdFromArgs;
-  const refreshId = workflowIdFromArgs({ actorUri });
+  const contextOrigin = 'https://local.example';
+  const { legacyWorkflowIdFromArgs, workflowIdFromArgs } = remoteProfileRefreshWorkflow;
+  const legacyId = legacyWorkflowIdFromArgs({ actorUri });
 
   assert.equal(
-    refreshId,
-    hashedWorkflowId(
-      remoteProfileRefreshWorkflow.workflow as string,
-      `["${actorUri}","configured-local"]`,
-    ),
+    legacyId,
+    `${remoteProfileRefreshWorkflow.workflow}:["${actorUri}","configured-local"]`,
   );
+  assert.equal(
+    legacyWorkflowIdFromArgs({ actorUri, contextOrigin }),
+    `${remoteProfileRefreshWorkflow.workflow}:["${actorUri}","configured-local","${contextOrigin}"]`,
+  );
+  assert.equal(workflowIdFromArgs({ actorUri }), hashPlainWorkflowId(legacyId));
   assert.notEqual(
     workflowIdFromArgs({ actorUri, profileId: '00000000-0000-8000-8000-000000000001' }),
-    refreshId,
+    workflowIdFromArgs({ actorUri }),
+  );
+});
+
+test('hackers.pub Like lookup ID는 Temporal Postgres workflow_id varchar(255)에 들어간다', () => {
+  const input = {
+    actorUri: 'https://hackers.pub/ap/actors/01959320-e9b1-7535-b3b6-a5347a5765b5',
+    contextOrigin: 'https://kos.moe',
+    receipt: {
+      activityUri:
+        'https://hackers.pub/ap/likes/01959320-e9b1-7535-b3b6-a5347a5765b5/01a23542-ce97-733e-bbb4-12dc8460eea2/%E2%9D%A4%EF%B8%8F',
+      receivedAt: '2026-12-03T11:45:27.498Z',
+    },
+  } satisfies RemoteProfileLookupInput;
+  const { legacyWorkflowIdFromArgs, workflowIdFromArgs } = remoteProfileLookupWorkflow;
+  const id = workflowIdFromArgs(input);
+
+  assert.ok(legacyWorkflowIdFromArgs(input).length > 255);
+  assert.ok(id.length <= 255);
+  assert.equal(workflowIdFromArgs(structuredClone(input)), id);
+  assert.notEqual(
+    workflowIdFromArgs({
+      ...input,
+      receipt: { ...input.receipt, activityUri: `${input.receipt.activityUri}x` },
+    }),
+    id,
   );
 });
 

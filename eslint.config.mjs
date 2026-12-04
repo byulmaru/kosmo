@@ -175,6 +175,25 @@ const config = ts.config(
   },
   workflowEffects,
   {
+    files: ['**/*.ts'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        {
+          property: 'legacyWorkflowIdFromArgs',
+          message:
+            'Start the child through withHashedWorkflowIdPatch() so only pre-patch histories replay the legacy ID.',
+        },
+      ],
+    },
+  },
+  {
+    files: ['apps/worker/src/workflows/child.ts', 'packages/core/temporal/client.test.ts'],
+    rules: {
+      'no-restricted-properties': 'off',
+    },
+  },
+  {
     files: ['apps/web/e2e/**/*.{js,mjs,ts}'],
     linterOptions: { noInlineConfig: true },
     rules: {

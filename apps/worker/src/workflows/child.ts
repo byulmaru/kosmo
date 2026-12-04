@@ -1,5 +1,8 @@
-import { executeChild, startChild } from '@temporalio/workflow';
-import type { WorkflowDefinition } from '@kosmo/core/temporal/client';
+import { executeChild, patched, startChild } from '@temporalio/workflow';
+import type {
+  WorkflowDefinition,
+  WorkflowDefinitionWithLegacyId,
+} from '@kosmo/core/temporal/client';
 import type {
   ChildWorkflowHandle,
   ChildWorkflowOptions,
@@ -19,6 +22,14 @@ type RunChildWorkflowOptions<T extends Workflow, Mode extends 'start' | 'execute
 > & {
   readonly mode: Mode;
 };
+
+export function withHashedWorkflowIdPatch<T extends Workflow>(
+  definition: WorkflowDefinitionWithLegacyId<T>,
+): WorkflowDefinition<T> {
+  return patched('hashed-remote-workflow-id-v1')
+    ? definition
+    : { ...definition, workflowIdFromArgs: definition.legacyWorkflowIdFromArgs };
+}
 
 export function runChildWorkflow<T extends Workflow>(
   definition: WorkflowDefinition<T>,

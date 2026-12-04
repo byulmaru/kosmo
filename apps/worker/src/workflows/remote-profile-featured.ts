@@ -1,18 +1,15 @@
 import {
-  HASHED_WORKFLOW_ID_PATCH,
-  legacyRemotePostLookupWorkflowId,
   REMOTE_POST_LOOKUP_MAX_DOCUMENT_BYTES,
   remotePostLookupWorkflow,
 } from '@kosmo/core/temporal/workflows';
 import {
   ApplicationFailure,
   deprecatePatch,
-  patched,
   proxyActivities,
   WorkflowIdReusePolicy,
 } from '@temporalio/workflow';
 import { workflowActivityOptions } from './activity-options';
-import { runChildWorkflow } from './child';
+import { runChildWorkflow, withHashedWorkflowIdPatch } from './child';
 import type {
   RemotePostLookupResult,
   RemoteProfileFeaturedSyncInput,
@@ -34,9 +31,7 @@ export async function remoteProfileFeaturedWorkflow(
     return;
   }
 
-  const lookupWorkflow = patched(HASHED_WORKFLOW_ID_PATCH)
-    ? remotePostLookupWorkflow
-    : { ...remotePostLookupWorkflow, workflowIdFromArgs: legacyRemotePostLookupWorkflowId };
+  const lookupWorkflow = withHashedWorkflowIdPatch(remotePostLookupWorkflow);
   let remainingDocumentBytes = REMOTE_POST_LOOKUP_MAX_DOCUMENT_BYTES - collection.documentBytes;
   const postIds: string[] = [];
   for (const objectUri of collection.itemUris) {

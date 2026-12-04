@@ -1,7 +1,5 @@
 import {
   FOLLOWING_ACCOUNTS_IMPORT_MAX_ADDRESSES,
-  HASHED_WORKFLOW_ID_PATCH,
-  legacyRemoteProfileLookupWorkflowId,
   remoteProfileLookupWorkflow,
 } from '@kosmo/core/temporal/workflows';
 import { profileHandleSchema, remoteProfileHandleSchema } from '@kosmo/core/validation';
@@ -9,13 +7,12 @@ import {
   ApplicationFailure,
   continueAsNew,
   log,
-  patched,
   proxyActivities,
   workflowInfo,
 } from '@temporalio/workflow';
 import { z } from 'zod';
 import { workflowActivityOptions } from './activity-options';
-import { runChildWorkflow } from './child';
+import { runChildWorkflow, withHashedWorkflowIdPatch } from './child';
 import { settleEffects } from './settle-effects';
 import type {
   FollowingAccountsImportInput,
@@ -112,12 +109,8 @@ export async function followingAccountsImportWorkflow(
           : await runChildWorkflow(
               {
                 ...remoteProfileLookupWorkflow,
-                workflowIdFromArgs: (lookupInput: RemoteProfileLookupInput) => {
-                  const lookupId = patched(HASHED_WORKFLOW_ID_PATCH)
-                    ? remoteProfileLookupWorkflow.workflowIdFromArgs(lookupInput)
-                    : legacyRemoteProfileLookupWorkflowId(lookupInput);
-                  return `${lookupId}:following-import:${parentWorkflowId}:${index}`;
-                },
+                workflowIdFromArgs: (lookupInput: RemoteProfileLookupInput) =>
+                  `${withHashedWorkflowIdPatch(remoteProfileLookupWorkflow).workflowIdFromArgs(lookupInput)}:following-import:${parentWorkflowId}:${index}`,
               },
               {
                 mode: 'execute',

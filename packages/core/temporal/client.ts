@@ -35,6 +35,10 @@ export interface WorkflowDefinition<T extends Workflow> {
   readonly timeoutMs?: number;
 }
 
+export interface WorkflowDefinitionWithLegacyId<T extends Workflow> extends WorkflowDefinition<T> {
+  readonly legacyWorkflowIdFromArgs: (...args: Parameters<T>) => string;
+}
+
 declare const workflowUpdateDefinitionTypes: unique symbol;
 
 export interface WorkflowUpdateDefinition<

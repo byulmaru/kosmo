@@ -1,21 +1,16 @@
-import {
-  HASHED_WORKFLOW_ID_PATCH,
-  legacyRemoteProfileRefreshWorkflowId,
-  remoteProfileRefreshWorkflow,
-} from '@kosmo/core/temporal/workflows';
+import { remoteProfileRefreshWorkflow } from '@kosmo/core/temporal/workflows';
 import {
   ApplicationFailure,
   ChildWorkflowCancellationType,
   deprecatePatch,
   log,
   ParentClosePolicy,
-  patched,
   proxyActivities,
   WorkflowIdReusePolicy,
 } from '@temporalio/workflow';
 import { z } from 'zod';
 import { workflowActivityOptions } from './activity-options';
-import { runChildWorkflow } from './child';
+import { runChildWorkflow, withHashedWorkflowIdPatch } from './child';
 import type {
   RemoteProfileActorLookupInput,
   RemoteProfileLookupInput,
@@ -74,9 +69,7 @@ const startRefreshIfNeeded = async (
     return state.profileId;
   }
 
-  const refreshWorkflow = patched(HASHED_WORKFLOW_ID_PATCH)
-    ? remoteProfileRefreshWorkflow
-    : { ...remoteProfileRefreshWorkflow, workflowIdFromArgs: legacyRemoteProfileRefreshWorkflowId };
+  const refreshWorkflow = withHashedWorkflowIdPatch(remoteProfileRefreshWorkflow);
   try {
     await runChildWorkflow(refreshWorkflow, {
       mode: 'start',
