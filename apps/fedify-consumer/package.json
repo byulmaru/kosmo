@@ -7,7 +7,7 @@
     "build": "tsc --noEmit",
     "dev": "PORT=8082 HOST=127.0.0.1 node --import tsx --import ./src/sentry.ts src/index.ts",
     "start": "node --import tsx --import ./src/sentry.ts src/index.ts",
-    "test:unit": "pnpm build && TEMPORAL_ADDRESS=127.0.0.1:7233 TEMPORAL_NAMESPACE=test node --import tsx --test ${KOSMO_TEST_SHARD:+--test-shard=$KOSMO_TEST_SHARD} 'src/**/*.test.ts'"
+    "test:unit": "pnpm build && TEMPORAL_ADDRESS=127.0.0.1:7233 TEMPORAL_NAMESPACE=test node --import tsx --test 'src/**/*.test.ts'"
   },
   "dependencies": {
     "@kosmo/core": "workspace:*",
