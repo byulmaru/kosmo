@@ -102,7 +102,6 @@ let createStackRouter: StackClientExports['StackRouter'];
 // CJS require() of a mocked module only sees `defaultExport`; named `exports` alone yield {}.
 const mockModule = (specifier: string | URL, exports: object) =>
   mock.module(specifier, {
-    defaultExport: exports,
     exports,
   } as unknown as Parameters<typeof mock.module>[1]);
 

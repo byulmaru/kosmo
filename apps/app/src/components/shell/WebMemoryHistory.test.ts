@@ -13,7 +13,7 @@ mock.module('react-native', {
   exports: { useColorScheme: () => 'light' },
 } as unknown as Parameters<typeof mock.module>[1]);
 mock.module('expo-constants', {
-  exports: { __esModule: true, default: { expoConfig: undefined } },
+  exports: { expoConfig: undefined },
 } as unknown as Parameters<typeof mock.module>[1]);
 
 type NavigationState = {

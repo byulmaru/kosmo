@@ -24,7 +24,6 @@ const harness = createRequire(import.meta.url)('../post/PostListItem.native.harn
 };
 const mockModule = (specifier: string | URL, exports: object) =>
   mock.module(specifier, {
-    defaultExport: exports,
     exports,
   } as unknown as Parameters<typeof mock.module>[1]);
 mockModule('react-native', { ...harness.nativeExports, PanResponder: harness.PanResponder });

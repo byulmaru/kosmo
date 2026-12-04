@@ -53,7 +53,6 @@ const router = { push: (href: string) => navigations.push(href) };
 
 const mockModule = (specifier: string | URL, exports: object) =>
   mock.module(specifier, {
-    defaultExport: exports,
     exports,
   } as unknown as Parameters<typeof mock.module>[1]);
 
