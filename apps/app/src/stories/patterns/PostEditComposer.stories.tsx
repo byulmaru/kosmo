@@ -205,3 +205,18 @@ export const ExistingMediaSensitiveOnly: Story = {
   },
   render: () => <PostEditComposerStoryHost />,
 };
+
+export const UnchangedCloseSkipsDiscardConfirm: Story = {
+  globals: { viewport: { isRotated: false, value: 'kosmoFull' } },
+  play: async () => {
+    const dialog = await screen.findByRole('dialog', { name: '게시글 수정 쓰기' });
+    const dialogScope = within(dialog);
+
+    await userEvent.click(dialogScope.getByRole('button', { name: '닫기' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: '게시글 수정 쓰기' })).toBeNull(),
+    );
+    expect(screen.queryByText('게시글 수정을 취소할까요?')).toBeNull();
+  },
+  render: () => <PostEditComposerStoryHost />,
+};

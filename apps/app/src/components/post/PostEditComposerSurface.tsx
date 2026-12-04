@@ -145,6 +145,7 @@ function PostEditComposerBody({
         url: media.url ?? '',
       }))}
       initialSensitiveMedia={content?.document.body.attrs?.sensitiveMedia ?? false}
+      onEditDirtyChange={controls.setHasUnsavedChanges}
       onPostRequestAccepted={() => controls.close()}
       onRequestClose={() => controls.requestClose()}
       onSubmitEdit={onSubmitEdit}

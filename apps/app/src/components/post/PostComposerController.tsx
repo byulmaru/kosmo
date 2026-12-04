@@ -182,6 +182,7 @@ type PostComposerBaseProps = {
   initialSensitiveMedia?: boolean;
   mentionCandidates?: PostComposerMentionCandidateResults;
   onPostCreated?: (post: PostComposerCreatedPost) => void;
+  onEditDirtyChange?: (dirty: boolean) => void;
   onPostRequestAccepted?: () => void;
   onSubmitEdit?: (input: PostEditMutationInput) => Promise<void>;
   onSubmittingChange?: (submitting: boolean) => void;
@@ -337,6 +338,7 @@ function PostComposerContents({
   initialMedia,
   initialSensitiveMedia,
   onPostCreated,
+  onEditDirtyChange,
   onPostRequestAccepted,
   onSubmitEdit,
   accountId,
@@ -777,6 +779,12 @@ function PostComposerContents({
   useEffect(() => {
     onSubmittingChange?.(submitting);
   }, [onSubmittingChange, submitting]);
+
+  useEffect(() => {
+    if (editMode) {
+      onEditDirtyChange?.(editDirty);
+    }
+  }, [editDirty, editMode, onEditDirtyChange]);
 
   useEffect(() => {
     if (!focusOnMount) {
