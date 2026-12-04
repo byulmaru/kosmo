@@ -1,4 +1,4 @@
-import { MoreHorizontal, Trash2 } from 'lucide-react-native';
+import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { graphql, useFragment, useMutation, useRelayEnvironment } from 'react-relay';
 import { ActionMenu } from '@/components/ui/ActionMenu';
@@ -40,17 +40,69 @@ const postDeletionActionFragment = graphql`
 type Props = {
   items?: readonly ActionMenuItem[];
   pending?: boolean;
+  onEdit?: () => void;
   onTriggerReady?: (focus: () => void) => void;
   sheetIconSize?: 20 | 24;
   onDeleted?: () => void;
   post: PostDeletionAction_post$key;
 };
 
+export function isPostOwnerActionEligible(
+  selectedProfileId: string | null | undefined,
+  post: { content: unknown; profile: { id: string }; state: string },
+): boolean {
+  return Boolean(
+    selectedProfileId &&
+    post.state === 'ACTIVE' &&
+    post.content &&
+    post.profile.id === selectedProfileId,
+  );
+}
+
+export function createPostOwnerMenuItems({
+  eligible,
+  items,
+  onDelete,
+  onEdit,
+}: {
+  eligible: boolean;
+  items: readonly ActionMenuItem[];
+  onDelete: () => void;
+  onEdit?: () => void;
+}): readonly ActionMenuItem[] {
+  if (!eligible) {
+    return items;
+  }
+  return [
+    ...items,
+    ...(onEdit
+      ? [
+          {
+            accessibilityLabel: '게시글 수정',
+            icon: Pencil,
+            key: 'edit-post',
+            label: '수정',
+            onSelect: onEdit,
+          },
+        ]
+      : []),
+    {
+      accessibilityLabel: '게시글 삭제',
+      icon: Trash2,
+      key: 'delete-post',
+      label: '삭제',
+      onSelect: onDelete,
+      tone: 'danger',
+    },
+  ];
+}
+
 const failureMessage = '게시글을 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.';
 
 export function PostDeletionAction({
   items = [],
   pending = false,
+  onEdit,
   onTriggerReady,
   sheetIconSize,
   onDeleted,
@@ -96,12 +148,7 @@ export function PostDeletionAction({
     setConfirmationOpen(false);
   }, [isDeleting, requesting]);
 
-  const eligible = Boolean(
-    selectedProfileId &&
-    data.state === 'ACTIVE' &&
-    data.content &&
-    data.profile.id === selectedProfileId,
-  );
+  const eligible = isPostOwnerActionEligible(selectedProfileId, data);
 
   const fail = useCallback(
     (error: Error) => {
@@ -166,19 +213,12 @@ export function PostDeletionAction({
     return null;
   }
 
-  const menuItems: readonly ActionMenuItem[] = eligible
-    ? [
-        ...items,
-        {
-          accessibilityLabel: '게시글 삭제',
-          icon: Trash2,
-          key: 'delete-post',
-          label: '삭제',
-          onSelect: () => setConfirmationOpen(true),
-          tone: 'danger',
-        },
-      ]
-    : items;
+  const menuItems = createPostOwnerMenuItems({
+    eligible,
+    items,
+    onDelete: () => setConfirmationOpen(true),
+    onEdit,
+  });
 
   return (
     <>

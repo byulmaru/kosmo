@@ -10,6 +10,7 @@ import {
 } from 'relay-runtime';
 import deletePostMutation from './__generated__/PostDeletionActionDeletePostMutation.graphql';
 import postRequestCardRefetchQuery from './__generated__/PostRequestCardRefetchQuery.graphql';
+import { createPostOwnerMenuItems, isPostOwnerActionEligible } from './PostDeletionAction';
 
 const parentId = 'post-parent';
 const postId = 'post-author-owned';
@@ -109,5 +110,78 @@ describe('PostDeletionAction Relay cache contract', () => {
 
     assert.equal(actorA.getStore().getSource().get(parentId)?.replyCount, 0);
     assert.equal(actorB.getStore().getSource().get(parentId)?.replyCount, 1);
+  });
+});
+
+describe('PostDeletionAction owner menu', () => {
+  const owner = { content: { id: 'content' }, profile: { id: 'profile:author' }, state: 'ACTIVE' };
+
+  it('작성자의 ACTIVE 본문 게시글만 소유자 메뉴 대상으로 본다', () => {
+    assert.equal(isPostOwnerActionEligible('profile:author', owner), true);
+    assert.equal(isPostOwnerActionEligible('profile:other', owner), false);
+    assert.equal(isPostOwnerActionEligible(null, owner), false);
+    assert.equal(
+      isPostOwnerActionEligible('profile:author', { ...owner, state: 'DELETED' }),
+      false,
+    );
+    assert.equal(isPostOwnerActionEligible('profile:author', { ...owner, content: null }), false);
+  });
+
+  it('수정 항목을 삭제 앞에 두고 기존 메뉴 항목 뒤에 붙인다', () => {
+    const copy = { key: 'copy-link', label: '링크 복사', onSelect: () => undefined };
+    const items = createPostOwnerMenuItems({
+      eligible: true,
+      items: [copy],
+      onDelete: () => undefined,
+      onEdit: () => undefined,
+    });
+
+    assert.deepEqual(
+      items.map((item) => item.key),
+      ['copy-link', 'edit-post', 'delete-post'],
+    );
+  });
+
+  it('onEdit이 없으면 수정 항목을 만들지 않는다', () => {
+    const items = createPostOwnerMenuItems({
+      eligible: true,
+      items: [],
+      onDelete: () => undefined,
+    });
+
+    assert.deepEqual(
+      items.map((item) => item.key),
+      ['delete-post'],
+    );
+  });
+
+  it('대상이 아니면 기존 메뉴 항목만 반환하고 수정과 삭제를 노출하지 않는다', () => {
+    const copy = { key: 'copy-link', label: '링크 복사', onSelect: () => undefined };
+    const items = createPostOwnerMenuItems({
+      eligible: false,
+      items: [copy],
+      onDelete: () => undefined,
+      onEdit: () => undefined,
+    });
+
+    assert.deepEqual(
+      items.map((item) => item.key),
+      ['copy-link'],
+    );
+  });
+
+  it('수정 항목 선택은 onEdit을 호출한다', () => {
+    let edited = 0;
+    const items = createPostOwnerMenuItems({
+      eligible: true,
+      items: [],
+      onDelete: () => undefined,
+      onEdit: () => {
+        edited += 1;
+      },
+    });
+
+    items.find((item) => item.key === 'edit-post')?.onSelect();
+    assert.equal(edited, 1);
   });
 });

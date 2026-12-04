@@ -5,7 +5,11 @@ import { act, create } from 'react-test-renderer';
 import { PostComposerCoordinatorProvider, usePostComposerBinding } from './PostComposerCoordinator';
 import type { ReactTestRenderer } from 'react-test-renderer';
 import type { ReplyComposerSurface_profile$key } from './__generated__/ReplyComposerSurface_profile.graphql';
-import type { PostComposerBinding, PostComposerOwner } from './PostComposerCoordinator';
+import type {
+  PostComposerBinding,
+  PostComposerMode,
+  PostComposerOwner,
+} from './PostComposerCoordinator';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -13,7 +17,7 @@ const profile = {} as ReplyComposerSurface_profile$key;
 const bindings = new Map<string, PostComposerBinding | null>();
 let renderer: ReactTestRenderer | null = null;
 
-function Probe({ mode = 'reply', postId }: { mode?: 'quote' | 'reply'; postId: string }) {
+function Probe({ mode = 'reply', postId }: { mode?: PostComposerMode; postId: string }) {
   bindings.set(`${postId}:${mode}`, usePostComposerBinding(postId, mode));
   return null;
 }
@@ -33,12 +37,14 @@ async function renderCoordinator({
         createElement(Probe, { key: 'a', postId: 'a' }),
         createElement(Probe, { key: 'b', postId: 'b' }),
         createElement(Probe, { key: 'a-quote', mode: 'quote', postId: 'a' }),
+        createElement(Probe, { key: 'a-edit', mode: 'edit', postId: 'a' }),
+        createElement(Probe, { key: 'b-edit', mode: 'edit', postId: 'b' }),
       ),
     );
   });
 }
 
-function binding(postId: string, mode: 'quote' | 'reply' = 'reply'): PostComposerBinding | null {
+function binding(postId: string, mode: PostComposerMode = 'reply'): PostComposerBinding | null {
   const result = bindings.get(`${postId}:${mode}`);
   assert.notEqual(result, undefined);
   return result ?? null;
@@ -195,5 +201,45 @@ describe('PostComposerCoordinator', () => {
     await act(async () => openReply?.());
     assert.equal(binding('a')?.expanded, true);
     assert.equal(binding('a', 'quote')?.expanded, false);
+  });
+
+  it('같은 Post의 Reply에서 수정 Composer로 전환하면 Reply를 먼저 닫고 수정을 연다', async () => {
+    await renderCoordinator({ owner: 'detail' });
+    await act(async () => binding('a')?.onPress());
+
+    const replySurfaceRef = binding('a')?.surfaceRef;
+    assert.ok(replySurfaceRef);
+    let openEdit: (() => void) | undefined;
+    replySurfaceRef.current = {
+      requestClose: (onClosed) => {
+        openEdit = onClosed;
+      },
+    };
+
+    const pressEdit = binding('a', 'edit')?.onPress;
+    assert.ok(pressEdit);
+    await act(async () => pressEdit());
+    assert.equal(binding('a')?.expanded, true);
+    assert.equal(binding('a', 'edit')?.expanded, false);
+    assert.ok(openEdit);
+
+    await act(async () => openEdit?.());
+    assert.equal(binding('a')?.expanded, false);
+    assert.equal(binding('a', 'edit')?.expanded, true);
+  });
+
+  it('목록에서 수정 Composer는 다른 Post로 옮기면 이전 수정 Composer를 닫는다', async () => {
+    await renderCoordinator({ owner: 'list' });
+
+    await act(async () => binding('a', 'edit')?.onPress());
+    assert.equal(binding('a', 'edit')?.expanded, true);
+    assert.equal(binding('b', 'edit')?.expanded, false);
+
+    await act(async () => binding('b', 'edit')?.onPress());
+    assert.equal(binding('a', 'edit')?.expanded, false);
+    assert.equal(binding('b', 'edit')?.expanded, true);
+
+    await act(async () => binding('b', 'edit')?.onPress());
+    assert.equal(binding('b', 'edit')?.expanded, false);
   });
 });
