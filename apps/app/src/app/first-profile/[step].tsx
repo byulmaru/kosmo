@@ -1,16 +1,28 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
-import { useFirstProfileOnboarding } from '@/components/onboarding/FirstProfileOnboardingRoute';
+import {
+  FirstProfileOnboardingStepBoundary,
+  useFirstProfileOnboarding,
+} from '@/components/onboarding/FirstProfileOnboardingRoute';
 import { FirstProfileOnboardingScreen } from '@/components/onboarding/FirstProfileOnboardingScreen';
 import { firstProfileSteps } from '@/components/onboarding/firstProfileOnboardingState';
 import type { Href } from 'expo-router';
 import type { FirstProfileStep } from '@/components/onboarding/firstProfileOnboardingState';
 
 export default function FirstProfileStepRoute() {
+  const flow = useFirstProfileOnboarding();
+  usePreventRemove(flow.busy, () => undefined);
+  return (
+    <FirstProfileOnboardingStepBoundary>
+      <FirstProfileStepContent />
+    </FirstProfileOnboardingStepBoundary>
+  );
+}
+
+function FirstProfileStepContent() {
   const { step } = useLocalSearchParams<{ step: string }>();
   const router = useRouter();
   const flow = useFirstProfileOnboarding();
-  usePreventRemove(flow.busy, () => undefined);
   if (
     (step !== 'complete' && !firstProfileSteps.includes(step as FirstProfileStep)) ||
     (step !== 'handle' && !flow.profileSelected)

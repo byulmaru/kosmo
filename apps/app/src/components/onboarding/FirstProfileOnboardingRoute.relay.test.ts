@@ -60,6 +60,7 @@ const autoFollowTargetId = 'AZ-3YxIdfz2WSjjntTzIgFByb2ZpbGU';
 let cachedAutoFollowPolicy: FollowPolicy | null = null;
 let autoFollowEnvironment: Environment | null = null;
 let navigate: (step: FirstProfileStep | 'complete') => void;
+let navigated: Array<FirstProfileStep | 'complete'> = [];
 let sessionValue = {
   accountId: 'account-1' as string | null,
   sessionId: 'session-1' as string | null,
@@ -138,7 +139,10 @@ function ActorProbe() {
 }
 function TestApp() {
   const [step, setStep] = useState<FirstProfileStep | 'complete'>('handle');
-  navigate = setStep;
+  navigate = (next) => {
+    navigated.push(next);
+    setStep(next);
+  };
   return createElement(
     RelayActorProvider,
     { createEnvironment: environment },
@@ -146,7 +150,20 @@ function TestApp() {
     createElement(
       Suspense,
       { fallback: createElement('Loading') },
-      createElement(feature.FirstProfileOnboardingRoute, null, createElement(Probe, { step })),
+      createElement(
+        feature.FirstProfileOnboardingRoute,
+        null,
+        // Stands in for the layout's navigator, which must stay mounted while a step screen suspends.
+        createElement(
+          'Navigator',
+          null,
+          createElement(
+            feature.FirstProfileOnboardingStepBoundary,
+            null,
+            createElement(Probe, { step }),
+          ),
+        ),
+      ),
     ),
   );
 }
@@ -357,6 +374,7 @@ beforeEach(async () => {
   });
   globals.__KOSMO_CHANNEL__ = 'dev';
   requests = [];
+  navigated = [];
   autoFollowEnvironment = null;
   cachedAutoFollowPolicy = null;
   storedProfileId = null;
@@ -450,6 +468,33 @@ describe('first profile step mutations', () => {
     assert.equal(displayedStep(), 'details');
     assert.equal(flow.createdProfile?.id, 'profile-1');
     assert.equal(storedProfileId, 'profile-1');
+    assert.equal(requests.length, 0);
+  });
+
+  it('keeps the onboarding frame and advances while the new Profile data loads after create and select', async () => {
+    await change({ handle: 'spring' });
+    await next();
+    await resolve('FirstProfileOnboardingCreateMutation', {
+      createProfile: { profile: profile() },
+    });
+    await resolve('FirstProfileOnboardingSelectMutation', {
+      selectProfile: { profile: { id: 'profile-1' } },
+    });
+
+    assert.deepEqual(navigated, ['details']);
+    assert.ok(
+      requests.some(
+        (request) =>
+          request.name === 'FirstProfileOnboardingQuery' && request.actor === 'profile-1',
+      ),
+    );
+    const navigators = renderer!.root.findAll((node) => String(node.type) === 'Navigator');
+    assert.equal(navigators.length, 1);
+    assert.equal(navigators[0]!.findAll((node) => String(node.type) === 'Loading').length, 1);
+
+    await resolve('FirstProfileOnboardingQuery', query('account-1', 'profile-1'));
+    assert.equal(displayedStep(), 'details');
+    assert.equal(flow.createdProfile?.id, 'profile-1');
     assert.equal(requests.length, 0);
   });
 
