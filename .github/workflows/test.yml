@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test-suites:
     name: Test (${{ matrix.name }})
@@ -15,6 +19,7 @@ jobs:
     timeout-minutes: 60
     env:
       KOSMO_TEST_REDIS_URL: ${{ matrix.redis && 'redis://127.0.0.1:63799' || '' }}
+      KOSMO_TEST_SHARD: ${{ matrix.shard || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -36,20 +41,38 @@ jobs:
             command: pnpm test:temporal -- pnpm --filter @kosmo/core test
             database: true
             redis: true
-          - name: Fedify
+          - name: Fedify 1/3
             command: pnpm test:temporal -- pnpm --filter @kosmo/fedify test
             database: true
-          - name: API
+            shard: '1/3'
+          - name: Fedify 2/3
+            command: pnpm test:temporal -- pnpm --filter @kosmo/fedify test
+            database: true
+            shard: '2/3'
+          - name: Fedify 3/3
+            command: pnpm test:temporal -- pnpm --filter @kosmo/fedify test
+            database: true
+            shard: '3/3'
+          - name: API 1/2
             command: pnpm test:temporal -- pnpm --filter @kosmo/api test
             database: true
             redis: true
+            shard: '1/2'
+          - name: API 2/2
+            command: pnpm test:temporal -- pnpm --filter @kosmo/api test
+            database: true
+            redis: true
+            shard: '2/2'
           - name: App
             command: pnpm --filter @kosmo/app test
             playwright: true
           - name: Web
             command: pnpm --filter @kosmo/web check && pnpm --filter @kosmo/web test:unit
-          - name: Worker
-            command: pnpm test:temporal -- pnpm --filter @kosmo/worker test
+          - name: Worker unit, workflow
+            command: pnpm --filter @kosmo/worker test:unit && pnpm test:temporal -- pnpm --filter @kosmo/worker test:workflow
+            redis: true
+          - name: Worker database
+            command: pnpm test:temporal -- pnpm --filter @kosmo/worker test:database
             database: true
             redis: true
     steps:
