@@ -12,7 +12,7 @@ import { ContentReportTargetType, InstanceKind, ProfileState } from '@kosmo/core
 import { decodeGlobalId, encodeGlobalId } from '@kosmo/core/global-id';
 import { resolveConfiguredLocalInstance } from '@kosmo/core/local-instance';
 import { postVisibilityCondition, visibleProfileWhere } from '@kosmo/core/visibility';
-import { and, eq, exists, isNotNull } from 'drizzle-orm';
+import { and, eq, exists, isNotNull, ne } from 'drizzle-orm';
 import { formatRelativeHandle } from '@/profile/identity';
 import type { ContentReportReason } from '@kosmo/core/enums';
 import type { UserContext } from '@/context';
@@ -73,6 +73,7 @@ const resolvePostTarget = async (id: string, ctx: UserContext) => {
       and(
         eq(Posts.id, id),
         isNotNull(Posts.currentContentId),
+        viewerProfileId ? ne(Posts.profileId, viewerProfileId) : undefined,
         // Report eligibility retains visibility without inheriting direct-read Block policy.
         postVisibilityCondition({
           columns: {
@@ -124,7 +125,8 @@ const resolvePostTarget = async (id: string, ctx: UserContext) => {
   } satisfies ContentReportTarget;
 };
 
-const resolveProfileTarget = async (id: string) => {
+const resolveProfileTarget = async (id: string, ctx: UserContext) => {
+  const viewerProfileId = ctx.session?.profile?.id;
   const profile = await db
     .select({
       handle: Profiles.handle,
@@ -142,6 +144,7 @@ const resolveProfileTarget = async (id: string) => {
       and(
         eq(Profiles.id, id),
         eq(Profiles.state, ProfileState.ACTIVE),
+        viewerProfileId ? ne(Profiles.id, viewerProfileId) : undefined,
         visibleProfileWhere({ profile: Profiles, instance: Instances }),
       ),
     )
@@ -189,5 +192,5 @@ export const resolveContentReportTarget = async (
 
   return kind === ContentReportTargetType.POST
     ? resolvePostTarget(decoded.id, ctx)
-    : resolveProfileTarget(decoded.id);
+    : resolveProfileTarget(decoded.id, ctx);
 };

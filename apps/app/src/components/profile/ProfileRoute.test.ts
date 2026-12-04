@@ -802,6 +802,18 @@ describe('profile route parameter lifecycle', () => {
     assert.equal(requireRendered('ProfileHero').props.moreItems, undefined);
   });
 
+  it('selected Profile 자신의 프로필에는 신고 메뉴를 연결하지 않고 같은 Account의 다른 Profile에는 유지한다', async () => {
+    sessionId = 'session:viewer';
+    selectedProfileId = 'owner';
+    profileViewerState = { isSelf: true, membership: { role: 'MEMBER' } };
+    await renderRoute('@local');
+    assert.equal(requireRendered('ProfileHero').props.moreItems, undefined);
+
+    profileViewerState = { isSelf: false, membership: { role: 'MEMBER' } };
+    await renderRoute('@target');
+    assert.deepEqual(requireRendered('ProfileHero').props.moreItems, [reportMenuItem]);
+  });
+
   it('신고 메뉴는 selected Profile과 차단 방향에 관계없이 로그인 상태를 따른다', async () => {
     sessionId = 'session:viewer';
     profileBlockStatus = null;

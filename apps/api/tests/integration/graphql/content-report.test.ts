@@ -121,6 +121,7 @@ after(async () => {
 
 test('Profile report sends a plain-text confirmed target payload and returns delivered', async (t) => {
   const auth = await createAuthenticatedSession();
+  const reporter = await createAuthenticatedSession();
   const requests: Request[] = [];
   t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
     requests.push(new Request(input, init));
@@ -139,7 +140,7 @@ test('Profile report sends a plain-text confirmed target payload and returns del
         targetType: 'PROFILE',
       },
     },
-    auth.token,
+    reporter.token,
   );
 
   assert.deepEqual(result, { data: { submitContentReport: { status: 'DELIVERED' } } });
@@ -197,6 +198,7 @@ test('Stored Profile Block does not change an otherwise eligible Profile report'
 
 test('Report without the shared Feedback webhook configuration is rejected before Slack', async (t) => {
   const auth = await createAuthenticatedSession();
+  const reporter = await createAuthenticatedSession();
   const configuredWebhookUrl = process.env.SLACK_FEEDBACK_WEBHOOK_URL;
   delete process.env.SLACK_FEEDBACK_WEBHOOK_URL;
   process.env.SLACK_CONTENT_REPORT_WEBHOOK_URL = webhookUrl;
@@ -218,7 +220,7 @@ test('Report without the shared Feedback webhook configuration is rejected befor
           targetType: 'PROFILE',
         },
       },
-      auth.token,
+      reporter.token,
     );
 
     assert.deepEqual(result, { data: { submitContentReport: { status: 'REJECTED' } } });
@@ -273,8 +275,63 @@ test('Account without a selected Profile can report a public Post', async (t) =>
   assert.equal(pathSegment, targetId);
 });
 
+test('Selected Profile cannot report its own Post or its own Profile', async (t) => {
+  const auth = await createAuthenticatedSession();
+  const post = await createPost(auth.profile.id, PostVisibility.PUBLIC);
+  let calls = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    calls += 1;
+    return new Response('ok', { status: 200 });
+  });
+
+  assert.deepEqual(await submitReport(post.id, 'POST', auth.token), {
+    data: { submitContentReport: { status: 'REJECTED' } },
+  });
+  assert.deepEqual(await submitReport(auth.profile.id, 'PROFILE', auth.token), {
+    data: { submitContentReport: { status: 'REJECTED' } },
+  });
+  assert.equal(calls, 0);
+});
+
+test('Another Profile of the same Account is not the selected Profile and can be reported', async (t) => {
+  const auth = await createAuthenticatedSession();
+  const otherHandle = `report-other-${crypto.randomUUID().slice(0, 8)}`;
+  const otherProfile = await db
+    .insert(Profiles)
+    .values({
+      displayName: 'Report Other Profile',
+      followPolicy: ProfileFollowPolicy.OPEN,
+      handle: otherHandle,
+      instanceId: localInstanceId,
+      normalizedHandle: normalizeHandle(otherHandle),
+      state: ProfileState.ACTIVE,
+    })
+    .returning()
+    .then(firstOrThrow);
+  await db.insert(AccountProfiles).values({
+    accountId: auth.account.id,
+    profileId: otherProfile.id,
+    role: AccountProfileRole.OWNER,
+  });
+  const post = await createPost(otherProfile.id, PostVisibility.PUBLIC);
+  let calls = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    calls += 1;
+    return new Response('ok', { status: 200 });
+  });
+
+  assert.deepEqual(await submitReport(post.id, 'POST', auth.token), {
+    data: { submitContentReport: { status: 'DELIVERED' } },
+  });
+  assert.deepEqual(await submitReport(otherProfile.id, 'PROFILE', auth.token), {
+    data: { submitContentReport: { status: 'DELIVERED' } },
+  });
+  assert.equal(calls, 2);
+});
+
 test('Nullable details are accepted by a valid GraphQL report', async (t) => {
   const auth = await createAuthenticatedSession();
+  const reporter = await createAuthenticatedSession();
   const requests: Request[] = [];
   t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
     requests.push(new Request(input, init));
@@ -293,7 +350,7 @@ test('Nullable details are accepted by a valid GraphQL report', async (t) => {
         targetType: 'PROFILE',
       },
     },
-    auth.token,
+    reporter.token,
   );
 
   assert.deepEqual(result, { data: { submitContentReport: { status: 'DELIVERED' } } });
@@ -324,6 +381,7 @@ test('Anonymous report requests are rejected before target lookup or Slack', asy
 
 test('Post report uses submit-time access and rejects an inaccessible target without Slack', async (t) => {
   const auth = await createAuthenticatedSession();
+  const reporter = await createAuthenticatedSession();
   const post = await createPost(auth.profile.id, PostVisibility.PUBLIC);
   let calls = 0;
   t.mock.method(globalThis, 'fetch', async () => {
@@ -342,7 +400,7 @@ test('Post report uses submit-time access and rejects an inaccessible target wit
         targetType: 'POST',
       },
     },
-    auth.token,
+    reporter.token,
   );
   assert.deepEqual(delivered, { data: { submitContentReport: { status: 'DELIVERED' } } });
 
@@ -358,7 +416,7 @@ test('Post report uses submit-time access and rejects an inaccessible target wit
         targetType: 'POST',
       },
     },
-    auth.token,
+    reporter.token,
   );
 
   assert.deepEqual(rejected, { data: { submitContentReport: { status: 'REJECTED' } } });
@@ -549,10 +607,10 @@ test('Report eligibility preserves each stored Post visibility and the selected 
     return new Response('ok', { status: 200 });
   });
   const cases = [
-    { visibility: PostVisibility.PUBLIC, allowed: [true, true, true, true, true] },
-    { visibility: PostVisibility.UNLISTED, allowed: [true, true, true, true, true] },
-    { visibility: PostVisibility.FOLLOWERS, allowed: [true, true, false, false, false] },
-    { visibility: PostVisibility.DIRECT, allowed: [true, false, false, false, true] },
+    { visibility: PostVisibility.PUBLIC, allowed: [false, true, true, true, true] },
+    { visibility: PostVisibility.UNLISTED, allowed: [false, true, true, true, true] },
+    { visibility: PostVisibility.FOLLOWERS, allowed: [false, true, false, false, false] },
+    { visibility: PostVisibility.DIRECT, allowed: [false, false, false, false, true] },
   ];
   for (const { visibility, allowed } of cases) {
     const post = await createPost(
