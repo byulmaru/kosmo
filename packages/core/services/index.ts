@@ -38,7 +38,7 @@ export {
   loadQuoteSourceIdentity,
   visibleQuoteSources,
 } from './post-quote-identity';
-export { disableProfile } from './profile';
+export { disableProfile, startProfileDeleteEffects } from './profile';
 export { assertProfilePairIsNotBlocked, ProfilePairBlockedError } from './profile-block-policy';
 export { followProfile, unfollowProfile } from './profile-follow';
 export type {

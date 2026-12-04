@@ -1,7 +1,7 @@
 import { AccountProfiles, db, firstOrThrowWith, Instances, Profiles } from '@kosmo/core/db';
 import { AccountProfileRole, InstanceState, ProfileState } from '@kosmo/core/enums';
 import { NotFoundError, PermissionDeniedError } from '@kosmo/core/error';
-import { disableProfile } from '@kosmo/core/services';
+import { disableProfile, startProfileDeleteEffects } from '@kosmo/core/services';
 import { and, eq, inArray, ne } from 'drizzle-orm';
 import { builder } from '@/graphql/builder';
 import { Account } from '@/graphql/resolvers/account/ref';
@@ -45,7 +45,9 @@ builder.mutationField('deleteProfile', (t) =>
         throw new PermissionDeniedError('Profile owner permission is required');
       }
 
-      await disableProfile(input.id.id, db);
+      if (await disableProfile(input.id.id, db)) {
+        await startProfileDeleteEffects(profile.id);
+      }
 
       return {
         account: ctx.session.accountId,

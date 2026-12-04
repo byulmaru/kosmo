@@ -1605,6 +1605,50 @@ test(
 );
 
 test(
+  'Profile Delete Effects Workflow는 production registry에서 stable input으로 Activity를 재시도한다',
+  { timeout: 120_000 },
+  async (t) => {
+    const environment = await createTestWorkflowEnvironment();
+    t.after(() => environment.teardown());
+    const taskQueue = `${KOSMO_TASK_QUEUE}-profile-delete-test-${process.pid}`;
+    const profileId = '00000000-0000-8000-8000-000000000211';
+    const deleteId = '00000000-0000-8000-8000-000000000212';
+    const calls: Array<{ readonly deleteId: string; readonly profileId: string }> = [];
+    let attempts = 0;
+
+    const worker = await Worker.create({
+      activities: {
+        sendLocalProfileDeleteActivity: async (input: { deleteId: string; profileId: string }) => {
+          attempts += 1;
+          calls.push(input);
+          if (attempts === 1) {
+            throw ApplicationFailure.retryable('queue handoff failed');
+          }
+        },
+      },
+      connection: environment.nativeConnection,
+      namespace: environment.namespace,
+      taskQueue,
+      ...testWorkflowSource,
+    });
+
+    await worker.runUntil(async () => {
+      await environment.client.workflow.execute('profileDeleteEffectsWorkflow', {
+        args: [{ deleteId, profileId }],
+        taskQueue,
+        workflowId: deleteId,
+      });
+    });
+
+    assert.equal(attempts, 2);
+    assert.deepEqual(calls, [
+      { deleteId, profileId },
+      { deleteId, profileId },
+    ]);
+  },
+);
+
+test(
   'Pair Follow Update는 pending request ID를 history에 보존하고 effects보다 먼저 반환한다',
   { timeout: 120_000 },
   async (t) => {

@@ -21,6 +21,7 @@ export { postDeleteMutationWorkflow } from './post-delete-mutation';
 export { postEditWorkflow } from './post-edit';
 export { postRequestWorkflow } from './post-request';
 export { profileBlockWorkflow } from './profile-block';
+export { profileDeleteEffectsWorkflow } from './profile-delete';
 export { profileFollowPairWorkflow } from './profile-follow-pair';
 export { profileFollowRemovalWorkflow } from './profile-follow-removal';
 export { profileMigrationMoveWorkflow } from './profile-migration';

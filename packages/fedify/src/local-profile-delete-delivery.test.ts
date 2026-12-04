@@ -1,0 +1,270 @@
+import '@kosmo/core/polyfill';
+
+import assert from 'node:assert/strict';
+import { after, afterEach, mock, test } from 'node:test';
+import { Delete, PUBLIC_COLLECTION } from '@fedify/vocab';
+import {
+  ActivityPubActors,
+  db,
+  firstOrThrow,
+  Instances,
+  pg,
+  ProfileFollows,
+  Profiles,
+} from '@kosmo/core/db';
+import {
+  ActivityPubActorType,
+  InstanceKind,
+  InstanceState,
+  ProfileFollowPolicy,
+  ProfileState,
+} from '@kosmo/core/enums';
+import { eq } from 'drizzle-orm';
+import { localOutboundFederation } from './local-outbound-federation';
+import { sendLocalProfileDelete } from './local-profile-delete-delivery';
+import type { Context } from '@fedify/fedify';
+import type { Activity, Recipient } from '@fedify/vocab';
+import type { LocalOutboundContextData } from './local-outbound-federation';
+
+afterEach(() => {
+  mock.restoreAll();
+});
+
+after(async () => pg.end());
+
+test('삭제된 Profile은 원격 팔로워와 원격 팔로이 서버에 Delete(Actor)를 보낸다', async () => {
+  const local = await createLocalProfile();
+  const follower = await createRemoteActor({ sharedInbox: true });
+  const followee = await createRemoteActor({});
+  const suspended = await createRemoteActor({ instanceState: InstanceState.SUSPENDED });
+  await db.insert(ProfileFollows).values([
+    { followeeProfileId: local.profile.id, followerProfileId: follower.profileId },
+    { followeeProfileId: local.profile.id, followerProfileId: suspended.profileId },
+    { followeeProfileId: followee.profileId, followerProfileId: local.profile.id },
+  ]);
+  const fixture = await createContextFixture(local);
+  await disable(local.profile.id);
+  mock.method(localOutboundFederation, 'createContext', () => fixture.context);
+
+  await sendLocalProfileDelete({
+    deleteId: '00000000-0000-8000-8000-000000000011',
+    profileId: local.profile.id,
+  });
+
+  assert.equal(fixture.calls.length, 1);
+  const [call] = fixture.calls;
+  assert.ok(call?.activity instanceof Delete);
+  assert.equal(
+    call.activity.id?.href,
+    `${fixture.actorUri.href}/deletes/00000000-0000-8000-8000-000000000011`,
+  );
+  assert.equal(call.activity.actorId?.href, fixture.actorUri.href);
+  assert.equal(call.activity.objectId?.href, fixture.actorUri.href);
+  assert.deepEqual(
+    call.activity.toIds.map((uri) => uri.href),
+    [PUBLIC_COLLECTION.href],
+  );
+  assert.deepEqual(call.sender, { identifier: local.profile.id });
+  assert.deepEqual(call.options, { preferSharedInbox: true });
+  assert.deepEqual(
+    call.recipients.map((recipient) => recipient.id?.href).toSorted(),
+    [follower.actorUri, followee.actorUri].toSorted(),
+  );
+});
+
+test('Disabled Profile의 서명 키는 Active 조회가 실패해도 저장된 키로 읽힌다', async () => {
+  const local = await createLocalProfile();
+  const context = localOutboundFederation.createContext(new URL(local.canonicalOrigin), {
+    localInstanceId: local.instanceId,
+  });
+  const activeKeys = await context.getActorKeyPairs(local.profile.id);
+  await disable(local.profile.id);
+
+  const disabledKeys = await context.getActorKeyPairs(local.profile.id);
+
+  assert.ok(activeKeys.length > 0);
+  assert.deepEqual(
+    disabledKeys.map((keyPair) => keyPair.keyId.href),
+    activeKeys.map((keyPair) => keyPair.keyId.href),
+  );
+});
+
+test('아직 Active인 Profile에는 Delete(Actor)를 보내지 않는다', async () => {
+  const local = await createLocalProfile();
+  const follower = await createRemoteActor({});
+  await db.insert(ProfileFollows).values({
+    followeeProfileId: local.profile.id,
+    followerProfileId: follower.profileId,
+  });
+  const fixture = await createContextFixture(local);
+  mock.method(localOutboundFederation, 'createContext', () => fixture.context);
+
+  await sendLocalProfileDelete({
+    deleteId: '00000000-0000-8000-8000-000000000012',
+    profileId: local.profile.id,
+  });
+
+  assert.equal(fixture.calls.length, 0);
+});
+
+test('한 번도 연합 키를 만들지 않은 Profile은 전송하지 않는다', async () => {
+  const local = await createLocalProfile();
+  await disable(local.profile.id);
+  const sendActivity = mock.fn();
+  const actual = localOutboundFederation.createContext(new URL(local.canonicalOrigin), {
+    localInstanceId: local.instanceId,
+  });
+  mock.method(
+    localOutboundFederation,
+    'createContext',
+    () =>
+      ({
+        getActorKeyPairs: actual.getActorKeyPairs.bind(actual),
+        getActorUri: actual.getActorUri.bind(actual),
+        sendActivity,
+      }) as unknown as Context<LocalOutboundContextData>,
+  );
+
+  await sendLocalProfileDelete({
+    deleteId: '00000000-0000-8000-8000-000000000013',
+    profileId: local.profile.id,
+  });
+
+  assert.equal(sendActivity.mock.callCount(), 0);
+});
+
+test('recipient delivery 실패는 Activity retry가 받을 수 있도록 reject한다', async () => {
+  const local = await createLocalProfile();
+  const follower = await createRemoteActor({});
+  await db.insert(ProfileFollows).values({
+    followeeProfileId: local.profile.id,
+    followerProfileId: follower.profileId,
+  });
+  const fixture = await createContextFixture(local, true);
+  await disable(local.profile.id);
+  mock.method(localOutboundFederation, 'createContext', () => fixture.context);
+
+  await assert.rejects(
+    sendLocalProfileDelete({
+      deleteId: '00000000-0000-8000-8000-000000000014',
+      profileId: local.profile.id,
+    }),
+    /delivery failed/,
+  );
+});
+
+type LocalFixture = Awaited<ReturnType<typeof createLocalProfile>>;
+
+interface SendActivityCall {
+  readonly activity: Activity;
+  readonly options: { readonly preferSharedInbox: boolean };
+  readonly recipients: Recipient[];
+  readonly sender: { readonly identifier: string };
+}
+
+const disable = (profileId: string) =>
+  db.update(Profiles).set({ state: ProfileState.DISABLED }).where(eq(Profiles.id, profileId));
+
+/** Publishes the actor keys while the Profile is still Active, as a real federated Profile would. */
+const createContextFixture = async (local: LocalFixture, fail = false) => {
+  const actual = localOutboundFederation.createContext(new URL(local.canonicalOrigin), {
+    localInstanceId: local.instanceId,
+  });
+  await actual.getActorKeyPairs(local.profile.id);
+  const calls: SendActivityCall[] = [];
+  const context = {
+    canonicalOrigin: actual.canonicalOrigin,
+    getActorKeyPairs: actual.getActorKeyPairs.bind(actual),
+    getActorUri: actual.getActorUri.bind(actual),
+    sendActivity: async (
+      sender: { identifier: string },
+      recipients: Recipient | Recipient[],
+      activity: Activity,
+      options: { preferSharedInbox: boolean },
+    ) => {
+      if (fail) {
+        throw new Error('delivery failed');
+      }
+      calls.push({
+        activity,
+        options,
+        recipients: Array.isArray(recipients) ? recipients : [recipients],
+        sender,
+      });
+    },
+  } as unknown as Context<LocalOutboundContextData>;
+
+  return {
+    actorUri: actual.getActorUri(local.profile.id),
+    calls,
+    context,
+  };
+};
+
+const createLocalProfile = async () => {
+  const suffix = crypto.randomUUID();
+  const canonicalOrigin = `https://${suffix}.local.example`;
+  const instance = await db
+    .insert(Instances)
+    .values({
+      canonicalOrigin,
+      domain: `${suffix}.local.example`,
+      kind: InstanceKind.LOCAL,
+      state: InstanceState.ACTIVE,
+    })
+    .returning()
+    .then(firstOrThrow);
+  const profile = await db
+    .insert(Profiles)
+    .values({
+      displayName: suffix,
+      followPolicy: ProfileFollowPolicy.OPEN,
+      handle: suffix,
+      instanceId: instance.id,
+      normalizedHandle: suffix,
+      state: ProfileState.ACTIVE,
+    })
+    .returning()
+    .then(firstOrThrow);
+  return { canonicalOrigin, instanceId: instance.id, profile };
+};
+
+const createRemoteActor = async ({
+  instanceState = InstanceState.ACTIVE,
+  sharedInbox = false,
+}: {
+  instanceState?: InstanceState;
+  sharedInbox?: boolean;
+}) => {
+  const suffix = crypto.randomUUID();
+  const instance = await db
+    .insert(Instances)
+    .values({
+      domain: `${suffix}.remote.example`,
+      kind: InstanceKind.ACTIVITYPUB,
+      state: instanceState,
+    })
+    .returning()
+    .then(firstOrThrow);
+  const profile = await db
+    .insert(Profiles)
+    .values({
+      displayName: suffix,
+      followPolicy: ProfileFollowPolicy.OPEN,
+      handle: suffix,
+      instanceId: instance.id,
+      normalizedHandle: suffix,
+      state: ProfileState.ACTIVE,
+    })
+    .returning()
+    .then(firstOrThrow);
+  const actorUri = `https://${instance.domain}/users/${suffix}`;
+  await db.insert(ActivityPubActors).values({
+    inboxUri: `${actorUri}/inbox`,
+    profileId: profile.id,
+    sharedInboxUri: sharedInbox ? `https://${instance.domain}/inbox` : null,
+    type: ActivityPubActorType.PERSON,
+    uri: actorUri,
+  });
+  return { actorUri, profileId: profile.id };
+};

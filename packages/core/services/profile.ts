@@ -1,8 +1,11 @@
+import { WorkflowIdConflictPolicy, WorkflowIdReusePolicy } from '@temporalio/client';
 import { and, DrizzleQueryError, eq, exists, sql } from 'drizzle-orm';
 import { first, getDatabaseConnection, ProfileFollows, Profiles, Sessions } from '../db';
 import { ProfileState } from '../enums';
 import { NotFoundError } from '../error';
 import { publishProfileDisabled } from '../profile/events';
+import { runWorkflow } from '../temporal/client';
+import { profileDeleteEffectsWorkflow } from '../temporal/profile-delete';
 import type { Database } from '../db';
 
 const disableProfileOnce = (profileId: string, handle?: Database) =>
@@ -22,7 +25,7 @@ const disableProfileOnce = (profileId: string, handle?: Database) =>
         .then(first);
 
       if (existing?.state === ProfileState.DISABLED) {
-        return;
+        return false;
       }
 
       throw new NotFoundError('Profile not found');
@@ -71,11 +74,15 @@ const disableProfileOnce = (profileId: string, handle?: Database) =>
       .update(Sessions)
       .set({ activeProfileId: null })
       .where(eq(Sessions.activeProfileId, profileId));
+
+    return true;
   });
 
-export const disableProfile = async (profileId: string, handle?: Database): Promise<void> => {
+/** Resolves to `true` only when this call moved the Profile from Active to Disabled. */
+export const disableProfile = async (profileId: string, handle?: Database): Promise<boolean> => {
+  let disabled: boolean;
   try {
-    await disableProfileOnce(profileId, handle);
+    disabled = await disableProfileOnce(profileId, handle);
   } catch (error) {
     const deadlock =
       error instanceof DrizzleQueryError &&
@@ -87,8 +94,28 @@ export const disableProfile = async (profileId: string, handle?: Database): Prom
       throw error;
     }
 
-    await disableProfileOnce(profileId, handle);
+    disabled = await disableProfileOnce(profileId, handle);
   }
 
   await publishProfileDisabled(profileId);
+  return disabled;
+};
+
+export const startProfileDeleteEffects = async (profileId: string): Promise<void> => {
+  const deleteId = crypto.randomUUID();
+  try {
+    await runWorkflow(profileDeleteEffectsWorkflow, {
+      args: [{ deleteId, profileId }],
+      mode: 'start',
+      workflowIdConflictPolicy: WorkflowIdConflictPolicy.USE_EXISTING,
+      workflowIdReusePolicy: WorkflowIdReusePolicy.REJECT_DUPLICATE,
+    });
+  } catch (error) {
+    // The Profile is already disabled; a failed start must not turn the deletion into an error.
+    console.error('Profile Delete effects Workflow start failed', {
+      deleteId,
+      error,
+      profileId,
+    });
+  }
 };
