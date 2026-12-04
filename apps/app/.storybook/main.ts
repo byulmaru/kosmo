@@ -9,10 +9,15 @@ const sourceDirectory = fileURLToPath(new URL('../src/', import.meta.url));
 const storybookAllowedHost = process.env.STORYBOOK_ALLOWED_HOST;
 
 // Dependency optimization runs outside the build plugin pipeline, so the same exact-path removal is registered there.
-// expo-modules-core's ambient declarations have no runtime behavior; revisit this SDK-internal path after Expo upgrades.
+// expo-modules-core's package entry (build/index.js) side-effect imports the built ts-declarations/global.js, whose
+// named imports are type-only and have no runtime exports; the src path is kept for source-based resolution.
+// revisit these SDK-internal paths after Expo upgrades.
 const stripExpoModulesCoreGlobalTypes = (_source: string, id: string) => {
   const normalizedId = id.replaceAll('\\', '/').split('?', 1)[0] ?? '';
-  if (normalizedId.endsWith('/expo-modules-core/src/ts-declarations/global.ts')) {
+  if (
+    normalizedId.endsWith('/expo-modules-core/src/ts-declarations/global.ts') ||
+    normalizedId.endsWith('/expo-modules-core/build/ts-declarations/global.js')
+  ) {
     return { code: '', map: null };
   }
   return undefined;
@@ -98,6 +103,12 @@ const config: StorybookConfig = {
         {
           find: /^expo-image-manipulator$/,
           replacement: fileURLToPath(new URL('./mocks/expo-image-manipulator.ts', import.meta.url)),
+        },
+        {
+          find: /^@react-native\/assets-registry\/registry$/,
+          replacement: fileURLToPath(
+            new URL('./mocks/react-native-assets-registry.ts', import.meta.url),
+          ),
         },
         {
           find: /^react-native-safe-area-context$/,
