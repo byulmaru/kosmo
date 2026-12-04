@@ -223,7 +223,8 @@ describe('Expo Router StackClient dynamic profile navigation', () => {
     assert.ok(result);
     assert.equal(result.routes[1]?.key, preloadedRoute.key);
     assert.deepEqual(result.routes[1]?.state, preloadedState);
-    assert.deepEqual(result.preloadedRoutes, []);
+    assert.equal(result.routes[result.index]?.key, preloadedRoute.key);
+    assert.deepEqual(result.routes.slice(result.index + 1), []);
   });
 
   it('starts a fresh route for PUSH without reusing the current profile state', () => {
