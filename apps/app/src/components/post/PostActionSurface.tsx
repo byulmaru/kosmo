@@ -103,7 +103,7 @@ export function PostActionSurface({
     copyLinkItem,
     ...(profilePinAction.item ? [profilePinAction.item] : []),
     ...(pinOrderMenu?.items ?? []),
-    ...(sessionId ? [reportItem] : []),
+    ...(sessionId && target.profile.viewerState?.isSelf !== true ? [reportItem] : []),
   ];
 
   const canMute =

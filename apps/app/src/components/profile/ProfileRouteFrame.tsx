@@ -259,7 +259,7 @@ function ProfileFrameContent({
       <ProfileHero
         action={relationshipAction}
         heading={!showPageHeader}
-        moreItems={sessionId ? [reportItem] : undefined}
+        moreItems={sessionId && profile.viewerState?.isSelf !== true ? [reportItem] : undefined}
         profile={profile}
       />
     </>
