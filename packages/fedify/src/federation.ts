@@ -24,6 +24,7 @@ import { resolveConfiguredLocalInstance } from '@kosmo/core/local-instance';
 import { normalizeHandle } from '@kosmo/core/utils';
 import { and, eq } from 'drizzle-orm';
 import { handleInboundAccept } from './inbound-accept';
+import { handleUnverifiedRemoteActorDelete } from './inbound-actor-deletion';
 import { handleInboundAnnounce } from './inbound-announce';
 import { handleInboundCreate } from './inbound-create';
 import { handleInboundDelete } from './inbound-delete';
@@ -32,6 +33,7 @@ import { handleInboundMove } from './inbound-move';
 import {
   hasInboundErrorBeenObserved,
   isExternalInboundError,
+  markInboundErrorObserved,
   observeInbound,
   withInboundObservability,
 } from './inbound-observability';
@@ -359,6 +361,27 @@ export const createKosmoFederation = (
         handleInboundUpdate(quoteContext(context), activity),
       ),
     )
+    .onUnverifiedActivity(async (context, activity, reason) => {
+      if (!(activity instanceof Delete)) {
+        return undefined;
+      }
+
+      try {
+        const disabled = await handleUnverifiedRemoteActorDelete(context, activity, reason);
+        return disabled ? new Response(null, { status: 202 }) : undefined;
+      } catch (error) {
+        markInboundErrorObserved(error);
+        observeInbound({
+          activityType: 'Delete',
+          error,
+          handler: 'delete',
+          outcome: 'internal_failure',
+          phase: 'effect',
+          reasonCode: 'unverified_actor_delete_failed',
+        });
+        throw error;
+      }
+    })
     .onError((_context, error) => {
       if (hasInboundErrorBeenObserved(error)) {
         return;
