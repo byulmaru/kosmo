@@ -24,6 +24,7 @@ import { SearchToolbar } from '@/components/ui/SearchToolbar';
 import { StateView } from '@/components/ui/StateView';
 import { Tab } from '@/components/ui/Tabs';
 import { addRecentSearch, readRecentSearches, writeRecentSearches } from '@/lib/recentSearches';
+import { withActorRoute } from '@/relay/ActorRouteBoundary';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fontFamilies, spacing, typography } from '@/theme/tokens';
 import type { Href, LinkProps } from 'expo-router';
@@ -217,7 +218,7 @@ function isPrimarySearchLinkActivation(event: unknown) {
   );
 }
 
-export default function SearchScreen() {
+function SearchScreen() {
   const theme = useTheme();
   const router = useRouter();
   const shellChrome = useShellChrome();
@@ -607,3 +608,5 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xl,
   },
 });
+
+export default withActorRoute(SearchScreen);

@@ -8,12 +8,13 @@ import { MobileWebRouteChrome } from '@/components/shell/MobileWebRouteChrome';
 import { IconButton } from '@/components/ui/IconButton';
 import { RadioGroup, RadioOption } from '@/components/ui/RadioGroup';
 import { RouteScrollContainer } from '@/components/ui/RouteScrollContainer';
+import { withActorRoute } from '@/relay/ActorRouteBoundary';
 import { themePreferenceOptions } from '@/theme/themePreference';
 import { useSetThemePreference, useThemePreference } from '@/theme/ThemePreferenceProvider';
 import { useTheme } from '@/theme/ThemeProvider';
 import { layoutRecipes, space, textStyles } from '@/theme/tokens';
 
-export default function SettingsThemeRoute() {
+function SettingsThemeRoute() {
   const router = useRouter();
   const theme = useTheme();
   const preference = useThemePreference();
@@ -75,3 +76,5 @@ const styles = StyleSheet.create({
   root: { padding: space[16], width: '100%' },
   webRoot: { minWidth: 0, width: '100%' },
 });
+
+export default withActorRoute(SettingsThemeRoute);

@@ -3,8 +3,9 @@ import { ProfileEditHeader } from '@/components/profile/ProfileEditHeader';
 import { ProfileEditRoute } from '@/components/profile/ProfileEditRoute';
 import { RouteBoundary, useRouteBoundary } from '@/components/RouteBoundary';
 import { StateView } from '@/components/ui/StateView';
+import { withActorRoute } from '@/relay/ActorRouteBoundary';
 
-export default function ProfileEditPage() {
+function ProfileEditPage() {
   const router = useRouter();
   const onBack = () => (router.canGoBack() ? router.back() : router.replace('/home'));
 
@@ -39,3 +40,5 @@ function ProfileEditRouteContent() {
   const { fetchKey } = useRouteBoundary();
   return <ProfileEditRoute fetchKey={fetchKey} />;
 }
+
+export default withActorRoute(ProfileEditPage);

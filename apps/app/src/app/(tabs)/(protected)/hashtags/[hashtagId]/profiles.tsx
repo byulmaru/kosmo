@@ -11,6 +11,7 @@ import {
 import { RouteBoundary, useRouteBoundary } from '@/components/RouteBoundary';
 import { MobileWebRouteMenu } from '@/components/shell/MobileWebRouteMenu';
 import { IconButton } from '@/components/ui/IconButton';
+import { withActorRoute } from '@/relay/ActorRouteBoundary';
 import { useSession } from '@/session/SessionProvider';
 import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
@@ -30,7 +31,7 @@ const HashtagRelatedProfilesQuery = graphql`
   }
 `;
 
-export default function HashtagRelatedProfilesScreen() {
+function HashtagRelatedProfilesScreen() {
   return (
     <>
       <MobileWebRouteMenu />
@@ -153,3 +154,5 @@ const styles = StyleSheet.create({
     width: 44,
   },
 });
+
+export default withActorRoute(HashtagRelatedProfilesScreen);

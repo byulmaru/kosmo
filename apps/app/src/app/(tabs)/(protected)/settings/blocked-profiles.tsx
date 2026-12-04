@@ -9,10 +9,11 @@ import { returnToSettingsParent } from '@/components/settings/settingsNavigation
 import { useSettingsDetailHeaderMode } from '@/components/settings/SettingsRouteContext';
 import { MobileWebRouteChrome } from '@/components/shell/MobileWebRouteChrome';
 import { IconButton } from '@/components/ui/IconButton';
+import { withActorRoute } from '@/relay/ActorRouteBoundary';
 import { useTheme } from '@/theme/ThemeProvider';
 import type { Text } from 'react-native';
 
-export default function SettingsBlockedProfilesRoute() {
+function SettingsBlockedProfilesRoute() {
   const active = useIsFocused();
   const router = useRouter();
   const theme = useTheme();
@@ -61,3 +62,5 @@ const styles = StyleSheet.create({
   nativeRoot: { flex: 1, minWidth: 0, width: '100%' },
   webRoot: { minWidth: 0, width: '100%' },
 });
+
+export default withActorRoute(SettingsBlockedProfilesRoute);

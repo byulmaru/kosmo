@@ -13,6 +13,7 @@ import { useNavigationGuard } from '@/components/shell/NavigationGuardContext';
 import { IconButton } from '@/components/ui/IconButton';
 import { RouteScrollContainer } from '@/components/ui/RouteScrollContainer';
 import { StateView } from '@/components/ui/StateView';
+import { withActorRoute } from '@/relay/ActorRouteBoundary';
 import { useAccountDeletionCleanup } from '@/session/logout';
 import { useTheme } from '@/theme/ThemeProvider';
 import type { SettingsAccountDeletionDeleteAccountMutation } from './__generated__/SettingsAccountDeletionDeleteAccountMutation.graphql';
@@ -36,7 +37,7 @@ const DeleteAccountMutation = graphql`
   }
 `;
 
-export default function SettingsAccountDeletionRoute() {
+function SettingsAccountDeletionRoute() {
   const router = useRouter();
   const theme = useTheme();
   const detailHeaderMode = useSettingsDetailHeaderMode();
@@ -197,3 +198,5 @@ const styles = StyleSheet.create({
   nativeRoot: { flex: 1, minWidth: 0, width: '100%' },
   webRoot: { minWidth: 0, width: '100%' },
 });
+
+export default withActorRoute(SettingsAccountDeletionRoute);

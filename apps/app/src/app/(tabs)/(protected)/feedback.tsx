@@ -1,7 +1,8 @@
 import { FeedbackPage } from '@/components/feedback/FeedbackPage';
 import { MobileWebRouteMenu } from '@/components/shell/MobileWebRouteMenu';
+import { withActorRoute } from '@/relay/ActorRouteBoundary';
 
-export default function FeedbackRoute() {
+function FeedbackRoute() {
   return (
     <>
       <MobileWebRouteMenu />
@@ -9,3 +10,5 @@ export default function FeedbackRoute() {
     </>
   );
 }
+
+export default withActorRoute(FeedbackRoute);

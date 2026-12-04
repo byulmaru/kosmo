@@ -66,6 +66,11 @@ function NativeTextInput({
 const mockModule = (specifier: string | URL, exports: object) =>
   mock.module(specifier, { exports } as unknown as Parameters<typeof mock.module>[1]);
 
+// Route tests cover screen behavior; the actor boundary is covered by ActorRouteBoundary.test.ts.
+mockModule('@/relay/ActorRouteBoundary', {
+  withActorRoute: (Component: unknown) => Component,
+});
+
 mockModule('expo-router', {
   useLocalSearchParams: () => searchParams,
   useNavigation: () => navigation,

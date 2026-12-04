@@ -8,6 +8,7 @@ import { ProfileRouteContainer, useProfileRoute } from '@/components/profile/Pro
 import { normalizeProfileHandle } from '@/components/profile/route';
 import { RouteBoundary, useRouteBoundary } from '@/components/RouteBoundary';
 import { StateView } from '@/components/ui/StateView';
+import { withActorRoute } from '@/relay/ActorRouteBoundary';
 import type { ReactElement } from 'react';
 import type { ProfilePostListPageQuery as ProfilePostListPageQueryType } from './__generated__/ProfilePostListPageQuery.graphql';
 
@@ -33,7 +34,7 @@ const ProfilePostListPageQuery = graphql`
   }
 `;
 
-export default function ProfilePostListPage() {
+function ProfilePostListPage() {
   // A Web Slot remount can leave child-local params empty when returning to a profile.
   const handle = normalizeProfileHandle(useCurrentRouteInfo()?.params.profileHandle);
 
@@ -125,3 +126,5 @@ function ProfilePostListPageContent({
 const styles = StyleSheet.create({
   root: { flex: 1, minHeight: 0, width: '100%' },
 });
+
+export default withActorRoute(ProfilePostListPage);

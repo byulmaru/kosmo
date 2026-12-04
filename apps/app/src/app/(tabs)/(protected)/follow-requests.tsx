@@ -8,6 +8,7 @@ import {
 import { RouteBoundary, useRouteBoundary } from '@/components/RouteBoundary';
 import { MobileWebRouteMenu } from '@/components/shell/MobileWebRouteMenu';
 import { useToast } from '@/components/ui/ToastProvider';
+import { withActorRoute } from '@/relay/ActorRouteBoundary';
 import type { FollowRequestsPageQuery } from './__generated__/FollowRequestsPageQuery.graphql';
 
 const FollowRequestsQuery = graphql`
@@ -22,7 +23,7 @@ const FollowRequestsQuery = graphql`
   }
 `;
 
-export default function FollowRequestsScreen() {
+function FollowRequestsScreen() {
   const active = useIsFocused();
 
   return (
@@ -74,3 +75,5 @@ function FollowRequestsContent({ active }: { active: boolean }) {
     <FollowRequestListState state="profileRequired" />
   );
 }
+
+export default withActorRoute(FollowRequestsScreen);

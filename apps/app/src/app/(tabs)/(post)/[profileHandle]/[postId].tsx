@@ -12,6 +12,7 @@ import { usePrimaryNavigationScroll } from '@/components/shell/PrimaryNavigation
 import { getShellLayout } from '@/components/shell/shellLayout';
 import { IconButton } from '@/components/ui/IconButton';
 import { StateView } from '@/components/ui/StateView';
+import { withActorRoute } from '@/relay/ActorRouteBoundary';
 import { useSession } from '@/session/SessionProvider';
 import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
@@ -55,7 +56,7 @@ const PostQuery = graphql`
   }
 `;
 
-export default function PostDetailScreen() {
+function PostDetailScreen() {
   const active = useIsFocused();
   const params = useLocalSearchParams<{
     postId: string;
@@ -209,3 +210,5 @@ const styles = StyleSheet.create({
     width: 44,
   },
 });
+
+export default withActorRoute(PostDetailScreen);

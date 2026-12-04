@@ -7,6 +7,7 @@ import {
 } from '@/components/notification/NotificationList';
 import { NotificationRouteFrame } from '@/components/notification/NotificationRouteFrame';
 import { RouteBoundary } from '@/components/RouteBoundary';
+import { withActorRoute } from '@/relay/ActorRouteBoundary';
 import type { PreloadedQuery } from 'react-relay';
 import type { RouteBoundaryHandle } from '@/components/RouteBoundary';
 import type { NotificationsPageQuery } from './__generated__/NotificationsPageQuery.graphql';
@@ -23,7 +24,7 @@ const NotificationsQuery = graphql`
   }
 `;
 
-export default function NotificationsScreen() {
+function NotificationsScreen() {
   const [queryReference, loadQuery] = useQueryLoader<NotificationsPageQuery>(NotificationsQuery);
   const routeBoundaryRef = useRef<RouteBoundaryHandle>(null);
   const isFocused = useIsFocused();
@@ -78,3 +79,5 @@ function NotificationsContent({
     <NotificationListState state="profileRequired" />
   );
 }
+
+export default withActorRoute(NotificationsScreen);

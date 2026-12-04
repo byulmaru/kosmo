@@ -1,5 +1,8 @@
 import { Redirect } from 'expo-router';
+import { withActorRoute } from '@/relay/ActorRouteBoundary';
 
-export default function LegacyDefaultPostVisibilityRoute() {
+function LegacyDefaultPostVisibilityRoute() {
   return <Redirect href="/settings/profile" />;
 }
+
+export default withActorRoute(LegacyDefaultPostVisibilityRoute);

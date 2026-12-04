@@ -12,6 +12,7 @@ import {
 } from '@/components/reaction/ReactionPeopleScreen';
 import { RouteBoundary, useRouteBoundary } from '@/components/RouteBoundary';
 import { StateView } from '@/components/ui/StateView';
+import { withActorRoute } from '@/relay/ActorRouteBoundary';
 import type { Href } from 'expo-router';
 import type { ReactionPeopleRouteQuery } from './__generated__/ReactionPeopleRouteQuery.graphql';
 
@@ -46,7 +47,7 @@ const reactionPeopleRouteQuery = graphql`
   }
 `;
 
-export default function ReactionPeopleRoute() {
+function ReactionPeopleRoute() {
   const active = useIsFocused();
   const params = useLocalSearchParams<{
     postId?: string | string[];
@@ -196,3 +197,5 @@ function ReactionPeopleRouteState({
 function firstParam(value?: string | string[]) {
   return (Array.isArray(value) ? value[0] : value) ?? '';
 }
+
+export default withActorRoute(ReactionPeopleRoute);

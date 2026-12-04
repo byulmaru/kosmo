@@ -9,10 +9,11 @@ import { useSettingsDetailHeaderMode } from '@/components/settings/SettingsRoute
 import { MobileWebRouteChrome } from '@/components/shell/MobileWebRouteChrome';
 import { IconButton } from '@/components/ui/IconButton';
 import { RouteScrollContainer } from '@/components/ui/RouteScrollContainer';
+import { withActorRoute } from '@/relay/ActorRouteBoundary';
 import { useTheme } from '@/theme/ThemeProvider';
 import { borderWidths, spacing, textStyles } from '@/theme/tokens';
 
-export default function SettingsProfileMigrationRoute() {
+function SettingsProfileMigrationRoute() {
   const router = useRouter();
   const theme = useTheme();
   const detailHeaderMode = useSettingsDetailHeaderMode();
@@ -73,3 +74,5 @@ const styles = StyleSheet.create({
   sections: { gap: spacing.xl, minWidth: 0, paddingTop: spacing.lg, width: '100%' },
   webRoot: { minWidth: 0, width: '100%' },
 });
+
+export default withActorRoute(SettingsProfileMigrationRoute);
