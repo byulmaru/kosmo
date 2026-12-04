@@ -33,6 +33,7 @@ import { TextArea } from '@/components/ui/TextField';
 import { getPublicWebOrigin } from '@/config/origin';
 import { useTheme } from '@/theme/ThemeProvider';
 import { borderWidths, iconSizes, radius, space, textStyles } from '@/theme/tokens';
+import { getComposerMediaPreviewUri } from './PostComposerMediaControls';
 import type { MediaPublicationRights } from '@kosmo/core/media-metadata';
 import type { Href } from 'expo-router';
 import type { ReactNode, RefObject } from 'react';
@@ -369,7 +370,7 @@ function MediaPreview({
       accessibilityRole="image"
       fadeDuration={0}
       resizeMode="contain"
-      source={{ uri: selected.asset.uri }}
+      source={{ uri: getComposerMediaPreviewUri(selected) }}
       style={styles.selectedPreview}
     />
   ) : (
@@ -450,7 +451,7 @@ function MediaGallery({
             <Image
               accessibilityIgnoresInvertColors
               fadeDuration={0}
-              source={{ uri: item.asset.uri }}
+              source={{ uri: getComposerMediaPreviewUri(item) }}
               style={[styles.thumbnail, mobile && styles.mobileThumbnail]}
             />
           </Pressable>

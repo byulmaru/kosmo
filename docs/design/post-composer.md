@@ -138,6 +138,9 @@ open/close lifecycle만 추가한다. Reply 또는 Quote 전용 Composer를 별�
   `본문 → Quote Source → Media`다. 선택한 이미지의 미리보기, 업로드 상태,
   제거·재시도, nullable Alt Text, Sensitive Media와 이미지별 AI 학습 방지 control이 늘어나면 Parent와 editor가
   공유하는 중앙 영역에서 함께 스크롤하고 고정 footer를 밀어내지 않는다.
+- 수정 Composer에서는 기존 Post의 Media를 썸네일로 보여 주고 제거만 허용한다. 추가 버튼과 drop 영역,
+  Alt Text·이용조건·AI 학습 방지 편집, 순서 변경은 제공하지 않는다. 제출하면 제거되지 않고 남은 Media id를
+  현재 순서대로 보낸다.
 - 기존 `post-composer-nightshade` feature flag는 모든 사용자에게 기본 활성화한다. flag가 켜진 경우 Web에서
   `AI 학습 방지 필터(베타)` tool tab, 모바일에서 같은 이름의 tool button과 tool content를 제공하며, flag가 꺼져 있거나
   평가되지 않았으면 이를 숨긴다. 선택한 이미지마다 `AI 학습 방지 필터 적용` Switch를 따로 두고 기본값은 off다. Switch label 아래에는

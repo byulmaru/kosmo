@@ -174,7 +174,9 @@ const flush = async () => {
   });
 };
 
-async function renderControls() {
+async function renderControls(
+  overrides: Partial<Parameters<typeof PostComposerMediaControlsComponent>[0]> = {},
+) {
   await act(async () => {
     renderer = create(
       createElement(PostComposerMediaControls, {
@@ -184,10 +186,16 @@ async function renderControls() {
         onValueChange,
         profileId: 'profile-a',
         render: renderMedia,
+        ...overrides,
       }),
     );
   });
 }
+
+const existingMedia = [
+  { altText: 'Original ALT', mediaId: 'media-a', thumbhash: null, url: 'https://cdn.test/a.webp' },
+  { altText: null, mediaId: 'media-b', url: 'https://cdn.test/b.webp' },
+] as const;
 
 describe('PostComposerMediaControls post request media', () => {
   it('provides ordered media IDs and processing choices after upload', async () => {
@@ -290,5 +298,50 @@ describe('PostComposerMediaControls post request media', () => {
     ]);
     assert.equal(mediaRenderProps?.items[0]?.asset?.uri, 'file:///local/image.jpg');
     assert.equal(mediaRenderProps?.items[1]?.mediaId, 'media-2');
+  });
+
+  it('seeds existing media as ready items and submits the remaining IDs in order', async () => {
+    await renderControls({ initialExistingMedia: existingMedia });
+
+    assert.deepEqual(
+      mediaRenderProps?.items.map((item) => [item.kind, item.state, item.mediaId]),
+      [
+        ['existing', 'ready', 'media-a'],
+        ['existing', 'ready', 'media-b'],
+      ],
+    );
+    const [first] = mediaRenderProps?.items ?? [];
+    assert.ok(first);
+    assert.equal(first.kind === 'existing' ? first.url : undefined, existingMedia[0].url);
+    assert.equal(mediaValues.at(-1)?.hasPendingMedia, false);
+
+    await act(async () => mediaRenderProps?.onMediaRemove(first.key));
+    await flush();
+
+    assert.deepEqual(
+      mediaValues.at(-1)?.items.map((item) => item.mediaId),
+      ['media-b'],
+    );
+    assert.deepEqual(
+      mediaValues
+        .at(-1)
+        ?.getPostRequestMedia()
+        .map((item) => item.mediaId),
+      ['media-b'],
+    );
+    assert.equal(uploadCalls, 0);
+  });
+
+  it('keeps existing media without adding new media when adding is not allowed', async () => {
+    await renderControls({ allowMediaAdd: false, initialExistingMedia: existingMedia });
+    await act(async () => mediaRenderProps?.onMediaAction());
+    await flush();
+
+    assert.deepEqual(
+      mediaRenderProps?.items.map((item) => item.mediaId),
+      ['media-a', 'media-b'],
+    );
+    assert.equal(uploadCalls, 0);
+    assert.equal(issueCalls.length, 0);
   });
 });

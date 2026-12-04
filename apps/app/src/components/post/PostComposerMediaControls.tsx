@@ -42,9 +42,22 @@ type ComposerMediaItemFields = {
   readonly requiresReselection?: boolean;
 };
 
-export type ComposerMediaItem = ComposerMediaItemFields & {
+export type ComposerUploadMediaItem = ComposerMediaItemFields & {
+  readonly kind?: 'upload';
   readonly asset: ImagePicker.ImagePickerAsset;
 };
+
+export type ComposerExistingMediaItem = ComposerMediaItemFields & {
+  readonly kind: 'existing';
+  readonly state: 'ready';
+  readonly thumbhash?: string | null;
+  readonly url: string;
+};
+
+export type ComposerMediaItem = ComposerUploadMediaItem | ComposerExistingMediaItem;
+
+export const getComposerMediaPreviewUri = (item: ComposerMediaItem): string =>
+  item.kind === 'existing' ? item.url : item.asset.uri;
 
 export type PostComposerMediaValue = {
   readonly getPostRequestMedia: () => readonly PostRequestMediaItem[];
@@ -65,10 +78,19 @@ export type PostRequestMediaItem = Readonly<{
 }>;
 
 const releaseMediaPreview = (item: ComposerMediaItem) => {
-  if (Platform.OS === 'web') {
+  if (Platform.OS === 'web' && item.kind !== 'existing') {
     releaseImagePreview(item.asset.uri);
   }
 };
+
+const patchUploadMediaItem = (
+  items: readonly ComposerMediaItem[],
+  key: string,
+  patch: Partial<ComposerUploadMediaItem>,
+): ComposerMediaItem[] =>
+  items.map((item) =>
+    item.key === key && item.kind !== 'existing' ? { ...item, ...patch } : item,
+  );
 
 export type PostComposerMediaControlsRenderProps = {
   readonly items: readonly ComposerMediaItem[];
@@ -102,19 +124,24 @@ const mediaRemoveGeometry = getIconButtonOverlayGeometry(
 export type PostComposerExistingMedia = Readonly<{
   altText?: string | null;
   mediaId: string;
+  thumbhash?: string | null;
+  url: string;
 }>;
 
 export function PostComposerMediaControls({
   actions,
+  allowMediaAdd = true,
   disabled,
   dropTargetRef,
   editorRef,
+  initialExistingMedia,
   initialSensitiveMedia,
   profileId,
   onValueChange,
   render,
 }: {
   readonly actions: ReactNode;
+  readonly allowMediaAdd?: boolean;
   readonly disabled: boolean;
   readonly dropTargetRef?: RefObject<View | null>;
   readonly editorRef: RefObject<TextInput | null>;
@@ -126,7 +153,17 @@ export function PostComposerMediaControls({
 }) {
   const theme = useTheme();
   const { showToast } = useToast();
-  const [media, setMedia] = useState<ComposerMediaItem[]>([]);
+  const [media, setMedia] = useState<ComposerMediaItem[]>(() =>
+    (initialExistingMedia ?? []).map((item) => ({
+      altText: item.altText ?? '',
+      key: `existing-media-${item.mediaId}`,
+      kind: 'existing' as const,
+      mediaId: item.mediaId,
+      state: 'ready' as const,
+      thumbhash: item.thumbhash,
+      url: item.url,
+    })),
+  );
   const mediaRef = useRef<readonly ComposerMediaItem[]>(media);
   const [sensitiveMedia, setSensitiveMedia] = useState(initialSensitiveMedia ?? false);
   const mounted = useRef(true);
@@ -153,18 +190,13 @@ export function PostComposerMediaControls({
 
   const uploadMedia = async (key: string, asset: ImagePicker.ImagePickerAsset) => {
     updateMedia((items) =>
-      items.map((item) =>
-        item.key === key
-          ? {
-              ...item,
-              asset,
-              failure: undefined,
-              mediaId: undefined,
-              requiresReselection: undefined,
-              state: 'uploading',
-            }
-          : item,
-      ),
+      patchUploadMediaItem(items, key, {
+        asset,
+        failure: undefined,
+        mediaId: undefined,
+        requiresReselection: undefined,
+        state: 'uploading',
+      }),
     );
 
     try {
@@ -192,18 +224,14 @@ export function PostComposerMediaControls({
       if (mediaId === null) {
         return;
       }
-      updateMedia((items) =>
-        items.map((item) => (item.key === key ? { ...item, mediaId, state: 'ready' } : item)),
-      );
+      updateMedia((items) => patchUploadMediaItem(items, key, { mediaId, state: 'ready' }));
     } catch (error) {
       if (!mounted.current || removedMediaKeys.current.has(key)) {
         return;
       }
       const failure = asImageUploadError(error, 'transfer').failure;
       const itemNumber = mediaRef.current.findIndex((item) => item.key === key) + 1;
-      updateMedia((items) =>
-        items.map((item) => (item.key === key ? { ...item, failure, state: 'failed' } : item)),
-      );
+      updateMedia((items) => patchUploadMediaItem(items, key, { failure, state: 'failed' }));
       showToast(formatImageUploadFailureMessage(`${itemNumber}번째 이미지`, failure), {
         tone: 'danger',
       });
@@ -211,7 +239,7 @@ export function PostComposerMediaControls({
   };
 
   const addMediaAssets = (assets: readonly ImagePicker.ImagePickerAsset[]) => {
-    if (!mounted.current || disabled) {
+    if (!mounted.current || disabled || !allowMediaAdd) {
       return;
     }
 
@@ -249,7 +277,7 @@ export function PostComposerMediaControls({
   addClipboardMediaFilesRef.current = addClipboardMediaFiles;
 
   useEffect(() => {
-    if (Platform.OS !== 'web') {
+    if (Platform.OS !== 'web' || !allowMediaAdd) {
       return;
     }
 
@@ -312,7 +340,7 @@ export function PostComposerMediaControls({
 
   const selectMedia = async () => {
     const availableAtOpen = postComposerMediaLimit - mediaRef.current.length;
-    if (availableAtOpen <= 0 || disabled || selectingMedia.current) {
+    if (availableAtOpen <= 0 || !allowMediaAdd || disabled || selectingMedia.current) {
       return;
     }
     selectingMedia.current = true;
@@ -383,6 +411,17 @@ export function PostComposerMediaControls({
     }
   };
 
+  const retryMedia = (item: ComposerMediaItem) => {
+    if (item.kind === 'existing') {
+      return;
+    }
+    if (item.requiresReselection) {
+      void reselectMedia(item.key);
+      return;
+    }
+    void uploadMedia(item.key, item.asset);
+  };
+
   useEffect(() => {
     const items = media.flatMap((item) =>
       item.state === 'ready' && item.mediaId
@@ -418,7 +457,9 @@ export function PostComposerMediaControls({
 
       updateMedia((items) =>
         items.map((item) =>
-          item.mediaId === mediaId ? { ...item, requiresReselection: true, state: 'failed' } : item,
+          item.mediaId === mediaId && item.kind !== 'existing'
+            ? { ...item, requiresReselection: true, state: 'failed' }
+            : item,
         ),
       );
     };
@@ -448,33 +489,22 @@ export function PostComposerMediaControls({
     return render({
       items: media,
       onAltTextChange: (key, altText) =>
-        updateMedia((items) =>
-          items.map((item) => (item.key === key ? { ...item, altText } : item)),
-        ),
+        updateMedia((items) => patchUploadMediaItem(items, key, { altText })),
       onApplyAiProhibitFilterChange: (key, value) => {
         const item = mediaRef.current.find((current) => current.key === key);
         if (!item || (item.applyAiProhibitFilter ?? false) === value) {
           return;
         }
 
-        updateMedia((items) =>
-          items.map((current) =>
-            current.key === key ? { ...current, applyAiProhibitFilter: value } : current,
-          ),
-        );
+        updateMedia((items) => patchUploadMediaItem(items, key, { applyAiProhibitFilter: value }));
       },
       onRightsChange: (key, rights) =>
         updateMedia((items) =>
-          items.map((item) =>
-            item.key === key ? { ...item, rights: rights ? { ...rights } : undefined } : item,
-          ),
+          patchUploadMediaItem(items, key, { rights: rights ? { ...rights } : undefined }),
         ),
       onMediaAction: () => void selectMedia(),
       onMediaRemove: removeMedia,
-      onMediaRetry: (item) =>
-        item.requiresReselection
-          ? void reselectMedia(item.key)
-          : void uploadMedia(item.key, item.asset),
+      onMediaRetry: retryMedia,
       onSensitiveMediaChange: setSensitiveMedia,
       sensitiveMedia,
     });
@@ -486,31 +516,27 @@ export function PostComposerMediaControls({
         disabled={disabled}
         media={media}
         onAltTextChange={(key, altText) =>
-          updateMedia((items) =>
-            items.map((item) => (item.key === key ? { ...item, altText } : item)),
-          )
+          updateMedia((items) => patchUploadMediaItem(items, key, { altText }))
         }
         onRemove={removeMedia}
-        onRetry={(item) =>
-          item.requiresReselection
-            ? void reselectMedia(item.key)
-            : void uploadMedia(item.key, item.asset)
-        }
+        onRetry={retryMedia}
         onSensitiveMediaChange={setSensitiveMedia}
         sensitiveMedia={sensitiveMedia}
       />
       <View style={styles.footer}>
-        <IconButton
-          accessibilityLabel={`이미지 추가, ${postComposerMediaLimit - media.length}개 더 선택 가능`}
-          disabled={disabled || media.length >= postComposerMediaLimit}
-          hitSlop={getIconButtonHitSlop(mediaAddVisualSize, mediaActionEffectiveTargetSize)}
-          onPress={() => void selectMedia()}
-          style={styles.addMediaTarget}
-          visualSize={mediaAddVisualSize}
-          visualStyle={styles.addMediaVisual}
-        >
-          <ImagePlusIcon color={theme.primary} size={24} />
-        </IconButton>
+        {allowMediaAdd ? (
+          <IconButton
+            accessibilityLabel={`이미지 추가, ${postComposerMediaLimit - media.length}개 더 선택 가능`}
+            disabled={disabled || media.length >= postComposerMediaLimit}
+            hitSlop={getIconButtonHitSlop(mediaAddVisualSize, mediaActionEffectiveTargetSize)}
+            onPress={() => void selectMedia()}
+            style={styles.addMediaTarget}
+            visualSize={mediaAddVisualSize}
+            visualStyle={styles.addMediaVisual}
+          >
+            <ImagePlusIcon color={theme.primary} size={24} />
+          </IconButton>
+        ) : null}
         {actions}
       </View>
     </>
@@ -559,7 +585,7 @@ export function PostComposerMediaItems({
                 accessibilityLabel={`첨부 이미지 ${index + 1} 미리보기`}
                 accessibilityRole="image"
                 fadeDuration={0}
-                source={{ uri: item.asset.uri }}
+                source={{ uri: getComposerMediaPreviewUri(item) }}
                 style={styles.mediaPreview}
               />
               {item.state !== 'ready' ? (
@@ -601,7 +627,7 @@ export function PostComposerMediaItems({
                 <XIcon color={colors.light.fixedWhite} size={18} />
               </IconButton>
             </View>
-            {item.state === 'ready' || item.requiresReselection ? (
+            {item.kind !== 'existing' && (item.state === 'ready' || item.requiresReselection) ? (
               <View style={styles.mediaItemBody}>
                 <TextField
                   accessibilityLabel={`첨부 이미지 ${index + 1} 대체 텍스트`}

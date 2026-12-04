@@ -854,6 +854,7 @@ function PostComposerContents({
         return (
           <PostComposerMediaControls
             actions={null}
+            allowMediaAdd={!editMode}
             disabled={submitting}
             dropTargetRef={dropTargetRef}
             editorRef={editor}
@@ -972,7 +973,7 @@ function PostComposerContents({
                 remaining,
                 sensitiveMedia,
                 showEmojiAction: false,
-                showMediaAction: items.length < 4,
+                showMediaAction: !editMode && items.length < 4,
                 showPollAction: false,
                 submitting,
                 visibility: productionSurface,

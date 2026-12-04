@@ -2484,7 +2484,9 @@ function ComposerMediaStatesStory() {
         onRetry={(item) =>
           setMedia((items) =>
             items.map((candidate) =>
-              candidate.key === item.key ? { ...candidate, state: 'uploading' } : candidate,
+              candidate.key === item.key && candidate.kind !== 'existing'
+                ? { ...candidate, state: 'uploading' }
+                : candidate,
             ),
           )
         }

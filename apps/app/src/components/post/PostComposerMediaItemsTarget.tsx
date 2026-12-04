@@ -12,7 +12,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { useTheme } from '@/theme/ThemeProvider';
 import { borderWidths, iconSizes, radius, space, textStyles } from '@/theme/tokens';
-import type { ComposerMediaItem } from './PostComposerMediaControls';
+import type { ComposerMediaItem, ComposerUploadMediaItem } from './PostComposerMediaControls';
 
 type PostComposerMediaEditTool = 'alt' | 'sensitive';
 
@@ -23,7 +23,7 @@ type PostComposerMediaItemsTargetBaseProps = {
   readonly sensitiveMedia: boolean;
 };
 
-export type PostComposerSelectedMediaItem = Omit<ComposerMediaItem, 'state'> & {
+export type PostComposerSelectedMediaItem = Omit<ComposerUploadMediaItem, 'state'> & {
   readonly state: 'selected';
 };
 
@@ -97,7 +97,7 @@ export function PostComposerMediaItemsTarget({
           const itemNumber = index + 1;
           const ready = item.state === 'ready';
           const failed = item.state === 'failed';
-          const canEdit = ready || item.requiresReselection;
+          const canEdit = item.kind !== 'existing' && (ready || item.requiresReselection);
           const previewStyle = [
             styles.preview,
             item.state === 'uploading' ? styles.pendingPreview : null,
@@ -108,7 +108,7 @@ export function PostComposerMediaItemsTarget({
               accessibilityLabel={`첨부 이미지 ${itemNumber} 미리보기`}
               accessibilityRole="image"
               fadeDuration={0}
-              source={{ uri: item.asset.uri }}
+              source={{ uri: item.kind === 'existing' ? item.url : item.asset.uri }}
               style={previewStyle}
             />
           );
