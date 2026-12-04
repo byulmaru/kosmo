@@ -982,6 +982,24 @@ describe('profile route parameter lifecycle', () => {
     assert.deepEqual(analyticsEvents, ['profile_view_succeeded']);
   });
 
+  it('프로필 홈 렌더 때만 profile view를 기록하고 같은 프로필의 팔로워·팔로잉 이동은 추가로 기록하지 않는다', async () => {
+    platform.OS = 'ios';
+
+    await renderRoute('@local', '/@local');
+    assert.deepEqual(analyticsEvents, ['profile_view_succeeded']);
+
+    await renderRoute('@local', '/@local/followers');
+    await renderRoute('@local', '/@local/following');
+    assert.deepEqual(analyticsEvents, ['profile_view_succeeded']);
+  });
+
+  it('팔로워 route로 바로 들어온 방문은 profile view를 기록하지 않는다', async () => {
+    platform.OS = 'ios';
+
+    await renderRoute('@local', '/@local/followers');
+    assert.deepEqual(analyticsEvents, []);
+  });
+
   it('handle 전환 중 layout과 nested query의 기존 loading fallback을 유지한다', async () => {
     await renderRoute('@local');
 
