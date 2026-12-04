@@ -10,7 +10,7 @@ Production migration은 canonical release image의 preflight 고정 digest를 �
 
 Migration database identity는 schema/database owner `kosmo`이며 database와 기존 schema/table ownership을 유지한다. Runtime workload database identity `kosmo_runtime`에는 DDL 권한을 부여하지 않는다.
 
-Migration Job은 기반 리소스가 적용되는 기본 Sync wave 뒤의 wave 1에서 실행한다. API HPA는 API Rollout과 같은 wave에서 적용해 fresh install에서 Rollout이 아직 없는 wave 2에 HPA가 먼저 적용되지 않게 한다. Migration을 `PreSync`로 실행하거나 workload와 같은 wave에 배치하지 않는다.
+Migration Job은 기반 리소스가 적용되는 기본 Sync wave 뒤의 wave 1에서 실행한다. Job 성공 뒤 Worker Deployment, Web Rollout·HPA와 나머지 background workload를 wave 2에서 교체하고, wave 2가 Healthy가 된 뒤 API Rollout과 API HPA를 wave 3에서 교체한다. API HPA는 API Rollout과 같은 wave에서 적용해 fresh install에서 Rollout이 아직 없는 wave 2에 HPA가 먼저 적용되지 않게 한다. Migration을 `PreSync`로 실행하거나 workload와 같은 wave에 배치하지 않는다.
 
 ## Release 실행 순서
 

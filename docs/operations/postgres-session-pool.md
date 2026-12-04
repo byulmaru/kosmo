@@ -3,7 +3,7 @@
 > [!IMPORTANT]
 > 이 문서는 GraphQL operation session과 RLS 전환의 과거 운영·incident·rollback 기록이다. 현재 target은
 > [ADR 0024](../domain/decisions/0024-application-policy-and-runtime-db-boundary.md)와
-> [Core 서비스 경계](../architecture/core-services.md)에 정의되어 있다.
+> [Core 서비스 경계](../architecture/core-services.md)에 정의되어 있다. 아래 명령은 과거 operation-session 절차이며 현재 전환 절차로 실행하지 않는다.
 
 ## 2026-08-11 dev activation incident와 forward fix
 

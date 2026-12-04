@@ -37,7 +37,7 @@ Drizzle query policy:
 
 - Use Drizzle's SQL-like query builder with explicit `select`, `from`, and `join` clauses.
 - Define database foreign keys in `packages/core/db/tables.ts` with `.references()`; relation metadata is not a substitute for database constraints.
-- If a future change adopts the relational query API, introduce only the relation definitions required by concrete query paths and update this policy in the same change.
+- If a future change adopts the relational query API, introduce only the relation definitions required by concrete query paths and update this policy and the lint rule in `scripts/eslint-documented-contracts.mjs` in the same change.
 
 ## Runtime Locking Policy
 

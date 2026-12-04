@@ -25,7 +25,7 @@ Web·Android·iOS에서 같은 정보 구조와 상태로 탐색한다.
 - 유효한 Account에 selected Profile이 있으면 그 Profile과 양방향 Active Block 관계인 후보를 목록을
   페이지로 나누기 전에 제외한다. selected Profile이 없으면 기존 Account 인증과 공개 후보 결과를
   유지하며 selected Profile을 새로 요구하지 않는다.
-- Profile은 결과에 한 번만 나타나며, 관련도나 알파벳순을 표시하지 않는다. 다음 페이지는 마지막으로 본 Profile을 기준으로 이어지므로 목록이 바뀌어도 같은 Profile이 중복되거나 빠지지 않으며, 한 페이지는 최대 20개다.
+- Profile은 결과에 한 번만 나타나며, 관련도나 알파벳순을 표시하지 않는다. 목록은 안정적인 immutable Profile cursor를 사용하고 한 페이지는 최대 20개다.
 - Profile Tag 관계는 무순서·무상한이므로 관계의 표현 방식이나 개수 제한을 결과 계약으로 사용하지 않는다.
 - 첫 목록 또는 다음 페이지 요청이 실패해도 선택한 Hashtag 맥락과 이미 표시된 Profile을 지우지 않는다. 실패한
   요청만 독립적으로 재시도할 수 있다.
