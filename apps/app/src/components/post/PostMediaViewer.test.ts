@@ -903,7 +903,7 @@ describe('PostMediaViewer', () => {
     await render({ selectedIndex: 1 });
     assert.equal(currentImage().props.source.uri, 'https://media.example/2.webp');
 
-    await render({ post: viewerPost({ media: null }), selectedIndex: 1 });
+    await render({ post: viewerPost({ content: null }), selectedIndex: 1 });
 
     assert.equal(rendered('Modal').length, 1);
     assert.ok(byTestId('post-media-viewer-dialog'));
@@ -983,7 +983,7 @@ describe('PostMediaViewer', () => {
   it('content가 unavailable이면 빈 Action Bar와 Wide rail을 렌더하지 않는다', async () => {
     const props = {
       actionBar: null,
-      post: viewerPost({ media: null }),
+      post: viewerPost({ content: null }),
       wideDetail: null,
     };
     await render(props);
@@ -1108,6 +1108,7 @@ type ViewerMediaFixture = Readonly<{
 
 function viewerPost({
   bodyText = '네 줄 이상이 될 수 있는 원문입니다.',
+  content: contentOverride,
   contentWarning = null,
   contentId = 'content-1',
   document = null,
@@ -1119,10 +1120,11 @@ function viewerPost({
   },
 }: {
   bodyText?: string;
+  content?: null;
   contentWarning?: string | null;
   contentId?: string;
   document?: unknown;
-  media?: ReadonlyArray<ViewerMediaFixture> | null;
+  media?: ReadonlyArray<ViewerMediaFixture>;
   profile?: {
     avatar: { url: string } | null;
     displayName: string;
@@ -1131,14 +1133,17 @@ function viewerPost({
 } = {}): PostMediaViewer_post$key {
   return {
     id: 'post-1',
-    content: {
-      bodyText,
-      contentWarning,
-      document,
-      id: contentId,
-      media: value,
-      mentionedProfiles: [],
-    },
+    content:
+      contentOverride === null
+        ? null
+        : {
+            bodyText,
+            contentWarning,
+            document,
+            id: contentId,
+            media: value,
+            mentionedProfiles: [],
+          },
     profile,
   } as unknown as PostMediaViewer_post$key;
 }
