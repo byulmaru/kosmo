@@ -155,7 +155,8 @@ The test Compose project also provides a dedicated Redis on
 `127.0.0.1:63799`. For local Redis-enabled test runs, start it with
 `docker compose -f docker-compose.test.yml up -d redis` and set
 `KOSMO_TEST_REDIS_URL=redis://127.0.0.1:63799`; CI does this for Core, API, and
-Worker. Tests use unique cache keys and do not flush the test Redis database.
+Worker. The Temporal test Worker receives the same URL as `REDIS_URL`.
+Tests use unique cache keys and do not flush the test Redis database.
 
 `db:test:push` applies the migration chain before synchronizing the Drizzle schema, so reset a legacy push-only test database before the first run after this change. `pnpm db:test:reset` recreates only the default `kosmo_test` database while keeping the test services running. Use `pnpm db:test:down` to stop the test services, or add `-- --volumes --remove-orphans` when the PostgreSQL Docker volume must also be removed.
 

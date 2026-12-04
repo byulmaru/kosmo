@@ -51,6 +51,9 @@ async function startRuntime(): Promise<void> {
     // Keep the Worker and Core Activities on the disposable test database even
     // when the parent shell has a development Fedify queue URL configured.
     FEDIFY_QUEUE_DATABASE_URL: databaseUrl,
+    // Production Workers publish realtime events to the API's Redis, so a Redis-enabled test run
+    // must give its Worker the same test Redis the test file selects.
+    REDIS_URL: process.env.REDIS_URL ?? process.env.KOSMO_TEST_REDIS_URL,
     HOST: host,
     NODE_ENV: process.env.NODE_ENV ?? 'test',
     PORT: '0',

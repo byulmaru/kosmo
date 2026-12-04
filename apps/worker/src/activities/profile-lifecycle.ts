@@ -40,6 +40,10 @@ const isLocalProfile = async (tx: Transaction, profileId: string): Promise<boole
     .then((row) => row?.kind === InstanceKind.LOCAL);
 
 const executeDelete = async (profileId: string): Promise<ProfileLifecycleExecution> => {
+  // Read before the transition: a failed read after commit would make the retry
+  // return UNCHANGED and lose the Delete effect.
+  const isLocal = await db.transaction((tx) => isLocalProfile(tx, profileId));
+
   let transitioned: boolean;
   try {
     transitioned = await disableProfile(profileId);
@@ -54,7 +58,6 @@ const executeDelete = async (profileId: string): Promise<ProfileLifecycleExecuti
     return { result: { kind: 'UNCHANGED' }, effect: null };
   }
 
-  const isLocal = await db.transaction((tx) => isLocalProfile(tx, profileId));
   return {
     result: { kind: 'TRANSITIONED' },
     effect: localEffect(isLocal, { kind: 'DELETE_ACTOR' }),
