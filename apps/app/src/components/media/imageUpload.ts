@@ -1,3 +1,4 @@
+import { AppState } from 'react-native';
 import { z } from 'zod';
 import { captureHandledError } from '@/observability/sentry';
 import {
@@ -9,7 +10,6 @@ import {
 } from './imageUploadErrors';
 import type { ImageManipulatorContext, ImageRef, ImageResult } from 'expo-image-manipulator';
 import type { ImagePickerAsset } from 'expo-image-picker';
-import type { AppState as AppStateModule } from 'react-native';
 import type { ImageUploadOperation, ImageUploadStage } from './imageUploadErrors';
 
 type IssuedImageUpload = {
@@ -311,17 +311,9 @@ export function reportImageUploadError(
 
 type ForegroundWatch = { readonly leftForeground: () => boolean; readonly stop: () => void };
 
-// The JS app-state module is optional at this boundary, so a missing or mocked one only drops the signal.
-async function watchForeground(): Promise<ForegroundWatch | undefined> {
+// A missing AppState (for example in a test mock) only drops the signal; it must not fail the upload.
+function watchForeground(): ForegroundWatch | undefined {
   try {
-    type ReactNativeModule = { readonly AppState?: typeof AppStateModule };
-    const reactNative: ReactNativeModule & { readonly default?: ReactNativeModule } =
-      await import('react-native');
-    // Node's CommonJS interop exposes the package only as `default`; bundlers expose named exports.
-    const AppState = reactNative.AppState ?? reactNative.default?.AppState;
-    if (!AppState) {
-      return undefined;
-    }
     let left = AppState.currentState !== 'active';
     const subscription = AppState.addEventListener('change', (state) => {
       if (state !== 'active') {
@@ -352,7 +344,7 @@ export async function uploadImage({
     return null;
   }
 
-  const foreground = await watchForeground();
+  const foreground = watchForeground();
   const startedAt = Date.now();
   let stageStartedAt = startedAt;
   let alreadyUploaded = false;
