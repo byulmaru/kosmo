@@ -55,6 +55,11 @@ function runTestGroup(group: TestGroup): Promise<void> {
 
   const args = ['--experimental-test-module-mocks', '--import', 'tsx'];
   const environment = { ...process.env };
+  const usesDatabase = group === 'database' || group === 'native-database';
+
+  if (usesDatabase) {
+    args.push('--import', '../../packages/core/db/test-file-database.ts');
+  }
 
   if (group === 'database') {
     args.push('--import', '../../packages/core/temporal/test-client.ts');
@@ -67,8 +72,8 @@ function runTestGroup(group: TestGroup): Promise<void> {
 
   args.push('--test');
 
-  if (group === 'database' || group === 'native-database') {
-    args.push('--test-concurrency=1');
+  if (usesDatabase) {
+    args.push('--test-concurrency=4');
   }
 
   args.push(...testFiles.map((filePath) => join('src', filePath)));
