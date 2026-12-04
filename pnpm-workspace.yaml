@@ -98,8 +98,8 @@ overrides:
   # Keep ws 7.x and 8.x on their own patched lines so each consumer's declared major range still resolves.
   'ws@>=7.0.0 <7.5.14': ^7.5.14
   'ws@>=8.0.0 <8.23.0': ^8.23.0
-  # Stay on glob's 13.x line; the 14.x line has its own patched release and is not a drop-in replacement.
-  'glob@>=13.0.0 <13.0.7': ^13.0.7
+  # Moves glob 13.x and 14.0.x consumers to 14.0.6, the first release outside the advisory range (Dependabot #211). glob 10.x is outside this range.
+  'glob@>=13.0.0 <14.0.6': ^14.0.6
   # minimatch 11.0.8 is the only patched release for the >=7 <11.0.8 advisory range.
   'minimatch@>=7.0.0 <11.0.8': ^11.0.8
   # Patched cross-spawn release for the Windows command/argument injection advisory.
