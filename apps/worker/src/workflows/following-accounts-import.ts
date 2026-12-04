@@ -1,5 +1,7 @@
 import {
+  boundedWorkflowId,
   FOLLOWING_ACCOUNTS_IMPORT_MAX_ADDRESSES,
+  REMOTE_PROFILE_LOOKUP_WORKFLOW_TYPE,
   remoteProfileLookupWorkflow,
 } from '@kosmo/core/temporal/workflows';
 import { profileHandleSchema, remoteProfileHandleSchema } from '@kosmo/core/validation';
@@ -109,8 +111,13 @@ export async function followingAccountsImportWorkflow(
           : await runChildWorkflow(
               {
                 ...remoteProfileLookupWorkflow,
-                workflowIdFromArgs: (lookupInput: RemoteProfileLookupInput) =>
-                  `${remoteProfileLookupWorkflow.workflowIdFromArgs(lookupInput)}:following-import:${parentWorkflowId}:${index}`,
+                workflowIdFromArgs: (lookupInput: RemoteProfileLookupInput) => {
+                  const lookupId = remoteProfileLookupWorkflow.workflowIdFromArgs(lookupInput);
+                  return boundedWorkflowId(
+                    REMOTE_PROFILE_LOOKUP_WORKFLOW_TYPE,
+                    `${lookupId.slice(REMOTE_PROFILE_LOOKUP_WORKFLOW_TYPE.length + 1)}:following-import:${parentWorkflowId}:${index}`,
+                  );
+                },
               },
               {
                 mode: 'execute',

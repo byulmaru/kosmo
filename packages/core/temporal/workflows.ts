@@ -6,3 +6,4 @@ export type * from './post-content-reprocessing';
 export * from './post-create';
 export * from './remote-post';
 export * from './remote-profile';
+export { boundedWorkflowId } from './workflow-id';
