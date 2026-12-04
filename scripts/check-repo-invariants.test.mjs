@@ -2,12 +2,14 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   findAgentTrailerViolations,
+  findExpoPublicSecretNames,
   findMigrationViolations,
   findPnpmVersionMismatch,
   parseArguments,
   parseDockerfilePnpmVersion,
   parseMiseToolVersion,
   parsePackageManagerVersion,
+  selectExpoPublicSecretCandidates,
 } from './check-repo-invariants.mjs';
 
 const SHA =
@@ -177,5 +179,65 @@ describe('findAgentTrailerViolations', () => {
       'feat: x\r\n\r\nCo-authored-by: Cursor <a@example.com>\r\n',
     );
     assert.deepEqual(findAgentTrailerViolations(log), ['0123456789ab Cursor <a@example.com>']);
+  });
+});
+
+describe('selectExpoPublicSecretCandidates', () => {
+  it('selects apps/app files and root or apps/app env, eas and app config files', () => {
+    const tracked = [
+      'apps/app/src/config.ts',
+      'apps/app/app.config.ts',
+      'apps/app/eas.json',
+      'apps/app/.env.example',
+      '.env.test',
+      'eas.json',
+      'apps/api/src/index.ts',
+      'apps/appendix/notes.ts',
+      'apps/web/.env.test',
+      'docs/app.config.md',
+    ];
+    assert.deepEqual(selectExpoPublicSecretCandidates(tracked), [
+      'apps/app/src/config.ts',
+      'apps/app/app.config.ts',
+      'apps/app/eas.json',
+      'apps/app/.env.example',
+      '.env.test',
+      'eas.json',
+    ]);
+  });
+});
+
+describe('findExpoPublicSecretNames', () => {
+  it('passes when EXPO_PUBLIC_* names are public settings', () => {
+    const files = [
+      {
+        path: 'apps/app/app.config.ts',
+        content: 'EXPO_PUBLIC_SENTRY_RELEASE\nEXPO_PUBLIC_OIDC_CLIENT_ID',
+      },
+    ];
+    assert.deepEqual(findExpoPublicSecretNames(files), []);
+  });
+
+  it('reports secret-like EXPO_PUBLIC_* names with their file path', () => {
+    const files = [
+      {
+        path: 'apps/app/.env.production',
+        content:
+          'EXPO_PUBLIC_API_TOKEN=x\nEXPO_PUBLIC_OIDC_CLIENT_SECRET=y\nEXPO_PUBLIC_DB_PASSWORD=z\nEXPO_PUBLIC_SIGNING_PRIVATE_KEY=w\n',
+      },
+      { path: 'eas.json', content: '{"env":{"EXPO_PUBLIC_API_TOKEN":"x"}}' },
+    ];
+    assert.deepEqual(findExpoPublicSecretNames(files), [
+      'apps/app/.env.production: EXPO_PUBLIC_API_TOKEN',
+      'apps/app/.env.production: EXPO_PUBLIC_OIDC_CLIENT_SECRET',
+      'apps/app/.env.production: EXPO_PUBLIC_DB_PASSWORD',
+      'apps/app/.env.production: EXPO_PUBLIC_SIGNING_PRIVATE_KEY',
+      'eas.json: EXPO_PUBLIC_API_TOKEN',
+    ]);
+  });
+
+  it('ignores secret words without the EXPO_PUBLIC_ prefix', () => {
+    const files = [{ path: 'apps/app/src/a.ts', content: 'const SECRET_TOKEN = 1;' }];
+    assert.deepEqual(findExpoPublicSecretNames(files), []);
   });
 });

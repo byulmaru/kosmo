@@ -32,6 +32,15 @@ const restrictedWorkflowImports = {
     'Workflow code runs in the deterministic Temporal sandbox; use an Activity for database or Node access. Type-only imports are allowed.',
 };
 
+// proxyActivities<typeof activities> is the single Activity list; a Pick allowlist repeats the names
+// without isolating anything at runtime.
+const activityPickAllowlist = {
+  selector:
+    "TSTypeReference[typeName.name='Pick'] > TSTypeParameterInstantiation:first-child > TSTypeQuery > Identifier[name=/^(activities|\\w*Activities)$/]",
+  message:
+    'Use proxyActivities<typeof activities>() and destructure the Activities you need; do not use Pick<typeof activities, ...>.',
+};
+
 // workflows/index.ts is the Worker bundle entrypoint and may only re-export Workflows.
 const workflowIndexReexportOnly = {
   selector: 'Program > :not(ExportNamedDeclaration[source], ExportAllDeclaration)',
@@ -44,13 +53,13 @@ export default [
     linterOptions: { noInlineConfig: true },
     rules: {
       'no-restricted-imports': ['error', { patterns: [restrictedWorkflowImports] }],
-      'no-restricted-syntax': ['error', settleEffects, legacyWorkflowIdRead],
+      'no-restricted-syntax': ['error', settleEffects, legacyWorkflowIdRead, activityPickAllowlist],
     },
   },
   {
     files: ['apps/worker/src/workflows/child.ts'],
     rules: {
-      'no-restricted-syntax': ['error', settleEffects],
+      'no-restricted-syntax': ['error', settleEffects, activityPickAllowlist],
     },
   },
   {
@@ -60,6 +69,7 @@ export default [
         'error',
         settleEffects,
         legacyWorkflowIdRead,
+        activityPickAllowlist,
         workflowIndexReexportOnly,
       ],
     },
