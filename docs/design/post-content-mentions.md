@@ -5,7 +5,7 @@
 ## 입력과 의미
 
 - renderer는 현재 Post Content 본문의 Mention과 같은 revision에서 확인된 Mentioned Profile 관계를 입력으로 받는다. Mention이 가리키는 Profile과 관계로 전달된 Profile이 정확히 같은 Profile일 때만 Mention 이동 대상을 만든다.
-- 전달되는 Mentioned Profile은 기존 Profile 조회 조건(Profile이 `ACTIVE`이고 소속 Instance가 `SUSPENDED`가 아님)을 통과한 같은 revision의 Profile뿐이며, 같은 Profile은 한 번만 전달한다. Post 조회 범위와 자격은 Post Content 조회의 기존 정책을 적용하고, 여기서 viewer별 Profile Domain Block 정책을 새로 조합하지 않는다. 본문 안 등장 순서는 본문이 소유하므로, 전달된 Profile 목록의 나열 순서를 표시 순서로 쓰지 않는다.
+- 전달되는 Mentioned Profile은 기존 Profile 조회 조건(Profile이 `ACTIVE`이고 소속 Instance가 `SUSPENDED`가 아님)을 통과한 같은 revision의 Profile뿐이며, 같은 Profile은 한 번만 전달한다. Post 조회 범위와 자격은 Post Content 조회의 기존 정책을 적용하고, 여기서 viewer별 Profile Domain Block 정책을 새로 조합하지 않는다. Profile Block 관계(어느 방향이든)는 이 표시의 조건이 아니므로, 조회 가능한 Profile은 Block 관계여도 `relativeHandle`로 표시하고 조회할 수 없을 때만 `@알 수 없는 사용자`로 표시한다. 본문 안 등장 순서는 본문이 소유하므로, 전달된 Profile 목록의 나열 순서를 표시 순서로 쓰지 않는다.
 - renderer는 ActivityPub `tag`, actor URI, 본문 anchor를 다시 해석하지 않는다. Mention 대상을 찾으려고 원격 조회를 하거나 표시 문자열·handle 문자열을 비교하지도 않는다.
 - 본문의 Mention은 가리키는 Profile과, 저장 시점에 이미 확인된 Profile의 `relativeHandle` snapshot을 함께 가질 수 있다. 이 snapshot은 본문을 텍스트로 옮길 때만 쓰고, Mention 대상을 고르는 데 쓰지 않는다. 서로 다른 Profile을 가리키는 Mention은 각각의 Profile로 구분하고, 표시 문자열·handle 문자열로 대상을 합치거나 고르지 않는다.
 - 본문에 renderer가 모르는 요소가 있으면 그 요소와 그 안의 내용을 표시하지 않고, 아는 형제 요소의 순서와 표시를 유지한다. 이때 링크와 Mention은 그대로 표시한다. Content Warning, 알려진 Media와 Sensitive Media 상태는 이 생략으로 바뀌지 않는다.

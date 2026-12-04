@@ -48,7 +48,6 @@ builder.mutationField('editPost', (t) =>
       const mentionReferences = await resolveLocalPostMentionReferences({
         bodyText,
         mentions,
-        profileId: actorProfileId,
         rawBodyText: input.bodyText,
       });
 

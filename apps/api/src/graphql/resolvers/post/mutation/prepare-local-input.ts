@@ -5,7 +5,7 @@ import { resolveConfiguredLocalInstance } from '@kosmo/core/local-instance';
 import { MediaUsePermission } from '@kosmo/core/media-metadata';
 import { normalizePostContentPlainText } from '@kosmo/core/post-content';
 import { postBodyMaxLength } from '@kosmo/core/validation';
-import { profileBlockVisibilityWhere, visibleProfileWhere } from '@kosmo/core/visibility';
+import { visibleProfileWhere } from '@kosmo/core/visibility';
 import { and, eq, inArray, or } from 'drizzle-orm';
 import { z } from 'zod';
 import { builder } from '@/graphql/builder';
@@ -119,12 +119,10 @@ export const localPostCreateInputSchema = withLocalPostContentValidation(localPo
 export async function resolveLocalPostMentionReferences({
   bodyText,
   mentions,
-  profileId,
   rawBodyText,
 }: {
   readonly bodyText: string;
   readonly mentions: readonly LocalPostMentionInput[];
-  readonly profileId: string;
   readonly rawBodyText: string;
 }): Promise<PostContentMentionReference[]> {
   let mentionReferences: PostContentMentionReference[] = [];
@@ -215,22 +213,7 @@ export async function resolveLocalPostMentionReferences({
         })
         .from(Profiles)
         .innerJoin(Instances, eq(Instances.id, Profiles.instanceId))
-        .where(
-          and(
-            targetWhere,
-            visibleProfileWhere({ profile: Profiles, instance: Instances }),
-            profileBlockVisibilityWhere({
-              database: db,
-              ownerProfileId: profileId,
-              targetProfileId: Profiles.id,
-            }),
-            profileBlockVisibilityWhere({
-              database: db,
-              ownerProfileId: Profiles.id,
-              targetProfileId: profileId,
-            }),
-          ),
-        )
+        .where(and(targetWhere, visibleProfileWhere({ profile: Profiles, instance: Instances })))
     : [];
 
   const selectedTargets = targets.filter(({ id }) => mentionedProfileIds.has(id));
@@ -314,7 +297,6 @@ export async function prepareLocalPostInput(
   const mentionReferences = await resolveLocalPostMentionReferences({
     bodyText,
     mentions,
-    profileId,
     rawBodyText: input.bodyText,
   });
 

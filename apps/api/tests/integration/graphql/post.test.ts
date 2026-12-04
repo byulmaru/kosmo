@@ -695,7 +695,7 @@ describe('Post Reply GraphQL 경계', () => {
     );
   });
 
-  test('createPost leaves unknown, malformed, URL, email and ineligible typed handles as plain text', async (t) => {
+  test('createPost leaves unknown, malformed, URL, email and disabled typed handles as plain text but keeps Block-related handles as Mentions', async (t) => {
     const auth = await createAuthenticatedSession();
     const available = await createProfile('eligible_typed');
     const blocked = await createProfile('blocked_typed');
@@ -742,19 +742,19 @@ describe('Post Reply GraphQL 경계', () => {
     assert.ok(paragraph?.type === 'paragraph');
     assert.deepEqual(
       paragraph.content?.flatMap((node) => (node.type === 'mention' ? [node.attrs.profileId] : [])),
-      [available.id, available.id],
+      [available.id, available.id, blocked.id],
     );
     const storedMentions = await db
       .select()
       .from(PostMentions)
       .where(eq(PostMentions.postContentId, content.id));
     assert.deepEqual(
-      storedMentions.map(({ profileId }) => profileId),
-      [available.id],
+      storedMentions.map(({ profileId }) => profileId).sort(),
+      [available.id, blocked.id].sort(),
     );
   });
 
-  test('createPost uses the selected composer Profile for typed Mention eligibility', async () => {
+  test('createPost turns a typed handle blocked by the selected composer Profile into a Mention', async () => {
     const auth = await createAuthenticatedSession();
     const composer = await createProfile('typed_mention_author');
     const blocked = await createProfile('composer_blocked_typed');
@@ -784,10 +784,20 @@ describe('Post Reply GraphQL 경계', () => {
       .from(PostContents)
       .where(eq(PostContents.postId, post.id))
       .then(firstOrThrow);
-    assert.deepEqual(content.document.body.content, [
-      { type: 'paragraph', content: [{ type: 'text', text: `@${blocked.handle}` }] },
-    ]);
-    assert.equal(await db.$count(PostMentions), 0);
+    const paragraph = content.document.body.content[0];
+    assert.ok(paragraph?.type === 'paragraph');
+    assert.deepEqual(
+      paragraph.content?.flatMap((node) => (node.type === 'mention' ? [node.attrs.profileId] : [])),
+      [blocked.id],
+    );
+    const storedMentions = await db
+      .select()
+      .from(PostMentions)
+      .where(eq(PostMentions.postContentId, content.id));
+    assert.deepEqual(
+      storedMentions.map(({ profileId }) => profileId),
+      [blocked.id],
+    );
   });
 
   test('createPost validates Mention ranges and target eligibility before writing', async () => {
@@ -827,19 +837,15 @@ describe('Post Reply GraphQL 경계', () => {
     assert.equal(missing.errors?.[0]?.extensions?.code, 'VALIDATION');
     assert.equal(missing.errors?.[0]?.extensions?.field, 'mentions');
 
-    const blocked = await createProfile('blocked-mention');
-    await db.insert(ProfileBlocks).values({
-      ownerProfileId: blocked.id,
-      targetProfileId: auth.profile.id,
-    });
-    const blockedHandle = `@${blocked.handle}`;
-    const blockedResult = await requestCreatePost(
+    const disabled = await createProfile('disabled-mention', ProfileState.DISABLED);
+    const disabledHandle = `@${disabled.handle}`;
+    const disabledResult = await requestCreatePost(
       {
-        bodyText: blockedHandle,
+        bodyText: disabledHandle,
         mentions: [
           {
-            end: blockedHandle.length,
-            profileId: encodeGlobalId('Profile', blocked.id),
+            end: disabledHandle.length,
+            profileId: encodeGlobalId('Profile', disabled.id),
             start: 0,
           },
         ],
@@ -847,8 +853,8 @@ describe('Post Reply GraphQL 경계', () => {
       },
       auth.token,
     );
-    assert.equal(blockedResult.errors?.[0]?.extensions?.code, 'VALIDATION');
-    assert.equal(blockedResult.errors?.[0]?.extensions?.field, 'mentions');
+    assert.equal(disabledResult.errors?.[0]?.extensions?.code, 'VALIDATION');
+    assert.equal(disabledResult.errors?.[0]?.extensions?.field, 'mentions');
 
     assert.deepEqual(
       {
@@ -860,7 +866,7 @@ describe('Post Reply GraphQL 경계', () => {
     );
   });
 
-  test('createPost checks Mention block policy against the explicitly selected composer Profile', async () => {
+  test('createPost keeps a selected Mention blocked by the explicitly selected composer Profile', async () => {
     const auth = await createAuthenticatedSession();
     const composer = await createProfile('composer-mention-author');
     const mentioned = await createProfile('composer-blocked-mention');
@@ -891,9 +897,17 @@ describe('Post Reply GraphQL 경계', () => {
       auth.token,
     );
 
-    assert.equal(result.errors?.[0]?.extensions?.code, 'VALIDATION');
-    assert.equal(result.errors?.[0]?.extensions?.field, 'mentions');
-    assert.equal(await db.$count(Posts), 0);
+    assertNoGraphQLErrors(result);
+    const post = await db.select().from(Posts).then(firstOrThrow);
+    const storedMentions = await db
+      .select()
+      .from(PostMentions)
+      .innerJoin(PostContents, eq(PostContents.id, PostMentions.postContentId))
+      .where(eq(PostContents.postId, post.id));
+    assert.deepEqual(
+      storedMentions.map(({ post_mentions }) => post_mentions.profileId),
+      [mentioned.id],
+    );
   });
 
   test('명시한 같은 계정 Profile로 작성하고 active session Profile은 유지한다', async () => {
@@ -2278,6 +2292,48 @@ describe('Post Reply GraphQL 경계', () => {
     const after = await storedPostByAuthor(auth.profile.id);
     assert.equal(after.currentContentId, before.currentContentId);
     assert.equal(after.lastEditedAt, null);
+  });
+
+  test('editPost keeps Mentions to Profiles in a Block relation in either direction', async () => {
+    const auth = await createAuthenticatedSession();
+    const blockedByAuthor = await createProfile('edit-blocked-by-author');
+    const blockingAuthor = await createProfile('edit-blocking-author');
+    await db.insert(ProfileBlocks).values([
+      { ownerProfileId: auth.profile.id, targetProfileId: blockedByAuthor.id },
+      { ownerProfileId: blockingAuthor.id, targetProfileId: auth.profile.id },
+    ]);
+    const post = await createContentPost(auth.profile.id, { bodyText: '수정 전 본문' });
+    const firstHandle = `@${blockedByAuthor.handle}`;
+    const secondHandle = `@${blockingAuthor.handle}`;
+    const bodyText = `수정 후 ${firstHandle} ${secondHandle}`;
+    const firstStart = bodyText.indexOf(firstHandle);
+    const secondStart = bodyText.indexOf(secondHandle);
+    const mentions = [
+      {
+        end: firstStart + firstHandle.length,
+        profileId: encodeGlobalId('Profile', blockedByAuthor.id),
+        start: firstStart,
+      },
+      {
+        end: secondStart + secondHandle.length,
+        profileId: encodeGlobalId('Profile', blockingAuthor.id),
+        start: secondStart,
+      },
+    ];
+
+    const result = await requestEditPost(post.id, bodyText, auth.token, { mentions });
+    assertNoGraphQLErrors(result);
+
+    const stored = await db.select().from(Posts).where(eq(Posts.id, post.id)).then(firstOrThrow);
+    assert.ok(stored.lastEditedAt);
+    const storedMentions = await db
+      .select()
+      .from(PostMentions)
+      .where(eq(PostMentions.postContentId, stored.currentContentId!));
+    assert.deepEqual(
+      storedMentions.map(({ profileId }) => profileId).sort(),
+      [blockedByAuthor.id, blockingAuthor.id].sort(),
+    );
   });
 
   test('Content 삭제는 Source owner에서 commit·effects를 처리하고 재요청은 Tombstone을 유지한다', async () => {
