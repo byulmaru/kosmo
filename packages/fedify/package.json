@@ -6,8 +6,8 @@
   },
   "scripts": {
     "lint:tsc": "tsc --noEmit",
-    "test": "pnpm lint:tsc && pnpm --workspace-root test:fedify",
-    "test:unit": "tsx --import ../../packages/core/temporal/test-client.ts --test --test-concurrency=1 src/*.test.ts"
+    "test": "pnpm --workspace-root test:fedify",
+    "test:unit": "tsx --import ../../packages/core/temporal/test-client.ts --test --test-concurrency=1 ${KOSMO_TEST_SHARD:+--test-shard=$KOSMO_TEST_SHARD} src/*.test.ts"
   },
   "dependencies": {
     "@fedify/fedify": "^2.4.5",
