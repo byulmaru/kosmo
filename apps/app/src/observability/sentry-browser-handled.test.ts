@@ -7,9 +7,16 @@ type InitOptions = Record<string, unknown>;
 type CaptureCall = {
   cause?: unknown;
   extras: unknown;
+  fingerprint?: unknown;
   hint?: unknown;
   level?: unknown;
   message?: string;
+  tags?: unknown;
+};
+type Scope = {
+  setExtras: (extras: unknown) => void;
+  setFingerprint: (fingerprint: unknown) => void;
+  setTags: (tags: unknown) => void;
 };
 type ReactCaptureCall = { cause: unknown; info: unknown; hint: unknown };
 
@@ -41,12 +48,24 @@ const sentryMock = {
     init: (options: InitOptions) => {
       initCalls.push(options);
     },
-    withScope: (callback: (scope: { setExtras: (extras: unknown) => void }) => void) => {
+    withScope: (callback: (scope: Scope) => void) => {
       let extras: unknown;
-      callback({ setExtras: (value) => (extras = value) });
+      let fingerprint: unknown;
+      let tags: unknown;
+      callback({
+        setExtras: (value) => (extras = value),
+        setFingerprint: (value) => (fingerprint = value),
+        setTags: (value) => (tags = value),
+      });
       const capture = captureCalls.at(-1);
       if (capture) {
         capture.extras = extras;
+        if (fingerprint !== undefined) {
+          capture.fingerprint = fingerprint;
+        }
+        if (tags !== undefined) {
+          capture.tags = tags;
+        }
       }
     },
   },
@@ -121,6 +140,19 @@ describe('Web app handled Sentry errors', { concurrency: false }, () => {
       mechanism: { handled: true, type: 'auto.function.handled_error' },
     });
     assert.deepEqual(captureCalls[0]?.extras, context);
+  });
+
+  it('groups handled errors by the caller-supplied tags and fingerprint', async () => {
+    process.env.EXPO_PUBLIC_SENTRY_RELEASE = 'kosmo@abc123';
+    const { captureHandledError } = await import(`${sentryModule}?handled-grouping`);
+    const tags = { 'image_upload.stage': 'complete', 'image_upload.failure_kind': 'graphql' };
+    const fingerprint = ['image-upload', 'complete', 'complete', 'graphql'];
+
+    captureHandledError(new Error('upload failed'), undefined, { fingerprint, tags });
+
+    assert.equal(captureCalls.length, 1);
+    assert.deepEqual(captureCalls[0]?.tags, tags);
+    assert.deepEqual(captureCalls[0]?.fingerprint, fingerprint);
   });
 
   it('captures non-Error values as a generic error without exposing their data', async () => {

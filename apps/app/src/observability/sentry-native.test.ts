@@ -9,9 +9,11 @@ type CaptureCall = {
   cause?: unknown;
   context: unknown;
   extras: unknown;
+  fingerprint?: unknown;
   hint?: unknown;
   level?: unknown;
   message?: string;
+  tags?: unknown;
 };
 const initCalls: InitOptions[] = [];
 const captureCalls: CaptureCall[] = [];
@@ -54,18 +56,30 @@ mock.module('@sentry/react-native', {
       callback: (scope: {
         setContext: (key: string, context: unknown) => void;
         setExtras: (extras: unknown) => void;
+        setFingerprint: (fingerprint: unknown) => void;
+        setTags: (tags: unknown) => void;
       }) => void,
     ) => {
       let context: unknown;
       let extras: unknown;
+      let fingerprint: unknown;
+      let tags: unknown;
       callback({
         setContext: (_key, value) => (context = value),
         setExtras: (value) => (extras = value),
+        setFingerprint: (value) => (fingerprint = value),
+        setTags: (value) => (tags = value),
       });
       const capture = captureCalls.at(-1);
       if (capture) {
         capture.context = context;
         capture.extras = extras;
+        if (fingerprint !== undefined) {
+          capture.fingerprint = fingerprint;
+        }
+        if (tags !== undefined) {
+          capture.tags = tags;
+        }
       }
     },
   },
@@ -227,6 +241,20 @@ describe('Native app Sentry configuration', () => {
     });
     assert.equal(captureCalls[0]?.context, undefined);
     assert.deepEqual(captureCalls[0]?.extras, context);
+  });
+
+  it('groups handled errors by the caller-supplied tags and fingerprint', async () => {
+    process.env.EXPO_PUBLIC_SENTRY_RELEASE = 'kosmo@abc123';
+    const { captureHandledError } = await import(`${sentryModule}?handled-grouping`);
+    const tags = { 'image_upload.stage': 'transfer', 'image_upload.status': '409' };
+    const fingerprint = ['image-upload', 'transfer', 'put', '409'];
+
+    captureHandledError(new Error('upload failed'), { stageElapsedMs: 12 }, { fingerprint, tags });
+
+    assert.equal(captureCalls.length, 1);
+    assert.deepEqual(captureCalls[0]?.extras, { stageElapsedMs: 12 });
+    assert.deepEqual(captureCalls[0]?.tags, tags);
+    assert.deepEqual(captureCalls[0]?.fingerprint, fingerprint);
   });
 
   it('captures non-Error values as a generic error without exposing their data', async () => {

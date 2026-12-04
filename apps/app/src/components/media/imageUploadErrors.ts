@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { GraphQLHttpError } from '@/relay/network';
+import { RelayTransportError } from '@/relay/transportError';
 
 export type ImageUploadStage = 'issue' | 'transfer' | 'complete';
 
@@ -15,11 +17,20 @@ const imageUploadCodeSchema = z.enum([
 
 export type ImageUploadCode = z.infer<typeof imageUploadCodeSchema>;
 
+/** How the failing operation ended, independent of the user-facing reason. */
+export type ImageUploadFailureKind = 'transport' | 'http' | 'graphql' | 'exception';
+
 export type ImageUploadObservation = {
-  readonly code?: ImageUploadCode;
+  readonly causeName?: string;
+  readonly code?: string;
+  readonly failureKind?: ImageUploadFailureKind;
   readonly operation: ImageUploadOperation;
   readonly status?: number;
 };
+
+// Machine identifiers only, so a server or SDK cannot smuggle free text into Sentry tags.
+const safeMachineCodePattern = /^[a-z][a-z0-9_]{0,63}$/;
+const safeErrorNamePattern = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
 
 export type ImageUploadReason =
   | 'unsupported-format'
@@ -53,6 +64,77 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
+function safeMachineCode(value: unknown): string | undefined {
+  return typeof value === 'string' && safeMachineCodePattern.test(value) ? value : undefined;
+}
+
+function firstGraphQLErrorCode(errors: unknown): string | undefined {
+  if (!Array.isArray(errors)) {
+    return undefined;
+  }
+  for (const error of errors) {
+    const code = isRecord(error) && isRecord(error.extensions) ? error.extensions.code : undefined;
+    if (typeof code === 'string') {
+      return safeMachineCode(code.toLowerCase());
+    }
+  }
+  return undefined;
+}
+
+/** GraphQL errors that arrived with a response, so callers can reject without losing their code. */
+export class ImageUploadGraphQLError extends Error {
+  readonly errors: readonly unknown[];
+
+  constructor(message: string, errors: readonly unknown[]) {
+    super(message);
+    this.name = 'ImageUploadGraphQLError';
+    this.errors = errors;
+  }
+}
+
+type ImageUploadCauseObservation = Omit<ImageUploadObservation, 'operation'>;
+
+/** Derives bounded diagnostics from an original error without its message, URI, or stack. */
+export function describeImageUploadCause(error: unknown): ImageUploadCauseObservation {
+  const causeName =
+    error instanceof Error && safeErrorNamePattern.test(error.name) ? error.name : undefined;
+  const base = causeName ? { causeName } : {};
+
+  if (error instanceof RelayTransportError) {
+    return { ...base, failureKind: 'transport' };
+  }
+  if (error instanceof GraphQLHttpError) {
+    return {
+      ...base,
+      failureKind: 'http',
+      ...(Number.isFinite(error.status) ? { status: error.status } : {}),
+    };
+  }
+  // Relay rejects a response without data with its GraphQL errors attached as `source.errors`.
+  const relaySource: unknown = error instanceof Error ? Reflect.get(error, 'source') : undefined;
+  const graphQLErrors =
+    error instanceof ImageUploadGraphQLError
+      ? error.errors
+      : isRecord(relaySource)
+        ? relaySource.errors
+        : undefined;
+  if (Array.isArray(graphQLErrors)) {
+    const code = firstGraphQLErrorCode(graphQLErrors);
+    return { ...base, failureKind: 'graphql', ...(code ? { code } : {}) };
+  }
+  return { ...base, failureKind: 'exception' };
+}
+
+/** The storage service answers 409 when an earlier PUT to the same upload URL already stored its source. */
+export function isAlreadyUploadedError(error: unknown): boolean {
+  return (
+    error instanceof ImageUploadError &&
+    error.observation?.operation === 'put' &&
+    error.observation.status === 409 &&
+    error.observation.code === 'already_uploaded'
+  );
+}
+
 function getTransferReason(status: number, code: ImageUploadCode | undefined): ImageUploadReason {
   if (status === 415 && (code === 'unsupported_image' || code === 'content_type_mismatch')) {
     return 'unsupported-format';
@@ -74,24 +156,24 @@ export async function assertImageUploadResponse(response: Response): Promise<voi
     return;
   }
 
-  let code: ImageUploadCode | undefined;
+  let code: string | undefined;
   try {
     const body: unknown = await response.json();
     const error = isRecord(body) ? body.error : undefined;
-    const candidate = isRecord(error) ? error.code : undefined;
-    const parsedCode = imageUploadCodeSchema.safeParse(candidate);
-    code = parsedCode.success ? parsedCode.data : undefined;
+    code = safeMachineCode(isRecord(error) ? error.code : undefined);
   } catch {
     // A malformed or empty response is a transient transfer failure.
   }
+  const parsedCode = imageUploadCodeSchema.safeParse(code);
 
   throw new ImageUploadError(
     {
-      reason: getTransferReason(response.status, code),
+      reason: getTransferReason(response.status, parsedCode.success ? parsedCode.data : undefined),
       stage: 'transfer',
     },
     {
       ...(code ? { code } : {}),
+      failureKind: 'http',
       operation: 'put',
       ...(Number.isFinite(response.status) ? { status: response.status } : {}),
     },
@@ -109,7 +191,7 @@ export function asImageUploadError(
 
   return new ImageUploadError(
     { reason: 'transient', stage },
-    operation ? { operation } : undefined,
+    operation ? { ...describeImageUploadCause(error), operation } : undefined,
     { cause: error },
   );
 }

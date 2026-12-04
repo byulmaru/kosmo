@@ -12,6 +12,7 @@ import {
 import {
   asImageUploadError,
   formatImageUploadFailureMessage,
+  ImageUploadGraphQLError,
 } from '@/components/media/imageUploadErrors';
 import {
   completeProfileEditImageUpload,
@@ -377,9 +378,13 @@ function FirstProfileFlow({ children }: PropsWithChildren) {
       return;
     }
     setImages((current) => ({ ...current, [field]: uploading }));
-    const failed = (error: unknown, stage: ImageUploadStage) => {
-      const uploadError = asImageUploadError(error, stage);
-      reportImageUploadError(uploadError);
+    const failed = (error: unknown, stage: ImageUploadStage, alreadyUploaded = false) => {
+      const uploadError = asImageUploadError(
+        error,
+        stage,
+        stage === 'transfer' ? undefined : stage,
+      );
+      reportImageUploadError(uploadError, { alreadyUploaded });
       setMediaBusy(false);
       setImages((current) => ({
         ...current,
@@ -401,12 +406,17 @@ function FirstProfileFlow({ children }: PropsWithChildren) {
       onCompleted: (response, responseErrors) => {
         const issued = response?.issueMediaUploadUrl;
         if (responseErrors?.length || !issued) {
-          failed(new Error('Image issuance failed'), 'issue');
+          failed(
+            responseErrors?.length
+              ? new ImageUploadGraphQLError('Image issuance failed', responseErrors)
+              : new Error('Image issuance failed'),
+            'issue',
+          );
           return;
         }
         setMediaBusy(true);
-        void transferImage(asset, issued.uploadUrl).then(
-          () => {
+        void transferImage(asset, issued.uploadUrl, { completesUpload: true }).then(
+          ({ alreadyUploaded }) => {
             commitComplete({
               variables: { mediaId: issued.media.id },
               onCompleted: (completed, completeErrors) => {
@@ -417,7 +427,13 @@ function FirstProfileFlow({ children }: PropsWithChildren) {
                   media?.id !== issued.media.id ||
                   media.state !== 'READY'
                 ) {
-                  failed(new Error('Image completion failed'), 'complete');
+                  failed(
+                    completeErrors?.length
+                      ? new ImageUploadGraphQLError('Image completion failed', completeErrors)
+                      : new Error('Image completion failed'),
+                    'complete',
+                    alreadyUploaded,
+                  );
                   return;
                 }
                 const ready = completeProfileEditImageUpload(
@@ -428,7 +444,7 @@ function FirstProfileFlow({ children }: PropsWithChildren) {
                 setImages((current) => ({ ...current, [field]: ready }));
                 onReady(ready);
               },
-              onError: (error) => failed(error, 'complete'),
+              onError: (error) => failed(error, 'complete', alreadyUploaded),
             });
           },
           (error: unknown) => failed(error, 'transfer'),

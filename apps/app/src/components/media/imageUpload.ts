@@ -3,7 +3,9 @@ import { captureHandledError } from '@/observability/sentry';
 import {
   asImageUploadError,
   assertImageUploadResponse,
+  describeImageUploadCause,
   ImageUploadError,
+  isAlreadyUploadedError,
 } from './imageUploadErrors';
 import type { ImageManipulatorContext, ImageRef, ImageResult } from 'expo-image-manipulator';
 import type { ImagePickerAsset } from 'expo-image-picker';
@@ -103,7 +105,7 @@ async function createNormalizedImageBody(asset: ImagePickerAsset): Promise<Norma
     } catch (error) {
       throw new ImageUploadError(
         { reason: 'transient', stage: 'transfer' },
-        { operation: 'read' },
+        { ...describeImageUploadCause(error), failureKind: 'transport', operation: 'read' },
         { cause: error },
       );
     }
@@ -111,6 +113,7 @@ async function createNormalizedImageBody(asset: ImagePickerAsset): Promise<Norma
       throw new ImageUploadError(
         { reason: 'transient', stage: 'transfer' },
         {
+          failureKind: 'http',
           operation: 'read',
           ...(Number.isFinite(response.status) ? { status: response.status } : {}),
         },
@@ -122,6 +125,8 @@ async function createNormalizedImageBody(asset: ImagePickerAsset): Promise<Norma
       throw new ImageUploadError(
         { reason: 'transient', stage: 'transfer' },
         {
+          ...describeImageUploadCause(error),
+          failureKind: 'transport',
           operation: 'read',
           ...(Number.isFinite(response.status) ? { status: response.status } : {}),
         },
@@ -134,7 +139,7 @@ async function createNormalizedImageBody(asset: ImagePickerAsset): Promise<Norma
     }
     throw new ImageUploadError(
       { reason: 'transient', stage: 'transfer' },
-      { operation: 'normalize' },
+      { ...describeImageUploadCause(error), operation: 'normalize' },
       { cause: error },
     );
   } finally {
@@ -180,47 +185,147 @@ function assertSupportedImageAsset(asset: ImagePickerAsset): void {
   }
 }
 
-/** Transfers an already issued image; GraphQL actions retain their own lifecycle. */
-export async function transferImage(asset: ImagePickerAsset, uploadUrl: string): Promise<void> {
+export type ImageTransferResult = {
+  /** The storage service already held this upload's source, so only completion can confirm it. */
+  readonly alreadyUploaded: boolean;
+};
+
+/**
+ * Transfers an already issued image; GraphQL actions retain their own lifecycle.
+ *
+ * Pass `completesUpload` only when the caller always completes the Media afterwards: a 409
+ * `already_uploaded` means an earlier, possibly unvalidated PUT stored the source, and only
+ * completion re-validates it.
+ */
+export async function transferImage(
+  asset: ImagePickerAsset,
+  uploadUrl: string,
+  { completesUpload = false }: { readonly completesUpload?: boolean } = {},
+): Promise<ImageTransferResult> {
   let operation: ImageUploadOperation = 'normalize';
   try {
     assertSupportedImageAsset(asset);
     const normalizedImage = await createNormalizedImageBody(asset);
     operation = 'put';
-    const response = await fetch(uploadUrl, {
-      body: normalizedImage.body,
-      headers: { 'content-type': normalizedImage.contentType },
-      method: 'PUT',
-    });
+    let response: Response;
+    try {
+      response = await fetch(uploadUrl, {
+        body: normalizedImage.body,
+        headers: { 'content-type': normalizedImage.contentType },
+        method: 'PUT',
+      });
+    } catch (error) {
+      throw new ImageUploadError(
+        { reason: 'transient', stage: 'transfer' },
+        { ...describeImageUploadCause(error), failureKind: 'transport', operation: 'put' },
+        { cause: error },
+      );
+    }
     await assertImageUploadResponse(response);
   } catch (error) {
+    if (completesUpload && isAlreadyUploadedError(error)) {
+      return { alreadyUploaded: true };
+    }
     throw asImageUploadError(error, 'transfer', operation);
   }
+  return { alreadyUploaded: false };
 }
+
+export type ImageUploadReportDiagnostics = {
+  /** The transfer was accepted from a 409 `already_uploaded`, so a later failure may be a 422 the client never saw. */
+  readonly alreadyUploaded?: boolean;
+  readonly fallbackOperation?: ImageUploadOperation;
+  /** Whether the app left the foreground at any point of this upload; undefined when unknown. */
+  readonly leftForeground?: boolean;
+  readonly stageElapsedMs?: number;
+  readonly totalElapsedMs?: number;
+};
 
 export function reportImageUploadError(
   error: ImageUploadError,
-  fallbackOperation?: ImageUploadOperation,
+  {
+    alreadyUploaded,
+    fallbackOperation,
+    leftForeground,
+    stageElapsedMs,
+    totalElapsedMs,
+  }: ImageUploadReportDiagnostics = {},
 ): void {
   try {
     const { failure, observation } = error;
-    const context: Record<string, string | number> = {
-      operation:
-        observation?.operation ??
-        fallbackOperation ??
-        (failure.stage === 'transfer' ? 'put' : failure.stage),
-      reason: failure.reason,
-      stage: failure.stage,
+    const operation =
+      observation?.operation ??
+      fallbackOperation ??
+      (failure.stage === 'transfer' ? 'put' : failure.stage);
+    const status =
+      typeof observation?.status === 'number' && Number.isFinite(observation.status)
+        ? observation.status
+        : undefined;
+    const tags: Record<string, string> = {
+      'image_upload.operation': operation,
+      'image_upload.reason': failure.reason,
+      'image_upload.stage': failure.stage,
     };
-    if (typeof observation?.status === 'number' && Number.isFinite(observation.status)) {
-      context.status = observation.status;
+    if (status !== undefined) {
+      tags['image_upload.status'] = String(status);
     }
     if (observation?.code) {
-      context.code = observation.code;
+      tags['image_upload.code'] = observation.code;
     }
-    captureHandledError(new ImageUploadError(failure, observation), context);
+    if (observation?.failureKind) {
+      tags['image_upload.failure_kind'] = observation.failureKind;
+    }
+    if (observation?.causeName) {
+      tags['image_upload.cause'] = observation.causeName;
+    }
+    if (alreadyUploaded) {
+      tags['image_upload.already_uploaded'] = 'true';
+    }
+    if (leftForeground !== undefined) {
+      tags['image_upload.left_foreground'] = String(leftForeground);
+    }
+
+    // Elapsed times stay out of tags and the fingerprint because every value would be unique.
+    const context: Record<string, number> = {};
+    if (stageElapsedMs !== undefined) {
+      context.stageElapsedMs = stageElapsedMs;
+    }
+    if (totalElapsedMs !== undefined) {
+      context.totalElapsedMs = totalElapsedMs;
+    }
+
+    captureHandledError(new ImageUploadError(failure, observation), context, {
+      fingerprint: [
+        'image-upload',
+        failure.stage,
+        operation,
+        status !== undefined ? String(status) : (observation?.failureKind ?? 'unknown'),
+      ],
+      tags,
+    });
   } catch {
     // Observability must not change the upload result.
+  }
+}
+
+type ForegroundWatch = { readonly leftForeground: () => boolean; readonly stop: () => void };
+
+// The JS app-state module is optional at this boundary, so a missing or mocked one only drops the signal.
+async function watchForeground(): Promise<ForegroundWatch | undefined> {
+  try {
+    const { AppState } = await import('react-native');
+    let left = AppState.currentState !== 'active';
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') {
+        left = true;
+      }
+    });
+    return {
+      leftForeground: () => left,
+      stop: () => subscription.remove(),
+    };
+  } catch {
+    return undefined;
   }
 }
 
@@ -239,6 +344,11 @@ export async function uploadImage({
     return null;
   }
 
+  const foreground = await watchForeground();
+  const startedAt = Date.now();
+  let stageStartedAt = startedAt;
+  let alreadyUploaded = false;
+
   let operation: ImageUploadOperation = 'issue';
   let issued: IssuedImageUpload;
   try {
@@ -248,13 +358,17 @@ export async function uploadImage({
     if (!isActive()) {
       return null;
     }
-    await transferImage(asset, issued.uploadUrl);
+    stageStartedAt = Date.now();
+    ({ alreadyUploaded } = await transferImage(asset, issued.uploadUrl, {
+      completesUpload: complete !== undefined,
+    }));
     if (!isActive()) {
       return null;
     }
 
     if (complete) {
       operation = 'complete';
+      stageStartedAt = Date.now();
       await complete(issued.mediaId);
     }
   } catch (error) {
@@ -263,12 +377,21 @@ export async function uploadImage({
     const uploadError = asImageUploadError(error, stage, operation);
     try {
       if (isActive()) {
-        reportImageUploadError(uploadError, operation);
+        const now = Date.now();
+        reportImageUploadError(uploadError, {
+          alreadyUploaded,
+          fallbackOperation: operation,
+          ...(foreground ? { leftForeground: foreground.leftForeground() } : {}),
+          stageElapsedMs: now - stageStartedAt,
+          totalElapsedMs: now - startedAt,
+        });
       }
     } catch {
       // Observability must not change the upload result.
     }
     throw uploadError;
+  } finally {
+    foreground?.stop();
   }
   return isActive() ? issued.mediaId : null;
 }

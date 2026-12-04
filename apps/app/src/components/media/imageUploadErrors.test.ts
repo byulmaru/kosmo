@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { GraphQLHttpError } from '@/relay/network';
+import { RelayTransportError } from '@/relay/transportError';
 import {
   asImageUploadError,
   assertImageUploadResponse,
   formatImageUploadFailureMessage,
   formatImageUploadRetryLabel,
   ImageUploadError,
+  ImageUploadGraphQLError,
 } from './imageUploadErrors';
 import type { ImageUploadFailure } from './imageUploadErrors';
 
@@ -93,7 +96,7 @@ test('status and code must both match before a transfer error is specialized', a
   );
 });
 
-test('records only numeric status and allowlisted machine code for PUT failures', async () => {
+test('records numeric status and only machine-safe codes for PUT failures', async () => {
   const allowlisted = await classifyError(
     new Response(JSON.stringify({ error: { code: 'size_limit_exceeded', message: 'secret' } }), {
       status: 413,
@@ -102,14 +105,88 @@ test('records only numeric status and allowlisted machine code for PUT failures'
   );
   assert.deepEqual(allowlisted.observation, {
     code: 'size_limit_exceeded',
+    failureKind: 'http',
     operation: 'put',
     status: 413,
   });
 
-  const unknownCode = await classifyError(
-    new Response(JSON.stringify({ error: { code: 'private_code' } }), { status: 413 }),
+  const unclassified = await classifyError(
+    new Response(JSON.stringify({ error: { code: 'already_uploaded' } }), { status: 409 }),
   );
-  assert.deepEqual(unknownCode.observation, { operation: 'put', status: 413 });
+  assert.deepEqual(unclassified.failure, { reason: 'transient', stage: 'transfer' });
+  assert.deepEqual(unclassified.observation, {
+    code: 'already_uploaded',
+    failureKind: 'http',
+    operation: 'put',
+    status: 409,
+  });
+
+  for (const code of ['https://storage.example/secret', 'Upload Token abc', 'x'.repeat(65), 42]) {
+    const unsafe = await classifyError(
+      new Response(JSON.stringify({ error: { code } }), { status: 413 }),
+    );
+    assert.deepEqual(unsafe.observation, { failureKind: 'http', operation: 'put', status: 413 });
+  }
+});
+
+test('observes how a GraphQL operation failed without its message', () => {
+  const transport = asImageUploadError(
+    new RelayTransportError(new TypeError('Network request failed: https://api.example')),
+    'complete',
+    'complete',
+  );
+  assert.deepEqual(transport.observation, {
+    causeName: 'RelayTransportError',
+    failureKind: 'transport',
+    operation: 'complete',
+  });
+
+  const http = asImageUploadError(
+    new GraphQLHttpError('GraphQL request failed with HTTP 520.', {
+      elapsedMs: 12,
+      operationName: 'CompleteMutation',
+      status: 520,
+    }),
+    'complete',
+    'complete',
+  );
+  assert.deepEqual(http.observation, {
+    causeName: 'Error',
+    failureKind: 'http',
+    operation: 'complete',
+    status: 520,
+  });
+
+  const payload = asImageUploadError(
+    new ImageUploadGraphQLError('completion failed', [
+      { message: 'Media not found: private detail', extensions: { code: 'NOT_FOUND' } },
+    ]),
+    'complete',
+    'complete',
+  );
+  assert.deepEqual(payload.observation, {
+    causeName: 'ImageUploadGraphQLError',
+    code: 'not_found',
+    failureKind: 'graphql',
+    operation: 'complete',
+  });
+
+  const relayNoData = Object.assign(new Error('No data returned: private detail'), {
+    name: 'RelayNetwork',
+    source: { errors: [{ message: 'private', extensions: { code: 'CONFLICT' } }] },
+  });
+  assert.deepEqual(asImageUploadError(relayNoData, 'issue', 'issue').observation, {
+    causeName: 'RelayNetwork',
+    code: 'conflict',
+    failureKind: 'graphql',
+    operation: 'issue',
+  });
+
+  const unnamed = Object.assign(new Error('detail'), { name: 'private name with spaces' });
+  assert.deepEqual(asImageUploadError(unnamed, 'complete', 'complete').observation, {
+    failureKind: 'exception',
+    operation: 'complete',
+  });
 });
 
 test('malformed, empty, 5xx, and network-like transfer failures are transient', async () => {

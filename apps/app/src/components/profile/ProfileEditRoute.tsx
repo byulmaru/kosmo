@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { graphql, useLazyLoadQuery, useMutation } from 'react-relay';
 import { uploadImage as uploadImageAsset } from '@/components/media/imageUpload';
-import { asImageUploadError } from '@/components/media/imageUploadErrors';
+import { asImageUploadError, ImageUploadGraphQLError } from '@/components/media/imageUploadErrors';
 import { StateView } from '@/components/ui/StateView';
 import { useToast } from '@/components/ui/ToastProvider';
 import { ProfileEditDiscardDialog } from './ProfileEditDiscardDialog';
@@ -261,7 +261,16 @@ function EditableProfileRoute({ profile }: { profile: EditableProfile }) {
               commitCompleteMediaUpload({
                 variables: { input: { id } },
                 onCompleted: (response, errors) => {
-                  if (errors?.length || response.completeMediaUpload.media.state !== 'READY') {
+                  if (errors?.length) {
+                    reject(
+                      new ImageUploadGraphQLError(
+                        'Profile image upload did not become Ready',
+                        errors,
+                      ),
+                    );
+                    return;
+                  }
+                  if (response.completeMediaUpload.media.state !== 'READY') {
                     reject(new Error('Profile image upload did not become Ready'));
                     return;
                   }
@@ -280,7 +289,9 @@ function EditableProfileRoute({ profile }: { profile: EditableProfile }) {
                 variables: {},
                 onCompleted: (response, errors) => {
                   if (errors?.length) {
-                    reject(new Error('Profile image upload could not start'));
+                    reject(
+                      new ImageUploadGraphQLError('Profile image upload could not start', errors),
+                    );
                     return;
                   }
                   resolve({
