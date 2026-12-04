@@ -4,6 +4,7 @@ import { AnalyticsSessionBridge } from '@/analytics/AnalyticsSessionBridge';
 import { trackAnalytics } from '@/analytics/client';
 import ProfileLayout from '@/app/(tabs)/(profile)/[profileHandle]/_layout';
 import SearchScreen from '@/app/(tabs)/(protected)/search';
+import { ProfileRouteFrame } from '@/components/profile/ProfileRouteFrame';
 import { useProfileRoute } from '@/components/profile/ProfileRouteShell';
 import { PrimaryNavigationScrollProvider } from '@/components/shell/PrimaryNavigationScrollContext';
 import { ShellChromeProvider } from '@/components/shell/ShellChromeContext';
@@ -60,8 +61,16 @@ const followResponse = (request = false) => ({
   },
 });
 
-// Expo's Slot boundary is replaced, while the production layout constructs and mounts its chrome.
+// Expo's Slot boundary is replaced; the production leaf frame owns the query and chrome consumed below.
 function ProfileContent() {
+  return (
+    <ProfileRouteFrame handle="conversion" kind="profile">
+      <ProfileContentBody />
+    </ProfileRouteFrame>
+  );
+}
+
+function ProfileContentBody() {
   const { chrome } = useProfileRoute();
   return (
     <>

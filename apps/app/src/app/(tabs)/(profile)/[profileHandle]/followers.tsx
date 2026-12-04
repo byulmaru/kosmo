@@ -4,6 +4,7 @@ import {
   ProfileConnectionList,
   ProfileConnectionListState,
 } from '@/components/profile/ProfileConnectionList';
+import { ProfileRouteFrame } from '@/components/profile/ProfileRouteFrame';
 import { ProfileRouteContainer, useProfileRoute } from '@/components/profile/ProfileRouteShell';
 import { normalizeProfileHandle } from '@/components/profile/route';
 import { RouteBoundary, useRouteBoundary } from '@/components/RouteBoundary';
@@ -24,6 +25,15 @@ export default function ProfileFollowersPage() {
     profileHandle?: string | string[];
   }>();
   const handle = normalizeProfileHandle(profileHandle);
+
+  return (
+    <ProfileRouteFrame handle={handle} kind="followers">
+      <ProfileFollowersPageRoute active={active} handle={handle} />
+    </ProfileRouteFrame>
+  );
+}
+
+function ProfileFollowersPageRoute({ active, handle }: { active: boolean; handle: string }) {
   const { chrome, scrollKey } = useProfileRoute();
 
   return (
