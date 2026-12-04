@@ -6,7 +6,9 @@ import simpleImportSortPlugin from 'eslint-plugin-simple-import-sort';
 import svelte from 'eslint-plugin-svelte';
 import globals from 'globals';
 import ts from 'typescript-eslint';
-import documentedContracts from './scripts/eslint-documented-contracts.mjs';
+import documentedContracts, {
+  drizzleRelationRestrictions,
+} from './scripts/eslint-documented-contracts.mjs';
 import uiContract from './scripts/eslint-ui-contract.mjs';
 import workflowEffects from './scripts/eslint-workflow-effects.mjs';
 
@@ -77,15 +79,6 @@ const repoTestOrFixtureFiles = [
   '**/fixtures/**',
   'apps/web/e2e/**',
 ];
-const uniqueViolationSyntax = {
-  selector: "Literal[value='23505']",
-  message:
-    'Use isUniqueViolation from @kosmo/core/db instead of comparing the PostgreSQL unique violation code directly.',
-};
-const graphqlNullableSyntax = {
-  selector: "Property[key.name='nullable'][value.value=false]",
-  message: 'Non-null is the Pothos default; omit nullable: false.',
-};
 const graphqlRawIdInputSyntax = {
   selector:
     "CallExpression[callee.object.object.name='t'][callee.object.property.name='input'][callee.property.name='id']",
@@ -95,12 +88,6 @@ const graphqlRawIdInputSyntax = {
 const graphqlEnumTypeSyntax = {
   selector: "CallExpression[callee.object.name='builder'][callee.property.name='enumType']",
   message: 'Register GraphQL enums in apps/api/src/graphql/enums.ts only.',
-};
-const drizzleRelationsPath = {
-  name: 'drizzle-orm',
-  importNames: ['relations'],
-  message:
-    'Do not define Drizzle relation schemas; use explicit select/from/join and .references() FKs.',
 };
 const repoPropertyRules = [
   { property: 'flushdb', message: 'Never flush Redis; use unique keys in tests instead.' },
@@ -144,83 +131,43 @@ const repoSourceFiles = [
 const repoNonTestIgnores = [...repoTestOrFixtureFiles];
 
 const repoRules = [
-  // 1. packages/core entry-point imports
-  {
-    files: ['packages/core/**/*.{test,spec}.{js,jsx,ts,tsx,mjs}'],
-    rules: {
-      '@typescript-eslint/no-restricted-imports': ['error', corePackageImports],
-    },
-  },
+  // documented-contracts applies the drizzle relations rule to every file. The core block repeats
+  // it because a later no-restricted-imports option replaces the earlier one instead of merging.
   {
     files: ['packages/core/**'],
-    ignores: repoTestOrFixtureFiles,
     rules: {
       '@typescript-eslint/no-restricted-imports': [
         'error',
         {
-          ...corePackageImports,
-          paths: [drizzleRelationsPath],
+          paths: drizzleRelationRestrictions.paths,
+          patterns: [...corePackageImports.patterns, ...drizzleRelationRestrictions.patterns],
         },
       ],
     },
   },
-  // 4. relations import outside core and tests
-  {
-    files: repoSourceFiles,
-    ignores: [...repoNonTestIgnores, 'packages/core/**'],
-    rules: {
-      '@typescript-eslint/no-restricted-imports': ['error', { paths: [drizzleRelationsPath] }],
-    },
-  },
-  // 2. GraphQL schema rules (non-test, apps/api/src/graphql)
+  // GraphQL schema rules (non-test, apps/api/src/graphql)
   {
     files: ['apps/api/src/graphql/**/*.{ts,tsx}'],
     ignores: [...repoNonTestIgnores, 'apps/api/src/graphql/enums.ts'],
     rules: {
-      'no-restricted-syntax': [
-        'error',
-        uniqueViolationSyntax,
-        graphqlNullableSyntax,
-        graphqlRawIdInputSyntax,
-        graphqlEnumTypeSyntax,
-      ],
+      'no-restricted-syntax': ['error', graphqlRawIdInputSyntax, graphqlEnumTypeSyntax],
     },
   },
   {
     files: ['apps/api/src/graphql/enums.ts'],
     ignores: repoNonTestIgnores,
     rules: {
-      'no-restricted-syntax': [
-        'error',
-        uniqueViolationSyntax,
-        graphqlNullableSyntax,
-        graphqlRawIdInputSyntax,
-      ],
+      'no-restricted-syntax': ['error', graphqlRawIdInputSyntax],
     },
   },
-  // 3. unique-violation literal in apps/app/src (keeps the icon SVG selector)
   {
     files: ['apps/app/src/**/*.{js,jsx,ts,tsx}'],
     ignores: repoNonTestIgnores,
     rules: {
-      'no-restricted-syntax': ['error', intrinsicSvgSyntax, uniqueViolationSyntax],
+      'no-restricted-syntax': ['error', intrinsicSvgSyntax],
     },
   },
-  // 3. unique-violation literal in other non-test code
-  {
-    files: repoSourceFiles,
-    ignores: [
-      ...repoNonTestIgnores,
-      'apps/app/src/**',
-      'apps/api/src/graphql/**',
-      'apps/worker/src/workflows/**',
-      'packages/core/db/utils.ts',
-    ],
-    rules: {
-      'no-restricted-syntax': ['error', uniqueViolationSyntax],
-    },
-  },
-  // 4 + 5. no-restricted-properties: db.query (non-test) and flush calls (all files)
+  // no-restricted-properties: db.query (non-test) and flush calls (all files)
   {
     files: repoSourceFiles,
     ignores: repoTestOrFixtureFiles,
@@ -235,7 +182,6 @@ const repoRules = [
     },
   },
 ];
-
 const config = ts.config(
   js.configs.recommended,
   ...ts.configs.recommended,
@@ -341,9 +287,9 @@ const config = ts.config(
       '@eslint-react/no-class-component': 'error',
     },
   },
+  ...documentedContracts,
   ...repoRules,
   ...workflowEffects,
-  ...documentedContracts,
   {
     files: ['apps/web/e2e/**/*.{js,mjs,ts}'],
     linterOptions: { noInlineConfig: true },

@@ -59,7 +59,7 @@ const plugin = {
   },
 };
 
-const drizzleRelationRestrictions = {
+export const drizzleRelationRestrictions = {
   paths: [
     {
       name: 'drizzle-orm',

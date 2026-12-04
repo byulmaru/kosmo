@@ -83,24 +83,24 @@ describe('findBrokenLinks', () => {
   it('resolves relative links from the document directory and reports missing targets', () => {
     const documents = [
       {
-        path: 'docs/guide/a.md',
+        path: 'notes/guide/a.md',
         markdown: '[ok](../shared.md)\n[missing](./gone.md)\n[anchor ok](../shared.md#intro)',
       },
     ];
-    assert.deepEqual(findBrokenLinks(documents, existingSet('docs/shared.md')), [
-      { file: 'docs/guide/a.md', line: 2, target: './gone.md' },
+    assert.deepEqual(findBrokenLinks(documents, existingSet('notes/shared.md')), [
+      { file: 'notes/guide/a.md', line: 2, target: './gone.md' },
     ]);
   });
 
   it('checks the anchor-stripped path, not the anchor', () => {
-    const documents = [{ path: 'README.md', markdown: '[x](docs/a.md#missing-anchor)' }];
-    assert.deepEqual(findBrokenLinks(documents, existingSet('docs/a.md')), []);
+    const documents = [{ path: 'README.md', markdown: '[x](notes/a.md#missing-anchor)' }];
+    assert.deepEqual(findBrokenLinks(documents, existingSet('notes/a.md')), []);
     assert.equal(findBrokenLinks(documents, existingSet()).length, 1);
   });
 
   it('resolves leading-slash links from the repository root', () => {
-    const documents = [{ path: 'docs/a/b.md', markdown: '[root](/docs/c.md)' }];
-    assert.deepEqual(findBrokenLinks(documents, existingSet('docs/c.md')), []);
+    const documents = [{ path: 'notes/a/b.md', markdown: '[root](/notes/c.md)' }];
+    assert.deepEqual(findBrokenLinks(documents, existingSet('notes/c.md')), []);
   });
 
   it('skips external links and code-fenced links', () => {
