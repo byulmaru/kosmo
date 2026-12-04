@@ -14,12 +14,16 @@ export type SessionState =
       authLifecycleKey: string;
       actorLifecycleKey: string;
       value: SessionValue;
+      failed: boolean;
+      profileAbsent: boolean;
     }
   | {
       phase: 'ready';
       authLifecycleKey: string;
       actorLifecycleKey: string;
       value: SessionValue;
+      failed: boolean;
+      profileAbsent: boolean;
     };
 
 type SessionStateEvent =
@@ -31,6 +35,11 @@ type SessionStateEvent =
     }
   | {
       type: 'session-failed';
+      authLifecycleKey: string;
+      actorLifecycleKey: string;
+    }
+  | {
+      type: 'profile-absent';
       authLifecycleKey: string;
       actorLifecycleKey: string;
     };
@@ -46,10 +55,20 @@ export const guestSession: SessionValue = {
 export const errorSession: SessionValue = { ...guestSession, status: 'error' };
 
 export function reduceSessionState(state: SessionState, event: SessionStateEvent): SessionState {
+  if (event.type === 'profile-absent') {
+    // Storage reads can finish late, so apply the result only to the same actor/auth state.
+    return state.authLifecycleKey === event.authLifecycleKey &&
+      state.actorLifecycleKey === event.actorLifecycleKey
+      ? { ...state, profileAbsent: true }
+      : state;
+  }
+
   return {
     phase: 'ready',
     authLifecycleKey: event.authLifecycleKey,
     actorLifecycleKey: event.actorLifecycleKey,
+    failed: event.type === 'session-failed',
+    profileAbsent: false,
     value: match([state, event])
       .with([P._, { type: 'session-resolved' }], ([, resolved]) => resolved.value)
       .with(
@@ -59,6 +78,29 @@ export function reduceSessionState(state: SessionState, event: SessionStateEvent
       .with([P._, { type: 'session-failed' }], () => errorSession)
       .exhaustive(),
   };
+}
+
+export function isActorSettled(
+  state: SessionState,
+  authLifecycleKey: string,
+  actorLifecycleKey: string,
+): boolean {
+  if (
+    state.phase !== 'ready' ||
+    state.authLifecycleKey !== authLifecycleKey ||
+    state.actorLifecycleKey !== actorLifecycleKey
+  ) {
+    return false;
+  }
+
+  // Without an accountId, actor restoration never runs, so there is no transition to wait for.
+  return (
+    state.value.status !== 'valid' ||
+    state.value.accountId === null ||
+    state.failed ||
+    state.value.selectedProfileId !== null ||
+    state.profileAbsent
+  );
 }
 
 export function projectVisibleSession(

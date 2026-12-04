@@ -28,6 +28,7 @@ import {
   errorSession,
   getProfileRestoreDecision,
   guestSession,
+  isActorSettled,
   projectVisibleSession,
   reduceProfileRestoreState,
   reduceSessionState,
@@ -43,6 +44,8 @@ type SessionChange = {
 
 const SessionContext = createContext<SessionValue>(guestSession);
 const AnalyticsIdentityAccountContext = createContext<string | null>(null);
+// Outside the Provider, default to settled so the gate never waits forever.
+const ActorSettledContext = createContext<boolean>(true);
 
 const SessionProviderQuery = graphql`
   query SessionProviderQuery {
@@ -70,6 +73,8 @@ export function SessionProvider({ children }: PropsWithChildren) {
     authLifecycleKey,
     actorLifecycleKey,
     value: guestSession,
+    failed: false,
+    profileAbsent: false,
   } satisfies SessionState);
   const confirmedIdentityRef = useRef<{
     authKey: string;
@@ -130,32 +135,48 @@ export function SessionProvider({ children }: PropsWithChildren) {
       actorLifecycleKey: actorKey,
     });
   }, []);
+  const setProfileAbsent = useCallback((authKey: string, actorKey: string) => {
+    const currentKeys = lifecycleKeysRef.current;
+    if (authKey !== currentKeys.authLifecycleKey || actorKey !== currentKeys.actorLifecycleKey) {
+      return;
+    }
+
+    dispatchSessionState({
+      type: 'profile-absent',
+      authLifecycleKey: authKey,
+      actorLifecycleKey: actorKey,
+    });
+  }, []);
   const visibleSession = projectVisibleSession(sessionState, authLifecycleKey, actorLifecycleKey);
+  const actorSettled = isActorSettled(sessionState, authLifecycleKey, actorLifecycleKey);
 
   return (
     <AnalyticsIdentityAccountContext.Provider value={sessionState.value.accountId}>
       <SessionContext.Provider value={visibleSession}>
-        <RelayFailOpenBoundary
-          onRetry={() => setFetchKey((key) => key + 1)}
-          fallback={
-            <SessionErrorReporter
-              authLifecycleKey={authLifecycleKey}
-              actorLifecycleKey={actorLifecycleKey}
-              onError={setSessionError}
-            />
-          }
-        >
-          <Suspense fallback={<Splash label="세션을 확인하는 중입니다." />}>
-            <SessionQuery
-              fetchKey={fetchKey}
-              authLifecycleKey={authLifecycleKey}
-              actorLifecycleKey={actorLifecycleKey}
-              onSessionChange={setSession}
-              restoreRef={restoreRef}
-            />
-          </Suspense>
-        </RelayFailOpenBoundary>
-        {sessionState.phase === 'ready' ? children : null}
+        <ActorSettledContext.Provider value={actorSettled}>
+          <RelayFailOpenBoundary
+            onRetry={() => setFetchKey((key) => key + 1)}
+            fallback={
+              <SessionErrorReporter
+                authLifecycleKey={authLifecycleKey}
+                actorLifecycleKey={actorLifecycleKey}
+                onError={setSessionError}
+              />
+            }
+          >
+            <Suspense fallback={<Splash label="세션을 확인하는 중입니다." />}>
+              <SessionQuery
+                fetchKey={fetchKey}
+                authLifecycleKey={authLifecycleKey}
+                actorLifecycleKey={actorLifecycleKey}
+                onProfileAbsent={setProfileAbsent}
+                onSessionChange={setSession}
+                restoreRef={restoreRef}
+              />
+            </Suspense>
+          </RelayFailOpenBoundary>
+          {sessionState.phase === 'ready' ? children : null}
+        </ActorSettledContext.Provider>
       </SessionContext.Provider>
     </AnalyticsIdentityAccountContext.Provider>
   );
@@ -165,6 +186,7 @@ function SessionQuery({
   fetchKey,
   authLifecycleKey,
   actorLifecycleKey,
+  onProfileAbsent,
   onSessionChange,
   restoreRef,
 }: {
@@ -172,6 +194,7 @@ function SessionQuery({
   authLifecycleKey: string;
   actorLifecycleKey: string;
   restoreRef: { current: ProfileRestoreState | null };
+  onProfileAbsent: (authLifecycleKey: string, actorLifecycleKey: string) => void;
   onSessionChange: (
     authLifecycleKey: string,
     actorLifecycleKey: string,
@@ -283,6 +306,7 @@ function SessionQuery({
         });
         const profileId = persistedProfileId || serverSelectedProfileId;
         if (!profileId) {
+          onProfileAbsent(authLifecycleKey, actorLifecycleKey);
           return;
         }
 
@@ -299,6 +323,7 @@ function SessionQuery({
     actorLifecycleKey,
     actorSelectedProfileId,
     authLifecycleKey,
+    onProfileAbsent,
     onSessionChange,
     resetActor,
     resetRejectedCurrentActor,
@@ -334,6 +359,14 @@ export function useAnalyticsIdentityAccountId(): string | null {
   return useContext(AnalyticsIdentityAccountContext);
 }
 
+export function useActorSettled(): boolean {
+  return useContext(ActorSettledContext);
+}
+
 export function SessionErrorProvider({ children }: PropsWithChildren) {
-  return <SessionContext.Provider value={errorSession}>{children}</SessionContext.Provider>;
+  return (
+    <SessionContext.Provider value={errorSession}>
+      <ActorSettledContext.Provider value={true}>{children}</ActorSettledContext.Provider>
+    </SessionContext.Provider>
+  );
 }
