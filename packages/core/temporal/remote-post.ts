@@ -1,3 +1,4 @@
+import { boundedWorkflowId } from './workflow-id';
 import type { WorkflowDefinition } from './client';
 import type { ActivityPubPostCreateInput } from './post-create';
 
@@ -61,10 +62,13 @@ export const remotePostLookupWorkflow: WorkflowDefinition<
 > = {
   workflow: REMOTE_POST_LOOKUP_WORKFLOW_TYPE,
   workflowIdFromArgs: (input) =>
-    `${REMOTE_POST_LOOKUP_WORKFLOW_TYPE}:${JSON.stringify([
-      input.objectUri,
-      input.signingProfileId ?? 'configured-local',
-      input.advertisingActorUri ?? 'any-author',
-      input.maxDocumentBytes ?? REMOTE_POST_LOOKUP_MAX_DOCUMENT_BYTES,
-    ])}`,
+    boundedWorkflowId(
+      REMOTE_POST_LOOKUP_WORKFLOW_TYPE,
+      JSON.stringify([
+        input.objectUri,
+        input.signingProfileId ?? 'configured-local',
+        input.advertisingActorUri ?? 'any-author',
+        input.maxDocumentBytes ?? REMOTE_POST_LOOKUP_MAX_DOCUMENT_BYTES,
+      ]),
+    ),
 };

@@ -1,4 +1,5 @@
 import { normalizeHandle } from '../utils';
+import { boundedWorkflowId } from './workflow-id';
 import type { WorkflowDefinition } from './client';
 
 export const REMOTE_PROFILE_LOOKUP_WORKFLOW_TYPE = 'remoteProfileLookupWorkflow';
@@ -35,19 +36,25 @@ export const remoteProfileLookupWorkflow: WorkflowDefinition<
   workflow: REMOTE_PROFILE_LOOKUP_WORKFLOW_TYPE,
   workflowIdFromArgs: (input) => {
     if ('domain' in input) {
-      return `${REMOTE_PROFILE_LOOKUP_WORKFLOW_TYPE}:${JSON.stringify([
-        input.domain,
-        normalizeHandle(input.handle),
-        input.profileId ?? 'configured-local',
-      ])}`;
+      return boundedWorkflowId(
+        REMOTE_PROFILE_LOOKUP_WORKFLOW_TYPE,
+        JSON.stringify([
+          input.domain,
+          normalizeHandle(input.handle),
+          input.profileId ?? 'configured-local',
+        ]),
+      );
     }
 
-    return `${REMOTE_PROFILE_LOOKUP_WORKFLOW_TYPE}:${JSON.stringify([
-      input.actorUri,
-      input.profileId ?? 'configured-local',
-      input.contextOrigin ?? 'configured-local',
-      input.receipt?.activityUri ?? input.receipt?.receivedAt ?? 'without-receipt',
-    ])}`;
+    return boundedWorkflowId(
+      REMOTE_PROFILE_LOOKUP_WORKFLOW_TYPE,
+      JSON.stringify([
+        input.actorUri,
+        input.profileId ?? 'configured-local',
+        input.contextOrigin ?? 'configured-local',
+        input.receipt?.activityUri ?? input.receipt?.receivedAt ?? 'without-receipt',
+      ]),
+    );
   },
 };
 
@@ -58,11 +65,14 @@ export const remoteProfileRefreshWorkflow: WorkflowDefinition<
 > = {
   workflow: REMOTE_PROFILE_REFRESH_WORKFLOW_TYPE,
   workflowIdFromArgs: (input) =>
-    `${REMOTE_PROFILE_REFRESH_WORKFLOW_TYPE}:${JSON.stringify(
-      input.contextOrigin !== undefined
-        ? [input.actorUri, input.profileId ?? 'configured-local', input.contextOrigin]
-        : [input.actorUri, input.profileId ?? 'configured-local'],
-    )}`,
+    boundedWorkflowId(
+      REMOTE_PROFILE_REFRESH_WORKFLOW_TYPE,
+      JSON.stringify(
+        input.contextOrigin !== undefined
+          ? [input.actorUri, input.profileId ?? 'configured-local', input.contextOrigin]
+          : [input.actorUri, input.profileId ?? 'configured-local'],
+      ),
+    ),
 };
 
 export type RemoteProfileUpdateInput = {
@@ -81,11 +91,14 @@ export const remoteProfileUpdateWorkflow: WorkflowDefinition<
 > = {
   workflow: REMOTE_PROFILE_UPDATE_WORKFLOW_TYPE,
   workflowIdFromArgs: (input) =>
-    `${REMOTE_PROFILE_UPDATE_WORKFLOW_TYPE}:${JSON.stringify([
-      input.actorUri,
-      input.receipt.activityUri ?? input.receipt.receivedAt,
-      input.receipt.receivedAt,
-    ])}`,
+    boundedWorkflowId(
+      REMOTE_PROFILE_UPDATE_WORKFLOW_TYPE,
+      JSON.stringify([
+        input.actorUri,
+        input.receipt.activityUri ?? input.receipt.receivedAt,
+        input.receipt.receivedAt,
+      ]),
+    ),
 };
 
 export type RemoteProfileFeaturedSyncInput = {
