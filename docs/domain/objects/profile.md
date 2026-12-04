@@ -10,11 +10,11 @@ Local Profile과 Remote Profile은 Profile Origin 상태 차원으로 구분한�
 
 ### Profile Lifecycle State
 
-| 값          | 의미                                                                         |
-| ----------- | ---------------------------------------------------------------------------- |
-| Active      | Profile을 사용할 수 있는 상태                                                |
-| Deactivated | Owner가 Profile 삭제를 요청해 소프트 딜리트된 상태. Profile을 사용할 수 없다 |
-| Deleted     | 되돌릴 수 없는 terminal 상태                                                 |
+| 값          | 의미                                                                                                         |
+| ----------- | ------------------------------------------------------------------------------------------------------------ |
+| Active      | Profile을 사용할 수 있는 상태                                                                                |
+| Deactivated | Owner가 Profile 삭제를 요청했거나 원격 서버의 삭제가 확인되어 소프트 딜리트된 상태. Profile을 사용할 수 없다 |
+| Deleted     | 되돌릴 수 없는 terminal 상태                                                                                 |
 
 ### Profile Suspension State
 

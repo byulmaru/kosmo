@@ -455,7 +455,7 @@ Notification이 소유하며, Quote·Reply Parent·Repost Source의 구조와 �
   followers collection을 넣지 않는다. 해당 Post의 발신 `Delete`도 같은 remote Mentioned Profiles에게만 전달한다.
   eligible Remote Profile이 없으면 두 Activity 모두 전달 대상이 없다. 이 규칙은 Mentioned Profiles Note 역참조, Featured
   포함, signed fetch 권한, 수신 Mentioned Profiles Note 처리나 Notification을 추가하지 않는다. Canonical Mention node는
-  Profile identity만 저장한다. 기존 글 일괄 보정과 원격 `Update(Note)` 표현은 이 계약에 포함하지 않는다.
+  Profile identity만 저장한다. 기존 글 일괄 보정은 이 계약에 포함하지 않는다.
 - Public·Unlisted Post의 게시·삭제는 현재 Post의 Mentioned Profile 관계 중 eligible Remote Profile을 기존 수신자에 포함하며, 같은 수신자에는 중복 전달하지 않는다.
   Followers Only와 Mentioned Profiles의 수신 범위는 기존 정책을 유지한다.
 - Reply Parent 관계가 있으면 Parent의 ActivityPub Post identity를 `inReplyTo`로 제공한다. Local Parent는
