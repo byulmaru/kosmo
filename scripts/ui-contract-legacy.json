@@ -116,11 +116,6 @@
       "reason": "Existing media-item target recipe; preserve current media affordances.",
       "reference": "docs/design/post-composer.md"
     },
-    "apps/app/src/components/post/ComposerSurfaceShell.tsx::IconButton::visualStyle::borderRadius::Identifier:radii|Punctuator:.|Identifier:full": {
-      "occurrences": 1,
-      "reason": "Existing reply composer action recipe; preserve current compact geometry.",
-      "reference": "docs/design/reply-composer.md"
-    },
     "apps/app/src/components/profile/ProfileEditForm.tsx::TextField::style::color::JSXIdentifier:theme|Punctuator:.|JSXIdentifier:foregroundMuted": {
       "occurrences": 1,
       "reason": "Existing profile-edit muted-input recipe; preserve current edit presentation.",

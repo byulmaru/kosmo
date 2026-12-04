@@ -502,7 +502,7 @@ const styles = StyleSheet.create({
   },
   title: { fontFamily: fontFamilies.ui, fontWeight: '800', ...typography.lg },
   closeButton: { position: 'absolute', right: spacing.lg, top: '50%' },
-  close: { alignItems: 'center', borderRadius: radii.full, justifyContent: 'center' },
+  close: { alignItems: 'center', justifyContent: 'center' },
   confirmBackdrop: {
     bottom: 0,
     left: 0,
