@@ -23,6 +23,10 @@ async function lintErrorCount(source, filePath = workflowPath) {
   return result.errorCount;
 }
 
+async function restrictedImportRuleIds(source) {
+  return (await lintMessages(source)).map(({ ruleId }) => ruleId);
+}
+
 test('rejects a Workflow that discards settlement results', async () => {
   assert.ok((await lintErrorCount(discardedSettlement)) > 0);
 });
@@ -69,36 +73,42 @@ test('allows discarded results outside Workflow source', async () => {
 
 test('rejects value imports of the database module in Workflow code', async () => {
   const source = `import { db } from '@kosmo/core/db';
+
 export const database = db;`;
 
-  assert.ok((await lintErrorCount(source)) > 0);
+  assert.deepEqual(await restrictedImportRuleIds(source), ['no-restricted-imports']);
 });
 
 test('rejects value imports of database subpaths and drizzle-orm subpaths in Workflow code', async () => {
   const seedImport = `import { seed } from '@kosmo/core/db/seed';
+
 export const runSeed = seed;`;
   const drizzleSubpathImport = `import { pgTable } from 'drizzle-orm/pg-core';
+
 export const table = pgTable;`;
 
-  assert.ok((await lintErrorCount(seedImport)) > 0);
-  assert.ok((await lintErrorCount(drizzleSubpathImport)) > 0);
+  assert.deepEqual(await restrictedImportRuleIds(seedImport), ['no-restricted-imports']);
+  assert.deepEqual(await restrictedImportRuleIds(drizzleSubpathImport), ['no-restricted-imports']);
 });
 
 test('rejects value imports of drizzle-orm in Workflow code', async () => {
   const source = `import { eq } from 'drizzle-orm';
+
 export const equals = eq;`;
 
-  assert.ok((await lintErrorCount(source)) > 0);
+  assert.deepEqual(await restrictedImportRuleIds(source), ['no-restricted-imports']);
 });
 
 test('rejects value imports of node: modules and bare Node builtins in Workflow code', async () => {
   const prefixed = `import { readFile } from 'node:fs/promises';
+
 export const read = readFile;`;
   const bare = `import path from 'path';
+
 export const join = path.join;`;
 
-  assert.ok((await lintErrorCount(prefixed)) > 0);
-  assert.ok((await lintErrorCount(bare)) > 0);
+  assert.deepEqual(await restrictedImportRuleIds(prefixed), ['no-restricted-imports']);
+  assert.deepEqual(await restrictedImportRuleIds(bare), ['no-restricted-imports']);
 });
 
 test('allows type-only imports of database, drizzle-orm and Node modules in Workflow code', async () => {
