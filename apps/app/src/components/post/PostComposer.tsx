@@ -796,6 +796,12 @@ export function MobileFullscreenComposerShellCandidate({
       if (!scrollNode || offset > scrollNode.scrollHeight - scrollNode.clientHeight) {
         return;
       }
+      scrollRef.current?.scrollTo({ animated: false, y: offset });
+      // A later scroll in the same frame can coalesce away the scroll event for this position.
+      if (Math.abs(scrollNode.scrollTop - offset) <= 1) {
+        initialScrollPendingRef.current = false;
+      }
+      return;
     }
     scrollRef.current?.scrollTo({ animated: false, y: offset });
   };
