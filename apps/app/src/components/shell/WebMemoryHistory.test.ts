@@ -97,12 +97,39 @@ const config: BrowserHistoryConfig = {
   },
 };
 
-function createNavigationState(key: string, name: string): NavigationState {
+function createStackState(
+  key: string,
+  name: string,
+  routeState?: NavigationState,
+): NavigationState {
   return {
     index: 0,
     key,
     routeNames: [name],
-    routes: [{ key: `${key}-route`, name }],
+    routes: [{ key: `${key}-route`, name, ...(routeState ? { state: routeState } : {}) }],
+    stale: false,
+    type: 'stack',
+  };
+}
+
+// expo-router 58 requires every root navigation state to start with the `__root` slot route; the named
+// route and its nested state live inside that slot.
+function createNavigationState(
+  key: string,
+  name: string,
+  routeState?: NavigationState,
+): NavigationState {
+  return {
+    index: 0,
+    key,
+    routeNames: ['__root'],
+    routes: [
+      {
+        key: `${key}-root`,
+        name: '__root',
+        state: createStackState(`${key}-slot`, name, routeState),
+      },
+    ],
     stale: false,
     type: 'stack',
   };
@@ -120,9 +147,6 @@ it('preserves route state through browser Back, Forward, and a new branch', asyn
   ];
   let browserIndex = 0;
   const browserWindow = Object.assign(new EventTarget(), {
-    get location() {
-      return { pathname: browserEntries[browserIndex]?.path ?? '/', search: '', hash: '' };
-    },
     history: {
       get state() {
         return browserEntries[browserIndex]?.state ?? null;
@@ -135,9 +159,18 @@ it('preserves route state through browser Back, Forward, and a new branch', asyn
       replaceState(state: { id: string }, _title: string, path: string) {
         browserEntries[browserIndex] = { path, state };
       },
+      // Like a browser, traversal moves the cursor and then reports it through popstate asynchronously.
+      go(delta: number) {
+        browserIndex = Math.min(Math.max(browserIndex + delta, 0), browserEntries.length - 1);
+        setImmediate(() => browserWindow.dispatchEvent(new Event('popstate')));
+      },
     },
   });
 
+  // A getter inside Object.assign would be read once and copied as a fixed value, so define it directly.
+  Object.defineProperty(browserWindow, 'location', {
+    get: () => ({ pathname: browserEntries[browserIndex]?.path ?? '/', search: '', hash: '' }),
+  });
   Object.defineProperty(globalThis, 'window', { configurable: true, value: browserWindow });
 
   const adapter = createBrowserHistoryAdapter();
@@ -147,15 +180,8 @@ it('preserves route state through browser Back, Forward, and a new branch', asyn
 
   try {
     const localState = createNavigationState('local-root', '(protected)');
-    const postProtectedState = createNavigationState('post-protected', 'post/[postId]');
-    const postState: NavigationState = {
-      index: 0,
-      key: 'post-root',
-      routeNames: ['(protected)'],
-      routes: [{ key: 'post-protected-route', name: '(protected)', state: postProtectedState }],
-      stale: false,
-      type: 'stack',
-    };
+    const postProtectedState = createStackState('post-protected', 'post/[postId]');
+    const postState = createNavigationState('post-root', '(protected)', postProtectedState);
     const replacementState = createNavigationState('replacement-root', 'search');
 
     const initial = browserHistoryModule.createBrowserHistory(localState, config);
@@ -168,6 +194,8 @@ it('preserves route state through browser Back, Forward, and a new branch', asyn
     });
     pushed.events.forEach((event) => adapter.apply(event));
     history = requireHistory(pushed);
+    // The router has moved to the pushed state; Back must restore a different state than the one already shown.
+    result = { state: postState };
     const postEntryId = history.entries[1]?.id;
     await flush();
 
@@ -204,7 +232,10 @@ it('preserves route state through browser Back, Forward, and a new branch', asyn
     assert.equal(history.entries[1]?.path, '/post');
     assert.deepEqual(history.entries[1]?.state, postState);
     assert.equal(history.entries[1]?.id, postEntryId);
-    assert.deepEqual(history.entries[1]?.state.routes[0]?.state, postProtectedState);
+    assert.deepEqual(
+      history.entries[1]?.state.routes[0]?.state?.routes[0]?.state,
+      postProtectedState,
+    );
     assert.deepEqual(result.state, postState);
 
     browserIndex = 0;
