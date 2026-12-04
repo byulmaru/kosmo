@@ -211,7 +211,7 @@ test('Post edit는 새 revision을 만들고 currentContentId, lastEditedAt, has
   const author = await createAuthor('edit-revision');
   const recipient = await createAuthor('edit-revision-recipient');
   const beforeBody = `before @${recipient.profile.handle}`;
-  const { postId, contentId } = await createEditablePost(author, beforeBody, {
+  const { postId } = await createEditablePost(author, beforeBody, {
     mentions: [mentionFor(recipient.profile, beforeBody)],
   });
   const input = editInput(author, postId, { bodyText: 'after #edittag' });
@@ -222,7 +222,6 @@ test('Post edit는 새 revision을 만들고 currentContentId, lastEditedAt, has
     result: {
       status: 'updated',
       contentId: input.contentId,
-      previous: { contentId, mentionProfileIds: [recipient.profile.id] },
     },
   });
 
@@ -242,7 +241,7 @@ test('Post edit는 새 revision을 만들고 currentContentId, lastEditedAt, has
 
 test('Post edit는 같은 contentId로 재시도해도 revision을 중복 생성하지 않는다', async () => {
   const author = await createAuthor('edit-retry');
-  const { postId, contentId } = await createEditablePost(author, 'before');
+  const { postId } = await createEditablePost(author, 'before');
   const input = editInput(author, postId, { bodyText: 'retried body' });
 
   const first = await editPostTransitionActivity(input);
@@ -253,12 +252,11 @@ test('Post edit는 같은 contentId로 재시도해도 revision을 중복 생성
     result: {
       status: 'updated',
       contentId: input.contentId,
-      previous: { contentId, mentionProfileIds: [] },
     },
   });
   assert.deepEqual(retry, {
     ok: true,
-    result: { status: 'updated', contentId: input.contentId, previous: null },
+    result: { status: 'updated', contentId: input.contentId },
   });
   assert.equal(await contentCount(postId), 2);
 });
@@ -273,7 +271,7 @@ test('Post edit는 내용이 같으면 unchanged를 반환하고 아무것도 �
 
   assert.deepEqual(result, {
     ok: true,
-    result: { status: 'unchanged', contentId, previous: { contentId, mentionProfileIds: [] } },
+    result: { status: 'unchanged', contentId },
   });
   assert.equal(await contentCount(postId), 1);
   const post = await db.select().from(Posts).where(eq(Posts.id, postId)).then(firstOrThrow);
@@ -400,7 +398,7 @@ test('Post edit는 삭제된 Post를 NOT_FOUND로 거부한다', async () => {
 
 test('Post edit는 같은 기준 상태에서 만든 입력으로 연속 호출돼도 마지막 쓰기가 이긴다', async () => {
   const author = await createAuthor('edit-sequential');
-  const { postId, contentId } = await createEditablePost(author, 'base');
+  const { postId } = await createEditablePost(author, 'base');
   const firstInput = editInput(author, postId, { bodyText: 'first edit' });
   const secondInput = editInput(author, postId, { bodyText: 'second edit' });
 
@@ -409,7 +407,6 @@ test('Post edit는 같은 기준 상태에서 만든 입력으로 연속 호출�
     result: {
       status: 'updated',
       contentId: firstInput.contentId,
-      previous: { contentId, mentionProfileIds: [] },
     },
   });
   assert.deepEqual(await editPostTransitionActivity(secondInput), {
@@ -417,7 +414,6 @@ test('Post edit는 같은 기준 상태에서 만든 입력으로 연속 호출�
     result: {
       status: 'updated',
       contentId: secondInput.contentId,
-      previous: { contentId: firstInput.contentId, mentionProfileIds: [] },
     },
   });
 
@@ -449,7 +445,7 @@ test('Post edit는 기존 Media 순서 변경을 새 revision 문서에 반영�
   const author = await createAuthor('edit-media-order');
   const first = await createReadyMedia(author.account.id, author.profile.id);
   const second = await createReadyMedia(author.account.id, author.profile.id);
-  const { postId, contentId } = await createEditablePost(author, 'gallery', {
+  const { postId } = await createEditablePost(author, 'gallery', {
     mediaIds: [first.id, second.id],
   });
 
@@ -462,7 +458,6 @@ test('Post edit는 기존 Media 순서 변경을 새 revision 문서에 반영�
     result: {
       status: 'updated',
       contentId: input.contentId,
-      previous: { contentId, mentionProfileIds: [] },
     },
   });
 

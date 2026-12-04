@@ -37,10 +37,6 @@ export type PostEditResult = {
   readonly postId: string;
   readonly status: 'updated' | 'unchanged';
   readonly contentId: string;
-  readonly previous: {
-    readonly contentId: string;
-    readonly mentionProfileIds: readonly string[];
-  } | null;
 };
 export type PostTransitionOutcome<T> =
   | { readonly ok: true; readonly result: T }

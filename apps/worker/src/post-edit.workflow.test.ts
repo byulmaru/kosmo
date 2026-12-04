@@ -8,9 +8,7 @@ const workflowsPath = new URL('./workflows/index.ts', import.meta.url).pathname;
 const postId = '01950000-0000-7000-8000-000000000011';
 const profileId = '01950000-0000-7000-8000-000000000012';
 const accountId = '01950000-0000-7000-8000-000000000013';
-const priorContentId = '01950000-0000-7000-8000-000000000014';
 const newContentId = '01950000-0000-7000-8000-000000000015';
-const mentionProfileId = '01950000-0000-7000-8000-000000000016';
 const input = {
   accountId,
   actorProfileId: profileId,
@@ -40,7 +38,6 @@ test('Post edit는 이전 revision과 이전 Mention 대상을 담아 updated �
         result: {
           status: 'updated',
           contentId: newContentId,
-          previous: { contentId: priorContentId, mentionProfileIds: [mentionProfileId] },
         },
       }),
     },
@@ -63,7 +60,6 @@ test('Post edit는 이전 revision과 이전 Mention 대상을 담아 updated �
           postId,
           status: 'updated',
           contentId: newContentId,
-          previous: { contentId: priorContentId, mentionProfileIds: [mentionProfileId] },
         },
       },
     );

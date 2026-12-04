@@ -28,7 +28,6 @@ import {
   postContentDocumentFromTextAndMedia,
   validateLocalPostContentDocument,
 } from '@kosmo/core/post-content/server';
-import { currentPostMentionWhere } from '@kosmo/core/visibility';
 import { and, eq, isNotNull } from 'drizzle-orm';
 import { assertLocalPostRequestAuthorization } from './post-create-authorization';
 import type { Transaction } from '@kosmo/core/db';
@@ -40,14 +39,13 @@ import type {
 
 type PostEditWriteInput = PostEditInput & { readonly contentId: string };
 type PostEditWriteResult = Omit<PostEditResult, 'postId'>;
-type PostEditPrevious = NonNullable<PostEditResult['previous']>;
 
 class PostEditUnchanged extends Error {
-  readonly previous: PostEditPrevious;
+  readonly contentId: string;
 
-  constructor(previous: PostEditPrevious) {
+  constructor(contentId: string) {
     super('Post edit content is unchanged');
-    this.previous = previous;
+    this.contentId = contentId;
   }
 }
 
@@ -63,7 +61,7 @@ const editPostInTransaction = async (
   if (alreadyCommittedRevision) {
     return {
       ok: true,
-      result: { status: 'updated', contentId: input.contentId, previous: null },
+      result: { status: 'updated', contentId: input.contentId },
     };
   }
 
@@ -119,15 +117,6 @@ const editPostInTransaction = async (
   }
   const currentContentId = locked.currentContentId;
 
-  const currentMentionRows = await tx
-    .selectDistinct({ profileId: PostMentions.profileId })
-    .from(PostMentions)
-    .where(currentPostMentionWhere({ postId: input.postId, postContentId: currentContentId }));
-  const previous: PostEditPrevious = {
-    contentId: currentContentId,
-    mentionProfileIds: currentMentionRows.map(({ profileId }) => profileId),
-  };
-
   const currentRow = await tx
     .select({ document: PostContents.document })
     .from(PostContents)
@@ -160,7 +149,7 @@ const editPostInTransaction = async (
     bodyText,
   );
   if (arePostContentRevisionsEqual(currentDocument, document)) {
-    throw new PostEditUnchanged(previous);
+    throw new PostEditUnchanged(currentContentId);
   }
 
   await tx.insert(PostContents).values({
@@ -191,7 +180,7 @@ const editPostInTransaction = async (
     );
   }
 
-  return { ok: true, result: { status: 'updated', contentId: input.contentId, previous } };
+  return { ok: true, result: { status: 'updated', contentId: input.contentId } };
 };
 
 export const editPostTransitionActivity = async (
@@ -205,8 +194,7 @@ export const editPostTransitionActivity = async (
         ok: true,
         result: {
           status: 'unchanged',
-          contentId: error.previous.contentId,
-          previous: error.previous,
+          contentId: error.contentId,
         },
       };
     }
