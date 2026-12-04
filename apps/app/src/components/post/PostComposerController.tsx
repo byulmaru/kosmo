@@ -607,7 +607,6 @@ function PostComposerContents({
           if (!isCurrentSubmission()) {
             return;
           }
-          showToast('게시글을 수정했어요', { tone: 'success' });
           submittedCallback?.();
         },
         () => {

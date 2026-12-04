@@ -146,7 +146,10 @@ function PostEditComposerBody({
       }))}
       initialSensitiveMedia={content?.document.body.attrs?.sensitiveMedia ?? false}
       onEditDirtyChange={controls.setHasUnsavedChanges}
-      onPostRequestAccepted={() => controls.close()}
+      onPostRequestAccepted={() => {
+        controls.close();
+        controls.showToast('게시글을 수정했어요', { tone: 'success' });
+      }}
       onRequestClose={() => controls.requestClose()}
       onSubmitEdit={onSubmitEdit}
       onSubmittingChange={controls.setSubmitting}

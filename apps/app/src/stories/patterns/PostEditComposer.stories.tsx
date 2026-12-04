@@ -3,6 +3,8 @@ import { graphql, RelayEnvironmentProvider, useLazyLoadQuery } from 'react-relay
 import { Environment, Network, RecordSource, Store } from 'relay-runtime';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 import { PostEditComposerSurface } from '@/components/post/PostEditComposerSurface';
+import { ToastProvider } from '@/components/ui/ToastProvider';
+import { SessionProvider } from '@/session/SessionProvider';
 import { post, profile } from '../fixtures';
 import { Catalog } from '../StoryFrame';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -87,6 +89,30 @@ const PostEditComposerStoryQuery = graphql`
 function createEditComposerEnvironment() {
   return new Environment({
     network: Network.create((request: RequestParameters) => {
+      if (request.name === 'PostEditComposerSurfaceEditPostMutation') {
+        return Promise.resolve({
+          data: {
+            editPost: {
+              post: {
+                content: editPostNode.content,
+                id: editPostId,
+                lastEditedAt: '2026-12-04T00:00:00.000Z',
+              },
+            },
+          },
+        } as GraphQLResponse);
+      }
+      if (request.name === 'SessionProviderQuery') {
+        return Promise.resolve({
+          data: {
+            currentSession: {
+              id: 'session-edit-composer',
+              selectedProfile: { id: editProfileId },
+            },
+            me: { id: 'account-edit-composer', name: 'Edit Composer' },
+          },
+        } as GraphQLResponse);
+      }
       if (request.name === 'PostEditComposerStoryQuery') {
         return Promise.resolve({
           data: {
@@ -114,14 +140,17 @@ function PostEditComposerStoryContents() {
     throw new Error('Post edit composer fixture is missing its post or profile.');
   }
 
+  // 실제 화면에서는 composer 바깥의 ToastProvider가 닫힌 뒤에도 성공 toast를 보여준다.
   return (
     <Catalog>
-      <PostEditComposerSurface
-        onRequestClose={() => setOpen(false)}
-        open={open}
-        post={post}
-        profile={profileFragment}
-      />
+      <ToastProvider>
+        <PostEditComposerSurface
+          onRequestClose={() => setOpen(false)}
+          open={open}
+          post={post}
+          profile={profileFragment}
+        />
+      </ToastProvider>
     </Catalog>
   );
 }
@@ -131,9 +160,11 @@ function PostEditComposerStoryHost() {
 
   return (
     <RelayEnvironmentProvider environment={environment}>
-      <Suspense fallback={<Catalog />}>
-        <PostEditComposerStoryContents />
-      </Suspense>
+      <SessionProvider>
+        <Suspense fallback={<Catalog />}>
+          <PostEditComposerStoryContents />
+        </Suspense>
+      </SessionProvider>
     </RelayEnvironmentProvider>
   );
 }
@@ -194,6 +225,24 @@ export const UnchangedCloseSkipsDiscardConfirm: Story = {
       expect(screen.queryByRole('dialog', { name: '게시글 수정 쓰기' })).toBeNull(),
     );
     expect(screen.queryByText('게시글 수정을 취소할까요?')).toBeNull();
+  },
+  render: () => <PostEditComposerStoryHost />,
+};
+
+export const SubmitShowsToastAfterClose: Story = {
+  globals: { viewport: { isRotated: false, value: 'kosmoFull' } },
+  play: async () => {
+    const dialog = await screen.findByRole('dialog', { name: '게시글 수정 쓰기' });
+    const dialogScope = within(dialog);
+
+    await userEvent.type(dialogScope.getByRole('textbox', { name: '게시글 본문' }), '!');
+    await waitFor(() => expect(dialogScope.getByRole('button', { name: '수정' })).toBeEnabled());
+    await userEvent.click(dialogScope.getByRole('button', { name: '수정' }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: '게시글 수정 쓰기' })).toBeNull(),
+    );
+    expect(await screen.findByText('게시글을 수정했어요')).toBeVisible();
   },
   render: () => <PostEditComposerStoryHost />,
 };
