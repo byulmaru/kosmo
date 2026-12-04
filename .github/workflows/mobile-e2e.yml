@@ -31,6 +31,8 @@ env:
   MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
   MAESTRO_VERSION: '2.12.1'
   MAESTRO_SHA256: 54dbb0716425626604973cbb374c585ca30272375d9ce15177a1152765ddd9d7
+  # Metro bundling runs in Node and needs more than the default old-space limit.
+  NODE_OPTIONS: '--max-old-space-size=4096'
 
 jobs:
   android:
@@ -92,9 +94,11 @@ jobs:
           pnpm exec expo prebuild --clean --platform android --no-install
 
       # x86_64 only, to match the emulator image. Release uses the Expo template debug signing.
+      # Gradle's default metaspace is too small for lintVitalAnalyzeRelease; the JVM args match the store build.
       - name: Build Android release APK
+        timeout-minutes: 30
         working-directory: apps/app/android
-        run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --build-cache -Dorg.gradle.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=1024m"
 
       - name: Install Maestro
         shell: bash
@@ -156,11 +160,20 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 75
     env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      # Read by React Native's Podfile during pod install, which expo prebuild runs.
+      USE_CCACHE: '1'
+      CCACHE_COMPILERCHECK: content
       KOSMO_IOS_GOOGLE_SERVICES_FILE: ./maestro/fixtures/GoogleService-Info.plist
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+
+      - name: Set up ccache
+        uses: hendrikmuhs/ccache-action@f09c25b45002a07be2955cbe52e8cee55643f89d # v1.2.24
+        with:
+          key: mobile-e2e-ios
 
       - name: Set up mise
         uses: jdx/mise-action@3c2e0cf82a5b2e5249f0d3635a4d83d0ae861518 # v4.2.5
@@ -196,10 +209,18 @@ jobs:
           pnpm relay
           bundle exec pnpm exec expo prebuild --clean --platform ios
 
+      # The macos-26 runner is Apple Silicon, so the simulator build only needs arm64.
       - name: Build iOS simulator app
+        timeout-minutes: 45
+        shell: bash
         working-directory: apps/app
         run: |
-          xcodebuild -workspace ios/Kosmo.xcworkspace -scheme Kosmo -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO build
+          set -euo pipefail
+          # Xcode does not export custom build settings to compiler processes.
+          CCACHE_BINARY="$(command -v ccache)"
+          export CCACHE_BINARY
+          xcodebuild -workspace ios/Kosmo.xcworkspace -scheme Kosmo -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build
+          ccache -s
 
       - name: Boot iOS simulator
         id: simulator
