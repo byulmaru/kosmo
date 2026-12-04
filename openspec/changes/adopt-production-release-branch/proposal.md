@@ -20,7 +20,7 @@
 
 ## Authority / Provenance
 
-- Canonical: `docs/design/breakpoints.md`. `docs/operations/production-release.md`, `docs/operations/production-migrations.md`, `docs/operations/openpanel.md`, `docs/operations/sentry.md`도 갱신한다.
+- Canonical: `docs/design/breakpoints.md`. `docs/operations/production-release.md`, `docs/operations/production-migrations.md`, `docs/operations/sentry.md`도 갱신한다.
 - Linear Contract: `PROD-764`
 - Linear Implementations: `PROD-764`
 

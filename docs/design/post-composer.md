@@ -21,7 +21,7 @@ open/close lifecycle만 추가한다. Reply 또는 Quote 전용 Composer를 별�
   Hashtag marker와 이름은 기존 본문 글자 수에 포함하며, 인식되지 않는 긴 text도 잘라내거나 게시를 막지 않는다.
 - 일반 Post, Reply와 Quote는 같은 Plain Text editor에서 token boundary의 `@` 뒤에 한 글자 이상 입력했을
   때 Profile 제안을 표시한다. `@`만 입력하면 검색어를 입력하라는 짧은 안내를 표시하고 Profile 전체 목록은 열지
-  않는다. 제안은 현재 작성 Profile을 기준으로 검색하며, 제안 조회 중에는 원격 Profile을 새로 resolve/fetch하지
+  않는다. 제안은 현재 작성 Profile을 기준으로 검색하며, 제안 조회 중에는 원격 Profile을 새로 조회하지
   않는다. 조회 중·실패·결과 없음은 같은 제안 영역에서 안내하고, 조회 중·실패 문구는 보조 기술에 공손한 live
   update로 전달한다. 실패 시 다시 시도할 수 있다. 제안을 선택하면 해당 입력을 Profile의 표시 handle과 공백으로
   바꾸고, 선택한 Profile과의 연결을 해당 mention occurrence에 보존한다.
@@ -67,18 +67,18 @@ open/close lifecycle만 추가한다. Reply 또는 Quote 전용 Composer를 별�
   본문 입력으로 focus를 옮기면 작성 영역으로 돌아오고, 원문 확인은 같은 중앙 영역을 위로 스크롤한다.
   keyboard 전환, safe area와 focus 이동은 각 플랫폼 runtime에서 검증하며 Figma 정적 consumer나 Web
   자동화만으로 Native 검증 완료를 주장하지 않는다.
-- 어느 surface에서도 Reply 전용 mutation, 별도 입력 상태 또는 Post kind를 만들지 않는다.
+- 어느 surface에서도 Reply 전용 제출 경로, 별도 입력 상태 또는 Post 종류를 만들지 않는다.
 
 ## Local Post 제출과 요청 상태
 
-- 모든 Local Post·Reply·Quote 제출은 같은 `createPost` mutation을 사용하며 `CreatePostInput`은 요청 ID를 받지 않는다. 일반 완료 응답은 서버가 만든 실제 top-level Post와 `request: null`이고, Media 처리가 계속 필요한 경우에는 `post: null`과 실제 PostRequest를 반환한다. 결과는 서버가 정하며 Relay field 선택이나 클라이언트의 Media 상태 판단으로 바꾸지 않는다. 실제 Post 결과와 실제 request 접수 중 하나가 확인되면 Composer를 닫고 초안을 비운다. 둘 다 없으면 draft를 보존하고 일반 오류를 표시한다. 오류 뒤 수동 재제출은 이전 요청을 재생하지 않는 새 제출이며, 응답 손실 뒤 기존 요청을 확인하거나 재생하지 않는다. direct Post 결과를 위한 합성 `PUBLISHED` request는 만들지 않는다. 실제 Post 구조와 권한은 [Post 객체](../domain/objects/post.md)를 따른다.
+- 모든 Local Post·Reply·Quote 제출은 같은 게시 경로를 쓰고, 클라이언트가 요청 ID를 만들지 않는다. 서버는 바로 게시가 끝나면 실제 Post를, Media 처리가 더 필요하면 접수된 게시 요청을 결과로 준다. 어느 쪽인지는 서버가 정하며 클라이언트의 Media 상태 판단으로 바꾸지 않는다. 실제 Post와 접수된 요청 중 하나가 확인되면 Composer를 닫고 초안을 비운다. 둘 다 없으면 초안을 보존하고 일반 오류를 표시한다. 오류 뒤 수동 재제출은 이전 요청을 재생하지 않는 새 제출이며, 응답이 유실돼도 기존 요청을 확인하거나 재생하지 않는다. 바로 게시된 Post를 `PUBLISHED` 게시 요청처럼 꾸며 보이지 않는다. 실제 Post 구조와 권한은 [Post 객체](../domain/objects/post.md)를 따른다.
 - Native 원글·답글·인용은 실제 게시 성공 후 Composer가 완전히 닫히면 시스템 평점 요청을 시도한다. 요청 간격은 기기별 최소 120일이며 표시 여부는 OS가 결정한다. 게시 요청 접수, 취소와 Web 게시에서는 요청하지 않는다.
-- 접수된 요청의 전체 제출 snapshot은 Temporal Workflow 안에 보존해 게시와 workflow 내부 멱등 처리를 완료하며, UI에는 공개하지 않고 Composer에 복구하지 않는다. 서버 요청 상태는 `QUEUED`, `PROCESSING`, `PUBLISHING`, `CONFIRMING`, `FAILED`, `CANCELLED`, `PUBLISHED` 중 하나이며, 상태 백분율이나 남은 시간은 계산하지 않는다.
+- 접수된 요청의 제출 내용은 UI에 공개하지 않고 Composer에 복구하지 않는다. 서버 요청 상태는 `QUEUED`, `PROCESSING`, `PUBLISHING`, `CONFIRMING`, `FAILED`, `CANCELLED`, `PUBLISHED` 중 하나이며, 상태 백분율이나 남은 시간은 계산하지 않는다.
 - 제출 초안을 로컬에 영구 저장하거나 새 전역 게시글 이력을 만들지 않는다.
 - Home에는 현재 선택한 작성 Profile의 실제 표시 조건을 충족하는 게시 요청 중 처리 중이거나 실패한 카드만 표시하며, 카드 배치는 [Local Timeline](./local-timeline.md)을 따른다. `QUEUED`·`PROCESSING`·`PUBLISHING`·`CONFIRMING`·`FAILED`를 표시한다. 게시 완료(`PUBLISHED`)·취소(`CANCELLED`)된 요청은 Home 카드에서 사라지고, 실제 Post 표시는 기존 권한·목록 정책을 따른다. 표시할 카드가 없으면 영역을 표시하지 않는다. 빈 상태·로딩·오류 안내, 영역 제목, 테두리, 이력·전체 보기 링크, 전용 게시 요청 화면·사이드바 메뉴·대체 경로는 두지 않는다. 요청 카드는 실제 Post나 Post Action Bar처럼 보이거나 동작하지 않는다. 요청 카드는 작성자 본인 전용 요약이므로 Content Warning이 있어도 본문 발췌와 민감하지 않은 Media 썸네일을 표시한다. Sensitive Media 썸네일은 생략한다. 게시된 Post의 Content Warning 가림과 공용 reveal 동작은 그대로 유지한다.
 - 처리 중 Media에 사용할 URL이 없으면 해당 Media metadata의 ThumbHash를 작은 미리보기로 사용한다. URL이 있으면 이를 우선하며, Sensitive Media 썸네일은 생략한다.
-- `QUEUED`·`PROCESSING` 요청의 `취소`는 먼저 확인 알림을 표시한다. `게시 취소`로 확정한 경우에만 취소를 요청하며, `계속 기다리기`를 선택하거나 알림을 닫으면 요청을 유지하고 상태 조회를 계속한다. 서버가 `CANCELLED`로 확인한 뒤 취소 완료로 처리한다. `PUBLISHING`과 `CONFIRMING`은 취소할 수 없다. `CANCELLED` 요청은 Account 소유 데이터에 기존 보존 정책으로 남지만 Home에는 표시하지 않는다. `FAILED`는 Post나 Tombstone이 아닌 종료된 요청 상태로 workflow 보존 기간에만 남는다. `FAILED` 카드의 `새 글 작성`은 현재 선택한 Profile의 일반 Post Composer를 연다. 요청의 본문·Content Warning·Media·Mention·Reply·Quote 관계·작성 Profile·기본값은 복사하지 않는다. 기존 일반 Composer draft는 기존 정책을 따르며, 로컬 draft가 없을 때만 새 입력이 비어 있다.
-- `PUBLISHED`는 Post 저장 transaction이 commit됐음을 뜻한다. 후속 게시 작업의 완료를 뜻하지 않으며, 이 상태가 되어도 Post 상세로 자동 이동하지 않는다. 실제 publish 시점에 작성 Profile 권한을 다시 확인한다.
+- `QUEUED`·`PROCESSING` 요청의 `취소`는 먼저 확인 알림을 표시한다. `게시 취소`로 확정한 경우에만 취소를 요청하며, `계속 기다리기`를 선택하거나 알림을 닫으면 요청을 유지하고 상태 조회를 계속한다. 서버가 `CANCELLED`로 확인한 뒤 취소 완료로 처리한다. `PUBLISHING`과 `CONFIRMING`은 취소할 수 없다. `CANCELLED` 요청은 Account 소유 데이터에 기존 보존 정책으로 남지만 Home에는 표시하지 않는다. `FAILED`는 Post나 Tombstone이 아닌 종료된 요청 상태로 게시 요청 보존 기간에만 남는다. `FAILED` 카드의 `새 글 작성`은 현재 선택한 Profile의 일반 Post Composer를 연다. 요청의 본문·Content Warning·Media·Mention·Reply·Quote 관계·작성 Profile·기본값은 복사하지 않는다. 기존 일반 Composer draft는 기존 정책을 따르며, 로컬 draft가 없을 때만 새 입력이 비어 있다.
+- `PUBLISHED`는 Post가 저장됐음을 뜻한다. 후속 게시 작업의 완료를 뜻하지 않으며, 이 상태가 되어도 Post 상세로 자동 이동하지 않는다. 실제 publish 시점에 작성 Profile 권한을 다시 확인한다.
 
 ## Web 관계형 Composer modal
 
@@ -129,7 +129,7 @@ open/close lifecycle만 추가한다. Reply 또는 Quote 전용 Composer를 별�
   유지하고 입력 위치는 caret·selection으로 표시한다. placeholder는 일반 Post, Reply, Quote 모두 `무슨 일이 일어나고 있나요?`를
   사용한다.
 - editor는 기존 Composer의 nullable Plain Text Content Warning 입력을 함께 제공한다. surface가 새 Parent
-  문맥으로 초기화될 때 direct Parent의 `contentWarning`이 있으면 그 값을 Reply Content Warning의 초기값으로
+  문맥으로 초기화될 때 direct Parent에 Content Warning이 있으면 그 값을 Reply Content Warning의 초기값으로
   한 번 복사하고, 없으면 빈 초기값을 사용한다. 복사 뒤에는 Parent와 연결된 값으로 취급하지 않으며 사용자는
   자유롭게 수정하거나 완전히 제거할 수 있다.
 - 제목·control label·button에는 공용 UI typography를, Parent·입력 본문에는 공용 body typography를 사용한다.
@@ -169,11 +169,11 @@ open/close lifecycle만 추가한다. Reply 또는 Quote 전용 Composer를 별�
   Media-only Reply를 제출할 수 있다.
 - 접수 전 raw Media 업로드 실패는 공용 Danger Toast로 상세 원인을 한 번 알리고, 현재 preview와 Parent 맥락을 유지한 채
   같은 위치에 `업로드 실패` 상태와 재시도·제거 action을 남긴다. 상세 문구를 inline으로 중복하지 않는다.
-- Media의 AI 학습 방지 선택은 raw-byte 업로드가 끝난 뒤에도 접수 전까지 바꿀 수 있으며, 최종 선택을 제출 snapshot에
-  포함한다. 접수 뒤 snapshot은 immutable하다. 처리 상태와 오류는 게시 요청 상태로 표시하며, 이를 Composer 안의 업로드
+- Media의 AI 학습 방지 선택은 raw-byte 업로드가 끝난 뒤에도 접수 전까지 바꿀 수 있으며, 최종 선택을 제출 내용에
+  담는다. 접수 뒤에는 제출 내용을 바꿀 수 없다. 처리 상태와 오류는 게시 요청 상태로 표시하며, 이를 Composer 안의 업로드
   재시도나 제거 상태로 되돌리지 않는다. 처리 정책은 [Media 객체](../domain/objects/media.md)를 따른다.
 - 접수 대기 중에는 button에 spinner와 `게시 중` 상태를 표시하고 본문·Content Warning·Visibility와 닫기를 잠근다.
-- 서버 오류·GraphQL 오류·network 오류는 기존 일반 오류 표현을 사용하고, 작성 내용을 보존한 채 Composer 입력을 다시 활성화한다. 사용자가 수동 재제출하면 서버가 새 `requestId`를 발급하는 별도 요청이 된다. 접수 뒤 실패한 요청은 `Local Post 제출과 요청 상태`의 `새 글 작성` 정책을 따른다.
+- 서버 오류와 통신 오류는 기존 일반 오류 표현을 사용하고, 작성 내용을 보존한 채 Composer 입력을 다시 활성화한다. 사용자가 수동 재제출하면 서버가 새로 접수하는 별도 요청이 된다. 접수 뒤 실패한 요청은 `Local Post 제출과 요청 상태`의 `새 글 작성` 정책을 따른다.
 - Quote는 같은 작성 시도로 재시도하며, 비동기 미디어 처리 중에도 기존 요청에 합류한다. 다른 입력은 거절하고 최초 접수된 시도는 긴 미디어 처리 중에도 유지한다. 결과 미확인 시 draft와 identity를 유지하며, 성공·접수 확인 또는 명시적 폐기 뒤에만 다음 draft가 새 identity를 만든다. 시도 만료·입력 불일치는 새 Quote 작성이 필요함을 안내한다.
 
 ## 공통 Visibility
@@ -195,21 +195,21 @@ open/close lifecycle만 추가한다. Reply 또는 Quote 전용 Composer를 별�
 
 ## Content Warning과 reveal 상태
 
-- 일반 Post와 Reply의 Content Warning은 별도 모델이 아니라 `PostContentDocument.summary`에 nullable Plain
-  Text로 저장하며, Composer는 이를 `CreatePostInput.contentWarning`으로 제출한다.
+- 일반 Post와 Reply의 Content Warning은 별도 모델이 아니라 본문과 같은 Post Content에 nullable Plain
+  Text로 저장하며, Composer가 본문과 함께 제출한다.
 - Content Warning이 있는 Post는 warning을 표시하고, reveal 전에는 본문과 Media를 가린다. Content Warning이
   없는 Post에는 reveal 상태를 적용하지 않는다.
-- reveal 상태의 key는 component instance, route, surface, selected Profile 또는 Post Content revision이 아니라
-  canonical `Post.id`다. Home, Profile, Thread와 Post Composer Reply mode의 Parent preview를 포함해 같은 Post를 표시하는
+- reveal 상태는 화면, route, surface, 선택한 Profile이나 Post Content revision이 아니라 canonical `Post.id`
+  하나를 기준으로 공유한다. Home, Profile, Thread와 Post Composer Reply mode의 Parent preview를 포함해 같은 Post를 표시하는
   모든 surface는 하나의 공용 상태를 관찰한다.
 - 이 공용 상태의 수명은 하나의 selected Profile·session lifecycle 안으로 한정한다. 같은 lifecycle에서는
-  canonical `Post.id`만으로 surface와 remount 사이의 상태를 공유하지만, selected Profile 또는 session이 바뀌면
-  Provider가 새 store를 만들고 모든 reveal 상태를 안전하게 초기화한다. 이 lifecycle reset은 다른 Post·Profile·session으로
-  상태가 전파되지 않게 하는 예외이며, 같은 Post의 surface 이동·remount reset과 구분한다.
+  canonical `Post.id`만으로 surface 이동과 다시 그리기 사이의 상태를 공유하지만, 선택한 Profile 또는 session이 바뀌면
+  모든 reveal 상태를 안전하게 초기화한다. 이 lifecycle reset은 다른 Post·Profile·session으로
+  상태가 전파되지 않게 하는 예외이며, 같은 Post의 surface 이동이나 다시 그리기로는 초기화하지 않는 규칙과 구분한다.
 - 한 surface에서 같은 Post를 reveal하거나 다시 가리면 이미 mounted된 다른 surface와 이후 표시되는 surface도
-  같은 상태를 사용한다. component unmount·remount나 surface 간 이동만으로 같은 Post의 상태를 초기화하지
+  같은 상태를 사용한다. 화면을 다시 그리거나 surface 사이를 이동하는 것만으로 같은 Post의 상태를 초기화하지
   않는다.
-- reveal 상태는 표시 전용 client 상태이며 Post Content, 별도 서버 모델 또는 DB 컬럼에 저장하지 않는다.
+- reveal 상태는 화면 표시용이며 Post Content나 서버에 저장하지 않는다.
   Sensitive Media 가림 상태는 별도 정책이므로 Content Warning을 reveal해도 자동으로 공개하지 않는다.
 
 ## lifecycle
@@ -244,21 +244,21 @@ open/close lifecycle만 추가한다. Reply 또는 Quote 전용 Composer를 별�
   상태에서는 현재 작성과 active Parent를 유지한다.
 - 접수 전 제출 실패 시 열린 modal·fullscreen surface, direct Parent 맥락, 본문, Content Warning, Visibility와 Media 작성 상태를 유지한다.
   Quote의 결과 미확인 상태에서는 같은 작성 시도로 재시도할 수 있으며, 확인된 성공 뒤에만 다음 draft가 새
-  작성 시도를 만든다. 서버가 시도 만료나 payload 불일치를 명시적으로 거부한 경우에는 현재 draft와 작성
+  작성 시도를 만든다. 서버가 시도 만료나 제출 내용 불일치를 명시적으로 거부한 경우에는 현재 draft와 작성
   시도를 보존한 채 새 Quote 작성이 필요하다고 안내한다.
-- selected Profile, direct Parent 또는 Relay Environment가 바뀌면 새 문맥의 첫 Composer commit부터 본문,
-  Content Warning, Visibility, Media, error와 pending을 초기 상태로 시작한다. Content
+- 선택한 Profile, direct Parent 또는 로그인 session이 바뀌거나 앱이 현재 Profile의 데이터를 처음부터 다시 불러오면 새 문맥의 첫 표시부터 본문,
+  Content Warning, Visibility, Media, 오류와 진행 표시를 초기 상태로 시작한다. Content
   Warning은 새 direct Parent 값에서 다시 한 번 초기화하며, 이전 Parent에서 수정한 값을 이어받지 않는다. 이전
-  문맥의 늦은 upload·mutation completion은 새 문맥의 상태나 성공 callback을 변경하지 않는다.
-- 새 Post Rail·Overlay Composer에 한해 Composer-local 작성 Profile을 전환할 수 있다. 이 전환은 전역
-  Session/Profile과 Relay actor를 바꾸지 않으며, 본문·선택된 Mention·Content Warning·Media·ALT·Sensitive Media·이미지별
-  AI 학습 방지 선택·현재 Visibility를 보존한 채 다음 mutation과 새 Media upload issue에 선택한 Profile을 사용한다.
+  문맥에서 늦게 끝난 업로드와 제출은 새 문맥의 상태나 성공 처리를 바꾸지 않는다.
+- 새 Post Rail·Overlay Composer에 한해 Composer-local 작성 Profile을 전환할 수 있다. 이 전환은 앱 전체의
+  session과 선택 Profile을 바꾸지 않으며, 본문·선택된 Mention·Content Warning·Media·ALT·Sensitive Media·이미지별
+  AI 학습 방지 선택·현재 Visibility를 보존한 채 다음 제출과 새 Media 업로드에 선택한 Profile을 사용한다.
   Reply·Quote Composer에는 이 local 전환을 제공하지 않는다.
 - local Profile 선택이 성공하면 본문 editor로 focus를 옮겨 Native에서는 키보드를 이어서 입력할 수 있게 한다. Profile
   picker의 Escape·취소는 작성 Profile을 바꾸지 않고 trigger로 focus를 복원한다.
 - 접수 전 Media raw-byte 업로드와 게시 요청 접수 중에는 작성 Profile 전환을 잠근다. 접수 전 Media 업로드 실패는 첨부와 draft를 유지하며, 접수 뒤 `FAILED` 요청은 `Local Post 제출과 요청 상태`의 `새 글 작성`을 따른다.
-- 선택한 작성 Profile은 접수된 요청 snapshot에 유지되며, 접수만으로 Post 목록이나 Post 상세를 갱신하지 않는다.
-  actual Post가 저장된 뒤의 현재 actor Home 목록 반영은 Relay 연결 계약을 따른다. 접수 완료 후 Composer는 닫히며,
+- 선택한 작성 Profile은 접수된 요청에 그대로 남으며, 접수만으로 Post 목록이나 Post 상세를 갱신하지 않는다.
+  실제 Post가 저장된 뒤 현재 Profile의 Home 목록 반영은 기존 Home 목록 갱신 정책을 따른다. 접수 완료 후 Composer는 닫히며,
   다음 Composer는 기존 기본 작성 Profile을 사용한다.
 
 ## 접근성·입력
@@ -285,27 +285,25 @@ open/close lifecycle만 추가한다. Reply 또는 Quote 전용 Composer를 별�
 
 - 별도 수신자 선택 UI
 - Poll을 포함한 Reply 작성
-- `PostContentDocument` 구조 변경, Content Warning 전용 모델·DB 컬럼 또는 서버 동기화 reveal preference
-- 새 Media 형식·제한, Reply 전용 Media 모델·storage·API·uploader 또는 일반 Composer Media UI 재설계
+- Post Content 구조 변경, Content Warning 전용 모델 또는 서버에 저장하는 reveal 설정
+- 새 Media 형식·제한, Reply 전용 Media 모델·저장·업로드 경로 또는 일반 Composer Media UI 재설계
 - Reply+Quote 동시 작성
 - ActivityPub Reply와 Notification inbox
 - modal 안의 전체 조상 thread, Parent Action Bar와 Post menu
 - 일반 Post Composer 전체를 재설계하거나 mode별 Composer state를 만드는 작업
-- 게시 요청의 신규 App notification·Native Push, Profile 기본값 재구성, workflow 보존·cleanup 정책 변경
+- 게시 요청의 신규 App notification·Native Push, Profile 기본값 재구성, 게시 요청 보존·정리 정책 변경
 
 ## 구현 정렬 gate
 
 - 이 디자인의 Web modal과 좁은 화면 전체 작성기는 PROD-425의 기본 Reply 작성 계약과 PROD-640의 기존 Media
-  계약 복구를 함께 적용한다. `add-local-reply-creation`의 최종 delta 동기화와 archive는
-  전체 통합 검증을 소유한 PROD-423에서 수행한다.
+  계약 복구를 함께 적용한다. 전체 통합 검증은 PROD-423이 소유한다.
 - Reply/Quote는 목록과 상세에서 Web `≥ compact`는 modal, Web `< compact`와 Android/iOS는 fullscreen을 사용한다.
   상세 inline Composer는 이 계약에서 제외하고 재도입은 별도 Product 범위로 남긴다. 일반 Full Web right rail은
   유지한다.
-- Local API 입력·저장(PROD-460)과 공통 Post Composer 및 공용 reveal UI(PROD-642)의 Content Warning 계약은
-  `add-local-content-warning` change가 공동 소유한다. PR readiness와 별개로 Android/iOS 및 원격 federation
-  runtime gate가 완료되기 전에는 이 change를 archive하지 않는다.
+- Content Warning 계약은 Local 입력·저장(PROD-460)과 공통 Post Composer 및 공용 reveal UI(PROD-642)가
+  함께 소유한다. Android/iOS와 원격 federation runtime 검증은 별도 gate로 남는다.
 - Figma component와 screen state를 먼저 검토한 뒤 구현 계획을 확정한다. 디자인 문서나 Figma 완료만으로
-  Reply 작성·cache 통합 또는 runtime 검증 완료를 주장하지 않는다.
+  Reply 작성 통합 또는 runtime 검증 완료를 주장하지 않는다.
 
 ## Product 후속 검증 기준
 
@@ -331,27 +329,26 @@ open/close lifecycle만 추가한다. Reply 또는 Quote 전용 Composer를 별�
 - Quote 첫 제출이 하나의 작성 시도를 만들고, 결과 미확인 뒤 재시도에서 같은 시도를 유지하는지, 성공 뒤
   다음 draft가 새 시도를 시작하는지 실행으로 확인한다. 일반 Post/Reply의 기존 제출 동작도 유지해야 한다.
   Quote network·timeout·미생성 응답은 결과 미확인 문구를 표시하고 draft를 유지하며, 서버가 시도 만료나
-  payload 불일치를 명시적으로 거부하면 명확한 재작성 안내를 표시해야 한다.
+  제출 내용 불일치를 명시적으로 거부하면 명확한 재작성 안내를 표시해야 한다.
 - Home, Profile, Thread와 Reply Parent preview에서 같은 `Post.id`의 reveal·다시 가리기 상태가 공유되고 surface
-  remount로 초기화되지 않으며, 서로 다른 Post와 Sensitive Media 상태는 독립적인지 확인한다.
+  화면을 다시 그려도 초기화되지 않으며, 서로 다른 Post와 Sensitive Media 상태는 독립적인지 확인한다.
 - 모든 지원 Reply surface에서 이미지 선택·업로드·미리보기·제거·재시도, Alt Text, Sensitive Media, 이미지별 AI
-  학습 방지 선택과 Media-only Reply payload를 확인한다. 업로드 중·실패 상태는 제출을 차단하고 재시도 또는 제거 뒤
+  학습 방지 선택과 Media만 있는 Reply 제출을 확인한다. 업로드 중·실패 상태는 제출을 차단하고 재시도 또는 제거 뒤
   유효성을 다시 계산해야 한다. AI 학습 방지 선택은 다른 이미지·editor close·local Profile 전환에 걸쳐 보존한다.
 - Web modal Reply-open dirty/pristine Post/pending/success close, 취소 확인, editor focus open·Reply action focus
   restore, 접수 뒤 draft reset과 자동 route 이동 없음, Media upload 중 dirty close를 확인한다. fullscreen은 backdrop 없이 header
   close, Web `Escape`, Native platform back과 iOS VoiceOver Escape에서 같은 dirty·pending 보호를 제공하는지
   확인한다.
   Web 390px에서는 지원 브라우저의 Back·Forward, 계속 작성의 초안·URL 유지, 폐기 후 원래 목적지 이동과
-  history 항목 추가·반복 이동이 없음을 확인한다. 두 surface 모두 selected
-  Profile·Parent·Relay Environment 전환의 첫 commit과 늦은 설정 조회·upload·mutation completion 격리를 확인한다.
-- Post·Reply·Quote 제출은 실제 mutation 결과를 따른다. 직접 완료 응답은 실제 top-level Post와 `request: null`을 반환하고, Media 처리가 계속되면 `post: null`과 실제 PostRequest를 반환하는지 확인한다. 결과 필드 선택이나 클라이언트의 Media 상태가 결과를 바꾸지 않는지 확인한다. 실제 Post ID나 실제 request ID가 있으면 Composer가 성공으로 처리되어 draft를 한 번 비우고, 둘 다 없으면 draft와 오류 상태를 유지하는지 확인한다. 직접 Post 성공과 이전 서버의 `PUBLISHED` request 응답 모두 Home edge를 추가하지 않고, Home의 `TimelinePostAdded` subscription event가 전달한 실제 Post를 connection에 반영하는지 확인한다. request 접수는 합성 Post 없이 기존 request card/cache 경로를 따르고, request가 `PUBLISHED`가 되면 Home edge를 추가하지 않고 기존 request card가 사라지는지 확인한다. 처리 중이거나 실패한 `QUEUED`·`PROCESSING`·`PUBLISHING`·`CONFIRMING`·`FAILED` 카드만 보이는지, 게시 완료(`PUBLISHED`)·취소(`CANCELLED`)된 요청이 카드에서 사라지는지 확인한다. 실제 Post 표시는 기존 권한·목록 정책을 따른다. 표시할 카드가 없으면 영역과 빈 상태·로딩·오류 안내, 제목, 테두리, 이력·전체 보기 링크가 나타나지 않고 전용 게시 요청 화면이나 사이드바 메뉴가 없는지 확인한다. Content Warning이 있어도 본문 발췌와 민감하지 않은 Media 썸네일이 표시되고, Sensitive Media 썸네일은 생략되는지 확인한다. 접수 실패 시 Composer draft를 유지하는지 확인한다. 백분율·ETA 부재, `PROCESSING` 취소 확인, `PUBLISHING`·`CONFIRMING` 취소 불가도 확인한다. `PROCESSING` 취소는 서버가
+  history 항목 추가·반복 이동이 없음을 확인한다. 두 surface 모두 선택한 Profile·Parent 또는 로그인 session이 바뀌거나 앱이 현재 Profile의 데이터를 처음부터 다시 불러온 직후의 첫 작성 상태와, 늦게 끝난 설정 조회·업로드·제출의 격리를 확인한다.
+- Post·Reply·Quote 제출은 서버가 준 결과를 따른다. 바로 게시가 끝나면 실제 Post를, Media 처리가 계속되면 접수된 게시 요청을 결과로 주는지 확인한다. 클라이언트의 Media 상태가 결과를 바꾸지 않는지 확인한다. 실제 Post와 접수된 요청 중 하나가 있으면 Composer가 성공으로 처리되어 초안을 한 번 비우고, 둘 다 없으면 초안과 오류 상태를 유지하는지 확인한다. 바로 게시된 Post와 이전 서버가 보낸 `PUBLISHED` 요청 응답 모두 Home 목록에 직접 끼워 넣지 않고, Home이 실시간으로 전달받은 실제 Post가 목록에 반영되는지 확인한다. 요청 접수는 가짜 Post를 만들지 않고 기존 요청 카드 경로를 따르고, 요청이 `PUBLISHED`가 되면 Home 목록에 직접 끼워 넣지 않고 기존 요청 카드가 사라지는지 확인한다. 처리 중이거나 실패한 `QUEUED`·`PROCESSING`·`PUBLISHING`·`CONFIRMING`·`FAILED` 카드만 보이는지, 게시 완료(`PUBLISHED`)·취소(`CANCELLED`)된 요청이 카드에서 사라지는지 확인한다. 실제 Post 표시는 기존 권한·목록 정책을 따른다. 표시할 카드가 없으면 영역과 빈 상태·로딩·오류 안내, 제목, 테두리, 이력·전체 보기 링크가 나타나지 않고 전용 게시 요청 화면이나 사이드바 메뉴가 없는지 확인한다. Content Warning이 있어도 본문 발췌와 민감하지 않은 Media 썸네일이 표시되고, Sensitive Media 썸네일은 생략되는지 확인한다. 접수 실패 시 Composer draft를 유지하는지 확인한다. 백분율·ETA 부재, `PROCESSING` 취소 확인, `PUBLISHING`·`CONFIRMING` 취소 불가도 확인한다. `PROCESSING` 취소는 서버가
   `CANCELLED`를 확인하기 전에 Composer를 열지 않고, `FAILED` 카드의 `새 글 작성`은 현재 Profile의 일반 Post Composer를
-  열면서 요청 snapshot을 복사하지 않는지 확인한다. 기존 일반 draft는 일반 Composer 정책을 유지하고,
-  로컬 draft가 없을 때만 새 입력이 비어 있는지 확인한다. 오류 뒤 draft가 편집 가능하고 수동 재제출에
-  client request ID가 포함되지 않으며 성공 응답에서 Composer가 닫히고 draft가 비워지는지 확인한다.
+  열면서 요청 내용을 복사하지 않는지 확인한다. 기존 일반 draft는 일반 Composer 정책을 유지하고,
+  로컬 draft가 없을 때만 새 입력이 비어 있는지 확인한다. 오류 뒤 초안이 편집 가능하고 수동 재제출에
+  클라이언트가 만든 요청 ID가 붙지 않으며, 성공 응답에서 Composer가 닫히고 초안이 비워지는지 확인한다.
   `PUBLISHED`가 저장 성공만 나타내고 자동 이동하지 않는지도 확인한다.
 - Web `≥ compact` 목록·상세 modal과 Web `< compact` 전체 화면의 Parent·Composer 계약을 Storybook에서
-  확인한다. 일반 Post Composer의 Full Web right rail은 유지하되 Reply/Quote에는 inline Composer wrapper가
+  확인한다. 일반 Post Composer의 Full Web right rail은 유지하되 Reply/Quote에는 inline Composer가
   남지 않아야 한다. Web 짧은-height layout은 통합 runtime 검증으로 분리한다.
 - Native 전체 화면 구현은 같은 Parent·Composer 계약을 공유하지만, Android·iOS의 scroll, keyboard, safe area,
   platform back과 접근성 runtime은 이번 Web 우선 PR의 Ready 근거로 사용하지 않고 Native 출시 gate에서 별도로

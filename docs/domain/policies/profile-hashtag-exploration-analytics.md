@@ -22,7 +22,7 @@ Hashtag 경로가 있으면 기간의 전환에 최대 한 번 기여한다. 전
 loading/skeleton·error·notFound는 결과가 아니다. 실패 후 재시도로 처음 결과가 표시되면 관측한다.
 같은 결과 화면에서 background 갱신·pagination·재시도는 최초 관측을 덮어쓰거나 다시 기록하지 않는다.
 최초 결과가 Empty이면 이후 목록이 나타나도 그 관측은 Empty로 남고 목록 도달 단계로 바뀌지 않는다.
-Profile 선택은 실제 목록 item navigation 선택이며 도착 Profile query 실패가 선택을 취소하지 않는다.
+Profile 선택은 실제 목록 item navigation 선택이며 도착한 Profile의 조회 실패가 선택을 취소하지 않는다.
 직접 URL 진입은 결과 관측에 포함되지만 앞선 TagChip 선택 없이 Funnel 시작을 합성하지 않는다.
 새 탭 TagChip 클릭은 source tab에서 기록하고 기존 Account identity로 연결한다.
 

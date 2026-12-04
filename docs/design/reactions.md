@@ -7,14 +7,14 @@ Reaction UI는 Post에 Reaction을 추가·삭제하는 Unicode-first Full Picke
 - 일반 Post와 Quote Post는 화면에 표시한 해당 Post를 Reaction 대상으로 사용한다.
 - 순수 Repost는 바깥 Repost가 아니라 source Post를 Reaction 대상으로 사용한다.
 - 목록과 상세 화면은 같은 대상 결정 규칙과 UI를 사용한다. Reaction 요약 row는 Post body 또는 source body 아래, Post Action Bar 위에 표시한다.
-- Post surface는 `reactionTarget`을 한 번 결정하고 Full Picker, 요약 row, Profile 목록에 같은 Post ID를 전달한다. 같은 surface 안에서 서로 다른 Post를 읽거나 변경하지 않는다.
-- 이미지 기반 custom reaction의 asset·data·category 계약, API·DB 변경, 전역 toast, 범용 anchored popover, Reply composer, Post Action Bar의 일반 More action menu, 로그인·가입·Profile 선택 onboarding 자체는 이 계약의 범위가 아니다. Action Bar 부모 surface는 기존 인증·Profile 선택 진입점을 재사용할 수 있지만 Reaction feature가 그 흐름을 새로 구현하지 않는다.
+- 한 Post 화면은 Reaction 대상 Post를 한 번 정하고, Full Picker와 요약 row와 Profile 목록이 모두 그 Post를 대상으로 쓴다. 같은 화면 안에서 서로 다른 Post를 읽거나 바꾸지 않는다.
+- 이미지 기반 custom reaction의 asset·데이터·category 계약, 서버 저장 계약 변경, 전역 toast, 범용 anchored popover, Reply composer, Post Action Bar의 일반 More action menu, 로그인·가입·Profile 선택 onboarding 자체는 이 계약의 범위가 아니다. Action Bar 부모 surface는 기존 인증·Profile 선택 진입점을 재사용할 수 있지만 Reaction feature가 그 흐름을 새로 구현하지 않는다.
 
 ## Reaction Quick Picker
 
-Reaction Quick Picker는 현재 제공된 Reaction option을 빠르게 선택하는 펼쳐진 패널이다. option 목록과 toggle intent는 부모가 공급하며 Picker는 플랫폼별 시각 표현만 소유한다.
+Reaction Quick Picker는 현재 제공된 Reaction option을 빠르게 선택하는 펼쳐진 패널이다. 표시할 option 목록과 추가·삭제 동작은 Picker를 쓰는 화면이 정하고, Picker는 플랫폼별 시각 표현만 담당한다.
 
-이 절은 독립 컴포넌트의 계약이다. 게시글 Action Bar에서는 Quick Picker를 먼저 열지 않고 Full Picker의 `빠른 반응` 첫 줄에 기존 여섯 Type을 제공한다.
+이 절은 Quick Picker 자체의 계약이다. 게시글 Action Bar에서는 Quick Picker를 먼저 열지 않고 Full Picker의 `빠른 반응` 첫 줄에 기존 여섯 Type을 제공한다.
 
 ### 형태
 
@@ -29,20 +29,20 @@ Reaction Quick Picker는 현재 제공된 Reaction option을 빠르게 선택하
 ### Pending과 Disabled
 
 - pending option의 emoji는 그대로 표시한다.
-- 투명한 overlay가 option의 네 방향을 0으로 채워 option 전체를 덮는다.
+- 투명한 overlay가 option 전체를 덮는다.
 - Web overlay 가운데에는 배경 track이 없는 16×16px spinner를 표시한다. spinner는 2px 두께의 연결된 180° 호이며, `textSecondary` 색의 짙은 head에서 완전히 투명한 tail까지 자연스럽게 흐려진다.
 - Native spinner와 target geometry는 이번 Web 우선 변경에서 수정하지 않는다.
 - spinner 호는 `motion/duration/loading-cycle` 800ms마다 시계 방향으로 한 바퀴를 linear하게 회전한다. 점이나 분리된 spoke를 사용하지 않는다.
-- overlay는 emoji 뒤에 렌더되는 sibling의 paint order를 사용하며 별도 `zIndex`를 두지 않는다.
+- overlay는 emoji 위에 겹쳐 보이며 별도 `zIndex`를 두지 않는다.
 - pending option만 입력을 막고 다른 Type은 계속 선택할 수 있다.
 - Picker 전체가 disabled이면 비활성 UI를 표시하지 않고 Picker를 렌더링하지 않는다.
 
 ### 유지하는 계약
 
-- 부모가 공급한 option 순서와 opaque ID를 그대로 사용한다.
+- Picker를 쓰는 화면이 정한 option 순서를 그대로 사용하고, option 식별자를 해석하지 않는다.
 - 서로 다른 Reaction Type은 동시에 선택될 수 있다.
 - option은 button role, pressed·busy 상태와 상태별 접근성 label을 제공한다.
-- trigger, popover 위치, Post Action Bar 배치, mutation·Relay/cache는 Picker의 시각 표현 범위가 아니다.
+- trigger, popover 위치, Post Action Bar 배치와 서버 요청·화면 갱신은 Picker의 시각 표현 범위가 아니다.
 
 ## Full Reaction Picker
 
@@ -70,23 +70,23 @@ Full Reaction Picker는 게시글 반응 버튼에서 바로 열리며, Emoji 16
 
 ## Post Action Bar 통합
 
-- 실제 Post Action Bar의 Reaction trigger는 Full Picker를 바로 연다. 빠른 반응 section은 기존 여섯 Type을 zero-count 여부와 무관하게 공급하고, 피커 목록은 Emoji 16 기본형 1,906개를 사용한다. 선택 상태는 selected Profile의 `viewerReactions`를 사용한다.
+- 실제 Post Action Bar의 Reaction trigger는 Full Picker를 바로 연다. 빠른 반응 section은 기존 여섯 Type을 zero-count 여부와 무관하게 공급하고, 피커 목록은 Emoji 16 기본형 1,906개를 사용한다. 선택 상태는 선택한 Profile이 남긴 Reaction을 기준으로 표시한다.
 - Web Full Picker는 trigger 주변 가용 공간에 맞춰 위·아래에 붙여 배치하고 viewport 안으로 수평 위치를 제한한다. Mobile은 Viewer를 포함한 현재 화면 위에 bottom sheet로 연다.
-- Full Picker는 같은 trigger, 외부 클릭·터치, Web `Escape`, Android back, 대상 Post unmount 또는 selected Profile 전환으로 닫힌다. Web에서는 열릴 때 검색 field로 focus를 옮기고 닫힐 때 trigger로 복원한다.
+- Full Picker는 같은 trigger, 외부 클릭·터치, Web `Escape`, Android back, 대상 Post가 목록·화면에서 제거되는 경우 또는 선택한 Profile 전환으로 닫힌다. Web에서는 열릴 때 검색 field로 focus를 옮기고 닫힐 때 trigger로 복원한다.
 - 한 Type을 선택하거나 해제한 뒤에도 Full Picker를 유지해 여러 Type을 연속으로 조작할 수 있다.
-- Action Bar 부모 surface는 target 자체가 적격한 Reaction trigger를 세션 상태와 분리해 해석한다. guest는 기존 인증 진입으로 위임하고, valid 세션에서 selected Profile이 없으면 `ShellChromeContext.openProfileSwitcher()`로 기존 Profile 선택기를 연다. session error에서는 trigger를 disabled로 유지한다. 어떤 resolution에서도 Picker나 mutation을 먼저 시작하지 않으며, Profile 선택 성공 뒤 원래 Reaction을 자동으로 재실행하지 않는다.
+- Action Bar를 쓰는 화면은 대상 Post가 Reaction을 받을 수 있는지와 세션 상태를 따로 판단한다. guest는 기존 인증 진입으로 넘기고, 세션은 유효하지만 선택한 Profile이 없으면 기존 Profile 선택기를 연다. 세션 오류에서는 trigger를 disabled로 유지한다. 어느 경우에도 Picker를 먼저 열거나 Reaction 추가·삭제 요청을 먼저 보내지 않으며, Profile 선택에 성공해도 원래 Reaction을 자동으로 다시 실행하지 않는다.
 - 이 통합은 기존 Post Action Bar의 Reaction 자리만 소유한다. 전체 action 조립과 범용 ActionMenu 일반화는 하지 않는다.
 
 ## Reaction 요약 row
 
 - Post에 하나 이상의 Reaction이 있을 때만 요약 row를 표시한다. Reaction이 없으면 별도 빈 영역이나 zero-count Type을 표시하지 않는다.
 - standalone `반응` 제목은 표시하지 않는다.
-- count는 server가 제공한 양수 값을 기준으로 표시하고 조회된 Profile 수로 다시 계산하지 않는다. mutation pending 중에는 사용자의 즉시 선택과 실패 시 복구를 보여 주기 위한 provisional count를 표시할 수 있으며, mutation이 끝나면 server count와 순서로 수렴한다. 표시 순서는 Product가 공급한 ordered Type을 그대로 사용하며 Design System이나 `ReactionSummary`가 server 순서, count 내림차순, viewer 선택 여부 중 하나를 임의로 적용하지 않는다.
+- count는 서버가 확정한 양수 값을 기준으로 표시하고 조회된 Profile 수로 다시 계산하지 않는다. 요청이 끝나기 전에는 사용자의 즉시 선택과 실패 시 복구를 보여 주기 위한 임시 count를 표시할 수 있으며, 요청이 끝나면 서버 count와 순서로 수렴한다. 표시 순서는 Product가 정한 Type 순서를 그대로 사용하며, Design System이나 `ReactionSummary`가 서버 순서와 count 내림차순과 선택 여부 중 하나를 임의로 적용하지 않는다.
 - Figma private source `__ReactionSummaryItem`은 `Platform=Web | iOS | Android`, `Item=Reaction | Selected | Overflow`를 제공한다. Web은 32px, iOS는 44pt, Android는 48dp 높이이며 모두 radius 12, emoji 20px, count 14px, 내부 gap 4px, 좌우 padding 8px을 사용한다. 현재 production runtime 반영은 연결된 Product 이슈가 별도로 소유한다.
-- 요약 row의 token은 Profile 목록을 여는 control이 아니라 해당 Type의 Reaction을 추가·삭제하는 toggle이다. 선택 상태, pending, error와 disabled 상태는 Quick Picker와 동일한 controller에서 공급한다.
+- 요약 row의 token은 Profile 목록을 여는 control이 아니라 해당 Type의 Reaction을 추가·삭제하는 toggle이다. 선택 상태, pending, error와 disabled 상태는 Quick Picker와 같은 기준으로 표시한다.
 - 선택된 token은 Quick Picker와 동일하게 이모지·count와 분리한 `primary` 배경 layer를 70% opacity로 표시하고, pressed 상태에서는 `primaryHover`를 사용한다. 이모지와 count는 100% opacity를 유지한다.
 - 이미 다른 사용자가 남겨 둔 token도 선택한 Profile의 Reaction이 없으면 추가하고, 있으면 삭제한다. 조작 직후 선택 상태와 count를 반영하고, 해당 조작이 실패하면 그 조작만 복구한다.
-- selected Profile이 없으면 token은 보이지만 disabled이며 mutation을 시작하지 않는다.
+- 선택한 Profile이 없으면 token은 보이지만 disabled이며 Reaction 추가·삭제 요청을 보내지 않는다.
 - 양수 count Type이 하나라도 있으면 token 뒤에 Reaction People 진입 control을 항상 한 개 표시한다. 모든 Type token과 `Ellipsis`가 한 줄에 완전히 들어가면 canonical `Ellipsis` icon을 사용하고 접근성 이름은 `반응한 프로필 보기`로 제공한다. 이 control의 hover·pressed surface는 바깥 둥근 사각형과 같은 radius를 사용한다. 이 control은 selected Profile이 없어도 사용할 수 있다.
 - 모든 Type token과 `Ellipsis`가 들어가지 않으면 같은 item geometry의 `+N` control로 trailing control을 교체한다. `N`은 숨겨진 Reaction Type 수이며 숨겨진 Reaction count의 합이 아니다. 접근성 이름은 `숨겨진 반응 유형 N개, 반응한 프로필 보기`로 제공한다.
 - 타임라인과 알림의 요약 row에서는 마지막 People control(`Ellipsis` 또는 `+N`) 오른쪽에 기존 칩 사이와 같은 4px의 비대화형 간격을 두고, 그다음부터 줄 오른쪽 끝까지 남는 넓은 여백을 누르면 해당 Post 상세로 한 번 이동한다.
@@ -112,8 +112,8 @@ Full Reaction Picker는 게시글 반응 버튼에서 바로 열리며, Emoji 16
 - Profile row의 border는 인접한 Profile 사이에만 표시한다. 마지막 row 뒤에는 표시하지 않으므로 Profile이 한 명이면 separator가 없다. pagination 영역의 별도 상단 border는 유지한다.
 - Profile 목록의 최초 조회가 실패하면 header와 filter를 유지한 route content 안에 오류와 다시 시도 동작을 표시한다.
 - 목록 끝에 가까워지면 추가 page를 자동으로 불러오고 하단 스피너를 표시한다. 추가 조회가 실패하면 이미 표시한 Profile을 유지하고 지속 토스트의 `다시 시도`로 수동 재요청한다. 성공하거나 화면을 떠나면 해당 토스트를 정리한다.
-- 같은 Type의 route를 다시 방문할 때 cache된 Profile을 먼저 표시하고 background에서 최신 목록을 조회한다. Profile 전환 뒤에는 이전 actor의 cache를 재사용하지 않는다.
-- token toggle의 mutation 오류와 Profile 조회 오류는 서로 독립적이다. 한쪽 오류가 다른쪽 interaction을 막지 않는다.
+- 같은 Type의 화면을 다시 열면 직전에 본 Profile 목록을 먼저 표시하고 뒤에서 최신 목록을 받아 갱신한다. 선택한 Profile을 전환한 뒤에는 이전 Profile에서 본 목록을 다시 쓰지 않는다.
+- 요약 token 조작 실패와 Profile 목록 조회 실패는 서로 독립적이다. 한쪽 오류가 다른쪽 interaction을 막지 않는다.
 - Figma는 route의 시각 구조만 확정한다. 실제 URL, history가 없는 직접 진입의 Back fallback, sticky·scroll restoration·focus와 empty/error/pagination 동작은 연결된 Production 이슈와 runtime QA가 소유한다.
 - PROD-938의 route는 기존 Post URL 아래 `/:profileHandle/:postId/reactions`를 사용한다. 일반·Quote는 own Post, 순수 Repost는 source Post를 조회하며 작성자 handle이 다르면 canonical Post 경로로 정규화한다.
 - 선택 Type은 `type` query에 기록한다. 진입은 history에 추가하고 필터 변경은 현재 항목을 갱신한다. query가 없거나 현재 양수 count에 없는 Type이면 서버 순서의 첫 Type을 사용하며, 양수 Type이 없으면 필터 없이 빈 목록 상태를 표시한다.
@@ -121,41 +121,37 @@ Full Reaction Picker는 게시글 반응 버튼에서 바로 열리며, Emoji 16
 - 최초 진입은 화면 제목에 focus를 두고, 필터 전환은 선택 tab의 focus와 현재 목록 scroll 위치를 유지한다. Back의 화면·scroll 복원은 기존 navigation lifecycle을 사용한다.
 - PROD-938은 목록·상세·답글 알림·Wide Viewer의 기존 People 진입점을 이관한다. Viewer를 떠나는 이동은 열린 Viewer와 focus lifecycle도 정리한다. Compact Viewer의 새로운 People 진입점 노출은 PROD-849에서 정렬한다.
 - Full Picker의 빠른 반응 section은 기존 여섯 Type을 유지한다. 피커에는 Emoji 16 기본형 1,906개를 표시하고 서버는 피부색 변형을 포함한 3,781개를 허용한다. Reaction People route는 그중 실제 양수 count가 있는 Type을 사용한다.
-- PROD-938은 기존 `ReactionProfilesModal`을 전용 route로 교체한다. 구현·자동 검증·Web 관찰 결과와 Native 미실행 항목은 해당 OpenSpec change의 검증 기록으로 구분한다.
+- PROD-938은 기존 `ReactionProfilesModal`을 이 전용 route로 교체한다.
 
 ## Mutation과 공유 상태
 
-- private `PostReactionController`가 한 `reactionTarget`의 `viewerReactions`, Type별 pending·error, mutation과 Relay cache 갱신을 소유한다. generic context나 공용 mock infrastructure로 일반화하지 않는다.
-- Full Picker option과 요약 token은 같은 controller 상태와 toggle 동작을 사용한다. 한쪽 surface에서 조작한 선택 상태와 count는 같은 actor와 Post를 보는 다른 surface에도 즉시 일치하고, mutation 완료 뒤 server 결과로 수렴한다.
-- 사용자 조작 직후 선택 상태와 count를 반영하며, mutation 성공 뒤에는 대상 Post가 제공한 server 선택 상태·count·순서로 최종 상태를 수렴한다.
-- 요청한 Type만 pending으로 막고 다른 Type은 계속 조작할 수 있다. 같은 controller 안에서 같은 Type의 연속 입력은 하나의 operation만 만들지만 서로 다른 Type은 동시에 진행할 수 있다. surface 간 동일 Type 경합 방어와 응답 순서 조정은 이 범위에 포함하지 않는다.
-- mutation 실패는 해당 Type의 조작만 복구하고 기존 inline `오류, 다시 시도` 상태를 표시하며 전역 toast를 추가하지 않는다. 재시도는 해당 Type의 오류만 지운다.
-- 필요한 mutation payload가 있으면 GraphQL `errors`가 함께 있어도 해당 Reaction 결과는 성공으로 처리한다. payload가 없거나 network가 실패하면 실패한 조작을 복구한다. delete payload의 `post:null` 또는 `reactionId:null`은 durable 성공으로 인정하되 count를 추정하지 않는다.
-- 이전 actor의 늦은 성공·실패 결과는 새 actor의 popover, pending, error, 선택 또는 count UI를 변경하지 않는다.
+- Full Picker의 option과 요약 row의 token은 같은 선택 상태와 같은 추가·삭제 동작을 쓴다. 한 화면에서 조작한 선택 상태와 count는 같은 Profile로 같은 Post를 보는 다른 화면에도 곧바로 같게 보이고, 요청이 끝나면 서버 결과로 수렴한다.
+- 사용자 조작 직후 선택 상태와 count를 반영하며, 요청이 성공하면 서버가 확정한 선택 상태·count·순서로 수렴한다.
+- 요청한 Type만 pending으로 막고 다른 Type은 계속 조작할 수 있다. 같은 화면에서 같은 Type을 연달아 눌러도 요청은 하나만 보내고, 서로 다른 Type은 동시에 진행할 수 있다. 서로 다른 화면에서 같은 Type을 동시에 조작할 때의 경합 처리와 응답 순서 조정은 이 범위가 아니다.
+- 요청이 실패하면 해당 Type의 조작만 되돌리고 기존 inline `오류, 다시 시도` 상태를 표시하며 전역 toast를 추가하지 않는다. 재시도는 해당 Type의 오류만 지운다.
+- 서버가 Reaction 결과를 돌려주면 다른 오류가 함께 와도 그 조작은 성공으로 처리한다. 결과가 없거나 통신이 실패하면 그 조작을 되돌린다. 삭제 응답에 Post나 Reaction 식별자가 없어도 서버가 처리한 것으로 인정하되 count를 추정하지 않는다.
+- 선택한 Profile을 전환하기 전에 보낸 요청의 늦은 성공·실패 응답은 전환한 뒤의 Picker, pending, error, 선택 상태나 count 표시를 바꾸지 않는다.
 
 ## 컴포넌트 경계
 
-- `ReactionSelector`는 Quick Picker의 플랫폼별 presentation만 소유한다.
-- `FullReactionPicker`는 Unicode-first 검색·category 탐색과 Web dialog·Mobile sheet presentation을 소유한다. Web에서 이를 여는 composition은 trigger와 open state를 소유하고 같은 trigger·`Escape`·바깥 클릭 dismiss 및 trigger focus 복원을 연결한다. custom reaction의 asset·data·API와 runtime fetch·cache는 소유하지 않는다.
-- private `ReactionAction`과 `FullReactionOverlay`는 Action Bar trigger와 Full Picker overlay를 소유한다.
-- private `PostReactionController`는 한 Post의 toggle 상태와 mutation/cache 동작을 소유한다.
-- private `__ReactionSummaryItem`은 Web 32px·iOS 44pt·Android 48dp의 reaction, selected, `+N` item presentation을 소유한다.
-- `ReactionSummary`는 Product-ordered input을 한 줄 width-fit으로 조합하고 `Ellipsis` 또는 `+N`의 항상 도달 가능한 People 진입점을 표시하는 presentation을 소유한다. 표시 상한과 정렬 정책은 소유하지 않는다.
-- `PostReactionSummary`는 count·controller와 Reaction People route 진입을 연결한다.
-- Reaction People route content는 pill filter, reaction emoji prefix, 기존 `ProfileListItem`·`FollowButton`을 사용한 Profile 목록, pagination과 조회 오류를 소유한다. 별도 범용 modal shell이나 Reaction 전용 Profile identity row는 만들지 않는다.
-- `PostListItem`과 `PostLayout`은 일반·Quote·순수 Repost의 `reactionTarget`을 한 번 결정해 목록과 상세에 전달한다.
-- `PostActionBar`에는 Reaction 전용 private controller 연결만 추가하며 generic slot이나 범용 menu abstraction을 만들지 않는다.
+- `ReactionSelector`는 Quick Picker의 플랫폼별 시각 표현만 담당한다.
+- `FullReactionPicker`는 Unicode 검색·category 탐색과 Web dialog·Mobile sheet 표현을 담당한다. Web에서 Full Picker를 여는 쪽이 trigger와 열림 상태를 가지고, 같은 trigger와 `Escape`와 바깥 클릭으로 닫기와 trigger focus 복원을 연결한다. custom reaction의 asset·데이터와 그 조회는 담당하지 않는다.
+- Figma private source `__ReactionSummaryItem`은 Web 32px·iOS 44pt·Android 48dp의 reaction, selected, `+N` item 표현을 담당한다.
+- `ReactionSummary`는 Product가 정한 순서의 입력을 한 줄 width-fit으로 조합하고, `Ellipsis` 또는 `+N`의 항상 도달 가능한 People 진입점을 표시한다. 표시 상한과 정렬 정책은 담당하지 않는다.
+- Reaction People route는 pill filter, Profile row의 reaction emoji, 기존 `ProfileListItem`·`FollowButton`을 쓴 Profile 목록, 추가 page 조회와 조회 오류를 담당한다. 별도 범용 modal shell이나 Reaction 전용 Profile identity row는 만들지 않는다.
+- `PostListItem`과 `PostLayout`은 일반·Quote·순수 Repost의 Reaction 대상 Post를 한 번 결정해 목록과 상세에 전달한다.
+- `PostActionBar`에는 Reaction 자리만 추가하며 범용 slot이나 범용 menu 추상화는 만들지 않는다.
 
 ## 검증
 
 - Storybook interaction에서 Web option의 exact 32×32px, 20px emoji, 16×16px spinner와 2px stroke, 70% selected 배경, 오류 재시도와 disabled 시 미렌더링을 검증한다.
 - Full Picker는 8 source variants, Web dialog와 Mobile 480·720 sheet geometry, 검색 결과 없음과 spinner-only Loading, reduced-motion 정적 대체를 검증한다. 실제 focus·dismiss·safe area·keyboard·screen reader 동작은 Figma 완료와 분리해 runtime에서 검증한다.
 - Reaction 요약은 Web 32px·iOS 44pt·Android 48dp item geometry, standalone 제목 제거, Quick Picker와 공유하는 selected·pending·error 상태를 검증한다.
-- 타임라인 `PostListItem`의 실제 content column인 Mobile 298px과 Center Web 524px에서 모든 Type과 `Ellipsis`가 들어가면 전체 token과 `Ellipsis`를 표시하는지, 그렇지 않으면 `+N` 폭을 먼저 예약한 뒤 완전히 들어가는 token만 Product 순서로 표시하는지 검증한다. `N`이 숨겨진 Type 수인지, wrap·horizontal scroll·부분 clipping이 없는지도 함께 확인한다. detail `PostLayout`의 390px·600px full-width row는 별도 consumer로 확인한다. viewer-selected 저빈도 Type 표본은 후보 표시일 뿐 정렬 규칙이나 표시 상한으로 해석하지 않는다.
-- mutation pending 중 선택·count의 즉시 반영, 0→1·1→0 전이와 zero-count row 제거, 성공 payload Post의 server 선택·count·순서 수렴, 실패한 조작만 복구, Type별 동시성·재시도, actor 전환 시 이전 결과 격리를 검증한다.
+- 타임라인 `PostListItem`의 실제 content column인 Mobile 298px과 Center Web 524px에서 모든 Type과 `Ellipsis`가 들어가면 전체 token과 `Ellipsis`를 표시하는지, 그렇지 않으면 `+N` 폭을 먼저 예약한 뒤 완전히 들어가는 token만 Product 순서로 표시하는지 검증한다. `N`이 숨겨진 Type 수인지, wrap·horizontal scroll·부분 clipping이 없는지도 함께 확인한다. detail `PostLayout`의 390px·600px full-width row는 별도 화면으로 확인한다. viewer-selected 저빈도 Type 표본은 후보 표시일 뿐 정렬 규칙이나 표시 상한으로 해석하지 않는다.
+- 요청 처리 중 선택·count의 즉시 반영, 0→1·1→0 전이와 zero-count row 제거, 성공 뒤 서버가 확정한 선택·count·순서로의 수렴, 실패한 조작만 복구, Type별 동시 조작·재시도, 선택 Profile 전환 시 이전 결과 격리를 검증한다.
 - 일반·Quote는 own Post ID, 순수 Repost는 source Post ID를 목록과 상세 각각에서 사용하는지 검증한다.
-- Action Bar trigger는 target이 적격할 때 guest에서 기존 인증 진입, valid 세션의 selected Profile 부재에서 기존 Profile 선택기 진입, session error에서 disabled인지 검증한다. resolution 전에는 popover·mutation이 없고 Profile 선택 뒤 원래 Reaction을 자동 재실행하지 않는다. 요약 token toggle은 selected Profile이 없으면 계속 disabled이며 trailing People control과 Profile 목록 조회는 가능해야 한다.
-- Reaction People route의 Back header, 양수 count pill 순서, 기본 선택, collapsed `앞 6개 + +N`, selected-outside-top-six 보존, expanded 전체 Type, item emoji, `ProfileListItem`의 팔로우·팔로잉·요청됨 상태, Profile 사이 separator, pagination·최초/추가 조회 재시도와 actor별 cache 격리를 검증한다.
+- Action Bar trigger는 대상 Post가 적격할 때 guest에서 기존 인증 진입, 유효한 세션에 선택 Profile이 없을 때 기존 Profile 선택기 진입, 세션 오류에서 disabled인지 검증한다. 그 전에는 popover와 Reaction 요청이 없고, Profile 선택 뒤 원래 Reaction을 자동으로 다시 실행하지 않는다. 요약 token은 선택한 Profile이 없으면 계속 disabled이며 trailing People control과 Profile 목록 조회는 가능해야 한다.
+- Reaction People route의 Back header, 양수 count pill 순서, 기본 선택, collapsed `앞 6개 + +N`, selected-outside-top-six 보존, expanded 전체 Type, item emoji, `ProfileListItem`의 팔로우·팔로잉·요청됨 상태, Profile 사이 separator, pagination·최초/추가 조회 재시도와 Profile별 목록 격리를 검증한다.
 - 390px Mobile, 1024px Compact Web, 1440px Full Web에서 전용 route가 기존 shell 계약을 유지하는지 검증한다. Full Web은 `RightRail`, Mobile은 `BottomTabBar`를 보존하고 route 안에는 modal chrome이 없어야 한다.
 - 320px, 390px, 600px Web viewport에서 Full Picker가 trigger에 붙고 viewport 안에 머물며 빠른 반응과 전체 목록에 접근 가능한지 실제 관찰한다. 요약 row는 같은 viewport에서 scroll 대신 한 줄 width-fit과 항상 도달 가능한 trailing People control을 유지하고, overflow가 있을 때만 이를 `+N`으로 표시해야 한다.
 - 자동 검증과 Web runtime 관찰을 분리해 기록한다. iOS·Android runtime은 이번 Web 우선 범위의 완료 증거가 아니며 Native 출시 전 44pt·48dp target과 assistive technology 동작을 별도로 관찰한다.

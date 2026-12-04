@@ -2,14 +2,7 @@
 
 ## Follow Pair Update-With-Start
 
-- Follow의 orchestration 단위는 방향성을 가진 Profile pair다. Workflow ID는
-  `profile-follow-pair:{followerProfileId}:{followeeProfileId}`처럼 follower와 followee를 포함한 결정적 ID를
-  사용한다. 같은 pair의 실행 중인 lifecycle에는 `USE_EXISTING`을 적용하고, terminal이 된 lifecycle의 새 Follow
-  시도에는 `ALLOW_DUPLICATE`로 새 Run을 시작한다.
-- `FOLLOW`는 caller 검증 뒤 항상 이 pair Workflow에 Update-with-Start한다. transaction Activity가 Open policy면
-  Follow Relationship을 commit하고, Approval Required면 Follow Request를 commit한다. Open 결과는 Update handler가
-  commit 결과를 즉시 반환한 뒤 FIFO effects를 drain하고 Workflow를 종료한다. Approval Required 결과는 Request가
-  승인·수락·거절·취소될 때까지 Pending으로 남는다.
+- Follow의 orchestration 단위는 방향성을 가진 Profile pair다.
 - `APPROVE`, remote `ACCEPT`, `REJECT`, `CANCEL`은 별도 Workflow type이나 request 전용 시작 경계를 만들지 않고
   같은 pair Workflow의 Update다. Pending 상태에서 terminal command가 commit되면 handler는 commit 결과를 먼저
   반환하고, 선언된 순서의 effects를 FIFO로 drain한 뒤 Workflow를 종료한다. terminal effect failure는 commit을
@@ -20,9 +13,6 @@
   중복 생성하지 않는다. terminal command에도 명시적
   Update ID를 주지 않아 같은 exact-row command의 별도 호출이 다시 실행되며, 이 transport ID는 domain
   `operationId`가 아니다.
-- Pending 동안 Request create effect가 terminal failure가 되어도 그 실패를 Workflow state에 기록하고 Pending
-  command 대기를 계속한다. 이후 terminal command는 이전 effect failure에 막히지 않고 자신의 transaction과 queued
-  effects를 처리하며, 마지막 drain 뒤 누적된 terminal failure를 결과에 반영한다.
 - 한 pair Workflow는 동시에 lifecycle command를 처리하지 않는다. Update handler는 command를 시작할 때 in-flight guard를
   세우고 동시 command를 conflict로 거부한다. DB unique constraint와 exact-row 조건은 Workflow 밖에서 발생하는 race의
   최종 방어선이다.
@@ -42,8 +32,6 @@
 - 새 pair run의 첫 `FOLLOW`도 mutation 전에 기존 pending request ID만 read-only Activity로 history에 남긴다.
   그래야 OPEN 정책 승격 transaction이 commit된 직후 Activity completion이 유실되어도 request cleanup effect를
   재구성할 수 있다. 장수명 PENDING run에는 execution timeout을 걸지 않되, UWS caller RPC에는 bounded deadline을 둔다.
-- pair transaction/bootstrap Activity가 retry를 모두 소진하면 Update 실패를 기록하고 기존 effects를 drain한 뒤 run을
-  typed failure로 닫는다. PENDING으로 무기한 대기시키지 않으며 known domain failure DTO는 lifecycle을 계속 유지한다.
 - Update 응답에는 full DB row나 `Temporal.Instant`를 넣지 않고 domain row ID와 pair identity만 보존한다.
   Unfollow/removal Workflow는 mutation 전에 expected F1 ID와 directed pair의 일치를 read-only Activity로 검증해
   Workflow history에 남긴다. 검증 실패는 mutation/effect 없는 no-op이고, 검증된 F1 removal retry 시 현재 row가
@@ -52,12 +40,3 @@
   복원할 수 없는 별도 Temporal capability는 최소 domain-specific receipt를 transition과 같은 transaction에 기록하고,
   해당 결과가 History에 기록된 뒤 정리할 수 있다. 이를 범용 command ledger나 lifecycle exactly-once 보장으로
   일반화하지 않는다.
-- Unfollow는 이미 성립된 Follow Relationship의 별도 짧은 Workflow다. Follow pair Workflow는 Unfollow까지 살아
-  있지 않다. Inbound Follow의 actor/object/recipient 검증은 기존 Fedify handler에 남고, 바로 성립하는 Follow의
-  직접 Accept도 그 handler가 보낸다. Approval Required Follow는 검증된 inbound Follow identity를 같은 request
-  generation의 Workflow state로 보존하며, exact local `APPROVE`는 commit 뒤 해당 Follow를 object로 하는 별도 Accept
-  effect를 보낸다. Commit 완료 응답을 잃은 exact-row APPROVE retry도 history의 inbound identity가 있으면 이를
-  보존해 Accept를 재구성한다. 기존 Pending history처럼 envelope가 없으면 exact approved pair의 현재 remote actor URI와
-  local actor URI로 ID와 published가 없는 Follow를 만들어 Accept를 보낸다. 이때 ID나 시각을 임의로 만들지 않는다.
-  Follow effect의 origin guard는 ActivityPub outbound echo를 계속 막는다. Removal transaction Activity가 retry를 소진하면 Update와 Workflow 실행을
-  함께 실패로 닫고, 성공한 DB commit 결과만 effects 완료와 분리해 Update 성공으로 반환한다.

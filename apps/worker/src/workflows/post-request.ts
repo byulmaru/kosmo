@@ -611,6 +611,8 @@ export async function postRequestWorkflow(
         return state;
       }
 
+      // ABSENT only means no completed row existed at lookup time. A previous post
+      // Activity may still commit later, so it must not end the request as FAILED.
       await sleep('1 second');
     }
   }

@@ -8,7 +8,7 @@
 
 - Decision Date: 2026-09-11
 - Decision Class: Derived Contract
-- Authority / Provenance: `docs/design/figma.md`, `docs/design/storybook.md`, `PROD-940`
+- Authority / Provenance: `docs/design/figma.md`, `PROD-940`
 - Status: Active
 - Context / Problem: 현재 최초 query 오류는 중앙 `StateView`를 표시하며 승인된 Mobile Target과 다르고, app-level Toast는 route와 actor가 바뀌어도 별도로 정리하지 않으면 남을 수 있다.
 - Decision Outcome: 최초 조회 실패 동안 skeleton을 유지하고 persistent Danger Toast에서 같은 query를 재시도한다. 성공, route 이탈과 selected Profile 전환에서는 이 surface가 만든 Toast를 정리하며, 재실패에는 같은 오류를 다시 제공한다.

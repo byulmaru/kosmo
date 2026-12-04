@@ -23,8 +23,8 @@ Local/Remote와 생명주기 경계를 먼저 확정해야 한다.
   않는다.
 - Canonical Hashtag Name 문법·정규화·유일성과 Display Hashtag Name의 최초 입력 표기 보존은
   [Hashtag](../objects/hashtag.md)가 소유한다. Profile Tag는 이 규칙을 사용한다.
-- GraphQL은 Hashtag global identity와 Display Hashtag Name을 함께 제공하는 Hashtag Node를 Profile Tag로
-  노출한다. 편집 input은 이름 문자열 목록을 유지한다.
+- Profile Tag 조회 결과는 각 Tag의 Hashtag identity와 Display Hashtag Name을 함께 제공한다. Profile Tag
+  편집 입력은 이름 문자열 목록을 유지한다.
 - Profile Tag 관계는 순서를 가지지 않으며 제품상 개수 상한을 두지 않는다. 목록의 각 입력 이름은 먼저
   canonical Hashtag identity로 해석·생성하고, 동일 Hashtag identity를 둘 이상 참조하면 전체 변경을 거부한다.
 - Active Account가 현재 선택한 Active Local Profile의 Owner만 Profile 편집을 통해 전체 Profile Tag 목록을

@@ -8,10 +8,6 @@ Current media direction:
   public URL and media type on the Local Media row. It does not mirror image bytes, storage keys, generated image
   variants or dimensions in a separate `file` table. A nullable ThumbHash may be stored directly on the `media` row
   as compact placeholder metadata; it is not a stored image variant or a separate representation.
-- Media Storage Service generates ThumbHash during the private-staging `PUT`. Kosmo reads it from the existing authenticated
-  staging `HEAD` and stores it on the same Local Media during preparation; `createPost` and the PostRequest snapshot do not carry it.
-- A Local Media row is created when an authenticated Account/Profile starts an upload. It keeps its Kosmo identity,
-  upload Account, actor Profile, `UPLOADING` state, opaque external storage reference and upload expiry.
 - After Kosmo confirms storage through Media Storage Service, the same row stores its URL and media type and transitions
   atomically to `READY`; later read projections use these columns without calling the storage service. Only `READY`
   Media can be attached to a Post or used as a Profile representation.
@@ -21,10 +17,6 @@ Current media direction:
   completes. It has no default or backfill: existing Media and legacy completions with unknown filter outcome remain
   `null`. Keep it distinct from AI-training-prohibition file metadata, and expose its value only to the Media Upload
   Account.
-- All new Local Media uploads use the existing Media server path without requiring a client-reported size. The server
-  enforces a shared 16 MiB per-file limit from the bytes actually received before storing them in private staging.
-  Staged bytes are not public; `completeMediaUpload` succeeds only after Media Storage Service confirms the final result.
-  Previously issued uploads remain completable through their existing path, and Ready Media is unaffected.
 - The Media service owns private staging R2 access. Kosmo API and Worker use the existing Media service origin and API
   key; neither needs staging R2 credentials. Media Storage Service remains the source of the final public URL and media type.
 - Deploy all Media service instances with upload-ticket, byte-upload and private staging metadata-check support before the

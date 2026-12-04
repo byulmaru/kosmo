@@ -88,7 +88,7 @@ Notification과 그에 따른 push를 생성하지 않는다. 일반 Post 게시
 Post 삭제 후 정리는 Local·Remote 여부와 관계없이 Mention·Reply·Quote·Repost를 직접 일으킨 Post와 Reaction 대상
 Post, Reply Parent Post, Quote의 direct Repost Source Post, Repost의 Source Post를 대상으로 한다. Reply Parent만
 삭제되어도 그 Reply Post를 원인으로 하는 Mention Notification은 이 정리로 제거하지 않는다. 삭제 후속 처리에서
-정리 실패는 Post 삭제 결과를 바꾸지 않으며 정리를 재시도한다. 완료 전까지 Notification 행은 목록과 unread count에
+정리 실패는 Post 삭제 결과를 바꾸지 않으며 정리를 재시도한다. 완료 전까지 Notification은 목록과 Unread 개수에
 나타날 수 있고, 정리 완료 후 다음 조회부터 제외된다.
 
 ### Profile Notification 지정 읽음 처리
@@ -102,7 +102,7 @@ Post, Reply Parent Post, Quote의 direct Repost Source Post, Repost의 Source Po
 - 빈 목록이거나 모든 입력 ID가 제외돼도 성공한 no-op이다.
 - 중복 ID와 이미 Read인 Notification은 멱등적으로 처리하며 최초 읽음 시각을 보존한다.
 - 입력에 없는 Notification은 요청 처리 중 새로 생성된 항목을 포함해 변경하지 않는다. 시스템은 입력 목록을
-  요청 시점의 전체 visible unread 집합으로 확장하지 않는다.
+  요청 시점에 조회할 수 있는 Unread Notification 전체로 확장하지 않는다.
 - 처리 실패 시 입력 목록의 일부 Notification만 변경된 상태를 남기지 않는다.
 
 ### Reaction/Repost 목록의 이동 · PROD-1078
@@ -115,12 +115,12 @@ Post, Reply Parent Post, Quote의 direct Repost Source Post, Repost의 Source Po
 
 ### Operational Notification 조회와 읽음 처리
 
-- Recipient Account가 ACTIVE이고 해당 Profile의 Membership을 가지면 `Profile.notifications`와
-  `Profile.unreadNotificationCount`는 요청 Account와 대상 Profile이 모두 일치하는 Profile Notification과 해당
-  Account의 Operational Notification을 함께 포함한다. Account 단독 Operational Notification은 Account가
-  Membership을 가진 각 Profile의 inbox에 같은 Notification ID와 Read State로 나타난다.
-- `markNotificationRead`는 요청에 지정된 ID 중 각 권한 범위에서 현재 조회 가능한 항목만 읽음 처리한다.
-  ACTIVE Account는 자신의 Recipient Account와 현재 Membership이 일치하는 Profile Notification 및 자신의
+- Recipient Account가 Active이고 해당 Profile의 Membership을 가지면 그 Profile의 Notification 목록과 Unread
+  개수는 요청 Account와 대상 Profile이 모두 일치하는 Profile Notification과 해당 Account의 Operational
+  Notification을 함께 포함한다. Account 단독 Operational Notification은 Account가 Membership을 가진 각 Profile의
+  Notification 목록에 같은 Notification ID와 Read State로 나타난다.
+- Notification 읽음 처리는 요청에 지정된 ID 중 각 권한 범위에서 현재 조회 가능한 항목만 읽음 처리한다.
+  Active Account는 자신의 Recipient Account와 현재 Membership이 일치하는 Profile Notification 및 자신의
   Operational Notification을 지정할 수 있다. 존재하지 않거나 다른 Recipient에게 속하거나 현재 조회할 수 없는 ID는
   조용히 제외한다.
 - 빈 ID 목록, 중복 ID와 이미 Read인 항목은 성공한 멱등 처리다. 최초 읽음 시각을 보존하며, 입력에 없는 항목을
@@ -130,11 +130,11 @@ Post, Reply Parent Post, Quote의 direct Repost Source Post, Repost의 Source Po
 
 ### Operational Notification 수동 발송과 재시도
 
-- 각 수동 발송은 고유 UUID `sendId`로 식별한다. 최초 수신자 집합 capture가 성공한 시점에 ACTIVE인 Account를
-  대상으로 고정하며, 그 뒤 가입하거나 ACTIVE가 된 Account를 같은 발송의 재시도에 추가하지 않는다.
-- Operational Notification Push는 최초 capture 뒤에도 전달 시점에 Account State가 ACTIVE인 설치만 대상으로 한다.
-- 같은 `sendId`와 제목·본문·링크 데이터로 재시도해도 기존 Notification 행, 데이터와 `readAt`을 바꾸지 않는다.
-  같은 `sendId`를 다른 제목·본문·링크 데이터와 함께 재사용하면 발송을 실패 처리한다.
+- 각 수동 발송은 고유한 발송 식별자로 식별한다. 최초 수신자 집합을 성공적으로 확정한 시점에 Active인 Account를
+  대상으로 고정하며, 그 뒤 가입하거나 Active가 된 Account를 같은 발송의 재시도에 추가하지 않는다.
+- Operational Notification Push는 최초 수신자 확정 뒤에도 전달 시점에 Account State가 Active인 설치만 대상으로 한다.
+- 같은 발송 식별자와 제목·본문·링크로 재시도해도 기존 Notification과 그 데이터, 읽음 시각을 바꾸지 않는다.
+  같은 발송 식별자를 다른 제목·본문·링크와 함께 재사용하면 발송을 실패 처리한다.
 
 ### Profile 범위 Notification 수신 Account
 
@@ -151,12 +151,13 @@ Post, Reply Parent Post, Quote의 direct Repost Source Post, Repost의 Source Po
 - Reply, Reaction, Repost, Quote에서 원인 행동 Profile과 대상 Profile이 같아 기존 정책상 자기 행동을 억제하는
   경우에는 그 대상 Profile의 모든 Account 수신자를 억제한다. Profile이 다르면 원래 행동 Account만 제외하고
   다른 대상 Profile Membership Account는 수신 자격을 유지한다.
-- 같은 Profile 범위 Notification의 각 Recipient Account는 해당 Profile과 묶인 별도 행, ID, Read State를 가진다.
-  재시도 때 같은 원인·Account·대상 Profile 행이 남아 있으면 중복 행을 만들지 않고 기존 ID, Read State와 최초 읽음 시각을
-  유지한다. Account 단독 Operational Notification은 한 행과 Read State를 Account의 모든 Profile inbox에서 공유한다.
+- 같은 Profile 범위 Notification의 각 Recipient Account는 해당 Profile과 묶인 별도 Notification, ID, Read State를
+  가진다. 재시도 때 같은 원인·Account·대상 Profile의 Notification이 남아 있으면 중복 생성하지 않고 기존 ID, Read
+  State와 최초 읽음 시각을 유지한다. Account 단독 Operational Notification은 하나의 Notification과 Read State를
+  Account의 모든 Profile Notification 목록에서 공유한다.
 - Membership이 없어지면 해당 Profile Notification은 현재 조회할 수 없고, 다시 Membership을 얻으면 아직 남아 있는
-  자기 Account·Profile 행만 기존 ID와 Read State로 조회할 수 있다. Membership 변경만으로 이미 저장된 Notification을
-  다른 Account에게 복사하거나 소급 생성·재구성·backfill하지 않는다. 기존 Best Effort cleanup 정책은 그대로 적용하며,
+  자기 Account·Profile의 Notification만 기존 ID와 Read State로 조회할 수 있다. Membership 변경만으로 이미 저장된
+  Notification을 다른 Account에게 복사하거나 소급 생성·재구성하지 않는다. 기존 Best Effort 정리 정책은 그대로 적용하며,
   이력·보존·복구는 그 범위를 넘어 보장하지 않는다. Followee Post는 기존의 독립 정책을 따른다.
 
 ### Type별 생성 관계
@@ -180,9 +181,9 @@ Post, Reply Parent Post, Quote의 direct Repost Source Post, Repost의 Source Po
 종류를 제한하지 않는다.
 
 - 분류 기준은 해당 Post가 답글인지 여부만이 아니라 각 Recipient와 원인 Post의 관계다.
-- Mention의 source와 Related Post는 Recipient를 멘션한 원인 Post이며, Related Profile은 그 Post의
-  Author Profile이다. 같은 원인 Post에서 같은 Recipient를 여러 번 멘션해도 source는 하나이며,
-  동일 source·Recipient 쌍에 Mention Notification은 최대 하나만 존재한다.
+- Mention의 원인과 Related Post는 Recipient를 멘션한 원인 Post이며, Related Profile은 그 Post의
+  Author Profile이다. 같은 원인 Post에서 같은 Recipient를 여러 번 멘션해도 원인은 하나이며,
+  동일 원인·Recipient 쌍에 Mention Notification은 최대 하나만 존재한다.
 - Recipient의 Post에 답하면서 같은 Recipient를 멘션한 경우, 같은 원인 Post에 대해 해당 Recipient에게
   Reply Notification 하나만 생성하고 Mention Notification을 중복 생성하지 않는다.
 - 타인의 Post에 답하면서 Recipient를 멘션한 경우, 해당 Recipient에게는 Mention Notification이다.
@@ -208,7 +209,7 @@ Post, Reply Parent Post, Quote의 direct Repost Source Post, Repost의 Source Po
   생성하지 않는다.
 - Recipient의 Profile Mute, Profile Block, Profile Domain Block을 적용한다.
 - Profile Mute는 Recipient가 Owner이고 Related Profile이 Target인 관계 중 만료 시각이 없거나
-  DB 현재 시각보다 미래인 관계를 적용한다. 만료 시각이 DB 현재 시각과 같거나 과거이면 그 Mute로
+  현재 시각보다 미래인 관계를 적용한다. 만료 시각이 현재 시각과 같거나 과거이면 그 Mute로
   새 Notification을 억제하지 않는다. 만료만으로 과거에 억제한 Notification을 소급 생성하지 않는다.
 - Notification Scope를 포함한 Word Mute Rule과 Hashtag Mute Rule이 일치하면 새 Notification을
   생성하지 않는다.
@@ -226,17 +227,19 @@ Post, Reply Parent Post, Quote의 direct Repost Source Post, Repost의 Source Po
 - Follow Request Notification은 Related Follow Request가 존재하는 동안만 유지한다.
 - Follow Request가 승인, 거절 또는 취소되면 대응하는 Follow Request Notification을 제거한다.
 - Follow Request 또는 Follow Relationship이 제거되면 이를 직접 원인으로 가진 Notification도 제거한다.
-- Notification Node, 목록, Unread count와 읽음 처리는 정확한 Recipient Account를 기준으로 한다. 대상 Profile이
-  있는 행은 요청 Account가 그 Profile의 현재 Membership을 가진 경우에만 접근할 수 있다. Related Post/Profile의
-  현재 조회 가능성은 저장 행의 권한과 별개다. Related Post/Profile과 source 필드는 각각 현재 요청의 일반 객체 조회
-  권한을 적용하며, 조회할 수 없으면 null 또는 unavailable로 반환한다. Recipient 권한으로 원본 객체 접근을 우회하지 않는다.
-- 원인 Follow 관계, Follow Request, Reaction 또는 Post를 조회할 수 없다는 이유만으로 같은 Notification의 독립적으로 조회할 수 있는 Related Profile/Post를 숨기지 않는다. Follow Request와 Reaction 원본 필드는 각 원본 객체의 조회 권한을 따른다.
-- Post 삭제 정리 대상 외의 필수 원인 관계 결손·Recipient 불일치·Related Post/Profile 비가용에 따른 기존 비동기 Best Effort 정리 정책을 유지한다. 이미 남아 있는 legacy unavailable Notification도 이 정책을 따른다. 정리 전까지 행이 존재하면 Recipient는 해당 Notification 행을 조회할 수 있으며, 정리 뒤까지 보존하는 계약은 아니다.
-- 기존 Profile Notification을 Account 수신으로 전환할 때 단일-member Profile 행은 그 Account에 기존 ID, 생성 시각,
-  Read State와 읽음 시각을 유지해 연결한다. 내부 공유 Profile의 기존 행은 현재 Membership Account마다 복사하며
-  원래 생성 시각과 Read State·읽음 시각을 유지하고 새 Push를 보내지 않는다. 이 전환 뒤의 Membership 변경은
-  이전 행의 복사나 재구성을 시작하지 않으며 기존 Best Effort cleanup 정책은 그대로 적용한다.
-- Profile Block pair 정책은 Related Post/Profile과 그 필드의 기존 접근 조건에 적용한다. Profile Block transaction은 새 Profile Block 관계를 만들면서 함께 제거한 Follow 객체를 직접 원인으로 가진 Notification을 같은 transaction에서 제거한다. 다른 Notification 행은 source 조회 불가만으로 API에서 숨기지 않으며 기존 비동기 정리 정책은 유지한다. duplicate Block 관찰이나 Unblock의 보상 cleanup으로 확장하지 않는다. commit 뒤 별도 effect의 성공·실패는 이미 성공한 Profile Block 관계와 그 transaction 결과를 바꾸지 않는다.
+- Notification 직접 조회, 목록, Unread 개수와 읽음 처리는 정확한 Recipient Account를 기준으로 한다. 대상 Profile이
+  있는 Notification은 요청 Account가 그 Profile의 현재 Membership을 가진 경우에만 접근할 수 있다. Related
+  Post/Profile의 현재 조회 가능성은 저장된 Notification의 접근 권한과 별개다. Related Post/Profile과 원인 객체는 각각
+  현재 요청의 일반 객체 조회 권한을 적용하며, 조회할 수 없으면 값 없음 또는 unavailable로 반환한다. Recipient
+  권한으로 원본 객체 접근을 우회하지 않는다.
+- 원인 Follow 관계, Follow Request, Reaction 또는 Post를 조회할 수 없다는 이유만으로 같은 Notification의 독립적으로 조회할 수 있는 Related Profile/Post를 숨기지 않는다. Follow Request와 Reaction 원본은 각 원본 객체의 조회 권한을 따른다.
+- Post 삭제 정리 대상 외의 필수 원인 관계 결손·Recipient 불일치·Related Post/Profile 비가용에 따른 기존 비동기 Best Effort 정리 정책을 유지한다. 이미 남아 있는 legacy unavailable Notification도 이 정책을 따른다. 정리 전까지 Notification이 남아 있으면 Recipient는 그 Notification을 조회할 수 있으며, 정리 뒤까지 보존하는 계약은 아니다.
+- 기존 Profile Notification을 Account 수신으로 전환할 때 Membership이 하나인 Profile의 Notification은 그 Account에
+  기존 ID, 생성 시각, Read State와 읽음 시각을 유지해 연결한다. 내부 공유 Profile의 기존 Notification은 현재
+  Membership Account마다 복사하며 원래 생성 시각과 Read State·읽음 시각을 유지하고 새 Push를 보내지 않는다. 이 전환
+  뒤의 Membership 변경은 이전 Notification의 복사나 재구성을 시작하지 않으며 기존 Best Effort 정리 정책은 그대로
+  적용한다.
+- Profile Block pair 정책은 Related Post/Profile과 그 속성의 기존 접근 조건에 적용한다. Profile Block 생성은 새 Profile Block 관계를 만들면서 함께 제거한 Follow 객체를 직접 원인으로 가진 Notification을 그 관계 생성과 함께 원자적으로 제거한다. 다른 Notification은 원인 객체를 조회할 수 없다는 이유만으로 숨기지 않으며 기존 비동기 정리 정책은 유지한다. 이미 있는 Block의 생성 재요청이나 Block 해제의 보상 정리로 확장하지 않는다. 생성이 확정된 뒤 별도 후속 효과의 성공·실패는 이미 성공한 Profile Block 관계와 그 원자적 결과를 바꾸지 않는다.
 - Mute가 나중에 생성되어도 기존 Notification의 존재와 Read State는 바꾸지 않는다.
 
 ### Quote Notification
@@ -246,8 +249,8 @@ Post, Reply Parent Post, Quote의 direct Repost Source Post, Repost의 Source Po
   상세로 직접 이동하지 않는다.
 - Quote 자기 행동 억제와 원래 행동 Account 제외는 위 Profile 범위 Notification 수신 정책을 따른다.
 - Recipient가 Quote와 direct Repost Source를 각각 조회할 수 있어야 새 Quote Notification을 생성한다.
-  저장된 Notification 행의 조회는 Recipient 권한을 따른다. Related Post와 direct Source 필드는 현재 요청의 일반 Post 조회
-  권한을 적용하며, 조회할 수 없어도 행이나 다른 접근 가능한 Post의 정책을 바꾸지 않는다.
+  저장된 Notification의 조회는 Recipient 권한을 따른다. Related Post와 direct Source는 현재 요청의 일반 Post 조회
+  권한을 적용하며, 조회할 수 없어도 Notification이나 다른 접근 가능한 Post의 정책을 바꾸지 않는다.
 - 같은 Quote Post가 같은 대상 Profile에 Reply, Mention, Quote Notification 후보를 만들면 각 Type의 생성·Mute
   조건을 먼저 적용하고, 최초 선택에서 남은 후보 중 Reply, Mention, Quote 순서로 한 유형을 선택해 해당 Profile의
   수신 Account 집합에 적용한다. Account마다 서로 다른 대표 Type을 고르지 않는다. Followee Post는 독립적이다.
@@ -271,11 +274,11 @@ Post, Reply Parent Post, Quote의 direct Repost Source Post, Repost의 Source Po
   Remote Source의 승인 대기 중이거나 거절된 상태에서는 Quote Notification을 생성하지 않는다.
 - 최초 생성 판단에서 Mute·조회 권한 때문에 억제된 Quote는 나중에 조건이 풀려도 소급 생성하지 않는다.
   기능 도입 전의 Quote에도 소급 알림을 만들지 않는다. 이 정책이 적용되는 Remote Quote의 최초 승인 시점은
-  생성 판단 시점으로 인정한다. 저장된 Notification의 Quote/source 필드가 다시 조회 가능해지는 것은 새 알림 생성과 구분한다.
-- Post 삭제를 동반하지 않는 Block·공개 범위 변경 등으로 Quote 또는 direct Source를 현재 조회할 수 없어도 저장된 Notification 행은 Recipient
-  권한으로 조회한다. Related Post와 source 필드는 현재 요청의 일반 Post 조회 권한을 적용해 null/unavailable이 될 수 있다.
+  생성 판단 시점으로 인정한다. 저장된 Notification의 Quote와 direct Source가 다시 조회 가능해지는 것은 새 알림 생성과 구분한다.
+- Post 삭제를 동반하지 않는 Block·공개 범위 변경 등으로 Quote 또는 direct Source를 현재 조회할 수 없어도 저장된 Notification은 Recipient
+  권한으로 조회한다. Related Post와 direct Source는 현재 요청의 일반 Post 조회 권한을 적용해 값 없음 또는 unavailable이 될 수 있다.
   이와 같은 다른 unavailable 사유의 Best Effort 비동기 정리는 기존 정책을 따른다.
-- Post 삭제 이외의 비동기 정리 전에 조회 제한이 풀리면 저장된 행의 Quote/source 필드가 다시 조회 가능해질 수 있다. 이때 Notification ID,
+- Post 삭제 이외의 비동기 정리 전에 조회 제한이 풀리면 저장된 Notification의 Quote와 direct Source가 다시 조회 가능해질 수 있다. 이때 Notification ID,
   Read State와 최초 읽음 시각은 유지된다. 물리 정리 뒤 보존이나 복원을 보장하는 계약은 아니다.
 - 승인 철회에 따른 정리는 기존 Best Effort 정책을 따른다. Quote Post나 direct Source Post가 삭제되면 삭제 확정 뒤 위 Post 삭제 정리 정책을 따른다. 정리가 완료될 때까지 대응 Notification이 조회될 수 있으며, 정리된 Notification은 같은 Quote의 재처리·재승인으로 새로 만들거나 복원하지 않는다.
 - Quote 전용 보존 예외는 두지 않는다. Recipient 자체의 일시 비활성화·정지만으로 제거하지 않는 공통

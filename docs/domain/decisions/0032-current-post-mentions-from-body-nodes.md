@@ -15,7 +15,7 @@ Accepted
 
 ## 결정
 
-- Post가 현재 Mentioned Profile 집합을 소유한다. 새 Local 작성(새 Post·Reply·Quote와 향후 작성자 수정)과 새 Remote Note 수신은 새 본문에서 검증을 통과해 저장된 Mention node의 `profileId`만 집합에 포함한다. 반복 node는 본문에 모두 보존하고 같은 `profileId`는 현재 집합에 한 번만 포함한다.
+- Post가 현재 Mentioned Profile 집합을 소유한다. 새 Local 작성(새 Post·Reply·Quote와 향후 작성자 수정)과 새 Remote Note 수신은 새 본문에서 검증을 통과해 저장된 Mention node가 가리키는 Profile만 집합에 포함한다. 반복 node는 본문에 모두 보존하고 같은 Profile은 현재 집합에 한 번만 포함한다.
 - ActivityPub typed `Mention.href`는 [ADR 0030](./0030-post-content-mention-identity.md)의 기존 actor·Profile 검증을 거쳐 node identity의 후보가 될 수 있다. 검증 성공만으로는 현재 집합에 추가하지 않는다. 기존 URL 일치와 조회·실패 처리를 유지하며 임의 anchor 조회나 검증 완화는 하지 않는다.
 - 기존 audience 분류에서 `DIRECT` 대상인 수신 Note는 기존 자격 조건을 통과한 Mention node가 하나 이상 있어야 저장할 수 있다. 그 node는 `ACTIVE` Local Profile과 `ACTIVE` Local Instance를 가리켜야 한다. typed Mention만으로는 충분하지 않다. 나머지 수신 정책은 유지한다.
 - 기존 Post의 현재 Mentioned Profile 집합은 저장된 관계 그대로 보존하고 본문에서 다시 계산하지 않는다. Post 소유권을 옮기는 경우에도 저장된 집합을 그대로 유지한다. 내부 Hashtag 재처리처럼 기존 내용을 보존하는 작업은 새 revision을 만들더라도 현재 집합을 정확히 그대로 보존하며, 새 작성물 규칙을 과거 내용에 소급 적용하지 않는다.

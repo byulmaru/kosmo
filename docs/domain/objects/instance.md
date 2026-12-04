@@ -57,25 +57,26 @@ Remote Instance를 구분하고, safety 정책, 통신 실패 관측, 서비스 
 Instance 하나로 결정한다. 모든 Profile은 Instance 하나와 연결되며 Profile Origin은 연결된 Instance Type과 같다.
 Post와 Media의 Instance는 각각 Author Profile과 Media Profile에서 파생한다.
 
-Configured Local Instance는 Profile과 독립적인 ActivityPub server actor와 서명 키를 소유한다. 이 actor는 공용 inbox
-처리에 필요한 인증된 공개키 조회의 서명 주체다. 서명 키는 공개 Instance 조회 결과나 GraphQL 응답에 포함하지 않는다.
-인증된 조회 시작 URL의 origin이 정확히 `https://threads.net`이고 조회 주체가 이 Local Instance server actor일 때는,
-공식 handle `@kosmo`를 가진 Active Local Profile이 조회를 인증할 수 있다. Profile이 없거나 Active 상태가 아니면 server
-actor가 계속 조회를 인증한다. 이 예외는 해당 조회에만 적용되며 다른 identity와 POST 요청의 서명 주체는 바꾸지 않는다.
+Configured Local Instance는 Profile과 독립적인 ActivityPub 서버 identity와 서명 키를 소유한다. 이 서버 identity는
+공용 inbox 처리에 필요한 인증된 공개키 조회의 서명 주체다. 서명 키는 공개 Instance 조회 결과나 API 응답에 포함하지
+않는다. 인증된 조회 시작 URL의 origin이 정확히 `https://threads.net`이고 조회 주체가 이 Local Instance 서버 identity일
+때는, 공식 handle `@kosmo`를 가진 Active Local Profile이 조회를 인증할 수 있다. Profile이 없거나 Active 상태가 아니면
+서버 identity가 계속 조회를 인증한다. 이 예외는 해당 조회에만 적용되며 다른 identity와 POST 요청의 서명 주체는 바꾸지
+않는다.
 
 ## 행동
 
-| 행동                 | 행동 주체      | 대상 객체 | 입력값    | 권한                                 | 조건                                                                | 결과                                                                                     |
-| -------------------- | -------------- | --------- | --------- | ------------------------------------ | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Local Instance 등록  | 시스템         | Instance  | Domain    | `System.LocalInstanceSource`         | 같은 Domain의 Instance가 없고 Domain이 Kosmo가 운영하는 Host다      | Type=Local, Safety=Normal, Reachability=Reachable, Service=Active인 Instance가 생성된다  |
-| Remote Instance 등록 | 시스템         | Instance  | Domain    | `System.RemoteInstanceSource`        | 같은 Domain의 Instance가 없고 원격 식별이 성공했다                  | Type=Remote, Safety=Normal, Reachability=Reachable, Service=Active인 Instance가 생성된다 |
-| Domain Limit 적용    | 운영자 Account | Instance  | 사유      | `Account.Active`, `Account.Operator` | Type이 Remote이고 Safety State가 Domain Limit이 아니다              | Safety State가 Domain Limit이 되고 Safety 사유가 기록된다                                |
-| Domain Block 적용    | 운영자 Account | Instance  | 사유      | `Account.Active`, `Account.Operator` | Type이 Remote이고 Safety State가 Domain Block이 아니다              | Safety State가 Domain Block이 되고 Safety 사유가 기록된다                                |
-| Domain 제한 해제     | 운영자 Account | Instance  | 없음      | `Account.Active`, `Account.Operator` | Type이 Remote이고 Safety State가 Domain Limit 또는 Domain Block이다 | Safety State가 Normal이 되고 현재 Safety 사유가 제거된다                                 |
-| 응답 불가 관측       | 시스템         | Instance  | 실패 사유 | `System.InstanceStateSource`         | Type이 Remote이고 Reachability State가 Reachable이다                | Reachability State가 Unreachable이 되고 사유가 기록된다                                  |
-| 응답 성공 관측       | 시스템         | Instance  | 없음      | `System.InstanceStateSource`         | Remote/Active/Unreachable 상태이며 exact canonical actor가 확인됐다 | Reachability State가 Reachable이 되고 현재 Reachability 사유가 제거된다                  |
-| 원격 정지 신호 반영  | 시스템         | Instance  | 정지 근거 | `System.InstanceStateSource`         | Type이 Remote이고 Service State가 Active다                          | Service State가 Suspended가 되고 Service 사유가 기록된다                                 |
-| 원격 정지 해제 반영  | 시스템         | Instance  | 해제 근거 | `System.InstanceStateSource`         | Type이 Remote이고 Service State가 Suspended다                       | Service State가 Active가 되고 현재 Service 사유가 제거된다                               |
+| 행동                 | 행동 주체      | 대상 객체 | 입력값    | 권한                                 | 조건                                                                         | 결과                                                                                     |
+| -------------------- | -------------- | --------- | --------- | ------------------------------------ | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Local Instance 등록  | 시스템         | Instance  | Domain    | `System.LocalInstanceSource`         | 같은 Domain의 Instance가 없고 Domain이 Kosmo가 운영하는 Host다               | Type=Local, Safety=Normal, Reachability=Reachable, Service=Active인 Instance가 생성된다  |
+| Remote Instance 등록 | 시스템         | Instance  | Domain    | `System.RemoteInstanceSource`        | 같은 Domain의 Instance가 없고 원격 식별이 성공했다                           | Type=Remote, Safety=Normal, Reachability=Reachable, Service=Active인 Instance가 생성된다 |
+| Domain Limit 적용    | 운영자 Account | Instance  | 사유      | `Account.Active`, `Account.Operator` | Type이 Remote이고 Safety State가 Domain Limit이 아니다                       | Safety State가 Domain Limit이 되고 Safety 사유가 기록된다                                |
+| Domain Block 적용    | 운영자 Account | Instance  | 사유      | `Account.Active`, `Account.Operator` | Type이 Remote이고 Safety State가 Domain Block이 아니다                       | Safety State가 Domain Block이 되고 Safety 사유가 기록된다                                |
+| Domain 제한 해제     | 운영자 Account | Instance  | 없음      | `Account.Active`, `Account.Operator` | Type이 Remote이고 Safety State가 Domain Limit 또는 Domain Block이다          | Safety State가 Normal이 되고 현재 Safety 사유가 제거된다                                 |
+| 응답 불가 관측       | 시스템         | Instance  | 실패 사유 | `System.InstanceStateSource`         | Type이 Remote이고 Reachability State가 Reachable이다                         | Reachability State가 Unreachable이 되고 사유가 기록된다                                  |
+| 응답 성공 관측       | 시스템         | Instance  | 없음      | `System.InstanceStateSource`         | Remote/Active/Unreachable 상태이며 canonical 원격 identity가 정확히 확인됐다 | Reachability State가 Reachable이 되고 현재 Reachability 사유가 제거된다                  |
+| 원격 정지 신호 반영  | 시스템         | Instance  | 정지 근거 | `System.InstanceStateSource`         | Type이 Remote이고 Service State가 Active다                                   | Service State가 Suspended가 되고 Service 사유가 기록된다                                 |
+| 원격 정지 해제 반영  | 시스템         | Instance  | 해제 근거 | `System.InstanceStateSource`         | Type이 Remote이고 Service State가 Suspended다                                | Service State가 Active가 되고 현재 Service 사유가 제거된다                               |
 
 각 상태 변경 행동은 명시한 상태 차원만 바꾸며 다른 상태 차원은 유지한다. Instance Type은 생성 뒤 바꾸지 않는다.
 
@@ -95,21 +96,22 @@ actor가 계속 조회를 인증한다. 이 예외는 해당 조회에만 적용
 
 ## 조회 정책
 
-- 명시적인 qualified handle의 원격 actor discovery는 WebFinger로 canonical actor URI를 확인하는 단계이며, Actor
-  Instance 상태를 판정하기 전에 수행할 수 있다.
-- WebFinger 응답만으로 Instance 상태를 판정하거나 Reachable로 바꾸지 않는다. canonical actor URI로 식별한 Actor
-  Instance의 Safety State가 Domain Block이 아니고 Service State가 Active이며 Reachability State가 Reachable일 때 일반
-  원격 요청을 보낼 수 있다. Reachability State가 Unreachable이면 Remote Profile materialization·갱신을 위한 exact
-  canonical actor URI lookup만 허용한다. 이 lookup이 요청한 canonical identity를 확인하거나 같은 canonical actor가 직접
-  보낸 검증된 Activity를 받을 때만 Reachability State를 Reachable로 바꾸며, 실패는 상태를 바꾸지 않는다.
-- 저장된 actor 또는 cache의 존재, WebFinger 결과, 다른 actor가 해당 actor를 참조한 사실은 Reachability State를 바꾸지 않는다.
-- 저장된 canonical actor URI가 있으면 WebFinger discovery를 반복하지 않고 그 URI로 식별한 Actor Instance의 상태
+- 명시적인 qualified handle의 원격 identity 탐색은 WebFinger로 canonical URI를 확인하는 단계이며, 그 원격 identity가
+  속한 Instance의 상태를 판정하기 전에 수행할 수 있다.
+- WebFinger 응답만으로 Instance 상태를 판정하거나 Reachable로 바꾸지 않는다. canonical URI로 식별한 원격 identity가
+  속한 Instance의 Safety State가 Domain Block이 아니고 Service State가 Active이며 Reachability State가 Reachable일 때
+  일반 원격 요청을 보낼 수 있다. Reachability State가 Unreachable이면 Remote Profile materialization·갱신을 위한 해당
+  canonical URI의 정확한 조회만 허용한다. 이 조회가 요청한 canonical identity를 확인하거나 같은 canonical identity가
+  직접 보낸 검증된 Activity를 받을 때만 Reachability State를 Reachable로 바꾸며, 실패는 상태를 바꾸지 않는다.
+- 저장된 원격 identity 기록이나 캐시의 존재, WebFinger 결과, 다른 원격 identity가 해당 identity를 참조한 사실은
+  Reachability State를 바꾸지 않는다.
+- 저장된 canonical URI가 있으면 WebFinger 탐색을 반복하지 않고 그 URI로 식별한 원격 identity가 속한 Instance의 상태
   정책을 적용한다.
 - Domain Limit은 새 원격 요청을 막지 않지만 공개 Post List와 공개 검색 후보에서 해당 Remote Instance 콘텐츠를
   뺀다.
 - Domain Block은 해당 Remote Instance의 Profile, Post, Media와 관계 후보를 viewer에게 없는 것처럼 취급한다.
 - Local Instance의 Safety/Reachability/Service State는 Normal/Reachable/Active를 유지한다.
-- Instance 상태 변경 action 자체는 기존 Notification과 Read State를 동기적으로 바꾸지 않는다. 변경 때문에
+- Instance 상태 변경 행동 자체는 기존 Notification과 Read State를 동기적으로 바꾸지 않는다. 변경 때문에
   조회 불가가 된 item은 Notification 조회에서 없는 것으로 취급하고 후속 비동기 cleanup 전까지 저장 상태가 남을
   수 있다.
 - 공개 차단 목록은 제공하지 않는다.

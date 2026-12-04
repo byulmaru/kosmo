@@ -44,8 +44,8 @@ Accepted — 2026-09-10 사용자 승인. 동의 상태와 현재 승인·재승
 - PROD-792는 원격 Quote 수신부터 승인·철회와 기존 카드 표시까지의 구현, 검증, 전체 통합 검증과 이 범위의
   OpenSpec 정합성 확인·archive를 소유한다. 승인된 이 도메인 계약과 이슈 범위를 OpenSpec의 입력으로 사용한다.
 - 선행 순서는 [PROD-509](https://linear.app/byulmaru/issue/PROD-509)의 원격 Note materialization, PROD-792다.
-  기존 `projectRemoteNoteContent`, `projectRemoteNoteMedia`, `createPost`와 실제로 필요한 최소 helper를 재사용한다.
-  전체 Note projector나 두 단계 projection API는 추가하지 않는다.
+  기존 원격 Note 본문·Media 변환과 Post 작성 경로, 실제로 필요한 최소 보조 처리를 재사용한다.
+  전체 Note 변환 계층이나 두 단계 변환 API는 추가하지 않는다.
 - [PROD-793](https://linear.app/byulmaru/issue/PROD-793)의 미저장 Followers Only Source fetch,
   [PROD-365](https://linear.app/byulmaru/issue/PROD-365)의 일반 Note 수정 lifecycle,
   [PROD-431](https://linear.app/byulmaru/issue/PROD-431)의 Local Quote 작성은 별도 범위다.
@@ -56,24 +56,24 @@ Accepted — 2026-09-10 사용자 승인. 동의 상태와 현재 승인·재승
 
 - [Post](../objects/post.md)에 원격 인용 승인 상태, 수신·철회 행동과 Source 표시 정책을 추가한다.
 - Local Note 발신에서 Quote 전용 속성을 제외하는 기존 정책은 그대로 유효하다.
-- DB schema, Workflow 식별자·재시도와 구현 수단은 PROD-792와 이후 OpenSpec에서 구체화한다.
+- 저장 구조, 비동기 처리 식별자·재시도와 구현 수단은 PROD-792와 이후 OpenSpec에서 구체화한다.
 
 ## 2026-09-09 Reply Source 정렬
 
-사용자 확정에 따라 PROD-509는 검증된 PUBLIC/UNLISTED Note를 `inReplyTo` 유무와 관계없이 최초 저장한다.
-Parent는 DB identity lookup만 사용하고 미해석·기존 계약상 부적합한 경우에만 null fallback한다. DB 장애와
-예상하지 못한 오류는 전파한다. Source 자체의 identity·author·audience를 사용하며 Parent 또는 Parent 작성자로
+사용자 확정에 따라 PROD-509는 검증된 Public/Unlisted Note를 `inReplyTo` 유무와 관계없이 최초 저장한다.
+Parent는 이미 저장된 identity로만 찾고, 찾지 못하거나 기존 계약상 부적합한 경우에만 Reply Parent 없이 저장한다.
+저장소 장애와 예상하지 못한 오류는 처리 실패로 전파한다. Source 자체의 identity·author·audience를 사용하며 Parent 또는 Parent 작성자로
 대체하지 않는다. Parent fetch·재귀 materialization·기존 fallback 관계 update/backfill은 PROD-506의 후속 범위다.
 Quote 승인·Source 노출 및 PROD-793의 Followers Only signed-fetch 책임은 유지한다.
 
 ## 2026-09-10 최신 계약 동기화
 
 - PROD-661은 PROD-509에 흡수되어 별도 선행 구현이 아니다. PROD-465 → PROD-509 → PROD-792 →
-  PROD-793의 의존 순서를 따른다. 기존 content/media helper와 core `createPost`, 실제 필요한 최소 helper를
-  재사용하며 전체 Note projector나 두 단계 projection API를 요구하지 않는다.
+  PROD-793의 의존 순서를 따른다. 기존 원격 Note 본문·Media 변환과 Post 작성 경로, 실제 필요한 최소 보조 처리를
+  재사용하며 전체 Note 변환 계층이나 두 단계 변환 API를 요구하지 않는다.
 - PROD-509의 Media·작성자 저장 경계는 확정됐다. 신규 Note는 기존 Media 선택·검증과 10,000자 수신 한계를
   적용하고, Note 검증과 exact author identity 확인을 신규 작성자 저장보다 먼저 수행한다. 유효한 Actor/Profile과
-  Instance의 독립 commit은 후속 Post 실패·중복 때문에 보상 삭제하지 않는다. Post 관련 관계는 기존 transaction을 따른다.
+  Instance는 Post와 별도로 저장이 확정되며 후속 Post 실패·중복 때문에 보상 삭제하지 않는다. Post 관련 관계는 기존 원자성 경계를 따른다.
 - PROD-509는 Spec Gate 승인 후 구현 PR #826이 리뷰 중이다. main에 병합된 선행 결과로 간주하지 않으며,
   PROD-792 구현 착수 시 최종 공개 계약·검증 결과와 Stack 부모를 다시 확인한다.
 - PROD-793은 검증된 Source URI↔expected author와 그 근거를 전달하는 production 경로 및 private Source
@@ -101,7 +101,7 @@ hydration/serialization 회귀, PROD-792의 Quote/QuoteAuthorization 계약을 �
 ## 2026-09-17 Update 표현 범위 확정
 
 사용자는 PROD-792에서 인증된 embedded `Update(Note)`만 지원하도록 확정했다. embedded Note의 승인 참조
-추가·교체·제거를 처리하되, FEP 타인 Quote에만 재검증과 PENDING 전이를 적용하고 자기 인용과 legacy의
+추가·교체·제거를 처리하되, FEP 타인 Quote에만 재검증과 Pending 전이를 적용하고 자기 인용과 legacy의
 승인서 면제를 유지한다. IRI-only Update의 원격 Note fetch·hydration과 authorization-only Update 표현은
 일반 fetch 경계를 넓히지 않기 위해 후속 범위로 둔다.
 

@@ -1,16 +1,16 @@
 # Post Content Hashtag renderer
 
-Local Post·Reply·Quote 본문에서 서버가 확인한 Hashtag를 원래 occurrence 위치에 inline으로 표시한다. 본문 text와
-Hashtag identity 관계를 함께 사용하며, 클라이언트가 raw text를 다시 파싱해 대상을 추측하지 않는다.
+Local Post·Reply·Quote 본문에서 서버가 확인한 Hashtag를 원래 등장 위치에 inline으로 표시한다. 서버가 확인해 준
+Hashtag만 Hashtag로 표시하며, 본문 글자를 다시 해석해 대상을 추측하지 않는다.
 
 ## 표시
 
 - 작성된 `#` 표기, 대소문자, 등장 순서와 반복 occurrence를 유지한다. Hashtag 이름을 chip이나 별도 목록으로 분리하지 않는다.
 - Hashtag는 기존 본문 typography와 text layout을 사용한다. 앞뒤 문장과 같은 inline text로 줄바꿈한다.
-- 인터랙티브 게시물 본문에서 Hashtag는 서버가 제공한 Global ID의 공개 게시물 목록으로 이동한다. 원래 token을
-  inline link로 표시하고, link activation은 부모 게시물 press로 전파하지 않는다.
-- 미리보기 등 `interactive=false`인 본문에서는 Hashtag를 원래 token의 static text로 유지한다.
-- Web·Android·iOS에서 interactive 본문은 inline link semantics를, noninteractive 미리보기는 원래 text semantics를 사용한다.
+- 대화형 게시물 본문에서 Hashtag는 그 Hashtag의 공개 게시물 목록으로 이동한다. 원래 표기를 inline link로
+  표시하고, link를 실행해도 부모 게시물 이동이 함께 일어나지 않는다.
+- 미리보기 등 비대화형 본문에서는 Hashtag를 원래 표기의 일반 텍스트로 유지한다.
+- Web·Android·iOS에서 대화형 본문은 inline link 의미를, 비대화형 미리보기는 일반 텍스트 의미를 사용한다.
 
 ## 범위
 

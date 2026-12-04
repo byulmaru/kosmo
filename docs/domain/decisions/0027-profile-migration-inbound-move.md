@@ -24,8 +24,8 @@ identity, `alsoKnownAs` 표현, Local·Remote Follow 정책과 기존 follower �
   aliases를 별도 사용자 입력이나 독립적인 Profile 속성으로 관리하지 않는다.
 - inbound `Move`는 인증된 ActivityPub actor와 object가 같은 canonical Actor URI일 때만 처리한다. target은 기존
   canonical Actor identity로 해석하고, target actor의 `alsoKnownAs`에는 exact source URI가 있어야 한다. 기존
-  Actor 종류를 사용하며 Person으로 한정하지 않는다. Inbox 처리는 Workflow의 durable admission이 성공한 뒤
-  완료하며, target 해석·거부와 follower 이전은 admission 뒤 비동기 수행한다.
+  Actor 종류를 사용하며 Person으로 한정하지 않는다. Inbox 처리는 follower 이전 처리가 유실되지 않게 접수된 뒤
+  완료하며, target 해석·거부와 follower 이전은 접수 뒤 비동기로 수행한다.
 - inbound Move는 remote-to-local과 remote-to-remote target을 지원한다. 준비 관계가 있는 target Profile과
   remote-to-remote target은 각각 target Profile에 존재하는 Follow Approval Policy를 따른다.
 - Settings의 `다른 서비스에서 이전` entry는 기능 공개 플래그와 관계없이 항상 표시한다. `계정 이전`의 source 준비
@@ -51,10 +51,10 @@ identity, `alsoKnownAs` 표현, Local·Remote Follow 정책과 기존 follower �
 - 반복 수신은 이미 존재하는 source·target identity와 기존 Follow/Follow Request lifecycle의 멱등성·재시도로
   수렴한다. target Follow 또는 Pending Follow Request가 수신·실행 시작 시 이미 있으면 source 관계를 유지하고,
   이번 실행이 target 관계 또는 요청을 새로 생성한 경우에만 생성 성공 뒤 source 관계를 제거한다. target 생성 뒤 source
-  제거 전에 처리가 중단되어 기존 Temporal 재시도가 target 상태만 관찰하면 source 관계가 남을 수 있으며, 이를 보정하는
-  migration receipt·ledger는 두지 않는다. 중단된 이전은 기존 Temporal 재시도로 재개하며, 서버 간 receipt 도착 순서는
+  제거 전에 처리가 중단되어 기존 비동기 처리 재시도가 target 상태만 관찰하면 source 관계가 남을 수 있으며, 이를 보정하는
+  migration receipt·ledger는 두지 않는다. 중단된 이전은 기존 비동기 처리 재시도로 재개하며, 서버 간 receipt 도착 순서는
   보장하지 않고 Follow와 Unfollow의 동시 race를 허용한다.
-- 이 결정은 migration 전용 generation protocol이나 저장 table·ledger·effect 구조를 정하지 않는다. 기존
+- 이 결정은 migration 전용 generation protocol이나 저장 구조·ledger·후속 처리 구조를 정하지 않는다. 기존
   Profile과 Follow domain contract를 구현 경계에서 재사용한다.
 
 ## 이유
@@ -79,7 +79,7 @@ cross-server 순서와 드문 Follow/Unfollow race는 제품 보장으로 승격
   source 관계 보존, 새 target 상태가 생성된 경우의 source 관계 제거 순서를 소유한다.
 - inbound ActivityPub Move만 후속 계약 대상이며, outgoing Kosmo Move·일반 계정 이동/서버 이전 UI·게시물·미디어·
   팔로잉을 포함한 전체 데이터 이전과 팔로우 가져오기/내보내기는 별도 결정 없이는 추가하지 않는다.
-- Move delivery receipt의 전역 순서와 migration 전용 persistence/effect 구조는 이 결정의 보장·범위에 포함하지 않는다.
+- Move delivery receipt의 전역 순서와 migration 전용 저장·후속 처리 구조는 이 결정의 보장·범위에 포함하지 않는다.
 
 ## 근거
 
@@ -94,7 +94,7 @@ cross-server 순서와 드문 Follow/Unfollow race는 제품 보장으로 승격
   정의한다.
 - [Follow Relationship](../objects/follow-relationship.md)은 새 target 관계 또는 요청 선저장 후 source 관계를
   제거하고, 기존 target 상태에서는 source 관계를 보존하는 Follow 이전과 self-follow 관계의 이전 제외 경계를 정의한다.
-- 2026-11-03 `PROD-1279`는 `profile-migration` 기능 공개 플래그를 Settings 진입점의 visibility gate에서 제거했다.
+- 2026-11-03 `PROD-1279`는 Profile Migration 기능 공개 플래그를 Settings 진입점의 visibility gate에서 제거했다.
   진입점은 항상 표시하고 두 section의 control에는 기존 권한 조건을 유지한다. 같은 destination의 `팔로잉 가져오기`는
   기존 별도 가져오기 동작을 함께 보여 주며, 이 UI 변경은 이 ADR의 승인 날짜나 Profile Migration source·target 및
   inbound Move 계약을 변경하지 않는다.

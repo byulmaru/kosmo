@@ -41,9 +41,9 @@ Profile Domain Block은 Owner Profile이 Target Instance 전체를 개인적으�
 
 - Target Instance의 Profile, Post, Media는 Owner Profile에게 직접 접근, Post List, 검색, Notification에서
   없는 것처럼 취급한다.
-- Block 생성·제거 action 자체는 기존 Notification과 Read State를 동기적으로 바꾸지 않는다. Block 때문에
-  조회 불가가 된 item은 Notification 조회에서 없는 것으로 취급하고 후속 비동기 cleanup 전까지 저장 상태가 남을
-  수 있다.
+- Block 생성·제거 행동 자체는 기존 Notification과 Read State를 동기적으로 바꾸지 않는다. Block 때문에
+  조회 불가가 된 Notification은 Notification 조회에서 없는 것으로 취급하며, 후속 비동기 정리 전까지 저장된
+  채 남을 수 있다.
 
 ## 확정 용어
 

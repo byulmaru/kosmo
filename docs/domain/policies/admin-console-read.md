@@ -34,7 +34,7 @@ Admin Console v1은 객체별 권한을 나누지 않는 all-or-nothing 접근 �
 | 허용되지 않은 tailnet 주체 또는 일반 workload의 proxy 우회 |  금지   |  금지   |   금지   |            금지            |         금지          |
 
 Tailscale 접근 정책은 누가 Admin Console entry에 연결할 수 있는지를 결정한다. 애플리케이션은 그 결정을
-`account.read`, `profile.read` 같은 action으로 다시 나누거나 identity header에서 추론하지 않는다. 신뢰된
+Account 읽기, Profile 읽기 같은 객체별 action으로 다시 나누거나 identity header에서 추론하지 않는다. 신뢰된
 proxy를 우회한 일반 workload의 ClusterIP, Pod IP 또는 공개 ingress 경로는 Admin Console 읽기 경계가 아니다.
 Kubernetes node 자체와 kubelet을 포함한 node-origin 연결은 이미 node 권한을 가진 신뢰된 인프라 주체로 보고
 이번 위협 모델의 차단 대상에서 제외한다.
@@ -80,8 +80,8 @@ Followers Count, Following Count, 작성한 Post의 수와 조회 대상 Post �
 하고 Origin, State, Instance Domain으로 필터링할 수 있다. Instance Domain 필터는 도메인이 일치하는 Instance에
 속한 Profile을 반환한다. 기본 목록은 모든 Origin, State, Instance를 포함한다.
 
-`Followers Count`와 `Following Count`는 저장된 best-effort Follow Relationship count다. Post 수와 가장 최근 시각
-(`lastPostedAt`)은 해당 Profile이 작성한 모든 active Post에서 계산하며 Visibility와 무관하게 Reply, Quote, Content
+`Followers Count`와 `Following Count`는 저장된 best-effort Follow Relationship count다. Post 수와 가장 최근 시각은
+해당 Profile이 작성한 모든 active Post에서 계산하며 Visibility와 무관하게 Reply, Quote, Content
 없는 Repost도 포함하고 삭제된 Post는 제외한다. Lifecycle 또는 Suspension State는 Post count, 가장 최근 시각 또는
 Profile Posts 목록의 필터가 아니다.
 
@@ -118,8 +118,8 @@ Followers Count와 Following Count는 Profile의 소셜 관계 count이며 Membe
 ### Local Profile 기본 게시 공개 범위 변경
 
 Admin Console Viewer는 [PROD-1299](https://linear.app/byulmaru/issue/PROD-1299)에 따라 Local Profile의 기본 게시
-공개 범위만 변경할 수 있다. 허용 값은 `PUBLIC`, `UNLISTED`, `FOLLOWERS`이며 Remote Profile에는 이 control을
-제공하지 않는다. legacy `null` 값은 UI에서 `UNLISTED`로 표시한다. 변경은 이후 새 Post의 기본 공개 범위에만
+공개 범위만 변경할 수 있다. 허용 값은 Public, Unlisted, Followers Only이며 Remote Profile에는 이 control을
+제공하지 않는다. 기본 게시 공개 범위가 저장되지 않은 기존 Profile은 화면에서 Unlisted로 표시한다. 변경은 이후 새 Post의 기본 공개 범위에만
 영향을 주며 이미 작성된 Post는 변경하지 않는다.
 
 이 변경은 기존 Tailscale 접근 경계만 사용한다. Profile Owner/Member 관계나 `Account.Operator` 사실을
@@ -160,7 +160,7 @@ ActivityPub에서 기존에 저장된 정지 상태를 해석하는 규칙을 �
 - 활성 로컬·원격 Profile을 정지할 수 있다. 정지된 Profile을 해제하면 활성 상태가 된다.
 - 활성 또는 응답 불가인 원격 Instance를 정지할 수 있다. 정지된 원격 Instance를 해제하면 활성 상태가 된다.
 - 정지 시 사유를 선택적으로 입력할 수 있다. 현재 정지 사유는 상태와 함께 바뀌며, 정지를 해제하면 지운다.
-- 인스턴스 정지 전에 홈 타임라인에 들어간 게시물은 기존 캐시 정책에 따라 캐시에서 제거될 때까지 노출될 수 있다.
+- Instance 정지 전에 Home Post List에 들어간 Post는 Home 파생 목록의 기존 보존 정책에 따라 목록에서 빠질 때까지 노출될 수 있다.
 
 ## Account-Profile Membership 조회
 

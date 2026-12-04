@@ -38,11 +38,9 @@ Post Content, 검색 원문, Follow 대상 Profile ID도 수집하지 않는다.
 | `search_result_selected` | `tab`                                                                                                                                | 포함             | 해당 없음                                |
 
 `available_profile_count`는 해당 Account가 관측 당시 **동시에 선택할 수 있는** Profile의 수를 나타내는
-Person 속성이다. 기존
-`me.profiles` 조회와 `selectProfile`이 공유하는 조건대로 Account-Profile Membership이 있고, Profile이
+Person 속성이다. Account-Profile Membership이 있고, Profile이
 `ACTIVE`이며 Instance가 `SUSPENDED`가 아닌 Profile을 센다. Owner/Member와 Local/Remote를 모두
-포함한다. `UniversalShell`의 기존 `me.profiles` Relay 조회에서 인증 Account의 목록이 처음 확인되거나
-count가 달라질 때 기존 `identify` 경로로 갱신한다. 알려진 `0`은 그대로 보내고 목록을 알 수 없으면
+포함한다. 알려진 `0`은 그대로 보내고 목록을 알 수 없으면
 갱신하지 않는다. Relay `store-and-network`는 캐시 결과를 먼저 줄 수 있으므로 이 값은 강한 서버 시점
 snapshot이 아니다. Profile ID 목록과 Membership 상태는 별도 분석 속성으로 보내지 않는다.
 PostHog SDK의 Person 갱신 `$set` 및 최초 `$identify`와 이후 이벤트의 과거 Person 속성을 자격 관측에
@@ -53,17 +51,9 @@ PostHog SDK의 Person 갱신 `$set` 및 최초 `$identify`와 이후 이벤트�
 선택에는 `selection_cause=auto`를 붙인다. 선택 직전 Profile이 있으면 `previous_profile_id`를 붙인다.
 HogQL은 `direct`이고 이전 ID가 있으며 성공한 도착 ID와 다를 때만 직접 전환으로 센다. `follow_succeeded`는
 성공 이벤트의 행동 Profile ID를 그대로 재사용한다. 새 클라이언트 `post_created`는 접수한 Profile과 선택한
-visibility를 사용하며, 유효한 Post ID 또는 `acceptedRequest.id` 응답 분기에서 한 번 기록한다. Pending 응답의
-`post: null`도 포함하고, 같은 분기에 접수 ID가 있으면 부분 GraphQL 오류가 함께 있어도 기록한다.
+visibility를 사용한다.
 `ai_prohibit_image_count`는 제출 snapshot에서 필터를 선택한 이미지 수이며, 이 멀티 Profile 계산에는 사용하지
-않는다. Network error나 접수 ID가 없는 응답에는 기록하지 않으며 접수 뒤 게시 처리 실패·취소도 기록을 회수하지
-않는다. 별도 Worker `post_created`의 Profile과 visibility는 commit된 Post row에서 읽는다. Worker capture를
-명시적으로 요청하면 첫 Post 요청 admission에서
-해당 client의 SDK가 ready·enabled 상태이고 opt-out되지 않았을 때만 Web·Native platform을 snapshot에 고정한다.
-signal이 없거나 SDK가 not-ready·disabled·opted-out이면 Post 처리는 계속되지만 Worker event는 보내지 않는다. 같은
-request ID의 재전송이나 이후 SDK 상태 변화는 처음 snapshot을 바꾸지 않는다. 서버 capture는 row가 없거나
-`actorAccountId`가 null이면 건너뛰며, 기존 Account identity에 대한 일반 Person 처리를 유지한다. system
-`database_counts_snapshot`의 `$process_person_profile: false` 설정은 복사하지 않는다. 일반 Composer 흐름은 Worker
+않는다. 별도 Worker `post_created`의 Profile과 visibility는 commit된 Post row에서 읽는다. 일반 Composer 흐름은 Worker
 capture를 요청하지 않아 동일한 UI 제출에서 두 event가 발생하지 않는다.
 
 일반 SDK event와 새 클라이언트 `post_created` event의 `uuid`와 capture 시각은 PostHog SDK가 생성한다. 클라이언트
@@ -241,8 +231,7 @@ distinct Account 수가 분모다. 비교 주가 아직 완료되지 않았다�
 
 ## 합성 대조 기준
 
-기존 앱 집계 fixture의 기준 주 기대값을 HogQL 대조 기준으로 유지한다. 앱 집계 모듈과 그 전용 테스트는
-제거했다. 저장 쿼리에 같은 raw observation을 주입한 read-back 전에는 아래 값이 실제 HogQL 실행 결과와
+기존 앱 집계 fixture의 기준 주 기대값을 HogQL 대조 기준으로 유지한다. 저장 쿼리에 같은 raw observation을 주입한 read-back 전에는 아래 값이 실제 HogQL 실행 결과와
 같다고 주장하지 않는다.
 
 | 값                            | 기대값 |

@@ -1,8 +1,7 @@
 # Post Action Bar
 
 Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 한 줄에 배치하는 공용 UI다.
-각 action의 fragment, mutation과 상태 소유권은 해당 private child가 가지며, Bar는 고정 순서와 공통 control
-표현을 조립한다.
+각 action은 자기 상태와 동작을 스스로 소유하고, Bar는 고정 순서와 공통 control 표현만 조립한다.
 
 ## Figma geometry
 
@@ -10,7 +9,7 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
 
 - `Platform=Web`은 기존 source node [`2184:3966`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=2184-3966)를 보존하며 Bar와 visual/layout control 높이가 28px이다. Web runtime의 실제 interactive rectangle은 이 row를 세로로 위아래 4px씩 덮는 36px 높이를 사용한다. `05 Screens - Web`과 [`01 Mobile Web exceptions`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=1938-880) consumer만 이 variant를 상속한다.
 - `Platform=iOS`는 44pt, `Platform=Android`는 48dp인 Native target variant다. glyph·count·state layer와 내부 visual control은 28px을 유지하고 투명 touch-target wrapper만 세로로 확장한다. 28px visual은 wrapper의 세로 중앙에 두어 iOS는 위·아래 8pt, Android는 위·아래 10dp를 남긴다. More wrapper는 각각 44×44pt, 48×48dp이며 28px visual을 세로 중앙·가로 오른쪽에 맞춰 content column 끝선을 보존한다. 나머지 action slot 너비는 50px을 유지한다. Android canonical Home [`4524:3985`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4524-3985)·Local [`4524:4139`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4524-4139), iOS Home [`6619:7918`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6619-7918)과 iOS post-detail [`1943:2837`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=1943-2837)이 해당 source를 소비한다. 이 Figma consumer 연결은 runtime 적용 완료 증거가 아니다.
-- Bar는 가용 너비를 채우고 Reply control slot의 왼쪽 경계와 More control slot의 오른쪽 경계를 PostBody가 사용하는 content column의 양끝에 맞춘다. 나머지 action은 그 사이를 `space-between`으로 분배한다. Figma의 302px frame은 기준 viewport의 측정값이며 production 고정 너비가 아니다.
+- Bar는 가용 너비를 채우고 Reply control slot의 왼쪽 경계와 More control slot의 오른쪽 경계를 본문이 사용하는 content column의 양끝에 맞춘다. 나머지 action은 그 사이를 `space-between`으로 분배한다. Figma의 302px frame은 기준 viewport의 측정값이며 production 고정 너비가 아니다.
 - Web의 Reply, Repost, Reaction, Bookmark layout slot은 최소 50px이고 More slot은 28px이다. 실제 target은 count가 있으면 숫자 `0`도 표시값으로 취급해 `왼쪽 6px + glyph 16px + gap 4px + 렌더된 count + 오른쪽 6px`을 HUG하고, count가 없으면 28×36px이다. leading Reply target은 slot 시작점에 맞춰 target·state layer가 content column의 왼쪽 경계에서 시작하고 glyph는 그보다 6px 안쪽에 둔다. Repost·Reaction·Bookmark target은 각 slot 가운데에 유지하며 target이 50px보다 넓을 때만 slot도 함께 늘린다. More glyph는 28px target 가운데에 둔다. action 사이의 분배 여백 전체를 interactive rectangle으로 확장하거나 인접 target과 겹치게 하지 않는다.
 - Native의 Reply, Repost, Reaction, Bookmark target 너비는 각각 50px이다. Reply·Repost·Reaction의 glyph와 count 묶음은 target 가운데에 둔다. Bookmark target 안의 28px IconOnly visual과 More의 28px visual을 각각 오른쪽에 맞추고 두 target 사이 gap을 0으로 둔다. 따라서 iOS는 `50 + 44`, Android는 `50 + 48`인 인접 target을 만들며 hit area를 겹치지 않고 More target 오른쪽 경계를 content column 끝에 맞춘다.
 - 모든 glyph의 visual box는 16×16px, glyph와 count 사이는 4px다. count는 16px 한 줄이며 icon과 시각 중심을 맞춘다.
@@ -18,7 +17,7 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
 - Web의 trailing group은 Bookmark 50px, 간격 4px, More 28px을 묶은 exact 82px이며 Bar의 오른쪽 끝에 맞춘다.
 - Reaction은 `HeartPlus` glyph를 사용한다.
 - pending spinner, selected·pressed·disabled visual은 같은 28px slot 안에서 layout을 바꾸지 않는다. focus indicator와 accessible name·state는 확장된 Web interactive rectangle에서도 유지한다.
-- Action Bar의 Reply는 외부 Composer가 공급하는 controlled `expanded`와 default·disabled만 표현한다. Reply 제출 중 spinner·입력 차단은 Composer의 `답글 게시` 버튼이 소유하며 Action Bar에 별도 pending 상태로 중복 표현하지 않는다.
+- Action Bar의 Reply는 외부 Composer가 정하는 `expanded`와 default·disabled만 표현한다. Reply 제출 중 spinner·입력 차단은 Composer의 `답글 게시` 버튼이 소유하며 Action Bar에 별도 pending 상태로 중복 표현하지 않는다.
 - `/bookmarks` 목록의 Bookmark action은 저장된 상태에서 파생한 `Selected`를 사용한다. Compact와 Full 모두
   같은 `PostListItem` source와 `itemSpacing=0` stack rhythm을 유지하며 선택 상태 때문에 목록 간격을 바꾸지 않는다.
 - Figma Action은 내부 상하 padding 4px을 포함한다. 2026-09-12 승인된 Web production target에서
@@ -42,8 +41,8 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
   목록 전용 Action Bar slot 상단 8px·하단 0을 사용한다. 좌우는 mobile presentation에서 `spacing.lg` 16px,
   compact·full에서 `spacing.sm` 8px을 사용한다. PROD-936은 Native의 좌우 `spacing.lg` 16px과
   iOS 44pt·Android 48dp target을 같은 공용 production 경계에 적용한다. Native Bar와 slot은 target 높이를
-  실제 layout에 포함하며, 부모 밖으로 확장하는 `hitSlop`이나 고정 28px 부모 안의 overlap을 사용하지 않는다.
-  코드·렌더 검증과 실제 Native touch·focus 검증은 별도 증거로 기록한다.
+  실제 layout에 포함하며, 부모 밖으로 확장하는 `hitSlop`이나 고정 28px 부모 안의 겹침을 사용하지 않는다.
+  자동 검증과 실제 Native touch·focus 검증은 별도 증거로 기록한다.
 
 ## Reply count
 
@@ -51,9 +50,8 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
 - Home·Local·Profile·Bookmarks 목록, Post 상세와 스레드, Media Viewer의 공용 Action Bar에서 같은
   Reply 수를 표시한다. 숫자가 1 이상이면 Reply glyph 옆에 표시하고, 0이면 숫자를 생략한다. 조회 실패나
   미제공을 0으로 바꾸거나 별도 숫자로 표시하지 않는다.
-- 기존 locale 기반 `Intl.NumberFormat` compact notation, glyph와 count 간격, 색상과 플랫폼별 target을
-  유지한다. 제공된 0도 렌더할 수 있는 공용 control의 표현 능력은 유지하며, production Reply가 0을
-  생략하는 정책과 구분한다.
+- 기존 locale 기반 축약 숫자 표기, glyph와 count 간격, 색상과 플랫폼별 target을 유지한다. 공용 control은
+  0도 표시할 수 있게 유지하며, 실제 Reply가 0을 생략하는 정책과 구분한다.
 - 표시된 Reply 수는 보조 기술로도 확인할 수 있어야 한다. Reply의 accessible name과 기존 expanded·disabled
   의미를 유지하고, 숫자를 별도 클릭 영역이나 새 navigation으로 만들지 않는다.
 - 순수 Repost의 Reply는 기존처럼 바깥 contentless Post 기준 disabled다. 직접 Repost Source의 Reply 수를
@@ -103,8 +101,8 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
   넓은 surface용 `color/state/pressed-subtle` overlay를 적용한다. overlay는 `radius/md`로 둥글게 처리하고 row divider는 직선으로 유지한다.
   pressed가 hover보다 우선하며 release·cancel·leave 뒤에는 남은 입력
   상태 또는 resting canvas로 돌아간다.
-- 카드 hover는 Web의 touch가 아닌 mouse·pen pointer가 카드 root host 안에 있는 동안 중첩 control 위에서도 유지한다. 중첩 control의 hover·pressed feedback은 각 Pressable의 platform input state를 따르고, 카드 pressed는 상세로 이동하는 비상호작용 배경 responder의 입력을 따른다. 안쪽 행·본문 바깥·attribution·인용 배경에서도 같은 카드 overlay를 표시하고, release·cancel·스크롤 전환이나 배경 경계 이탈로 탭이 취소되면 즉시 해제한다. 독립 링크·미디어·CW 버튼·게시글 액션·열린 메뉴 입력은 카드 pressed와 navigation을 활성화하지 않는다. Content Warning은 조상 hover 억제 계약이 없다.
-- 이 feedback surface는 별도 navigation target이나 접근성 role을 추가하지 않는다. Action Bar는 실제 PostBody·Source
+- 카드 hover는 Web의 touch가 아닌 mouse·pen pointer가 카드 root host 안에 있는 동안 중첩 control 위에서도 유지한다. 중첩 control의 hover·pressed feedback은 각 control의 플랫폼 입력 상태를 따르고, 카드 pressed는 상세로 이동하는 비대화형 배경 영역의 입력을 따른다. 안쪽 행·본문 바깥·attribution·인용 배경에서도 같은 카드 overlay를 표시하고, release·cancel·스크롤 전환이나 배경 경계 이탈로 탭이 취소되면 즉시 해제한다. 독립 링크·미디어·CW 버튼·게시글 액션·열린 메뉴 입력은 카드 pressed와 navigation을 활성화하지 않는다. Content Warning은 조상 hover 억제 계약이 없다.
+- 이 feedback surface는 별도 navigation target이나 접근성 role을 추가하지 않는다. Action Bar는 실제 본문·Source
   navigation target과 content-level sibling으로 남는다. 작성자·시간·본문·미디어·Action Bar의
   기존 입력과 이벤트 분리, 구분선 및 Light·Dark token mapping을 그대로 유지한다.
 
@@ -114,7 +112,7 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
 - 타래 조상·하위 행은 각 행의 상세로, 현재 행은 현재 Post의 canonical 상세로 이동한다. 각 버튼의 기존 액션 대상과 Reply 가능 여부는 유지한다.
 - 버튼의 glyph·숫자·투명 내부 영역과 Web visual row 위아래로 확장된 target은 해당 액션만 실행한다. disabled/pending target도 상세 이동으로 전환하지 않으며, 그 target 밖에 남은 slot 여백은 상세 이동을 유지한다.
 - 이동하는 Web 여백은 pointer 커서를 표시한다. 드래그·영역 밖 release·스크롤로 취소된 입력은 상세를 열지 않는다. 개별 메뉴·포커스·닫힘, CW·미디어·본문 링크와 Native 버튼 target·스크롤 양보는 유지한다.
-- Action Bar를 본문·Source navigation의 sibling으로 유지하며 전체 toolbar를 하나의 Link/Pressable로 감싸지 않는다. Reaction Summary와 작성자 여백의 기존 경계는 변경하지 않는다.
+- Action Bar를 본문·Source navigation의 sibling으로 유지하며 전체 toolbar를 하나의 링크나 버튼으로 감싸지 않는다. Reaction Summary와 작성자 여백의 기존 경계는 변경하지 않는다.
 
 ## Surface 배치
 
@@ -133,10 +131,10 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
   이 border와 padding은 thread connector용 gutter가 아니다. Reply surface가 닫힌 기본 상태에서는 빈 Composer
   wrapper를 렌더링하지 않고 Engagement 아래부터 current row 끝까지 4px을 둔다. current row 뒤에는 별도
   thread divider를 렌더링하지 않으며 current row 상단의 16px은 유지한다. Action Bar의 28px visual geometry는 바꾸지 않는다.
-- 2026-09-12 사용자 승인 후 Figma `PostListItem` Center 4종과 `PostLayout` Center 3종을 기존 `space/8`·`space/12`
-  토큰으로 동기화했다. 목록 위12·아래8, 상세 frame 상하12와 Native 원본 비변경을 readback했다.
-- Action Bar는 `PostBody` 또는 Source presentation과 같은 content-level sibling이며 본문, 작성자, 생성 시각,
-  Source preview의 실제 navigation `Link`나 action `Pressable` 안에 중첩하지 않는다.
+- Figma `PostListItem` Center 4종과 `PostLayout` Center 3종은 이 여백을 기존 `space/8`·`space/12` 토큰으로
+  표현하고, Native 원본 여백은 바꾸지 않는다.
+- Action Bar는 본문 또는 Source presentation과 같은 content-level sibling이며 본문, 작성자, 생성 시각,
+  Source preview의 실제 이동 링크나 action 버튼 안에 중첩하지 않는다.
 - 일반 Post는 본문 뒤, 순수 Repost는 Source presentation 뒤, Quote는 자체 본문과 Source preview 뒤에 Action
   Bar를 둔다. 상세의 metadata가 있으면 metadata 뒤에 둔다.
 - Quote 목록은 Source preview의 내부 하단 padding 4px을 유지하고 마지막 presentation과 Action Bar 사이를
@@ -146,16 +144,16 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
   Source preview와 Action Bar를 함께 아래로 밀어 Source preview의 하단 1px border와 둥근 모서리를 자르지 않는다.
 - direct Quote Source preview는 기본 fill을 갖지 않고 주변 Post background와 같은 평면을 유지하며 semantic
   border로만 경계를 구분한다. Web에서 source navigation이 활성인 preview는 root 전체에 semantic
-  `stateHover` overlay를 적용한다. `interactive=false`인 Composer preview와 Native에는 hover fill을 적용하지
+  `stateHover` overlay를 적용한다. 비대화형 Composer preview와 Native에는 hover fill을 적용하지
   않는다. 본문과 Source preview 안의 클릭 가능한 외부 링크는 mode별
   semantic `actionLinkBase`와 기존 밑줄을 사용하며 Post·Source navigation과 입력을 분리한다.
 - 순수 Repost의 본문·생성 시각 affordance는 Repost 자체가 아니라 Source detail로 이동한다. Repost Author와
   Source Author affordance는 각각 해당 Profile로 이동한다.
 - 순수 Repost 아래 Action Bar의 Reply는 바깥 contentless Repost의 Reply 계약을 유지해 disabled로 표시한다.
   Repost·Reaction·Bookmark·More는 화면에 표시한 direct Source Post를 대상으로 동작한다. 따라서 Repost
-  menu의 선택 상태, count와 생성·취소 identity도 Source fragment에서 파생한다.
+  menu의 선택 상태, count와 생성·취소 대상도 표시한 Source Post를 기준으로 한다.
 - Quote의 자체 본문 affordance는 Quote detail로 이동하고 Source preview만 Source detail로 이동한다.
-- `PostSourcePresentationView`의 바깥 Post와 nested Source 작성자 행은 생성 시각 Link의 최소 44×44px target을 유지하고, 시간 label을 그 target 안에서 오른쪽 정렬해 preview의 오른쪽 content inset에 맞춘다.
+- Source preview를 포함한 Post의 바깥 작성자 행과 중첩 Source 작성자 행은 생성 시각 링크의 최소 44×44px target을 유지하고, 시간 label을 그 target 안에서 오른쪽 정렬해 preview의 오른쪽 content inset에 맞춘다.
 - 순수 Repost의 `{displayName}님이 재게시함` attribution은 `typography.sm`의 14/20 line box에 맞추고 바로
   아래 Source 표준행과의 추가 간격을 두지 않는다. Web의 Profile text link는 inline target 예외를 사용하며,
   Native target과 인접 Source link 비중첩은 출시 전 runtime gate에서 다시 검증한다.
@@ -222,18 +220,18 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
 
 - Mobile Target consumer section [`6772:10989`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6772-10989)은
   Repost·Quote menu Light/Dark, More menu Light와 Delete confirmation Light/Dark를 기존 ActionMenu·ModalSheet
-  source로 조립한다. 이 화면 집합은 runtime menu mutation·focus·dismiss 완료 증거가 아니다.
-- Repost trigger는 선택 여부와 관계없이 mutation을 즉시 실행하지 않고 action menu를 연다.
+  source로 조립한다. 이 화면 집합은 실제 메뉴 동작·focus·dismiss 완료 증거가 아니다.
+- Repost trigger는 선택 여부와 관계없이 재게시 요청을 즉시 보내지 않고 action menu를 연다.
 - 현재 Profile이 Source를 Repost하지 않았으면 메뉴에 `재게시하기`, 이미 Repost했으면 `재게시 취소`를
-  표시한다. 항목을 선택하고 메뉴가 닫힌 뒤 해당 mutation을 시작한다.
+  표시한다. 항목을 선택하고 메뉴가 닫힌 뒤 해당 요청을 시작한다.
 - PROD-959 (2026-09-11)는 Repost 메뉴의 `인용하기` 진입점을 임시로 숨겼다. PROD-1024는 이 고정 숨김을
-  flagd의 Boolean `quote` 값에 따른 클라이언트 노출로 대체한다. 로그인한 계정 ID를 기준으로 앱 시작·새로고침
-  및 계정 변경 때 평가해 같은 계정에 일관된 값을 제공한다. 로그아웃 상태에는 평가 요청을 보내지 않고 모든
-  flag를 숨김으로 처리한다. 현재 계정의 값이 `true`일 때만 진입점을 표시하며, 이전 계정·로딩·누락·잘못된 값·
-  요청 실패 때는 숨긴다. 기존 Quote 표시와 서버/API 작성 처리는 이 값으로 제한하지 않는다.
+  `quote` 기능 플래그에 따른 노출로 대체한다. 로그인한 계정을 기준으로 앱 시작·새로고침과 계정 변경 때
+  값을 확인해 같은 계정에 일관된 값을 제공한다. 로그아웃 상태에는 값을 확인하지 않고 모든 플래그를
+  숨김으로 처리한다. 현재 계정의 값이 켜져 있을 때만 진입점을 표시하며, 이전 계정·로딩·누락·잘못된 값·
+  확인 실패 때는 숨긴다. 기존 Quote 표시와 서버의 작성 처리는 이 값으로 제한하지 않는다.
 - Web은 scroll container 밖의 overlay layer에 trigger 근처의 anchored menu를 렌더링한다. 첫 action item은
   trigger의 pointer 지점을 덮어 첫 활성화로 menu를 연 뒤 포인터를 움직이지 않은 두 번째 활성화가 실제
-  menu item을 선택하게 한다. trigger 자체는 두 번째 입력에서도 mutation을 직접 실행하지 않는다.
+  menu item을 선택하게 한다. trigger 자체는 두 번째 입력에서도 요청을 직접 보내지 않는다.
 - Web menu는 첫 item에서 아래 방향으로 펼치되 viewport 가장자리 안으로 보정해 scroll container나 화면
   하단에 잘리지 않게 한다. 바깥 pointer·focus, Escape로 닫으며 Escape 뒤 trigger로 focus를 돌려보내고,
   방향키, Home과 End로 item focus를 이동한다.
@@ -245,25 +243,25 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
 - Android와 iOS는 safe area를 고려한 bottom action sheet를 사용한다. backdrop, platform back action과
   dismiss gesture로 닫을 수 있고 modal·menu 의미를 제공한다. sheet 내부 menu item의 target은 Action Bar의
   28px trigger geometry와 별도이며 최소 44×44를 유지한다.
-- mutation pending 중에는 trigger와 menu action의 반복 입력을 막고 기존 selected·count 표현을 유지한다.
+- 요청을 처리하는 동안에는 trigger와 menu action의 반복 입력을 막고 기존 selected·count 표현을 유지한다.
 
 ## Post Activity route
 
 - Post Activity는 Repost action menu와 별개인 목록 surface다. modal이나 action sheet로 표시하지 않고 `게시 활동` 전용 route로 이동한다.
 - 화면 순서는 `PageHeader(게시 활동) → underline TabList(재게시 | 인용) → 선택한 목록`으로 고정한다. Reaction People의 pill filter와 합치지 않는다.
-- `재게시` tab은 기존 `ProfileListItem`의 `Bio=False, Action=Follow` 계약을 사용한 Profile 목록을 표시하고 관계에 따라 `팔로우`, `팔로잉`, `요청됨` 상태를 노출한다. `인용` tab은 기존 `PostListItem`의 `Kind=Quote`를 사용한 Quote Post 목록을 표시한다. 두 목록 renderer를 하나의 새 범용 component로 합치지 않는다.
+- `재게시` tab은 기존 `ProfileListItem`의 `Bio=False, Action=Follow` 계약을 사용한 Profile 목록을 표시하고 관계에 따라 `팔로우`, `팔로잉`, `요청됨` 상태를 노출한다. `인용` tab은 기존 `PostListItem`의 `Kind=Quote`를 사용한 Quote Post 목록을 표시한다. 두 목록 표현을 하나의 새 공용 표현으로 합치지 않는다.
 - Compact·Full Web에서는 기존 shell의 중앙 600px route column만 교체하며 Full Web의 `RightRail`은 유지한다. Mobile은 pushed dedicated screen을 사용하고 현재 shell 계약에 따라 `BottomTabBar`를 유지한다.
 - Target screen evidence는 [`05 Screens - Web`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6312-16233)과
   [`04 Screens - Mobile`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6312-21917)의
   Full·Compact·Mobile Reposts·Quotes 6개 Light FRAME이다.
-- Figma는 두 tab의 기본·선택 상태와 responsive surface를 확정한다. entry control, URL·Back fallback, 재게시·인용 connection/API, empty·error·pagination과 scroll restoration은 연결된 Production 이슈가 소유하며 이번 디자인 완료 증거에 포함하지 않는다.
+- Figma는 두 tab의 기본·선택 상태와 responsive surface를 확정한다. entry control, URL·Back fallback, 재게시·인용 목록 조회, empty·error·다음 페이지와 scroll restoration은 연결된 Production 이슈가 소유하며 이번 디자인 완료 증거에 포함하지 않는다.
 
 ## More 링크 복사 menu
 
 - Web More 메뉴는 게시글·프로필에서 최소폭 160px을 사용한다. `프로필에 고정`과 `프로필 고정 해제`의
   문구 전환으로 폭이 달라지지 않게 여유를 두며, Repost와 다른 메뉴의 기본 최소폭 128px은 유지한다.
 - Web ActionMenu는 퇴장 애니메이션 동안 닫기 직전 항목의 문구·아이콘·폭을 유지하고 다음 open에서 최신
-  항목을 표시한다. 선택 callback은 사용자 입력 시점에 즉시 실행해 clipboard 등 사용자 활성화를 보존한다.
+  항목을 표시한다. 선택 동작은 사용자 입력 시점에 즉시 실행해 클립보드 접근 등 사용자 활성화를 보존한다.
 
 - Web의 More menu는 Repost와 같은 외부 overlay·viewport 보정·dismiss·keyboard 계약을 재사용하되 More
   trigger의 오른쪽을 기준으로 왼쪽을 향해 펼친다. menu card의 오른쪽 경계는 trigger 오른쪽보다 5px
@@ -290,8 +288,8 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
 - pin/unpin 결과는 현재 화면의 고정 상태와 목록 표시에 반영한다. 동시 요청의 응답 순서에 따라 이전 표시가 남을 수 있으며,
   서버의 최신 고정 목록과 순서는 Profile 목록을 다시 조회할 때 확인한다.
 - 고정 Post는 Profile 목록의 pinned segment에서 우선 표시하며 Home timeline 순서는 변경하지 않는다.
-- Profile pinned segment는 조회 가능한 Local pin 전체를 server-authoritative 순서로 표시하고 개별 관리한다. Remote는 검증된
-  Featured collection 전체를 원격 순서로 표시한다. pin 관계는 기존 Profile chronology의 후보·순서·pagination을 바꾸지 않으므로,
+- Profile pinned segment는 조회 가능한 Local pin 전체를 서버가 정한 순서로 표시하고 개별 관리한다. Remote는 검증된
+  Featured collection 전체를 원격 순서로 표시한다. pin 관계는 기존 Profile chronology의 후보·순서·페이지 진행을 바꾸지 않으므로,
   chronology에도 포함되는 Post는 pinned segment와 원래 위치에 모두 표시될 수 있다.
 - Home, Search, Detail, Profile 게시물 메뉴에서 같은 owner 고정·해제 action을 제공한다. Profile pinned segment는
   authoritative order를 따르며 chronology와 분리한다.
@@ -321,9 +319,8 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
   돌아간다. 기존 링크 복사 feedback과 삭제 eligibility·확인 흐름은 유지한다.
 - 이 메뉴의 sheet 아이콘은 DSN-55 source에 맞춰 24px을 사용한다. 공용 `ActionMenu`의 다른 소비자는
   기존 20px을 유지한다. Web 메뉴는 기존 18px을 유지한다.
-- fixture는 고정·해제 요청의 busy·disabled 표시, 완료 뒤 More trigger focus 복귀, mutation 실패 시 현재 표시 유지와
-  공용 한국어 오류 안내, 메뉴를 다시 열어 재시도하는 동작을 확인한다. 고정 상태를 확인할 수 없는 경우에는 고정 action만
-  생략하고 다른 메뉴 action을 유지한다. 오류 원문은 표시하지 않는다.
+- 고정·해제 요청 중에는 busy·disabled로 표시하고, 완료 뒤 More trigger로 focus를 복귀한다. 요청이 실패하면 현재
+  표시를 유지하고 공용 한국어 오류 안내를 보이며, 사용자는 메뉴를 다시 열어 재시도한다. 오류 원문은 표시하지 않는다.
 - 고정은 별도 dialog 없이 즉시 요청하고 action menu를 닫은 뒤 More trigger로 focus를 복원한다. 해제는
   `프로필 고정을 해제할까요?` alertdialog에서 `취소`와 `고정 해제`를 확인한다. 취소하면 요청 없이 닫고 More
   trigger로 focus를 복원한다. 확인하면 dialog를 닫은 뒤 요청한다.
@@ -331,18 +328,14 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
   비활성화된 `Tests`에 둔다. Controls는 owner/visitor, pin/unpin, 요청 success/pending/error를 제공한다.
 - 2026-09-08 PROD-863 범위 확정에 따라 empty·removed·unavailable·loading·error 전용 상태 카드와
   presentation Control은 이 이관에서 제외한다. 별도 재정렬 UI도 제공하지 않는다.
-- 2026-09-30 PROD-975 이관에서 fixture는 production `PostActionSurface`와 실제 Relay mutation observer를
-  사용하도록 정렬한다. Storybook의 pending·error·focus 검증은 request observer로 응답을 지연·실패시켜
-  수행하며, 원격 Featured sync와 Native runtime QA는 별도 통합 범위로 남긴다.
+- 2026-09-30 PROD-975 이관에서 Storybook 검증은 실제 공용 UI와 실제 요청 경로를 사용하고, 응답을 지연·
+  실패시켜 pending·error·focus를 확인한다. 원격 Featured sync와 Native runtime QA는 별도 통합 범위로 남긴다.
 - 이 이관은 Profile pinned segment와 기존 chronology를 분리해 유지한다. 고정 목록 전체는 서버 순서로 표시하고, 기존 chronology의 페이지 진행과 실패 시 재시도는 유지한다.
-- 2026-09-09 로컬 검증: Relay·TypeScript·lint·Storybook 빌드와 Pin·PostActionBar·Posts의 123개 테스트가
-  통과했다. 새 정적 빌드의 키보드 고정 모의 실행·표시 전환·More focus 복귀를 확인했고, 완료 상태의
-  접근성 재검사는 위반 0건이었다. 이 기록은 fixture의 공용 UI 검증이며 실제 Pin mutation 증거가 아니다.
 
 ## Repost 실패 toast
 
-- 앱은 하나의 공용 transient toast host를 provider에서 제공하고 실제 `PostListItem`·`PostLayout` surface가
-  Repost 실패 callback을 action별 한국어 toast로 연결한다. 외부 toast 의존성은 추가하지 않는다.
+- 앱은 하나의 공용 transient toast host를 두고, `PostListItem`·`PostLayout` surface에서 생긴 Repost 실패를
+  action별 한국어 toast로 알린다. 외부 toast 의존성은 추가하지 않는다.
 - 생성 실패 문구는 `재게시하지 못했습니다. 잠시 후 다시 시도해 주세요.`다.
 - 취소 실패 문구는 `재게시를 취소하지 못했습니다. 잠시 후 다시 시도해 주세요.`다.
 - 일반 toast는 화면 하단에서 safe area와 고정 탭 바 위에 표시하고 약 3초 뒤 자동으로 사라진다. 새 toast가 오면
@@ -352,7 +345,7 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
   발생해도 새 alert instance로 교체해 보조 기술이 반복된 실패를 다시 인식할 수 있어야 한다.
 - Repost 실패 Toast는 Danger tone의 semantic `feedback/danger/subtle` 배경과 `feedback/danger/on-subtle` 전경,
   `feedback/danger/base` 4px left rail을 사용한다. message는 20px line box와 toast padding만으로 수직 중앙 정렬하며 별도 glyph transform을 두지 않는다.
-- 실패 시 pending만 종료하고 이전 서버 확정 selected 상태, `repostCount`와 Relay cache를 유지한다. 사용자는
+- 실패하면 진행 표시만 끝내고 직전에 서버가 확정한 선택 상태와 Repost 수를 그대로 보인다. 사용자는
   메뉴를 다시 열고 같은 action을 선택해 재시도한다. 성공 toast는 표시하지 않는다.
 
 ## Post 삭제 More menu
@@ -363,13 +356,13 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
   가진 Active Post일 때만 표시한다. 일반 Post, Reply, Quote와 Reply이면서 Quote를 포함하며 guest, 다른
   Profile, Tombstone과 Content 없는 Repost에는 표시하지 않는다.
 - 순수 Repost surface의 Action Bar target은 기존 배치 계약대로 direct Repost Source다. 따라서 More의 삭제
-  eligibility와 mutation ID도 Source를 기준으로 하며, 바깥 Repost의 취소는 Repost action menu가 계속
+  표시 조건과 삭제 대상도 Source를 기준으로 하며, 바깥 Repost의 취소는 Repost action menu가 계속
   소유한다.
 - `링크 복사`와 `삭제`가 함께 제공되면 일반 action인 `링크 복사`를 먼저, destructive action인 `삭제`를
   마지막에 둔다. `삭제` item은 `Trash2` icon, theme `danger` 색과 접근성 이름 `게시글 삭제`로 파괴적 결과를
   label과 색상 모두로 구분한다.
-- `삭제` item을 선택하면 More menu를 닫고 확인 dialog를 연다. 이 선택만으로 mutation이나 cache 변경을
-  시작하지 않는다. dialog title은 `게시글을 삭제할까요?`, 설명은 `삭제한 게시글은 복구할 수 없습니다.`,
+- `삭제` item을 선택하면 More menu를 닫고 확인 dialog를 연다. 이 선택만으로 삭제 요청을 보내거나 화면을
+  바꾸지 않는다. dialog title은 `게시글을 삭제할까요?`, 설명은 `삭제한 게시글은 복구할 수 없습니다.`,
   action은 `취소`와 `삭제`를 사용한다.
 - Figma 배치 근거는 [`Post deletion confirmation placement`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=5631-25077)다.
   canonical [`ModalSheet`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=1882-926)의
@@ -379,35 +372,34 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
   뜻하지 않는다. 이 조합은 visual/layout source 계약이며 runtime semantic surface를 `Tone=Danger`에서 자동
   파생한다는 뜻이 아니다.
 - 확인 dialog는 공용 `ModalSheet`와 `ConfirmationContent` 조합을 사용한다. Web에서는 native `<dialog>`가
-  `alertdialog` role과 `aria-modal`을 가진 유일한 modal surface이고, inner React Native surface에는 중복
+  `alertdialog` role과 `aria-modal`을 가진 유일한 modal surface이고, 그 안쪽 dialog 내용에는 중복
   modal semantics를 두지 않는다. Android·iOS에서는 기존 `ModalSheet`의 modal 접근성 의미를 재사용한다.
   `ModalSheet`의 canonical `420px` semantic shell과 `backgroundElevated`·`borderDefault` token을 사용하며,
   처음 열릴 때 안전한 `취소`에 focus를 두고 pending 전에는 Escape, platform back과 backdrop으로 취소할 수
   있으며 닫힘이 완료된 뒤 More trigger로 focus를 돌려보낸다.
-- 사용자가 dialog의 `삭제`를 확인한 경우에만 target Post ID로 기존 GraphQL `deletePost` mutation을 한 번
-  실행한다. pending 중에는 두 action과 dismiss 입력을 막고 destructive action에 busy 상태를 노출한다.
-- 서버 성공 payload의 `postId`를 확인한 뒤에만 현재 Relay actor Store에서 해당 Post를 Active content로
-  제거한다. Home·Profile 목록은 삭제된 Post edge를 표시하지 않고 상세는 기존 삭제됨·접근 불가 상태로
-  전환하며, 다른 selected Profile의 actor Store는 변경하지 않는다. 성공하면 dialog를 닫고 성공 toast는
-  표시하지 않는다.
-- 실패에는 optimistic 삭제를 적용하지 않고 서버 확정 Post와 cache를 유지한다. dialog는 열린 상태에서 다시
-  입력할 수 있게 복구하고 공용 toast host에 `게시글을 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.`를
-  alert semantics로 표시한다.
+- 사용자가 dialog의 `삭제`를 확인한 경우에만 그 Post를 대상으로 기존 삭제 요청을 한 번 보낸다. 요청을
+  처리하는 동안에는 두 action과 dismiss 입력을 막고 destructive action에 busy 상태를 노출한다.
+- 서버가 그 Post의 삭제를 확인한 뒤에만 현재 선택한 Profile로 보고 있는 화면들에서 그 Post를 Active content에서 내린다.
+  Home·Profile 목록은 삭제된 Post를 표시하지 않고 상세는 기존 삭제됨·접근 불가 상태로 전환하며, 다른
+  Profile로 전환한 화면은 바꾸지 않는다. 성공하면 dialog를 닫고 성공 toast는 표시하지 않는다.
+- 실패하면 미리 삭제한 것처럼 보이지 않고 서버가 확정한 Post 표시를 그대로 유지한다. dialog는 열린 상태에서
+  다시 입력할 수 있게 복구하고 공용 toast host에 `게시글을 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.`를
+  alert 의미로 표시한다.
 
 ## 소유권과 후속 범위
 
 - `PROD-414`는 실제 Action Bar surface 배치, Repost menu, 생성·취소 action과 실패 toast를 소유한다.
 - `PROD-415`는 목록의 Source 이동과 순수 Repost ID 직접 접근의 Source detail redirect를 소유한다.
 - `PROD-431`은 `인용하기` 메뉴 항목과 Quote 작성 흐름을 소유한다.
-- `PROD-471`은 Repost 취소 뒤 서버 확정 Source 상태를 같은 actor Store에 정규화하는 cache 갱신을 소유한다.
-- `PROD-598`은 기존 Post 삭제 domain과 GraphQL resolver를 재사용해 More의 작성자 삭제 항목, 확인 dialog,
-  Relay cache 동기화와 실패 복구를 소유한다.
+- `PROD-471`은 Repost 취소 뒤 서버가 확정한 Source 상태를 같은 Profile의 화면에 반영하는 갱신을 소유한다.
+- `PROD-598`은 기존 Post 삭제 domain 정책을 재사용해 More의 작성자 삭제 항목, 확인 dialog, 삭제 뒤 화면
+  반영과 실패 복구를 소유한다.
 - `PROD-937`은 `PROD-598`의 author deletion behavior를 바꾸지 않고 공용 `ModalSheet`·`ConfirmationContent`
   presentation migration, Web 단일 `alertdialog`·`aria-modal` surface, canonical `420px` shell과
   focus·dismiss·pending 회귀 검증을 소유한다.
-- `PROD-809`는 Profile 다중 고정 동작·대상 자격·권한·lifecycle·pagination·persistence/API·ActivityPub과
+- `PROD-809`는 Profile 다중 고정 동작·대상 자격·권한·lifecycle·페이지 진행·저장·API와 ActivityPub,
   동시성·실패 처리 정책, 실제 Production·runtime 검증을 소유한다.
-- `PROD-425`는 pure Repost Reply의 바깥 contentless Post binding과 disabled 상태를 소유한다.
+- `PROD-425`는 pure Repost Reply가 바깥 contentless Post를 기준으로 동작하는 것과 disabled 상태를 소유한다.
 - `PROD-936`은 Home·Local·Profile·Bookmarks·상세/스레드의 공용 presentation 재사용 확인, 실제 Web 데이터·액션
   회귀 검증과 Native target·목록 inset 적용을 소유한다. Media Viewer·Notification 자체 이관과 Clipboard
   runtime 복구·공유 OpenSpec archive 소유권은 각각 기존 이슈에 유지한다.
@@ -418,7 +410,7 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
 ## 검증
 
 - 일반 Post, 순수 Repost, Quote 목록에서는 Action Bar slot이, 상세에서는 Action Bar가 content grid의 마지막
-  sibling이고 실제 navigation Link/Pressable의 descendant가 아닌지 검증한다.
+  sibling이고 실제 이동 링크나 버튼 안에 중첩되지 않는지 검증한다.
 - Web 일반 Text·Media에서 카드 상단 12px·하단 8px, Action Bar slot 상단 8px·하단 0을 검증한다.
   순수 Repost와 Quote는 카드 상단 8px을 유지하며, 모든 Web 목록 유형은 마지막 presentation에서 Bar까지
   12px, Bar 하단에서 구분선 안쪽까지 8px이어야 한다. 1px 구분선은 semantic `divider` color를 사용해야 한다.
@@ -469,7 +461,7 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
 - target 자체가 적격할 때 guest는 기존 인증 진입으로, valid 세션에서 selected Profile이 없으면 기존 Profile
   선택기로 위임하고 session error에서는 액션을 비활성화하는지 검증한다. Profile 선택 뒤 원래 액션을 자동으로
   재실행하지 않는다.
-- 선택·미선택 상태의 메뉴 label, pending 중복 차단, 생성·취소 mutation identity와 actor 격리를 검증한다.
+- 선택·미선택 상태의 메뉴 label, 요청 중 중복 차단, 생성·취소 요청의 대상 일치와 Profile별 격리를 검증한다.
 - 실패 문구, latest-replace, 동일 문구 반복 시 새 alert instance와 dismiss timer 재시작, 자동 dismiss,
   alert semantics, Danger tone의 `feedback/danger/subtle` 배경·`feedback/danger/on-subtle` 전경·
   `feedback/danger/base` 4px left rail, message 중앙 정렬, 별도 glyph transform 없음, 실패 뒤 상태 유지·다음 입력
@@ -477,17 +469,17 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
 - 작성자·selected Profile 일치, Active contentful target과 guest·다른 Profile·Tombstone·Content 없는 Repost의
   `삭제` 노출 여부, Source를 target으로 하는 순수 Repost surface, 링크 복사와 destructive item 순서를
   검증한다.
-- 삭제 확인 전 취소와 dismiss, dialog의 title·설명·안전한 초기 focus·modal/alertdialog 의미, 정확한 Post ID의
-  단일 mutation, pending 중 중복·dismiss 차단과 busy 상태를 검증한다.
-- 성공 뒤 Home·Profile 목록 제거와 상세의 삭제됨·접근 불가 상태, selected Profile별 actor Store 격리, 실패
-  뒤 cache 유지·dialog 재시도와 접근 가능한 한국어 toast를 검증한다.
+- 삭제 확인 전 취소와 dismiss, dialog의 title·설명·안전한 초기 focus·modal/alertdialog 의미, 정확히 그 Post
+  한 건에 대한 단일 삭제 요청, 요청 중 중복·dismiss 차단과 busy 상태를 검증한다.
+- 성공 뒤 Home·Profile 목록 제거와 상세의 삭제됨·접근 불가 상태, selected Profile별 화면 격리, 실패
+  뒤 표시 유지·dialog 재시도와 접근 가능한 한국어 toast를 검증한다.
 - Profile 고정의 Mobile `390`, Web `1024`·`1440` Light/Dark 화면, ProfileHero·PostListItem·PostAttributionRow
   source 상속, 메뉴 label·순서·color, 장식 Pin의 중복 announce 방지를 검증한다. 실제 runtime 접근성은 PROD-975에서
   검증한다.
 - Storybook에서 고정·해제 모의 상태에 따른 표시 전환, pending의 busy·disabled UI, 실패 표시 유지·한국어
   toast·재시도와 메뉴 keyboard·dismiss·trigger focus return을 검증한다. fixture 없는 production 메뉴에
   고정 action이 추가되지 않는지도 검증한다. 실제 요청 수명·결과 반영과 전용 상태 화면은
-  PROD-973의 mutation·정책 구현과 PROD-975의 Production UI 연결 범위에서 검증한다.
+  PROD-973의 요청·정책 구현과 PROD-975의 Production UI 연결 범위에서 검증한다.
 
 ## 인용 동의와 원문 표시
 
@@ -523,11 +515,11 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
 - `인용하기`는 현재 action 대상 Post를 direct Source로 선택해 Post Composer의 Quote mode를 연다. Source 자체가 Quote여도
   그 Source의 Source로 대상을 바꾸지 않는다. 작성 중 preview는 한 단계만 표시한다.
 - 닫기·폐기 확인과 trigger focus 복귀는 공통 관계형 Composer surface 계약을 따른다.
-- PROD-924의 pending·QuoteRequest lifecycle이 연결되기 전에는 현재 core가 거부하는 ActivityPub Source에
+- PROD-924의 pending·QuoteRequest lifecycle이 연결되기 전에는 현재 서버가 거부하는 ActivityPub Source에
   `인용하기`를 노출하지 않는다. Local Source 작성 경로는 유지한다.
 - Source preview만으로 유효한 작성 Content를 만들지 않는다.
 - 로컬 Quote 작성에는 Reply Parent를 추가하지 않는다. Reply+Quote 작성 UI·API와 본문 링크의 인용 카드
   전환은 2026-09-09 PROD-431 사용자 지시로 제외했다. 기존 Reply 작성과 저장된 관계의 표시 계약은 유지한다.
 - 게시 전의 Source preview와 게시 후 승인에 따른 Source 표시는 구분한다. 작성 성공은 요청한 selected Profile의
-  Relay Environment에 반영한다. 클라이언트는 서버 payload에 없는 Source를 낙관적으로 노출하지 않는다.
-  승인 대기를 성공으로 반환하는 서버 lifecycle과 이후 Source 갱신은 PROD-924가 담당한다.
+  화면에 반영한다. 서버가 확인하지 않은 Source를 미리 표시하지 않는다.
+  승인 대기를 성공으로 처리하는 서버 흐름과 이후 Source 갱신은 PROD-924가 담당한다.

@@ -1,6 +1,6 @@
 # Tooltip
 
-`Tooltip` presents a short label for an existing child control. Its public API is `label` plus one React element child.
+`Tooltip` presents a short label for an existing child control. It takes the label text and wraps one child control.
 The child remains the interactive element and keeps its accessible name, event handlers, and any existing
 `aria-describedby` references.
 
@@ -19,9 +19,9 @@ The child remains the interactive element and keeps its accessible name, event h
 
 ## Placement and appearance
 
-Web uses the shared `Dropdown` and its overlay portal. `verticalPlacement="auto"` places the tooltip after the child
-when it fits below the visible viewport inset; otherwise it places it before, then applies the existing viewport
-clamping. A transparent 8px bridge on both sides keeps the pointer path continuous in either placement.
+Web uses the shared `Dropdown` overlay. The tooltip sits after the child when it fits below the visible viewport
+inset, otherwise before it, and the existing viewport clamping then applies. A transparent 8px bridge on both sides
+keeps the pointer path continuous in either placement.
 
 The surface uses `backgroundInverse` and `foregroundInverse`, `UI/Copy/M`, 8px padding, 8px radius, and
 `elevation.floating`. The text is at most 320px wide; the surface also shrinks to keep the viewport inset. It has no

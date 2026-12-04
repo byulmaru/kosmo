@@ -36,4 +36,4 @@ visibility 및 Reply Notification 결정은 유지한다.
 ## 문서 반영
 
 - [Reaction](../objects/reaction.md)은 selected Profile의 현재 관계 조회와 Post/Type 기준 삭제를 정의한다.
-- Reaction OpenSpec은 구체 GraphQL 조회·mutation·payload와 Notification cleanup 경계를 선택한다.
+- Reaction OpenSpec은 구체 API 조회·변경 형태와 Notification cleanup 경계를 선택한다.

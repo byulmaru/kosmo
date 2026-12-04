@@ -59,6 +59,6 @@ Profile Tag 입력의 20 code point·같은 문자 문법을 Hashtag 저장 전�
 - Hashtag의 독립 운영 상태, alias, 자동완성, trend, 추천은 현재 범위에서 제외한다.
 - Post 본문 Hashtag 인식·보존·인라인 표시는 [Post Content](./post-content.md)가 소유한다. 로컬 입력 문법은
   해당 작성 경계에만 적용한다.
-- Hashtag 관련 Profile 목록 탐색의 정확한 identity 일치, 공개 조건, pagination과 탐색 UI는
+- Hashtag 관련 Profile 목록 탐색의 정확한 identity 일치, 공개 조건, 페이지 나누기와 탐색 UI는
   [ADR 0021](../decisions/0021-hashtag-related-profile-navigation.md)을 따른다.
 - Hashtag 자체를 찾거나 Hashtag Name 목록을 반환하는 검색은 별도 계약이며 ADR 0021의 범위가 아니다.

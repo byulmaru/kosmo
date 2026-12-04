@@ -11,15 +11,15 @@ Post Composer와 Local Profile 편집은 Media Storage Service로 직접 전송�
 | 차원 | 값                   | 의미                                                                     |
 | ---- | -------------------- | ------------------------------------------------------------------------ |
 | 단계 | `issue`              | Kosmo에서 Uploading Media와 제한된 upload URL을 발급받지 못했다          |
-| 단계 | `transfer`           | 선택한 byte를 signed URL에 PUT하지 못했다                                |
-| 단계 | `complete`           | PUT 성공 뒤 Kosmo에서 같은 Media의 Ready 전환을 확인하지 못했다          |
+| 단계 | `transfer`           | 선택한 이미지를 발급받은 제한 URL로 전송하지 못했다                      |
+| 단계 | `complete`           | 전송에 성공한 뒤 Kosmo에서 같은 Media의 Ready 전환을 확인하지 못했다     |
 | 원인 | `unsupported-format` | 지원하지 않는 형식이거나 선언한 Content Type과 실제 이미지 형식이 다르다 |
 | 원인 | `file-too-large`     | 이미지 byte가 업로드 용량 상한을 넘는다                                  |
 | 원인 | `image-too-large`    | 긴 변 또는 전체 pixel 수가 이미지 해상도 상한을 넘는다                   |
 | 원인 | `invalid-image`      | 형식은 식별됐지만 손상되었거나 decode할 수 없다                          |
 | 원인 | `transient`          | 네트워크·일시적 서버 오류이거나 안전하게 세분할 수 없는 실패다           |
 
-`issue`와 `complete` 단계의 현재 GraphQL 실패는 `transient`로 분류한다. `transfer` 단계의 non-2xx 응답은
+`issue`와 `complete` 단계의 현재 Kosmo 요청 실패는 `transient`로 분류한다. `transfer` 단계의 non-2xx 응답은
 HTTP status와 `{ error: { code } }` 형태의 machine-readable code가 모두 아래 조합과 일치할 때만 세분한다.
 
 | HTTP status | 허용 code                                          | 사용자-facing 원인   |
@@ -35,7 +35,7 @@ accessible name에 사용하지 않는다.
 
 ## 사용자 문구
 
-각 consumer는 외부 응답이 아니라 현재 UI가 소유한 안전한 `{subject}`를 제공한다. Post Composer는 선택 순서를
+각 화면은 외부 응답이 아니라 현재 UI가 가진 안전한 `{subject}`를 제공한다. Post Composer는 선택 순서를
 반영한 `1번째 이미지` 같은 항목 이름을, Profile 편집은 `아바타 이미지` 또는 `헤더 이미지`를 사용한다.
 
 | 조건                   | 문구                                                                |
@@ -58,7 +58,7 @@ accessible name에 사용하지 않는다.
 - Profile 편집은 실패한 avatar/header field의 local preview와 나머지 draft, 다른 field의 Ready Media ID를 유지한다.
 - 명시적 재시도는 실패한 항목이나 field에 새 Uploading Media와 새 제한 URL을 발급받아
   `issue → transfer → complete` 전체 순서를 다시 실행한다.
-- 자동 재시도, 실패한 signed URL 재사용, upload 취소와 orphan Media/object 정리는 이 정책에 포함하지 않는다.
+- 자동 재시도, 실패한 upload URL 재사용, upload 취소와 orphan Media·object 정리는 이 정책에 포함하지 않는다.
 
 ## 처리된 실패의 Sentry 관측
 
@@ -97,7 +97,7 @@ accessible name에 사용하지 않는다.
 ## 제외 범위
 
 - Media Storage Service의 status/code 또는 제한 변경
-- Kosmo GraphQL schema, Media 상태와 persistence 변경
+- Kosmo의 공개 API 계약, Media 상태와 저장 방식 변경
 - 자동 retry, backoff, offline queue와 background upload
 - Media Worker request ID와 구조화 로그
 - HEIC/HEIF 지원이나 client-side 변환

@@ -5,13 +5,11 @@
 `/settings/profile`은 선택된 Active/Normal Local Profile의 Owner에게 `프로필 삭제` action을 제공한다. 이는
 Settings에서 Owner에게 제공하는 단일 Profile lifecycle action이며 별도 비활성화, 재활성화, Owner 영구 삭제 UI는 없다.
 
-사용자가 확정한 Profile 삭제는 기존 소프트 딜리트 동작으로 Lifecycle State를 `Deactivated`로 바꾼다. 성공한
-Profile은 더 이상 선택·사용할 수 없으며 사용 가능한 Profile 목록과 navigation은 서버 상태를 반영한다. 기존
-Lifecycle State와 service/API 이름은 바꾸지 않는다.
+사용자가 확정한 Profile 삭제는 해당 Profile의 Lifecycle State를 `Deactivated`로 바꾼다(기존 삭제 동작 그대로). 성공한 Profile은 더 이상 선택·사용할 수
+없으며 사용 가능한 Profile 목록과 화면 이동은 서버가 확정한 상태를 따른다.
 
-현재 Session은 로그인 상태를 유지한다. 삭제한 Profile이 선택되어 있었다면 요청 결과를 받은 클라이언트는
-사용 가능한 Profile 하나를 선택해 저장하고, 사용할 Profile이 없으면 선택을 비운다. 지연된 이전 응답은 이후
-선택된 Profile이나 Account의 화면 상태를 바꾸지 않는다.
+현재 로그인 상태는 유지한다. 삭제한 Profile이 선택되어 있었다면 앱은 사용 가능한 Profile 하나를 대신 선택해 저장하고, 사용할 Profile이 없으면 선택을 비운다. 늦게 도착한 이전 요청의 결과는 이후 선택된 Profile이나
+Account의 화면 상태를 바꾸지 않는다.
 
 ## 확인과 오류 복구
 

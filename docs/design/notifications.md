@@ -1,10 +1,10 @@
 # Notification presentation
 
-PROD-884는 `NotificationListItemView`와 `KOSMO/Patterns/Notification List Item` Storybook을
-소유한다. 이 컴포넌트는 표시용 입력과 이동 callback을 받고, 기존 Notification runtime은 그대로 둔다.
-PROD-811이 실제 목록 연결, Relay projection, 읽음 처리, 권한과 navigation 통합을 소유한다.
-PROD-930은 production Notification runtime에서 플랫폼별로 나뉘었던 `모두 읽음` action과 Read/Unread
-표시를 Web·iOS·Android에서 같은 계약으로 제공하며, 현재 로드된 ID와 기존 API/Relay 수렴 경계를 유지한다.
+PROD-884는 알림 목록 항목의 표시 계약을 소유한다. 이 항목은 표시용 입력과 이동 동작만 받고, 기존 알림
+동작은 그대로 둔다.
+PROD-811이 실제 목록 연결, 읽음 처리, 권한과 화면 이동 통합을 소유한다.
+PROD-930은 플랫폼별로 나뉘었던 `모두 읽음` action과 Read/Unread
+표시를 Web·iOS·Android에서 같은 계약으로 제공하며, 현재 로드된 알림 범위와 기존 수렴 경계를 유지한다.
 
 ## Native pull-to-refresh 읽음 동기화 · PROD-682
 
@@ -12,10 +12,10 @@ Native pull-to-refresh는 현재 목록에 로드된 미확인 알림만 먼저
 읽음 처리한 뒤, 성공하면 새 알림을 조회해 목록에 반영한다. 조회 결과의 새 Notification이 unread이면
 그 상태를 그대로 표시하며 서버가 계산한 미확인 수에 따라 indicator도 유지할 수 있다.
 
-현재 로드된 unread가 없으면 읽음 mutation 없이 목록 refetch를 바로 실행한다. 읽음 mutation이 실패하면
-오류와 다시 시도 action을 표시하고 목록을 refetch하지 않는다. 이후 조회가 실패해도 완료된 읽음 처리는
-유지한다. 이 계약은 Native pull-to-refresh에만 적용하며 Web 새로고침, `NotificationReadAllContext`와
-`모두 읽음` action의 동작은 변경하지 않는다.
+현재 로드된 unread가 없으면 읽음 처리 없이 목록을 바로 다시 조회한다. 읽음 처리가 실패하면
+오류와 다시 시도 action을 표시하고 목록을 다시 조회하지 않는다. 이후 조회가 실패해도 이미 끝난 읽음 처리는
+유지한다. 이 계약은 Native pull-to-refresh에만 적용하며 Web 새로고침과 `모두 읽음` action의 동작은
+변경하지 않는다.
 
 ## Canonical source
 
@@ -24,19 +24,16 @@ Native pull-to-refresh는 현재 목록에 로드된 미확인 알림만 먼저
 - [Reaction / Repost thumbnail](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4327-11389)
 - [Private NotificationRow](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=1906-1129)
 
-2026-09-07 readback과 DSN-42 최종 결정 당시 kind는 Follow, FollowRequest, Reaction, Repost,
-Reply였다. Mention은 Future 표본이므로 public props와 Playground에 노출하지 않았다.
+DSN-42가 확정한 알림 종류는 Follow, FollowRequest, Reaction, Repost, Reply이며 Mention은 PROD-911에서
+더해졌다.
 
-2026-09-08 사용자 승인으로 Reply/Mention의 Figma 표본을 아래 표시 계약으로 갱신했다.
-Reply 계약은 로컬 코드·Storybook에 반영했으며 Tailnet은 이전 빌드를 유지한다. Mention의 디자인 승인만으로
-API kind, 알림 생성 또는 runtime 통합이 완료된 것은 아니었다. 2026-10-02 PROD-911은
-`MentionNotification`을 선택 Profile의 알림 목록에 연결하고, Reply와 공유하는 게시글 구성·읽음 처리·원인
-게시글 이동을 제공한다. Storybook 검증은 React Native Web 근거이며 실제 Web/iOS/Android 경로나 기기 동작을
-증명하지 않는다. 현재 typed Mention 관계를 공급하는 입력 경로는 ActivityPub 수신이며, Local 작성의 Mention
-입력·해석은 미구현이다. 알림 생성은 저장된 유효 Mention 관계에 대해 출처 종류를 제한하지 않는다.
+PROD-911은 Mention 알림을 선택한 Profile의 알림 목록에 연결하고, Reply와 공유하는 게시글 구성·읽음
+처리·원인 게시글 이동을 제공한다. 현재 Mention 관계를 공급하는 입력 경로는 ActivityPub 수신이며, Local
+작성의 Mention 입력·해석은 아직 제공하지 않는다. 알림 생성은 저장된 유효 Mention 관계에 대해 출처 종류를
+제한하지 않는다.
 
 2026-09-14 PROD-951 사용자 결정으로 Reply는 별도의 알림 이유 문장을 제거하고 24px Avatar와 inline
-작성자 행을 사용하며, Web의 Notification·PostListItem inset을 왼쪽 12px·오른쪽 24px로 정렬했다.
+작성자 행을 사용하며, Web의 Notification·PostListItem inset은 왼쪽 12px·오른쪽 24px로 정렬한다.
 이 후속 변경은 기존 알림 이유 행을 전제로 한 PROD-950을 대체한다.
 
 ## Quote 표시 계약 · PROD-953
@@ -65,8 +62,6 @@ CW 공개, 미디어와 composer의 독립 동작을 유지하며 내부 action�
 모두 읽음, unread indicator, selected Profile 격리와
 조회 불가 알림의 처리도 기존 계약을 따른다.
 
-이 결정은 표시 계약의 확정이며 구현·Figma 반영·Web/iOS/Android runtime 검증 완료를 뜻하지 않는다.
-
 ## 반응·재게시 사진의 독립 이동 · PROD-1078
 
 [PROD-1078](https://linear.app/byulmaru/issue/PROD-1078)의 개선 범위와 2026-10-10 사용자 선택에 따라
@@ -85,8 +80,6 @@ Reaction/Repost의 사진을 게시글 이동 영역에서 분리한다.
   한 번 시작하며, 읽음 요청의 지연·실패가 이동을 막지 않는다. 기존 pending/disabled에서는 두 이동을 모두 차단한다.
 - Follow/FollowRequest의 사진 겹침과 이동, Reply/Mention/Quote의 게시글 구성, Operational 알림의 이동은 유지한다.
 
-이는 표시·상호작용 계약을 정렬한 기록이며 구현, Figma 반영, Web/iOS/Android runtime 검증 완료를 뜻하지 않는다.
-
 ## Account Operational Notification 표시 · PROD-1056
 
 - ACTIVE Account의 선택된 Profile 목록은 해당 Profile의 조회 가능한 social 알림과 Account의 Operational 알림을
@@ -103,55 +96,33 @@ Reaction/Repost의 사진을 게시글 이동 영역에서 분리한다.
 
 ## 실시간 신규 Notification과 미확인 수 · PROD-1320
 
-- 로그인한 계정은 `Subscription.notifications`에서 신규 Notification을 best-effort로 받는다. 선택된 Profile의
-  social 알림만 전달하고, Account Operational 알림은 선택 Profile과 무관하게 전달한다. `NotificationAdded`는
-  알림이 현재도 조회 가능하면 Notification과 현재 선택 Profile을 제공한다. 클라이언트는 로드된 선택 Profile의
-  목록 connection에 새 항목을 prepend하고 해당 Profile의 절대 `unreadNotificationCount`를 적용한다.
-- 실시간 이벤트는 읽음·삭제 이벤트를 포함하지 않는다. Redis Pub/Sub가 연결되지 않았을 때 놓친 신규 이벤트는
-  재생·catch-up·이벤트별 조회로 보정하지 않는다. 따라서 놓친 이벤트 뒤에는 다음 일반 목록·count 조회까지
+- 로그인한 계정은 신규 Notification을 실시간으로 best-effort로 받는다. 선택된 Profile의
+  social 알림만 전달하고, Account Operational 알림은 선택 Profile과 무관하게 전달한다. 알림이 현재도 조회 가능하면 새 항목과 미확인 수를 함께 전달하며, 앱은 이미 불러온 선택 Profile의 목록 맨 위에 새 항목을 더하고 서버가 알려준 그
+  Profile의 미확인 수를 그대로 적용한다.
+- 실시간 전달에는 읽음·삭제 변화가 포함되지 않는다. 서버의 실시간 중계가 끊긴 동안 놓친 신규 알림은 재생이나 개별
+  조회로 보정하지 않는다. 따라서 놓친 알림 뒤에는 다음 일반 목록·미확인 수 조회까지
   목록 또는 미확인 수가 오래된 상태일 수 있다.
-- 기존 Push 전달과 읽음 처리 동작은 유지한다. 이 구독은 기존 Session 시작 확인과 Session/Profile 종료 처리를
-  공유한다.
+- 기존 Push 전달과 읽음 처리 동작은 유지한다. 이 실시간 전달은 기존 로그인 시작 확인과 로그인 session 종료(로그아웃·만료·폐기)와 Profile 종료 처리를 공유한다.
 
 ## Native FCM push 권한 요청과 잠금 화면 미리보기 · PROD-875
 
 - 로그인한 Native 앱은 OS 알림 권한이 미결정이면 권한을 요청한다. 신규 설치에서는 최초 로그인 때 요청하며,
   기존 설치도 다음 로그인된 앱 시작 때 미결정이면 요청한다. Guest, 인증 진행 중, Web에서는 요청하지 않는다.
-  이미 허용되거나 거부된 권한은 로그인 때 자동 재요청하지 않는다. 요청이 허용되면 FCM token을 즉시 동기화한다.
+  이미 허용되거나 거부된 권한은 로그인 때 자동 재요청하지 않는다. 요청이 허용되면 이 설치를 즉시 Push
+  대상으로 등록한다.
   앱 설정의 알림 action은 권한이 미결정이면 OS 권한 요청을 시작하고, 이미 허용되거나 거부된 경우 OS 알림 설정을
-  연다. 권한을 허용한 로그인 세션은 로그인·앱 활성화와 token 갱신 때 FCM token을 동기화한다.
+  연다. 권한을 허용한 로그인 세션은 로그인·앱 활성화와 기기 토큰 갱신 때 Push 대상 등록을 동기화한다.
 - Profile Notification Push의 title/body는 아래 PROD-1061 공통 정보 구성 계약을 사용한다. 줄 수·줄바꿈·자름·
   접힘·펼침은 OS가 소유한다. Operational Notification은 저장된 제목·선택적 본문 계약을 따른다.
 - Follow와 FollowRequest처럼 게시글 본문이 없는 알림은 본문 미리보기를 생략한다.
-- Push transport는 canonical Notification이 저장 성공한 결과를 받는 공통 전달 flow를 소유한다. 현재
-  Notification runtime의 Follow, FollowRequest, Reaction, Repost, Reply와 inbound ActivityPub Mention은 이 flow의
-  현재 integration inventory로 같은 수신 대상 fan-out, 권한·visibility 억제, preview privacy, 24시간 expiry,
-  no-backlog, retry·dedup와 원본 실패 격리를 적용한다. 이 inventory는 닫힌 type whitelist가 아니다.
-- 향후 canonical Notification type도 해당 도메인 owner가 생성 권한·source semantics·유형별 표시와 필요한
-  target 정보를 공통 flow에 연결한 저장 성공 결과로 같은 공통 Push flow를 거치며, 새 type 추가 때 Push
-  transport 전체나 source workflow별 전달 lifecycle을 복제하지 않는다. 미래 generator 자체의 구현·통합은 이
-  문서 범위가 아니다.
+- Push 전달 자체의 계약, 즉 저장된 알림을 받아 수신 대상을 넓히는 경계와 installation 등록·폐기, Provider
+  처리는 [Push 정책](../domain/decisions/0029-native-push-notification-policy.md)이 소유한다. 이 문서는 앱
+  설정의 권한 처리, Push 대상 범위, 잠금 화면과 foreground 표시를 정의한다.
 - 현재 Account는 자신에게 속한 모든 Profile의 Push를 받으며, 각 Push는 어느 Recipient Profile의
   알림인지 식별할 수 있어야 한다. selected Profile만을 기준으로 Push 수신 범위를 줄이지 않는다.
 - 현재 Account에 로그인되어 있고 OS 알림을 허용한 모든 앱 설치를 Push 대상으로 한다. 가장 최근 설치 하나만
   대상으로 선택하지 않는다.
-- Active installation만 opaque FCM token을 보관한다. 최초 등록은 외부 installation ID를 받지 않고 서버가 새
-  installation row ID를 발급해 반환한다. 갱신은 반환된 row ID와 인증된 현재 Account 소유권만 확인하며,
-  알 수 없거나 삭제된 ID와 다른 Account 소유 ID는 row 존재 여부를 노출하지 않는 동일한
-  `PERMISSION_DENIED`(`Push installation is unavailable.`)로 실패한다. 명시적 해제는 반환된 row ID와 현재
-  Account 소유권만 확인해 해당 row를 삭제하며, 알 수 없거나 삭제된 ID와 다른 Account 소유 ID는 row 존재 여부를
-  노출하지 않고 `{ completed: true }`로 멱등 완료한다. 등록 당시 연결된 `sessionId`는 lifecycle association으로
-  유지하며 현재 인증 Session과 비교하거나 요청 Session으로 재바인딩하지 않는다. 따라서 같은 Account의 다른
-  Session도 해당 row를 관리할 수 있지만, 등록 당시 연결된 Session의 로그아웃·폐기와 Account 삭제에 따른 기존
-  cleanup은 유지한다. Provider의 invalid·unregistered 결과는 Account, row ID와 현재 token이 모두 일치할 때만 row와
-  token을 즉시 삭제하며, 늦은 이전 token 결과는 갱신된 token을 삭제하지 않는다.
-- 삭제 뒤 재등록은 이전 ID를 재사용하지 않고 새 row ID를 사용한다. 늦게 도착한 이전 ID의 unregister가 새
-  registration row를 삭제하지 않는다. registration과 Notification 생성 시각의 엄격한 cut-off나 epoch recovery는
-  요구하지 않으며, 신규 수신은 일반 전달 flow에서 best-effort로 시작한다. 이미 생성된 unread Notification은
-  별도 Push backlog로 재생하지 않는다.
-- 같은 Account가 새 registration으로 현재 active token을 다시 등록하면 기존 중복 row를 원자적으로 정리한 뒤
-  새 row ID로 등록한다. 다른 Account가 소유한 active token은 등록하거나 삭제하지 않는다.
-- 첫 릴리스에는 전역·알림 유형별·Profile별 in-app Push enable/disable control이나 preference API를
+- 첫 릴리스에는 전역·알림 유형별·Profile별 in-app Push 켜기/끄기 control이나 별도 설정을
   두지 않는다. Push 수신 여부는 OS 알림 설정으로 제어하며, 기존 Notification의 Mute·Block·visibility
   억제 정책은 계속 적용한다.
 - 게시글 본문은 Recipient가 조회할 수 있고 sensitive 또는 Content Warning이 아닌 경우에만 Profile Notification
@@ -159,35 +130,30 @@ Reaction/Repost의 사진을 게시글 이동 영역에서 분리한다.
   유지한다.
 - 앱이 foreground인 경우에도 OS 알림 배너를 표시한다. 별도의 custom in-app Push banner를 추가하지
   않는다.
-- Profile Notification Push payload는 `notificationId`, `recipientProfileId`, 내부 앱 경로 문자열 `href`를
-  route data로 제공한다. Push를 탭하면 native client가 `href`가 현재 Profile 경로(하위 경로 포함)와
-  `/follow-requests` 중 하나의 내부 경로인지 검증한다. `href`가 없거나 유효하지 않으면 Profile을 전환하지 않고
-  일반 알림 목록을 연다. 유효하면 현재 선택된 Profile이 `recipientProfileId`와 다를 때 기존 Profile 전환
-  흐름에서 현재 Account의 Profile membership를 확인해 전환한 뒤 `href`로 직접 이동한다.
-  `notificationId`로 목적지를 조회하지 않는다. 실제 목적지가 없거나 삭제됐거나 접근할 수 없는 경우는 해당 화면의
+- Profile Notification Push는 어떤 알림인지, 어느 Recipient Profile의 알림인지와 앱 내부 경로를 함께
+  전달한다. Push를 탭하면 native client가 그 경로가 현재 Profile 경로(하위 경로 포함)와
+  `/follow-requests` 중 하나의 내부 경로인지 검증한다. 경로가 없거나 유효하지 않으면 Profile을 전환하지 않고
+  일반 알림 목록을 연다. 유효하면 현재 선택된 Profile이 알림의 Recipient Profile과 다를 때 기존 Profile 전환
+  흐름에서 현재 Account의 Profile membership를 확인해 전환한 뒤 그 경로로 직접 이동한다.
+  알림 식별자로 목적지를 조회하지 않는다. 실제 목적지가 없거나 삭제됐거나 접근할 수 없는 경우는 해당 화면의
   기존 처리를 따른다.
-- Operational Notification Push는 저장된 `href`로 직접 이동한다. 내부 앱 경로는 앱에서 열고 HTTP(S) 외부 링크는
+- Operational Notification Push는 저장된 주소로 직접 이동한다. 내부 앱 경로는 앱에서 열고 HTTP(S) 외부 링크는
   브라우저에서 열며 Profile을 전환하지 않는다. 주소가 없거나 안전한 목적지 형식이 아니면 Profile을 전환하지 않고
   일반 알림 목록을 연다. 로그인되지 않은 상태에서 Push를 탭하면 원래 target을 버리고 일반 로그인 흐름을 따르며,
   로그인 뒤 Push target으로 자동 복귀하지 않는다. Push tap은 canonical Read State를 바꾸지 않는다.
 - Notification 생성 시각부터 24시간이 지나면 해당 Push의 전달을 시도하지 않는다. 이 24시간은 최초
   Notification 생성 시각을 기준으로 하며, 재시도나 token refresh로 연장하거나 다시 시작하지 않는다. 이
   만료는 원래 인앱 Notification lifecycle을 변경하지 않는다.
-- 최초 registration·새 device·OS 권한 허용 뒤 신규 Notification 전달은 일반 flow에서 best-effort로 시작한다.
-  registration 시각과 Notification 생성 시각의 엄격한 cut-off는 요구하지 않으며, 이미 생성된 unread Notification을
-  별도 backlog로 재생하지 않는다. OS 상태 변화의 정확한 감지 시점은 이 문서에서 고정하지 않으며, client는
+- 첫 등록, 새 기기, OS 권한 허용 뒤의 신규 Notification 전달은 일반 전달에서 best-effort로 시작한다. 등록
+  시각과 Notification 생성 시각의 엄격한 기준선은 요구하지 않으며, 이미 생성된 unread Notification을
+  별도 backlog로 재생하지 않는다. OS 상태 변화의 정확한 감지 시점은 이 문서에서 고정하지 않으며, 앱은
   관찰 가능한 OS 상태를 동기화한다.
 - Notification이 현재 읽음 상태라는 이유만으로 Push 전송·재시도를 제외하거나 취소하지 않는다. 다른 표면에서
   읽어도 Push를 취소하지 않으며, 최초 Notification 생성 시각부터 24시간인 만료는 그대로 유지한다. Push
   전달 자체는 canonical read state를 변경하지 않는다.
 - Provider의 accepted 응답은 기기 도착을 증명하지 않으며, Provider에 큐잉된 Push를 절대적으로 회수할 수
   있다는 보장도 없다. 이는 Provider·플랫폼의 관찰 가능한 경계다.
-- 이 결정은 공통 Worker Notification Activity가 저장된 Notification ID를 기존 Push delivery Workflow에
-  연결하고, Push flow가 이후 수신 대상 fan-out과 전달 lifecycle을 소유한다는 경계와 앱 설정의 권한 상태별 동작,
-  현재 integration inventory, 기본 표시 구성과 foreground OS 배너, OS 설정 이동과 token 동기화, cross-profile
-  target 처리, Push 만료와 read state 독립성을 확정한다.
-- 저장된 Mention Notification은 같은 공통 Push flow를 사용하며, 이 연결은 FCM Provider의 수락이나
-  기기 도착을 입증하지 않는다.
+- 저장된 Mention Notification도 같은 공통 Push 전달을 사용한다.
 
 ## Native Push 공통 정보 구성 · PROD-1061
 
@@ -241,8 +207,8 @@ Reaction/Repost의 사진을 게시글 이동 영역에서 분리한다.
   consumer 입력이며 컴포넌트에서 그룹을 만들지 않는다. invalid count는 전달된 actor 수 이상인 정수로
   정규화한다. Reply는 한 명만 허용한다.
 - Follow는 프로필, FollowRequest는 `/follow-requests`가 행 전체의 Target destination이며 inline 수락 버튼은
-  없다. 기존 runtime과 notification OpenSpec의 requester-profile 이동은 아직 교체하지 않는다.
-  PROD-811에서 navigation 계약과 spec을 함께 정렬해야 한다.
+  없다. 현재 동작은 아직 요청자 Profile로 이동하며 이 계약으로 교체하지 않았다.
+  PROD-811에서 이동 계약을 함께 정렬해야 한다.
 - Follow/FollowRequest/Reaction/Repost 행은 최소 80px이며 긴 이름·문구에 맞춰 높이가 늘어난다.
   Web inset은 좌 12px·우 24px, Native는 좌우 8px, kind/content gap은 12px이다.
   알림 본문은 `UI/Copy/L`(16/24), 날짜는 게시글과 같은 공통 `UI/Copy/M`(14/20)을 사용한다.
@@ -263,16 +229,16 @@ Reaction/Repost의 사진을 게시글 이동 영역에서 분리한다.
   `FaceSlightlySmiling`은 설치된 Lucide export에 없으므로 Figma description과 [icons.md](./icons.md)의
   기존 `Smile` fallback을 유지한다.
 - Reaction/Repost는 작성자 header·Action Bar 없이 secondary 본문 한 줄과 첫 미디어의 64×64
-  미리보기를 표시한다. `PostMediaImage`의 로딩·실패 처리를 재사용한다. CW가 있으면 경고만 표시하고
-  본문·썸네일을 숨긴다. sensitive media는 썸네일을 숨긴다. 접근할 수 없는 Post는 `preview=null`로
-  전달한다. 표시 영역은 기존 `PostContentPrivacyBoundary`를 사용한다.
-- 첫 미디어의 `aiProhibitFilterApplied`가 strict `true`이면 썸네일에 passive `Shield` badge를 표시하고
+  미리보기를 표시한다. 게시글 이미지의 기존 로딩·실패 표시를 재사용한다. CW가 있으면 경고만 표시하고
+  본문·썸네일을 숨긴다. sensitive media는 썸네일을 숨긴다. 접근할 수 없는 Post는 미리보기 없이
+  전달한다. 표시 영역은 게시글 본문의 기존 공개 범위 경계를 따른다.
+- 첫 미디어에 AI 학습방지 필터가 적용된 경우에만 썸네일에 passive `Shield` badge를 표시하고
   알림 link name에 `학습방지 필터 적용됨`을 포함한다. Badge는 모든 플랫폼의 accessibility tree에서 숨기며
   별도 focus stop이나 활성화 동작을 만들지 않는다. Web에서는 hover하면 공용 [Tooltip](./tooltips.md)이
   `AI 학습방지 필터가 적용되었어요. 이 표시는 나에게만 보여요.`를 별도의 정보 surface로 표시한다. 이 문구는 accessibility-hidden badge의
   시각적 내용이 아니다. Native에서는 badge가 pointer 입력을 가로막지 않는다.
-  `false`, `null`, 누락 값에서는 badge와 툴팁을 생략하며 기존 사진별 행위자 Profile 이동과 사진 외 게시글
-  이동을 유지한다.
+  필터가 적용되지 않았거나 적용 여부를 알 수 없으면 badge와 툴팁을 생략하며 기존 사진별 행위자 Profile
+  이동과 사진 외 게시글 이동을 유지한다.
 - 한 줄 미리보기는 `contentM`의 16px/24px를 사용한다. Figma의 MCP 매칭용 대체 폰트를
   가져오지 않고 프로덕션 UI의 SUIT와 본문의 Pretendard를 유지한다.
 - 미리보기의 하단 여백은 썸네일 유무와 무관하게 일반 행과 같은 8px이다.
@@ -297,18 +263,17 @@ Reaction/Repost의 사진을 게시글 이동 영역에서 분리한다.
   활성화하면 해당 게시글 상세에서 대화 문맥을 확인한다. 이 제한은 Reaction/Repost의 actionless
   미리보기에는 적용하지 않는다. 수신자별 Reply/Mention 중복 정책은
   [Notification 도메인의 Reply/Mention 분류 계약](../domain/objects/notification.md#replymention-수신자별-분류와-중복-처리)을 따른다.
-- Reply/Mention 알림은 각 `ReplyNotificationPost`·`MentionNotificationPost` wrapper가 공용 게시글 구성을
-  사용해 kind rail·작성자·시각과 게시글 내용을 조립한다.
-  `PostBody`·`PostSourcePreview`·`PostActionSurface`를 재사용하고, Reply 버튼·composer·focus 연결은
-  `usePostReplySurface`를 게시글 목록과 공유한다. Reply 버튼은 `owner="list"`인 기존 Reply composer의
+- Reply/Mention 알림은 각 종류의 알림 항목이 공용 게시글 구성을 사용해 kind rail·작성자·시각과 게시글
+  내용을 조립한다. 게시글 본문, Source 미리보기와 Action 영역을 재사용하고, Reply 버튼·composer·focus
+  연결은 게시글 목록과 같은 것을 공유한다. Reply 버튼은 게시글 목록에서 열리는 기존 Reply composer의
   popup modal을 열며 Notification 전용 composer나 별도 popup lifecycle을 만들지 않는다. `PostListItem`은
   알림 종류·문구·배치를 소유하지 않는다.
-  기존 Post action/provider·Relay ref 계약을 따르며 action을 알림 이동 링크 안에 중첩하지 않는다. 단일 하단
-  divider는 Notification wrapper가 소유한다. Reply/Mention wrapper는 `children`과 `unread`만 받고 해당 종류의
-  게시글 자식을 합성한다. 게시글 identity와 이동은 자식이 소유하므로 wrapper에 actor·timestamp·별도 이동 props를
-  중복 전달하지 않는다.
-- Follow/FollowRequest/Reaction/Repost의 pending/disabled는 알림 이동을 차단한다. consumer가 pending
-  수명을 소유하며 presentation에서 읽음 mutation·cache 또는 실패 복구 정책을 실행하지 않는다.
+  기존 Post action 계약을 따르며 action을 알림 이동 링크 안에 중첩하지 않는다. 단일 하단
+  divider는 Notification 항목이 소유한다. Reply/Mention 항목은 읽음 여부와 해당 종류의
+  게시글 자식만 받아 합성한다. 게시글 identity와 이동은 자식이 소유하므로 알림 항목에 작성자·시각·별도 이동
+  정보를 중복 전달하지 않는다.
+- Follow/FollowRequest/Reaction/Repost의 pending/disabled는 알림 이동을 차단한다. 알림을 쓰는 화면이
+  pending 수명을 소유하며, 표시 계층에서 읽음 요청이나 실패 복구 정책을 실행하지 않는다.
   Reply/Mention의 이동과 Post action 상태는 해당 Post가 소유한다. Notification 행이 조회되지만 권한 상실 등으로 source를 가져오지 못하면
   consumer는 해당 알림 종류의 일반 문구와 시각을 표시한다. Follow, FollowRequest, Reaction, Reply, Quote,
   Mention, Repost의 일반 문구는 각각 `팔로우 알림`, `팔로우 요청 알림`, `반응 알림`, `답글 알림`,
@@ -332,39 +297,14 @@ Native 기기에서 새 OTA update 다운로드가 완료되면 기존 OS 알림
 
 기존 OS 알림 설정을 따르며 별도의 권한 요청, 앱 내 알림 설정, 알림 채널 또는 background fetch를 추가하지
 않는다. 이 로컬 알림은 서버 FCM이나 broadcast가 아니며 canonical `Notification`, 알림 목록 항목 또는 unread
-count를 만들지 않는다. `ON_LOAD` 확인으로 Native 앱이 관찰하는 다운로드 완료이므로 publication 수신을 뜻하지
-않으며 앱이 종료된 동안 다운로드를 보장하지 않는다.
+count를 만들지 않는다. Native 앱이 실행 중에 관찰한 다운로드 완료만 알리므로 새 배포의 수신 자체를 뜻하지
+않으며 앱이 종료된 동안의 다운로드를 보장하지 않는다.
 
 Cold launch에서 update가 이미 적용됐거나 알림이 오래되어 일치하는 대기 update가 없으면, 알림을 처리하고
 추가 재시작이나 social navigation을 하지 않는다.
 
 ## 검증 경계
 
-2026-09-08 Figma에서 Reply의 Light/Dark·긴 이름·읽음/읽지 않음 표본과 Mention의 Light/Dark
-표본을 시각 확인했다. Reply/Mention Storybook에서 중복 header와 별도 알림 이유 행 제거, 이름·핸들 overflow,
-Reply Parent 미리보기 부재, Action Bar의 독립 동작과 unread/hover 범위를 검증한다.
 답글 자체가 Quote를 포함하는 경우 기존 인용 내용은 유지하며 Reply Parent 미리보기와 구분한다.
-Mention Storybook은 선택 Profile의 실제 목록 fragment, 공용 읽음 mutation, 원인 게시글 경로와 Post 부재 시
-일반 문구를 검증한다. Notification Storybook은 source가 없는 일곱 종류의 문구·읽음 상태·모두 읽음 대상과
-비활성 행을 검증한다. Storybook과 Web 자동화는 Native 실제 기기의 touch·focus 검증을 대체하지 않는다.
-
-PROD-811 통합 시 [현행 Notification OpenSpec](../../openspec/specs/notification/spec.md)의 기존
-Follow 표시 scenario(28px kind icon·image avatar와 복수 사용자 aggregation 없음)와 새 presentation의
-차이를 정렬한다. 공통 `Web pointer hover`와 Follow 전용 `Read와 Unread 표시` scenario의 기존
-`surface` 배경도 Read/Unread 기본 배경 위에 `stateHover`를 얹는 계약으로 함께 갱신한다.
-이 문서의 target 계약만으로 기존 runtime scenario나 완료 task를 변경하지 않는다.
-
-개별 스토리 기본 폭은 실제 앱 중앙 열의 최대 폭과 같은 600px이며 좁은 화면에서는 가용 폭으로 줄어든다.
-Controls에서 320·390·600·720px 또는 전체 폭을 선택할 수 있다. LongContent와 ReplyLongName은
-320px를 기본값으로 쓴다.
-`Screens/Notifications/Presentation`에는 PageHeader와 다섯 가지 수동 표시 예시를 조립해 목록 밀도와 읽음
-상태를 검토한다. 선택 Profile 화면 Storybook은 Mention을 포함한 runtime 목록 통합을 검증한다. Presentation
-화면의 모두 읽음은 로컬 표시 상태만 변경하며 실제 mutation 통합을 입증하지 않는다.
-
-Playground는 수동 Controls/Actions, Tests는 activation·pending 중복 실행 차단·Reply 합성·보호된
-미리보기를 검증한다. 기존 Notifications screen story는 loading/error/empty와 프로필 접근 상실 등
-현재 목록 상태와 Relay mock 검증을 유지한다. 기존 runtime story와 새 Target presentation의 완료 상태를
-혼동하지 않는다.
-
-Light/Dark와 모바일 폭은 React Native Web 검증이다. 실제 Web/iOS/Android route·권한·읽음 처리·
-grouping 완료를 입증하지 않으며, Tailnet serve 변경은 PROD-884에 포함하지 않는다.
+알림 목록 화면은 loading, 오류, 비어 있음과 프로필 접근 상실 같은 기존 목록 상태를 계속 제공한다.
+Storybook과 Web 자동화는 Native 실제 기기의 touch·focus 검증을 대체하지 않는다.

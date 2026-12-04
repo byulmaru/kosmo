@@ -33,8 +33,8 @@ Accepted
   각 Type에 현재 존재하는 Reaction 중 가장 이른 생성 시각 오름차순으로 표시한다. 같은 가장 이른 생성
   시각에는 제품상 Type 우선순위를 뜻하지 않는 결정적 최종 순서를 적용한다. 한 Type의 현재 Reaction이 모두
   제거됐다가 다시 생성되면 새 현재 최초 생성 시각으로 순서를 정한다.
-- Bookmark 목록은 UUIDv7 ID 내림차순으로 표시하고 ID만 cursor로 사용한다. 같은 millisecond 안에서는 실제 생성
-  순서와 UUID 순서가 다를 수 있다. 대상 Post를 조회할 수 없는 동안에는 목록에서 숨기되 Bookmark 관계는 유지하고,
+- Bookmark 목록은 생성 시각 순서를 담은 Bookmark ID의 내림차순으로 표시하고 페이지 위치는 ID만으로 정한다. 같은
+  millisecond 안에서는 실제 생성 순서와 ID 순서가 다를 수 있다. 대상 Post를 조회할 수 없는 동안에는 목록에서 숨기되 Bookmark 관계는 유지하고,
   대상 Post가 물리적으로 삭제되면 연결된 Bookmark도 함께 삭제한다.
 - Post/Reply/Quote에 연결하는 Media는 Local이어야 하고 Media의 Upload Account가 행동을 요청한 Account와
   같아야 한다. Media Profile과 Post Author Profile은 같은 Account 안에서 달라도 되며, Upload Account는

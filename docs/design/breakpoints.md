@@ -1,6 +1,6 @@
 # 레이아웃 브레이크포인트
 
-KOSMO 웹의 메인 3분할 레이아웃은 트위터/X처럼 화면 폭에 따라 단계적으로 컬럼이 줄어든다. Expo/React Native Web 구현은 `apps/app/src/theme/tokens.ts`의 공용 breakpoint(`compact=768`, `full=1280`)를 사용한다. 이 값은 기존 디자인 명칭 `md`/`xl`과 각각 같으며, 좁은 데스크톱 폭에서 중앙 피드가 비좁게 눌리지 않도록 풀 3분할 등장 폭을 `1280px`로 둔다.
+KOSMO 웹의 메인 3분할 레이아웃은 트위터/X처럼 화면 폭에 따라 단계적으로 컬럼이 줄어든다. 단계 경계는 공용 breakpoint token `compact=768`, `full=1280`을 사용한다. 이 값은 기존 디자인 명칭 `md`/`xl`과 각각 같으며, 좁은 데스크톱 폭에서 중앙 피드가 비좁게 눌리지 않도록 풀 3분할 등장 폭을 `1280px`로 둔다.
 
 이 단계는 Web에만 적용한다. Android/iOS는 태블릿처럼 폭이 `compact` 이상이어도 safe area를 적용한 mobile header, drawer, 하단 탭 셸을 유지한다.
 
@@ -15,7 +15,7 @@ KOSMO 웹의 메인 3분할 레이아웃은 트위터/X처럼 화면 폭에 따�
 - **`compact`(768px, 기존 `md`)** = 모바일 ↔ 데스크톱 경계. 미만은 하단 탭 바 + 드로어 사이드바, 이상은 사이드바가 항상 보인다.
 - **`full`(1280px, 기존 `xl`)** = 좌측 풀 사이드바(프로필 헤더 + 라벨)와 우측 컴포저(우측 레일)가 함께 등장해 풀 3분할이 된다. `compact`~`full`는 좌측이 아이콘 전용 레일이고 우측 레일이 없다.
 
-모바일 셸의 화면 헤더 높이는 `64px`이다. `< compact` Web에서 `/home`은 메뉴 버튼과 중앙 브랜드 마크를, `/notifications`는 메뉴 버튼과 화면 제목을 같은 app bar에 표시한다. 게시글 상세는 같은 위치에서 메뉴 대신 뒤로가기를 표시하고 `게시글` 제목을 함께 렌더링한다. PROD-836의 비로그인 `< compact` Web 공개 Profile·Post는 헤더 왼쪽 햄버거 모양의 `메뉴 열기` 버튼과 제목을 사용해 하단 가입 안내를 닫은 뒤에도 drawer의 `가입하기`·`로그인`에 접근할 수 있게 한다. 이 guest 헤더에 별도의 뒤로가기나 오른쪽 메뉴 버튼은 추가하지 않는다. 별도 header 행은 추가하지 않는다. 공개 Profile Home은 resolved·loading·query error·missing 상태 모두 route가 표시 이름 또는 빈 제목을 가진 공용 PageHeader를 소유하므로 셸 헤더를 중복 렌더링하지 않는다. 북마크 등 다른 route의 PageHeader 정책은 유지한다. Android/iOS에서는 route의 같은 `PageHeader` 선언을 Native Stack header에 표시하고 Native `PageHeader` wrapper가 safe area를 처리한다. leading이 없는 화면은 drawer trigger를 기본으로 사용하고, 프로필·게시글·설정 detail처럼 뒤로가기를 지정한 화면은 그 action을 유지한다. `UniversalShell`은 별도 menu-only header를 추가하지 않으므로 Native에서도 헤더가 한 줄만 존재한다. Native drawer의 leading-edge 열기 gesture는 `/home`, `/local`, `/search`, `/notifications`에서만 활성화하며, Profile Home, Post detail, Profile followers/following 및 하위 route, settings와 기타 pushed/detail route에서는 비활성화한다. 이 제한은 leading-edge gesture에만 적용하고, 모든 route에서 명시적으로 실행한 메뉴·context·profile-switcher 열기는 유지하며 gesture 비활성화 route로 전환해도 이미 열린 drawer를 자동으로 닫지 않는다. `compact`와 `full` Web에서는 모바일 셸 헤더가 없으므로 각 route가 기존 브랜드·텍스트·뒤로가기 헤더를 소유한다.
+모바일 셸의 화면 헤더 높이는 `64px`이다. `< compact` Web에서 `/home`은 메뉴 버튼과 중앙 브랜드 마크를, `/notifications`는 메뉴 버튼과 화면 제목을 같은 app bar에 표시한다. 게시글 상세는 같은 위치에서 메뉴 대신 뒤로가기를 표시하고 `게시글` 제목을 함께 렌더링한다. PROD-836의 비로그인 `< compact` Web 공개 Profile·Post는 헤더 왼쪽 햄버거 모양의 `메뉴 열기` 버튼과 제목을 사용해 하단 가입 안내를 닫은 뒤에도 drawer의 `가입하기`·`로그인`에 접근할 수 있게 한다. 이 guest 헤더에 별도의 뒤로가기나 오른쪽 메뉴 버튼은 추가하지 않는다. 별도 header 행은 추가하지 않는다. 공개 Profile Home은 resolved·loading·query error·missing 상태 모두 route가 표시 이름 또는 빈 제목을 가진 공용 PageHeader를 소유하므로 셸 헤더를 중복 렌더링하지 않는다. 북마크 등 다른 route의 PageHeader 정책은 유지한다. Android/iOS에서는 route의 같은 `PageHeader`를 Native 화면 헤더에 표시하고 safe area를 적용한다. leading이 없는 화면은 drawer trigger를 기본으로 사용하고, 프로필·게시글·설정 detail처럼 뒤로가기를 지정한 화면은 그 action을 유지한다. 셸은 별도 menu 전용 header를 추가하지 않으므로 Native에서도 헤더가 한 줄만 존재한다. Native drawer의 leading-edge 열기 gesture는 `/home`, `/local`, `/search`, `/notifications`에서만 활성화하며, Profile Home, Post detail, Profile followers/following 및 하위 route, settings와 기타 pushed/detail route에서는 비활성화한다. 이 제한은 leading-edge gesture에만 적용하고, 모든 route에서 명시적으로 실행한 메뉴·context·profile-switcher 열기는 유지하며 gesture 비활성화 route로 전환해도 이미 열린 drawer를 자동으로 닫지 않는다. `compact`와 `full` Web에서는 모바일 셸 헤더가 없으므로 각 route가 기존 브랜드·텍스트·뒤로가기 헤더를 소유한다.
 
 각 컬럼 폭(풀 사이드바 `320px` / 아이콘 레일 `80px`, 중앙 최대 `600px`, 우측 `320px`)을 더하면 `full`(1280px) 경계에서 풀 3분할(`320`+`600`+`320` = `1240px`)이 중앙 피드를 `600px`로 확보한 채 들어맞는다. 풀 3분할 등장을 1024px가 아닌 1280px로 둬, 1024~1279px 구간에서는 중앙 피드를 비좁게 누르는 대신 아이콘 레일 단계로 폭을 확보한다.
 
@@ -28,14 +28,14 @@ Settings master pane은 약 `320px`, detail pane은 남은 폭을 사용한다. 
 
 PostComposer presentation은 `Rail`과 `Overlay`만 사용한다. 중앙 timeline inline composer나 직접 접근용 `/compose` 진입점은 두지 않으며, 해당 경로에 직접 접근하면 404가 될 수 있다. Desktop Rail은 풀 사이드바와 같은 `320px` 우측 column에서 본문, Media gallery와 footer를 순서대로 HUG한다. Rail 전체에 고정 최대 높이를 두지 않고 본문만 내용에 따라 늘어나다가 `300px`에서 내부 scroll로 전환한다. Media가 있으면 본문은 최소 `100px`만 확보하고, `112px` compact gallery를 본문 scroller 밖의 별도 영역으로 배치해 footer와 함께 항상 보이게 한다. Media용 빈 공간은 예약하지 않는다. Desktop Overlay는 `640px` 폭으로 viewport 상단 `48px`에 배치하고 content를 HUG하다가 상·하 `48px` gutter를 제외한 높이에 도달하면 Parent·author·CW·body·Media가 하나의 가운데 scroller에서 scroll한다. Web `≥ compact` Reply·Quote modal도 같은 viewport 상단 `48px`에서 시작해 아래로 확장한다. modal header·공개 범위 행·footer는 그 상한 안에 유지한다. Rail의 editor outline과 개인정보 처리방침 footer는 우측 column 왼쪽에서 16px인 같은 기준선에 맞추고, 본문에 focus가 있을 때는 텍스트 필드 대신 editor outline 전체를 primary 색으로 표시한다. Rail editor header의 공개 범위와 Expand control은 본문 작성 영역의 좌우 기준선에 맞춘다. 모바일 공개 범위 menu는 화면 오른쪽에서 16px inset을 유지한다.
 
-Desktop Rail·Overlay의 본문 입력은 텍스트 줄 수에 따라 자동으로 늘어나고 Media·CW도 같은 content-flow에 합류한다. Overlay는 viewport 상·하 `48px` gutter를 외곽 최대 높이로 사용하며, 상한에 닿으면 외곽은 더 늘어나지 않고 공개 범위 행 위의 중앙 content 영역만 scroll한다. Rail에는 외곽 최대 높이를 두지 않고 본문 TextInput만 `300px`에서 내부 scroll로 전환한다.
+Desktop Rail·Overlay의 본문 입력은 텍스트 줄 수에 따라 자동으로 늘어나고 Media·CW도 같은 content-flow에 합류한다. Overlay는 viewport 상·하 `48px` gutter를 외곽 최대 높이로 사용하며, 상한에 닿으면 외곽은 더 늘어나지 않고 공개 범위 행 위의 중앙 content 영역만 scroll한다. Rail에는 외곽 최대 높이를 두지 않고 본문 입력만 `300px`에서 내부 scroll로 전환한다.
 
 - `< compact`: 하단 탭 바의 글쓰기가 유일한 shell-level 진입점이며 mobile fullscreen Overlay를 연다. Native fullscreen은 safe area를 포함한 불투명 composer surface로 화면을 채우고 scrim·overlay elevation·backdrop dismiss를 사용하지 않는다. 게시 성공 뒤에는 timeline으로 돌아간다. mobile drawer에는 중복 글쓰기 버튼을 표시하지 않는다.
 - `compact`~`full`: 우측 레일이 없으므로 아이콘 레일의 글쓰기 버튼이 desktop modal Overlay를 연다.
 - `≥ full`: 우측 레일의 embedded PostComposer가 기본 작성 surface다. 별도 큰 글쓰기 CTA를 추가하지 않고 composer header의 Expand action으로 desktop modal Overlay를 연다. 사이드바와 mobile drawer에는 중복 글쓰기 버튼을 표시하지 않는다.
-- `Surface=Overlay`에서는 composer-level Expand를 숨기고 `Surface=Rail`에서만 표시한다. Modal의 close·focus·Escape, desktop backdrop과 가운데 content scroll, mobile keyboard avoidance·platform back·게시 후 복귀는 consumer/runtime가 소유한다. Native mobile fullscreen은 backdrop tap으로 닫지 않는다. 내부 close는 같은 Profile lifecycle의 draft를 보존하므로 별도 폐기 확인을 표시하지 않는다. Web은 본문·CW·Media(업로드 중·실패 상태 포함) 또는 기본값과 다른 공개 범위가 남아 있을 때만 `beforeunload`를 연결해 새로고침·탭 닫기 같은 문서 unload에서 브라우저 기본 확인을 표시하고, clean 상태가 되면 즉시 해제한다. Android·iOS 강제 종료 전 확인이나 종료 후 draft 영속화는 이 계약에 포함하지 않는다.
+- Overlay surface에서는 composer 전체를 확장하는 Expand를 숨기고 Rail surface에서만 표시한다. Modal의 닫기·focus·`Escape`, desktop backdrop과 가운데 content scroll, 모바일 키보드 회피·플랫폼 뒤로가기·게시 후 복귀는 composer를 띄운 화면이 소유한다. Native mobile fullscreen은 backdrop tap으로 닫지 않는다. 내부 닫기는 같은 Profile lifecycle의 draft를 보존하므로 별도 폐기 확인을 표시하지 않는다. Web은 본문·CW·Media(업로드 중·실패 상태 포함) 또는 기본값과 다른 공개 범위가 남아 있을 때만 새로고침·탭 닫기 같은 화면 이탈에서 브라우저 기본 확인을 표시하고, 남은 내용이 없어지면 즉시 해제한다. Android·iOS 강제 종료 전 확인이나 종료 후 draft 영속화는 이 계약에 포함하지 않는다.
 
-PROD-797에서 Full Rail·compact Overlay·mobile fullscreen의 shell 진입을 Production에 연결했다. Web component·Storybook interaction으로 진입, draft 보존, dirty draft의 unload 보호, 닫기와 focus 복귀를 확인했다. PROD-965에서 iOS fullscreen surface와 safe area는 확인했으며 Android/iOS의 keyboard·back·touch/focus는 실제 runtime 검증 전이다.
+PROD-797은 Full Rail·compact Overlay·mobile fullscreen의 셸 진입을 맡는다. PROD-965는 iOS fullscreen surface와 safe area를 맡는다. Android·iOS의 키보드·뒤로가기·터치/focus 동작 검증은 별도로 남는다.
 
 ## Web 검색 상단바
 
@@ -85,7 +85,7 @@ drawer에는 정책 링크를 추가하지 않는다.
 - route와 page shell이 같은 구현 slice에서 준비된 뒤 진입점을 노출하며, 준비되지 않은 placeholder route를
   먼저 만들지 않는다.
 - `full` Web settings route family에서는 전역 sidebar 다음 공간을 Settings 전용 master-detail workspace로
-  사용하고 일반 `RightRail`을 표시하지 않는다.
+  사용하고 일반 우측 레일을 표시하지 않는다.
 - `compact` Web, `< compact` mobile Web과 Android·iOS에서는 root 목록과 선택한 category·detail destination을
   한 화면씩 표시하며, 내부 destination의 back navigation은 [설정 페이지](./settings.md)에 정의된 명시적인
   parent를 연다.
@@ -118,7 +118,7 @@ rail의 `44×44px` icon-only target과 `Ellipsis` utility 표현은 이 행 geom
 
 `/settings` 화면군의 `full`·`drawer`에서는 utility를 항상 펼치고 부모 trigger가 아닌 하위 `설정` 행을 current로
 표시한다. 다른 route로 이탈하면 disclosure를 닫는다. `compact` ActionMenu는 transient popover와 선택 후 dismiss를
-유지하며, `NavigationLink`로 감싼 `설정` 행도 공용 메뉴의 `36px` 한 줄 target과 padding·정렬을 보존한다.
+유지하며, link로 감싼 `설정` 행도 공용 메뉴의 `36px` 한 줄 target과 padding·정렬을 보존한다.
 
 ## 프로필 편집 진입
 
@@ -142,14 +142,13 @@ rail의 `44×44px` icon-only target과 `Ellipsis` utility 표현은 이 행 geom
   현재 route이면 page-current semantics를 노출하되 노란 button의 시각 geometry는 바꾸지 않는다.
 - mobile drawer에서 실행하면 기존 guarded forward navigation을 거쳐 drawer를 닫는다. 별도 modal이나 주요
   navigation row를 만들지 않는다.
-- 노출 여부는 `currentSession.selectedProfile`의 Local Instance와
-  `viewerState.membership.role === OWNER`를 함께 확인한다. client는 selected Profile id,
-  `Profile.instance.kind`, Membership role 또는 route 존재 하나만으로 권한을 추측하지 않으며, 조건을
-  충족하지 않으면 disabled placeholder 없이 action 자체를 숨긴다.
+- 노출 여부는 선택한 Profile이 Local Profile인지와 보는 사람의 Membership이 소유자인지를 함께
+  확인한다. 선택한 Profile이 있다는 사실, Profile이 속한 인스턴스 종류, 소유 권한 또는 route 존재 중
+  하나만으로 편집 권한을 추측하지 않으며, 조건을 충족하지 않으면 disabled placeholder 없이 action 자체를
+  숨긴다.
 - PROD-541에서 제거한 generic `/menu`의 `프로필 설정` placeholder는 복원하지 않는다. PROD-660은 준비된
   `/profile-edit` route에 연결되는 실제 Profile 편집 진입점만 복원한다.
-- 현재 제품 runtime 검증 범위는 Web이다. 공용 mobile drawer와 자동화는 platform별 target·semantics를
-  유지하되 Android·iOS 실제 기기·simulator 검증 완료로 일반화하지 않는다.
+- 공용 mobile drawer는 platform별 target 크기와 접근성 의미를 유지한다.
 
 ## 프로필 피커
 
@@ -195,9 +194,9 @@ Web profile picker는 breakpoint별 사이드바 구조에 맞는 surface를 사
   overlay에 가려지지 않게 한다. 긴 목록에서 focus된 프로필 버튼은 목록의 보이는 영역 안에 유지한다. `Escape`는
   picker를 닫고 trigger로 focus를 복원한다.
 - full·compact Web에서 프로필 선택·생성 실패는 picker와 오류를 유지하고 생성 실패는 입력값도 유지한다.
-  trigger 재실행, full·compact 바깥 pointer close 또는 `Escape`처럼 사용자가 명시적으로 닫으면 `open=false`,
-  `creating=false`, 빈 handle과 오류 없음으로 초기화한다. 바깥 pointer close는 이벤트 기본 동작을 막지 않아
-  pointer 대상의 브라우저 기본 focus를 따른다. 이미 시작된 mutation 결과를 별도로 폐기하지 않으므로, 닫은 뒤
+  trigger 재실행, full·compact 바깥 pointer close 또는 `Escape`처럼 사용자가 명시적으로 닫으면 picker와
+  생성 폼을 모두 닫고 입력한 handle을 비우며 오류 없는 상태로 초기화한다. 바깥 pointer close는 이벤트 기본 동작을 막지 않아
+  pointer 대상의 브라우저 기본 focus를 따른다. 이미 시작된 요청의 결과를 별도로 폐기하지 않으므로, 닫은 뒤
   도착한 실패는 picker를 다시 열었을 때 표시될 수 있다. `Escape`는 trigger
   focus를 복원한다. Target도 상위 modal 내부
   pointer 이벤트와 modal이 떠 있는 동안의 `Escape`로 picker를 닫거나 trigger로 focus를 옮기지 않는다. mobile Web drawer에서는
@@ -210,15 +209,15 @@ Web profile picker는 breakpoint별 사이드바 구조에 맞는 surface를 사
 ### Profile별 Unread 표시
 
 - Production ProfileSwitcher는 닫힌 `full`·`drawer` trigger에 `8px` `action/primary/base` dot, 닫힌
-  `compact` avatar에 canvas `1px` halo를 둔 `12px` dot을 표시한다. indicator의 source는 selected Profile을
-  제외한 Profile 중 `unreadNotificationCount > 0`인 항목의 존재 여부다. `null` 또는 제공되지 않은 count는
-  indicator와 badge를 숨기되 visible Profile option은 유지한다. 열리면 닫힌 indicator를 숨기고 non-selected
+  `compact` avatar에 canvas `1px` halo를 둔 `12px` dot을 표시한다. indicator는 선택한 Profile을 제외한
+  Profile 중 읽지 않은 알림이 있는 Profile이 하나라도 있을 때 표시한다. 읽지 않은 알림 수를 알 수 없으면
+  indicator와 badge를 숨기되 Profile option은 그대로 보인다. 열리면 닫힌 indicator를 숨기고 non-selected
   Profile row 오른쪽에 `24px` 숫자 badge를 표시해 `1`~`9`는 실제 값,
   `10` 이상은 `9+`로 축약한다. selected row는 count badge 대신 기존 check를 표시해 두 요소가 겹치지 않게
   한다. indicator와 badge는 접근성 트리에서 숨기고 Profile option의 accessible name은 정확한 count 대신
   `읽지 않은 알림 있음`만 유지한다. full·drawer chevron은 기존 20px를 유지하고 dot은 chevron 우상단 기준 `right: -9px`, `top: -4px`,
-  compact dot은 40px avatar 기준 `right: 0`, `top: 0`으로 배치한다. Profile 전환 뒤의 actor·서버 재조회,
-  selected Profile 셸 badge, 알림 목록, Push·OS badge와 realtime lifecycle은 기존 runtime 계약을 유지한다.
+  compact dot은 40px avatar 기준 `right: 0`, `top: 0`으로 배치한다. Profile 전환 뒤의 재조회, 선택한
+  Profile의 셸 badge, 알림 목록, Push·OS badge와 실시간 갱신 동작은 기존 계약을 유지한다.
 
 ## 알림 Unread badge
 
@@ -229,20 +228,20 @@ PROD-852의 공용 `SidebarNavigation` 목표 표면은 presentation에 따라 �
 
 - `full`과 `drawer`는 행 오른쪽 끝에 `24px` 숫자 badge를 표시한다. `1`~`9`는 실제 값을, `10` 이상은 `9+`를 표시하며 ProfileSwitcher의 `action/primary/base`와 `action/primary/on-base`, `ui/label/s` 조합을 재사용한다.
 - `compact` icon-only rail은 기존 알림 아이콘 우상단의 숫자 없는 8px dot과 semantic `accent` token을 유지한다. `BottomTabBar`를 포함한 다른 셸 표면도 이 변경 범위에서는 기존 dot 계약을 유지한다.
-- `0`, `null` 또는 count가 없으면 두 표시를 모두 숨긴다. 양수 count의 accessible name은 시각적으로 축약하지 않은 실제 값을 사용해 `알림, 읽지 않은 알림 N개`로 유지하고, badge와 dot 자체는 접근성 트리와 focus 순서에서 숨긴다. 셸은 현재 Profile의 Relay field를 직접 사용하며 다른 Profile count나 별도 last-success snapshot을 재사용하지 않는다.
-- 숫자 badge는 label과 같은 행에 배치하되 기존 row와 pointer·touch target 크기를 바꾸지 않는다. 이 표시는
-  PROD-796 Production adapter에 연결되었으며 Android·iOS 실제 runtime 검증은 별도로 남는다.
+- `0`, `null` 또는 count가 없으면 두 표시를 모두 숨긴다. 양수 count의 accessible name은 시각적으로 축약하지 않은 실제 값을 사용해 `알림, 읽지 않은 알림 N개`로 유지하고, badge와 dot 자체는 접근성 트리와 focus 순서에서 숨긴다. 셸은 현재 Profile의 읽지 않은 알림 수만 사용하며 다른 Profile의 수나 이전에 성공한 값을 재사용하지 않는다.
+- 숫자 badge는 label과 같은 행에 배치하되 기존 row와 pointer·touch target 크기를 바꾸지 않는다. 이 표시의
+  Production 적용은 PROD-796이 맡고, Android·iOS 실제 runtime 검증은 별도로 남는다.
 
 ## 스크롤 소유권
 
-React Native Web의 `(tabs)` 셸은 document/window scroll을 기본 scroll owner로 둔다. 중앙 피드만 별도 internal scroller가 되는 앱형 shell은 이 기준의 목표가 아니다. 사용자가 피드 바깥의 비스크롤 sidebar, 우측 rail, 빈 레이아웃 영역에서 wheel/trackpad를 사용해도 브라우저 기본 document scroll 흐름으로 페이지가 움직여야 한다. Android/iOS 화면은 화면 유형에 맞는 platform scroll container(`ScrollView` 또는 `FlatList`)를 사용하되 이 Web scroll 계약을 바꾸지 않는다.
+Web 셸은 document/window scroll을 기본 scroll owner로 둔다. 중앙 피드만 별도 internal scroller가 되는 앱형 shell은 이 기준의 목표가 아니다. 사용자가 피드 바깥의 비스크롤 sidebar, 우측 rail, 빈 레이아웃 영역에서 wheel/trackpad를 사용해도 브라우저 기본 document scroll 흐름으로 페이지가 움직여야 한다. Android/iOS 화면은 화면 유형에 맞는 platform scroll container를 사용하되 이 Web scroll 계약을 바꾸지 않는다.
 
 KOSMO가 직접 소유하는 Web vertical scroller는 semantic `borderStrong` thumb와 투명 track을 사용하는 얇은 scrollbar를 기본으로 한다. Overlay 내부 scroller는 stable gutter도 예약해 scrollbar가 content 위를 덮지 않게 한다. Rail은 header와 본문의 좌우 기준선을 유지하도록 gutter를 추가하지 않는다. document와 sticky rail 같은 바깥 scroll owner에도 gutter를 추가하지 않는다. 기능별로 시각적 scrollbar를 숨기는 horizontal gallery·tab scroller는 기존 navigation·swipe·keyboard 도달 계약과 함께 예외로 유지한다.
 
 - 비로그인 모바일 Web의 정확한 `/`에서는 PROD-1232에 따라 하단 탭과 탭용 공간을 제거한다. 기존 방문자 안내 전체를 safe area를 고려해 화면 하단에 고정하고 실제 높이만큼 콘텐츠 공간을 확보한다. 안내를 닫으면 해당 공간도 제거하며 상단 메뉴 진입은 유지한다. 다른 route·인증 상태·Native에는 적용하지 않는다.
 - `< compact`에서는 위 예외를 제외하고 64px 모바일 header가 document scroll 위의 sticky chrome으로 동작하고, 하단 탭 바는 safe-area를 포함한 fixed bottom chrome으로 유지된다. 콘텐츠는 하단 탭 높이와 safe-area를 고려한 bottom padding 또는 scroll padding으로 겹침을 피한다.
-- `< compact` Web과 Android/iOS의 mobile drawer는 `mobile-sidebar-scroll` 하나가 primary navigation과
-  `피드백 보내기`·`설정 및 기타`·`로그아웃` footer actions를 함께 스크롤한다. `설정 및 기타`를 열어 `설정`과
+- `< compact` Web과 Android/iOS의 mobile drawer는 하나의 스크롤 영역이 primary navigation과
+  `피드백 보내기`·`설정 및 기타`·`로그아웃` footer action을 함께 스크롤한다. `설정 및 기타`를 열어 `설정`과
   `로그아웃` 하위 행이 추가되어도 같은 흐름을 유지한다. Profile summary는 drawer chrome으로 유지하고, profile
   picker를 열면 프로필 목록만 picker 안에서 스크롤하며 새 프로필 추가 행과 form은 고정한다. Web에서는 drawer
   바깥의 document/body scroll을 잠그고, Android/iOS에서는 platform drawer scroll lifecycle을 유지한다.
@@ -262,16 +261,16 @@ KOSMO가 직접 소유하는 Web vertical scroller는 semantic `borderStrong` th
   [상세 초기 표시 위치](./post-thread.md#상세-초기-표시-위치--prod-1033)에 따라 URL 대상 Post를 헤더 아래에 표시한다.
 - 프로필 레이아웃은 Profile Home에서는 PageHeader·Hero·Slot을, 팔로워·팔로잉 독립 route에서는
   PageHeader·관계 TabList·Slot을 같은 바깥 scroll 구성으로 렌더링한다. Home PageHeader는 표시 이름을
-  한 줄 tail ellipsis로 표시하며 없는 프로필에서도 빈 제목 chrome을 유지한다. Native PageHeader는 Stack
-  header에 고정하고 하나의 `PaginationScrollView`가 Hero·TabList와 leaf body를 스크롤한다. 게시물
-  `InfiniteList`는 outer metric에 등록해 목록 body를 비스크롤 `View`로 렌더링한다. 팔로워·팔로잉 leaf도 별도 scroll owner를 만들지 않고
+  한 줄 tail ellipsis로 표시하며 없는 프로필에서도 빈 제목 chrome을 유지한다. Native에서는 `PageHeader`를
+  화면 헤더에 고정하고 하나의 바깥 스크롤이 Hero·TabList와 하위 화면 본문을 함께 스크롤한다. 게시물
+  목록은 자체 스크롤 영역을 만들지 않고 이 바깥 스크롤을 따른다. 팔로워·팔로잉 하위 화면도 별도 scroll owner를 만들지 않고
   바깥 스크롤의 끝에 가까워지면 다음 페이지를 자동으로 불러온다. 로딩 중에는 목록 하단 스피너를 표시하고,
-  추가 조회 실패 시 기존 항목을 유지하며 지속 토스트에서 수동 재시도한다. Web에서는 leaf 목록이 document/window scroll 계약을 유지한다.
-- 브라우저 뒤로/앞으로 history traversal은 browser scroll restoration을 유지한다. 검색 화면의 query-only
-  `router.push`/`setParams` 이동은 현재 document scroll과 입력 focus를 보존한다.
+  추가 조회 실패 시 기존 항목을 유지하며 지속 토스트에서 수동 재시도한다. Web에서는 하위 화면 목록이 document/window scroll 계약을 유지한다.
+- 브라우저 뒤로/앞으로 history traversal은 browser scroll restoration을 유지한다. 검색 화면에서 검색어만
+  바뀌는 이동은 현재 document scroll과 입력 focus를 보존한다.
 - Web shell의 홈 navigation 항목은 Home/Local 타임라인 화면군의 진입 control이다. 다른 route에서 실행하면
   기존처럼 `/home`으로 이동한다. `/home` 또는 `/local`에서 다시 실행하면 route를 바꾸지 않고 document
-  scroll을 최상단으로 이동하면서 현재 선택된 타임라인의 Relay 데이터를 다시 요청한다.
+  scroll을 최상단으로 이동하면서 현재 선택된 타임라인의 데이터를 다시 요청한다.
 - compact·full Web의 Home/Local 헤더 브랜드 마크도 현재 선택된 타임라인을 재선택하는 navigation control이다.
   실제 link 대상은 `/home`으로 유지해 새 탭·modifier 활성화의 홈 진입 의미를 보존하고, 현재 문서에서의
   pointer·keyboard·screen reader 활성화만 같은 타임라인 재선택 결과를 제공한다. 기존 시각 geometry는 바꾸지
@@ -280,7 +279,7 @@ KOSMO가 직접 소유하는 Web vertical scroller는 semantic `borderStrong` th
   요청을 중복 시작하지 않는다. 요청이 성공하거나 실패해 종료된 뒤의 다음 실행은 새 요청을 한 번 시작하며,
   이전 요청이 실패했어도 현재 timeline 데이터는 유지한다.
 - Home 재선택의 중복 요청 방지와 마지막 성공 데이터 보존은 `PROD-610` 계약을 유지한다. Local 재선택은
-  기존 `RouteBoundary.refetch()` 경로를 재사용하며 별도 요청 계층이나 상태 표시를 추가하지 않는다. 하단 항목의 플랫폼 공통 재선택 정책은 아래 절을 따른다.
+  기존 재조회 동작을 그대로 사용하며 별도 상태 표시를 추가하지 않는다. 하단 항목의 플랫폼 공통 재선택 정책은 아래 절을 따른다.
 - shell chrome에서 중앙 피드로 wheel 이벤트를 인위적으로 전달하지 않는다.
 
 ## 공통 하단 내비게이션 재선택
@@ -299,21 +298,12 @@ PROD-610의 기존 계약을 유지한다.
 iOS·Android·Web에서 같은 재선택 동작을 제공한다. Web은 document scroll을, Native는 화면의
 실제 목록 scroll을 최상단으로 이동한다. Web 링크의 새 탭·modifier 활성화와 뒤로/앞으로 복원은 유지한다.
 
-## 구현 위치
-
-- breakpoint token: `apps/app/src/theme/tokens.ts`
-- 셸 레이아웃과 컬럼 가시성: `apps/app/src/components/shell/UniversalShell.tsx`
-- Web/native layout 단계 판정: `apps/app/src/components/shell/shellLayout.ts`
-- 접힌/펼친 사이드바와 글쓰기 진입: `apps/app/src/components/shell/SidebarNavigation.tsx`
-- 하단 탭 바와 safe-area: `apps/app/src/components/shell/BottomTabBar.tsx`
-- 우측 레일: `apps/app/src/components/shell/RightRail.tsx`
-
 ## 컨벤션 (다른 화면에서 재사용)
 
 - Web의 모바일 ↔ 데스크톱 셸 전환은 `breakpoints.compact`를 기준으로 한다. native는 폭과 무관하게 모바일 셸을 유지한다.
 - 우측 보조 컬럼(레일)과 풀 사이드바 등 데스크톱 전체 구성은 `breakpoints.full`을 기준으로 노출한다.
 - 데스크톱 shell chrome은 document scroll 위에서 sticky/fixed 위치 정책을 명확히 갖되, 중앙 콘텐츠를 별도 internal scroller로 만드는 방식에 의존하지 않는다.
-- breakpoint 숫자를 component-local 상수로 새로 만들지 않는다. 기존 `compact`/`full`로 표현되지 않는 단계가 꼭 필요할 때만 디자인 오너와 합의 후 `theme/tokens.ts`에 추가한다.
+- breakpoint 숫자를 화면별 상수로 새로 만들지 않는다. 기존 `compact`/`full`로 표현되지 않는 단계가 꼭 필요할 때만 디자인 오너와 합의 후 공용 breakpoint token으로 추가한다.
 
 ## Figma 대응
 

@@ -44,14 +44,14 @@ Density는 별도 runtime mode나 새 token collection이 아니라 `space/*`를
 
 - Figma·component에 명시된 spacing 계약이 있으면 recipe보다 우선한다.
 - Compact·Spacious는 명시적 opt-in만 허용한다. 부모, route, theme에서 자동 상속하지 않는다.
-- ProfileSwitcher처럼 연속된 선택 행은 부모 gap을 `0`으로 둔다. 행 내부 padding은 콘텐츠 높이에 맞춰 retained scale에서 선택하되 interactive target `48px` 이상을 지킨다. 현재 코드와 Figma source의 미선택 option은 vertical padding `8`과 높이 `60px`을 사용하며, divider만 vertical margin `4`를 사용한다.
+- ProfileSwitcher처럼 연속된 선택 행은 부모 gap을 `0`으로 둔다. 행 내부 padding은 콘텐츠 높이에 맞춰 retained scale에서 선택하되 interactive target `48px` 이상을 지킨다. Figma source의 미선택 option은 vertical padding `8`과 높이 `60px`을 사용하며, divider만 vertical margin `4`를 사용한다.
 - breakpoint는 layout 단계만 결정한다. typography, line-height, interactive target을 함께 축소하지 않는다.
 - PostLayout의 avatar와 body처럼 의도된 도메인 geometry는 해당 component가 계속 소유한다.
 - 기존 화면에 Standard를 소급 적용하거나 Components/Screens binding을 자동 변경하지 않는다.
 
 ### 실행 가능한 시맨틱 레이아웃 recipe
 
-프로덕션 코드는 위 density 조합과 반복되는 부모 geometry를 `tokens.ts`의 plain style object로 소비한다. 별도 React wrapper나 Figma `Box`·`Stack`·`Inline` component를 만들지 않는다.
+위 density 조합과 반복되는 부모 geometry는 아래 이름으로 공유한다. 별도 layout wrapper component나 Figma `Box`·`Stack`·`Inline` component를 만들지 않는다.
 
 | Recipe              | 소유 geometry                                                                   | 현재 소비 경계                                                                                                                                                                                |
 | ------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -67,7 +67,7 @@ Density는 별도 runtime mode나 새 token collection이 아니라 `space/*`를
 - `listRow`는 divider, 색상, selected·interaction 상태와 Bio의 줄 수를 소유하지 않는다. `min-height`만 보장하고 긴 content에 따라 늘어난다.
 - `formStack`은 field 사이의 흐름과 gap만 소유한다. `formPageInset`은 page form의 좌우 inset만 소유하며 section별 top·bottom spacing은 consumer가 유지한다.
 - page, card와 overlay의 padding·radius는 presentation 역할이 다르므로 각 surface가 계속 소유한다.
-- `actionMenuSurface`는 범용 menu나 Native bottom sheet 계약이 아니다. border, elevation, positioning, portal, focus와 lifecycle은 `ActionMenu`가 계속 소유한다.
+- `actionMenuSurface`는 범용 menu나 Native bottom sheet 계약이 아니다. border, elevation, 위치 계산, focus와 열림·닫힘 동작은 `ActionMenu`가 계속 소유한다.
 - `dialogActions`는 actions row의 방향·간격·정렬만 소유한다. Button 크기와 child별 flex, 외부 margin, dialog surface의 padding·radius·border·typography는 consumer 또는 Button이 계속 소유한다.
 - `labelSupportStack`은 label과 control·description·error 사이의 내부 vertical rhythm만 소유한다. typography, padding, radius, input geometry와 flex·min-width는 consumer가 계속 소유한다.
 - `PostContentRenderer` warning은 action까지 포함한 surface이므로 `labelSupportStack`과 분리된 component-owned spacing을 유지한다.
@@ -97,16 +97,16 @@ Fullscreen media와 제품 고유 shadow는 일괄 치환하지 않고 아래 In
 
 ## UI 일관성 Inventory
 
-| 후보                            | 판정      | 재사용·유지 경계                                                                                                                                                                              | 후속 소유자                                      |
-| ------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| Sidebar logout action           | 통합      | 공용 `SidebarNavigation`이 compact·full·drawer visual과 pending·error를 표현하고 Production adapter가 `useLogout`·navigation guard를 직접 소유                                                | presentation은 PROD-852, runtime 연결은 PROD-796 |
-| `ProfileSwitcher`               | 전용 유지 | `Avatar`, `Button`은 재사용하되 actor 전환·create·unread·compound trigger·focus/scroll lifecycle은 component가 소유                                                                           | route/shell migration은 DSN-21                   |
-| `ProfileEditImageFields`        | 전용 유지 | `ActionMenu`와 upload error semantics는 재사용하고 header/avatar aspect·overlap·camera veil은 component가 소유                                                                                | DSN-45 source, PROD-941 Production 이관          |
-| `FeedbackForm`                  | 전용 유지 | `Button`, `TextArea`, `RadioGroup`·`RadioOption`은 재사용하고 canonical option presentation·state visuals는 공용 primitive, group placement·dirty/submitting·mutation lifecycle은 form이 소유 | domain migration은 DSN-21/Product                |
-| Modal·sheet·menu overlay        | 분리      | 공용 scrim·elevation·focus primitive는 공유하고 close/restore/scroll lifecycle은 각 surface가 소유                                                                                            | primitive는 DSN-19, call-site는 DSN-21/Product   |
-| Fullscreen media                | 예외 유지 | 고정 black/white, 강한 overlay, media control geometry는 제품 전용 evidence를 유지                                                                                                            | DSN-21/Product                                   |
-| Route loading·empty·error·retry | 분리      | `StateView`, `Skeleton`, `Button` vocabulary와 확인된 공용 row geometry는 공유하고 placeholder·pagination·복합 row geometry는 route가 소유                                                    | DSN-21, 최종 Figma evidence는 DSN-13             |
-| Shell·viewport·scroll           | 분리      | `UniversalShell`과 768/1280 단계는 공유하고 picker·drawer·route overlay의 focus/scroll은 해당 surface가 소유                                                                                  | DSN-21, 최종 Figma evidence는 DSN-13             |
+| 후보                            | 판정      | 재사용·유지 경계                                                                                                                                                                                   | 후속 소유자                                      |
+| ------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Sidebar logout action           | 통합      | 공용 `SidebarNavigation`이 compact·full·drawer visual과 pending·error를 표현하고 로그아웃 실행과 이동 차단은 Production 화면이 직접 소유                                                           | presentation은 PROD-852, runtime 연결은 PROD-796 |
+| `ProfileSwitcher`               | 전용 유지 | `Avatar`, `Button`은 재사용하되 actor 전환·create·unread·compound trigger·focus/scroll lifecycle은 component가 소유                                                                                | route/shell migration은 DSN-21                   |
+| `ProfileEditImageFields`        | 전용 유지 | `ActionMenu`와 upload error semantics는 재사용하고 header/avatar aspect·overlap·camera veil은 component가 소유                                                                                     | DSN-45 source, PROD-941 Production 이관          |
+| `FeedbackForm`                  | 전용 유지 | `Button`, `TextArea`, `RadioGroup`·`RadioOption`은 재사용하고 canonical option presentation·state visuals는 공용 primitive, group placement와 변경 여부·전송 중 표시, 저장 요청 진행은 form이 소유 | domain migration은 DSN-21/Product                |
+| Modal·sheet·menu overlay        | 분리      | 공용 scrim·elevation·focus primitive는 공유하고 close/restore/scroll lifecycle은 각 surface가 소유                                                                                                 | primitive는 DSN-19, call-site는 DSN-21/Product   |
+| Fullscreen media                | 예외 유지 | 고정 black/white, 강한 overlay, media control geometry는 제품 전용 evidence를 유지                                                                                                                 | DSN-21/Product                                   |
+| Route loading·empty·error·retry | 분리      | `StateView`, `Skeleton`, `Button` vocabulary와 확인된 공용 row geometry는 공유하고 placeholder·pagination·복합 row geometry는 route가 소유                                                         | DSN-21, 최종 Figma evidence는 DSN-13             |
+| Shell·viewport·scroll           | 분리      | `UniversalShell`과 768/1280 단계는 공유하고 picker·drawer·route overlay의 focus/scroll은 해당 surface가 소유                                                                                       | DSN-21, 최종 Figma evidence는 DSN-13             |
 
 같은 역할의 소비자가 추가로 확인되기 전에는 새 공용 primitive를 선행 생성하지 않는다. 역할이 다른 UI를 형태가 비슷하다는 이유만으로 합치지 않는다.
 
@@ -122,7 +122,7 @@ Fullscreen media와 제품 고유 shadow는 일괄 치환하지 않고 아래 In
 
 - 공용 Toast는 mobile viewport에서 좌우 16px 여백을 남기고 가용 폭을 채우며, compact Web 이상에서는
   360px을 상한으로 중앙 정렬한다.
-- 일시적인 action·mutation 실패는 기본적으로 공용 Danger Toast로 알리고 현재 content, focus와 재시도 가능한
+- 일시적인 action과 서버 요청 실패는 기본적으로 공용 Danger Toast로 알리고 현재 content, focus와 재시도 가능한
   action을 유지한다.
 - 지속 재시도 안내와 일시적 실패 안내가 겹치면 실패 안내의 표시 시간을 보장한 뒤 재시도 안내를 복원한다. 이미 해결됐거나 해당 화면을 떠난 오류의 재시도 안내는 복원하지 않는다.
 - field·행·Media처럼 실패 대상과 복구 action이 특정 위치에 묶이거나, 사용자가 해결할 때까지 지속적으로
@@ -135,13 +135,13 @@ Fullscreen media와 제품 고유 shadow는 일괄 치환하지 않고 아래 In
 
 - DSN-14: 이 문서와 Figma Foundation 계약을 정본으로 고정한다.
 - DSN-18: [motion.md](./motion.md)의 motion, transition, easing, reduced-motion 계약을 정본으로 고정한다.
-- DSN-19: `tokens.ts`에 numeric spacing·radius·border·icon, role typography와 Light/Dark elevation을 구현했다. 기존 `spacing`·`radii`·`typography`·`shadow` export는 DSN-21 consumer 이관 동안만 deprecated compatibility alias로 유지한다.
-- DSN-19: Button·TextField·TextArea·ModalSheet·ActionMenu·StateView·Skeleton·ToastProvider·Avatar가 승인 foundation과 semantic color를 직접 소비한다.
+- DSN-19: numeric spacing·radius·border·icon scale, 역할 typography와 Light/Dark elevation을 적용했다. 이전 token 이름은 DSN-21 consumer 이관 동안만 호환용으로 유지한다.
+- DSN-19: Button·TextField·TextArea·ModalSheet·ActionMenu·StateView·Skeleton·Toast·Avatar가 승인 foundation과 semantic color를 직접 소비한다.
 - DSN-21 또는 연결된 Product 이슈: route, shell, domain consumer와 상태를 이관·검증한다.
-- PROD-752: Search와 당시 `ReactionProfilesModal`의 raw tab을 공용 `TabList`·`Tab`으로 이관했다. Search의 consumer별 상태·lifecycle과 Android 다음 콘텐츠 4dp geometry는 유지한다. `ReactionProfilesModal`은 이후 PROD-938에서 전용 route로 교체·삭제됐으므로 DSN-13의 활성 재바인딩 대상이 아니다.
-- PROD-965: 화면 내부 상태만 고르는 consumer는 `TabList`를 직접 사용한다. URL-backed 탭은 같은 visual·keyboard 계약을 합성한 `RouteTabList`를 사용하며, Web은 canonical URL로 이동하고 Android/iOS는 현재 route 파라미터와 자식 콘텐츠만 바꿔 Stack 전환을 만들지 않는다.
-- PROD-753: FeedbackForm·ProfileDefaultPostVisibilityControl의 controlled value·radio role/state semantics·Web keyboard·disabled 동작을 공용 `RadioGroup`·`RadioOption`으로 수렴하고, mutation·dirty/submitting·Relay actor lifecycle과 option layout은 각 consumer에 유지했다.
-- PROD-775: PROD-753에서 consumer에 남긴 canonical option presentation·state visuals를 공용 `RadioOption`으로 이전하고, group placement·mutation·dirty/submitting·Relay actor lifecycle은 각 consumer에 유지한다.
+- PROD-752: Search와 당시 `ReactionProfilesModal`이 따로 만든 tab을 공용 `TabList`·`Tab`으로 이관했다. Search의 consumer별 상태·lifecycle과 Android 다음 콘텐츠 4dp geometry는 유지한다. `ReactionProfilesModal`은 이후 PROD-938에서 전용 route로 교체·삭제됐으므로 DSN-13의 활성 재바인딩 대상이 아니다.
+- PROD-965: 화면 내부 상태만 고르는 consumer는 `TabList`를 직접 사용한다. URL이 선택 상태를 갖는 탭은 같은 visual·keyboard 계약의 `RouteTabList`를 사용한다. Web은 해당 탭의 canonical URL로 이동하고, Android·iOS는 새 화면을 쌓지 않고 현재 화면의 콘텐츠만 바꾼다.
+- PROD-753: FeedbackForm·ProfileDefaultPostVisibilityControl의 선택 값, radio role·state semantics, Web keyboard와 disabled 동작을 공용 `RadioGroup`·`RadioOption`으로 수렴했다. 저장 요청, 변경 여부·전송 중 표시, 프로필 전환에 따른 상태와 option layout은 각 consumer에 유지했다.
+- PROD-775: PROD-753에서 consumer에 남긴 canonical option presentation·state visuals를 공용 `RadioOption`으로 이전하고, group placement, 저장 요청, 변경 여부·전송 중 표시와 프로필 전환에 따른 상태는 각 consumer에 유지한다.
 - DSN-13: 선행 구현 후 Components/Screens를 최종 재바인딩하고 evidence를 남긴다.
 
 공용 RadioOption의 20px indicator는 2px 외곽선과 10px 내부 원이 같은 중심을 공유한다. 비정수 표시 배율에서도 중심을 유지하며, 표시 배율이나 Light/Dark에 따른 별도 위치 보정을 두지 않는다.

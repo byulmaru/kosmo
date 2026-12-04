@@ -1,6 +1,6 @@
 # Post Media Gallery
 
-Post 목록과 상세는 `PostContent.media`의 document 순서를 그대로 소비하는 공용 Media renderer를 사용한다. Gallery는 최대 4장을 Post body의 사용 가능한 폭 안에 배치하며 Home·Profile·상세나 Web·Android·iOS별 별도 markup과 breakpoint를 두지 않는다.
+Post 목록과 상세는 Media가 본문 안에 놓인 순서를 그대로 따르는 공용 Media renderer를 사용한다. Gallery는 최대 4장을 Post 본문의 사용 가능한 폭 안에 배치하며 Home·Profile·상세나 Web·Android·iOS별로 다른 배치와 breakpoint를 두지 않는다.
 
 ## 이미지 개수별 geometry
 
@@ -15,22 +15,22 @@ Post 목록과 상세는 `PostContent.media`의 document 순서를 그대로 소
 
 ## Filtered Media
 
-- `Media.aiProhibitFilterApplied === true`인 이미지에는 `Shield` passive badge를 tile의 오른쪽 위 `spacing.sm` inset에 표시한다. 기존 media overlay scrim, fixed white glyph, `iconSizes[16]`와 rounded pill을 사용한다. `false`, `null`, 누락된 값은 badge를 표시하지 않는다.
-- Badge는 모든 플랫폼의 accessibility tree에서 장식으로 숨기며 별도 focus stop이나 활성화 동작을 만들지 않는다. Web에서는 hover하면 공용 [Tooltip](./tooltips.md)이 `AI 학습방지 필터가 적용되었어요. 이 표시는 나에게만 보여요.`를 별도의 정보 surface로 표시한다. 이 문구는 accessibility-hidden badge의 시각적 내용이 아니다. Native에서는 badge가 pointer 입력을 가로막지 않는다. 기존 Alt Text 또는 document 순서 fallback과 accessible image name의 `학습방지 필터 적용됨`은 유지하고, tile 활성화와 navigation은 기존 `PostMediaImage`가 소유한다.
-- Sensitive Media가 가려져 gallery tile을 mount하지 않는 동안에는 badge도 표시하지 않는다. Gallery에서 공개한 뒤 실제 이미지와 함께 표시한다.
+- AI 학습방지 필터가 적용된 것으로 확인된 이미지에는 `Shield` passive badge를 tile의 오른쪽 위 `spacing.sm` inset에 표시한다. 기존 media overlay scrim, 고정 흰색 glyph, 16px icon과 rounded pill을 사용한다. 필터가 적용되지 않았거나 적용 여부를 알 수 없는 이미지에는 badge를 표시하지 않는다.
+- Badge는 모든 플랫폼의 accessibility tree에서 장식으로 숨기며 별도 focus stop이나 활성화 동작을 만들지 않는다. Web에서는 hover하면 공용 [Tooltip](./tooltips.md)이 `AI 학습방지 필터가 적용되었어요. 이 표시는 나에게만 보여요.`를 별도의 정보 surface로 표시한다. 이 문구는 accessibility-hidden badge의 시각적 내용이 아니다. Native에서는 badge가 pointer 입력을 가로막지 않는다. 기존 Alt Text 또는 본문 안에 놓인 순서 fallback과 accessible image name의 `학습방지 필터 적용됨`은 유지하고, tile 활성화와 navigation은 기존 이미지 tile이 소유한다.
+- Sensitive Media가 가려져 gallery tile을 표시하지 않는 동안에는 badge도 표시하지 않는다. Gallery에서 공개한 뒤 실제 이미지와 함께 표시한다.
 
 ## Sensitive Media
 
-- 가림 상태에서는 이미지를 mount하거나 byte를 load하지 않는다.
+- 가림 상태에서는 이미지를 표시하거나 내려받지 않는다.
 - 1장의 가림 surface는 1:1이고, 공개 뒤에는 위의 단일 이미지 비율을 사용한다.
 - 2장은 정사각 tile에서 계산한 높이, 3장은 16:9, 4장은 1:1 surface를 공개 전후에 같게 사용한다.
-- 가림 상태는 실제 gallery tile이나 내부 gap을 렌더하지 않는 단일 placeholder로 같은 surface 높이만 예약하고, 공개 뒤에만 개수별 분할 gallery를 표시한다.
+- 가림 상태는 개별 gallery tile이나 내부 gap 없이 단일 placeholder로 같은 surface 높이만 예약하고, 공개 뒤에만 개수별 분할 gallery를 표시한다.
 - 일반 목록·상세에서는 공개·다시 가리기 control을 같은 위치의 안정된 형제로 유지해 Web focus와 `expanded` 상태를 보존한다.
-- `interactive=false`인 Reply Composer 부모 preview는 같은 gallery geometry를 사용하지만 Sensitive 이미지를 가린 채 공개 control을 표시하지 않는다.
+- 비대화형 Reply Composer 부모 preview는 같은 gallery geometry를 사용하지만 Sensitive 이미지를 가린 채 공개 control을 표시하지 않는다.
 
 ## 상호작과 접근성
 
-일반 목록·상세의 공개된 정상 이미지 tile은 [Post Media Viewer](./post-media-viewer.md)를 여는 독립된 control이다. 선택한 tile의 document 순서가 viewer의 최초 위치가 되며, tile은 이미지 맥락과 viewer가 열린다는 목적을 함께 전달한다. Alt Text가 없으면 document 순서 기반의 `N번째 첨부 이미지`를 사용한다. `interactive=false`인 Reply Composer 부모 preview는 같은 geometry만 사용하고 viewer를 열지 않는다.
+일반 목록·상세의 공개된 정상 이미지 tile은 [Post Media Viewer](./post-media-viewer.md)를 여는 독립된 control이다. 선택한 tile이 본문 안에 놓인 순서가 viewer의 최초 위치가 되며, tile은 이미지 맥락과 viewer가 열린다는 목적을 함께 전달한다. Alt Text가 없으면 본문 안에 놓인 순서 기반의 `N번째 첨부 이미지`를 사용한다. 비대화형 Reply Composer 부모 preview는 같은 geometry만 사용하고 viewer를 열지 않는다.
 
 일반 목록·상세의 Sensitive 공개·다시 가리기와 실패 이미지 재시도는 독립된 control이다. 기존 role, accessible name, state, keyboard·touch 입력을 유지하고 실행할 때 주변 Post navigation을 함께 실행하지 않는다. 비대화형 부모 preview의 error fallback은 같은 tile에 남지만 재시도 control을 제공하지 않는다.
 
@@ -39,10 +39,10 @@ Post 목록과 상세는 `PostContent.media`의 document 순서를 그대로 소
 
 ## 검증 경계
 
-- Component test는 1·2·3·4장의 구조·순서·surface·tile geometry, 단일 이미지 비율, strict-true Filtered Media badge와 false/null/unknown omission, 기존 open callback, Sensitive 미mount·공개 전후, error·retry 격리와 비대화형 예외를 확인한다.
+- 자동 검증은 1·2·3·4장의 구조·순서·surface·tile geometry, 단일 이미지 비율, 필터 적용이 확인된 이미지의 badge 표시와 미적용·확인 불가 이미지의 badge 생략, 기존 viewer 열기 동작, Sensitive 이미지의 미표시와 공개 전후 surface, error·retry 격리와 비대화형 예외를 확인한다.
 - Storybook은 일반 Post 폭과 compact viewport에서 1·2·3·4장, 필터 적용·미적용·unknown Media, Sensitive, 부분 로딩 실패와 Reply 부모 preview를 확인한다. 현재 a11y 실행은 `color-contrast`를 제외하므로 전체 WCAG 적합성 증거가 아니다.
 - Web runtime의 keyboard·focus·pointer 관찰은 iOS VoiceOver·touch와 Android TalkBack·touch 결과를 대체하지 않는다. 자동화와 플랫폼별 runtime 증거를 PR에 구분해 기록한다.
 
 ## 제외 범위
 
-Viewer 내부 탐색·원문 panel·Action Bar·modal lifecycle은 [Post Media Viewer](./post-media-viewer.md)가 소유한다. zoom·pan, Media 파일 다운로드·공유, Composer 업로드·선택, Reply·Quote 전용 layout, Media URL·authorization·metadata와 서버·DB 계약은 gallery의 소유가 아니다.
+Viewer 내부 탐색·원문 panel·Action Bar·modal lifecycle은 [Post Media Viewer](./post-media-viewer.md)가 소유한다. zoom·pan, Media 파일 다운로드·공유, Composer 업로드·선택, Reply·Quote 전용 layout, Media URL·권한·metadata와 서버 쪽 계약은 gallery의 소유가 아니다.

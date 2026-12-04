@@ -12,7 +12,7 @@
 
 ## Profile identity
 
-`ProfileNameBlock`은 이름과 `relativeHandle`만 소유하고, 소비처는 아래 규격을 명시적으로 선택한다.
+`ProfileNameBlock`은 이름과 핸들만 소유하고, 소비처는 아래 규격을 명시적으로 선택한다.
 화면 폭에 따라 typography를 자동 축소하지 않는다.
 
 | variant   | 이름                         | 핸들                      | 소비처                                        |
@@ -31,8 +31,7 @@
   identity 자체의 `href`는 받지 않는다.
 - 모든 규격은 이름에 `foregroundPrimary`, 핸들에 `foregroundSecondary`를 사용한다. 게시물·작성기 등
   `default` 소비처와 FollowRequest도 legacy text 색상에서 semantic 색상으로 함께 전환한다.
-- Avatar, bio, Follow action, 목록 전체의 링크 영역과 배치는 소비처가 계속 소유한다. 부모는 자식의 Relay fragment를
-  spread하고 fragment ref를 그대로 전달한다.
+- Avatar, bio, Follow action, 목록 전체의 링크 영역과 배치는 소비처가 계속 소유한다.
 - 이 세 규격의 코드 공용화는 소비처별 Figma typography를 유지하기 위한 계약이다. Figma의 NameBlock source는
   `default`에 대응하며, ListItem·FollowRequest·Hero의 identity는 별도 프레임·텍스트다. Figma에 세 variant가
   구성되었거나 해당 소비처가 NameBlock 인스턴스로 교체되었다는 뜻은 아니다.
@@ -61,13 +60,12 @@
 
 ## Expo/React Native 구현 (`apps/app`)
 
-- 두 폰트는 **npm 패키지로 관리**한다(`pretendard`, `@sun-typeface/suit`). `apps/app/src/app/_layout.tsx`는 Native에서 package의 Variable TTF를, Web에서 Variable WOFF2를 `expo-font` `useFonts`에 제공한다. Android에서는 config plugin이 같은 family name을 빌드 시 등록하므로 Expo가 runtime load를 건너뛴다. 플러그인 적용 전 Android 바이너리와 iOS는 기존 runtime fallback을 유지한다. Android config plugin은 두 패키지의 400/600/700/800 정적 face를 등록한다. iOS loader key는 `Pretendard`와 `SUIT`로, Android/Web loader key와 공용 consumer family name은 각각 `Pretendard Variable`과 `SUIT Variable`로 유지한다. 외부 CDN 런타임 의존과 git에 복제한 폰트 binary는 두지 않는다.
-- iOS loader key(`Pretendard`, `SUIT`)는 등록용 namespace이며 component가 사용하는 family name이 아니다. component는 `apps/app/src/theme/tokens.ts`의 `fontFamilies.content`/`fontFamilies.ui`를 통해 `Pretendard Variable`/`SUIT Variable`을 사용한다. iOS key를 내부 family name과 분리해 `expo-font`의 UIKit alias 처리가 Variable family 조회를 가리지 않게 한다.
+- 두 폰트는 패키지 의존성으로 관리하고 앱에 포함된 자산으로 제공한다. 외부 CDN 런타임 의존과 저장소에 복제한 폰트 binary는 두지 않는다. Android는 빌드 시 같은 family name을 등록하므로 runtime 로딩을 건너뛰고, 등록 전 Android 바이너리와 iOS는 기존 runtime 로딩을 유지한다. Android가 등록하는 정적 weight는 400, 600, 700, 800이다.
+- component가 사용하는 공용 family name은 `Pretendard Variable`과 `SUIT Variable`이다. 플랫폼 등록에만 쓰는 별도 key를 component style에 사용하지 않는다.
 - package 경로나 내부 font filename을 component style에 직접 사용하지 않는다.
 - React Native `Text`/`TextInput`은 CSS font 상속에 의존하지 않는다. 공용 primitive와 각 text style은 용도에 맞는 `fontFamily`를 명시한다.
   - UI, 버튼, 내비게이션, 라벨, heading: `fontFamilies.ui` (`SUIT Variable`)
   - 포스트 본문, 긴 글 입력: `fontFamilies.content` (`Pretendard Variable`)
-- 새 구현은 `apps/app/src/theme/tokens.ts`의 역할 기반 `textStyles`를 사용한다. 기존 consumer는 DSN-21 이관 완료 전까지 deprecated `typography` 호환 alias를 사용할 수 있으며, 화면에서 같은 Foundation 값을 raw number로 반복하지 않는다.
-- React Native Web Storybook은 전용 `@font-face` 설정으로 같은 npm package의 Variable WOFF2 asset을
-  `SUIT Variable`과 `Pretendard Variable` family로 등록한다. Expo runtime의 `useFonts` loader는 사용하지 않지만,
-  component의 production family name과 asset은 동일하게 유지한다.
+- 새 구현은 역할 기반 text style을 사용한다. 기존 consumer는 DSN-21 이관 완료 전까지 이전 token 이름을 호환용으로 사용할 수 있으며, 화면에서 같은 Foundation 값을 raw number로 반복하지 않는다.
+- Web Storybook은 같은 폰트 자산을 `SUIT Variable`과 `Pretendard Variable` family로 등록한다. 로딩 경로는 앱과 다르지만
+  component가 보는 family name과 자산은 동일하게 유지한다.

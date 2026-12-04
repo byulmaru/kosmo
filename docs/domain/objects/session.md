@@ -9,9 +9,9 @@ durable 객체다. Session은 credential을 사용하는 한 클라이언트 환
 일반적인 Session 폐기는 OIDC provider의 전역 로그인 상태나 다른 Session을 함께 종료하지 않는다. Account 삭제는
 예외로 해당 Account에 속한 모든 Active Session을 Revoked로 만든다.
 
-selected Profile 선택은 클라이언트가 소유하며 Session 간 공유 상태가 아니다. 기존 Session 연결 Profile 저장값과
-read fallback은 Deprecated 호환 동작으로 별도 전환 전까지 남을 수 있다. 기존 호환 쓰기와 clear 동작을 유지할 수
-있지만 새 소비자나 쓰기를 추가하지 않는다.
+selected Profile 선택은 클라이언트가 소유하며 Session 간 공유 상태가 아니다. Session에 연결해 저장한 기존 Profile
+값과 그 값을 대신 읽는 동작은 Deprecated 호환 동작으로 별도 전환 전까지 남을 수 있다. 기존 호환 쓰기와 지우기
+동작을 유지할 수 있지만 새 소비자나 쓰기를 추가하지 않는다.
 
 ## 상태
 
@@ -64,7 +64,7 @@ Deleted Account 또는 Revoked/Expired Session을 가리키면 폐기 행동에 
 이미 인증에 사용될 수 없음을 확정할 수 있다.
 
 클라이언트는 서버가 현재 Session의 폐기를 확정하거나 credential이 이미 인증 불가능한 상태임을 확정한 뒤에만
-caller-owned credential과 해당 Session에 종속된 상태를 제거하고 로그아웃 성공으로 전환한다. DB timeout,
+클라이언트가 가진 credential과 해당 Session에 종속된 상태를 제거하고 로그아웃 성공으로 전환한다. 저장소 시간 초과,
 네트워크 오류, 응답 유실처럼 최종 상태를 확정할 수 없는 실패에서는 성공으로 전환하지 않고 credential을 유지한
 채 같은 Session 폐기를 재시도할 수 있어야 한다.
 

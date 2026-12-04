@@ -4,14 +4,9 @@
 
 Production CloudNativePG Cluster는 Barman Cloud CNPG-I plugin으로 다음 경계를 유지한다.
 
-- Cluster namespace: `kosmo-prod`
-- Cluster: `kosmo-postgres`
-- Backup ServiceAccount와 ObjectStore: `kosmo-postgres-backup`
 - Destination: `s3://byulmaru-cnpg-backup/kosmo-prod/` (인프라 공용 CNPG 백업 버킷, `byulmaru/infrastructure`의 `docs/backup.md`)
 - 자격 증명: Secret `cnpg-backup-s3`. 인프라의 ClusterExternalSecret이 라벨 `byulmaru.co/cnpg-backup: enabled`가 붙은 namespace에 동기화한다. `kosmo-prod` 라벨은 ApplicationSet `kosmo`의 `managedNamespaceMetadata`가 붙인다.
 - WAL archive timeout: 4분(업로드·관측 시간을 포함한 RPO 5분 목표에 1분 여유)
-- Base backup: 매일 03:00 KST, 최초 동기화 시 즉시 1회
-- PITR recovery window: 7일
 - Restore namespace: `kosmo-prod-restore`
 - 목표: RPO 5분 이내, restore Cluster Ready까지 RTO 60분 이내
 
@@ -22,8 +17,7 @@ Backup 내용, database credential과 row 값은 command output, workflow log �
 
 PROD-712 production migration 전환 전에는 최신 completed `Backup`, 연속 WAL archive, PostgreSQL Cluster Ready 상태와
 active owner connection drain을 확인한다. 이 preflight evidence와 `prod` Environment required reviewer 승인은
-서로 대체하지 않는 별도 gate다. Migration은 Cluster가 생성한 `<cluster>-app` Secret으로 owner `kosmo`에 직접 연결하며,
-backup/restore 확인에서 runtime `kosmo_runtime` credential을 owner 대체 경로로 사용하지 않는다.
+서로 대체하지 않는 별도 gate다. backup/restore 확인에서 runtime `kosmo_runtime` credential을 owner 대체 경로로 사용하지 않는다.
 
 전환 후 postflight에는 CNPG reconciliation, owner/catalog 상태, migration history 식별 정보와 active workload readiness를
 기록한다. Secret 값, password hash와 row 값은 기록하지 않는다. replicas=0인 historical owner ReplicaSet은 backup 복구

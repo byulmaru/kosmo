@@ -1,6 +1,6 @@
 # PostHog 제품 분석 운영
 
-Kosmo Web·Native의 PostHog client는 `prod` 채널에서 공개 `posthogKey`와 `posthogHost`가 모두 주입된 경우에만 초기화한다. `dev` 채널과 설정이 없는 build에는 client와 분석 요청이 없어야 한다. 승인된 production 분석 설정은 EU PostHog host(`https://eu.i.posthog.com`)를 사용한다. Web은 `disable_session_recording: true`와 Cloud Replay OFF로 Session Replay를 수집하지 않는다. Native는 명시적으로 호출된 앱 event와 Expo Router 경로 template 기반 `$screen`, SDK 기본 app lifecycle event를 수집하며 Session Replay는 수집하지 않는다. Screen 이름은 route group을 제외한 `useSegments` template만 사용해 `/[profileHandle]`처럼 기록한다. 실제 pathname, query, dynamic route 값과 ID는 screen 이름에 넣지 않는다. Native의 `Application Opened` event는 `before_send`에서 SDK가 추가한 `url`만 제거해 OAuth 초기 URL의 code·state를 보내지 않으며, 나머지 SDK event property는 유지한다. Native session은 SDK의 기본 event 기반 수명을 따른다. 수집 event가 30분간 없거나 session이 24시간에 도달하면 만료되고, 앱 재시작 시 session ID를 이어 쓰지 않는다. 별도 체류 시간 timer나 heartbeat는 두지 않는다. Native는 기존 session bridge에서 로그인 Account를 identify하고, 성공한 로그아웃 또는 Account 삭제 뒤 local session 정리에서 reset한다. 이는 목표 설정 계약이며 배포 증거는 아니다.
+Kosmo Web·Native의 PostHog client는 `prod` 채널에서만 초기화한다. `dev` 채널과 설정이 없는 build에는 client와 분석 요청이 없어야 한다. Web은 Cloud Replay OFF로 Session Replay를 수집하지 않는다. Native는 명시적으로 호출된 앱 event와 Expo Router 경로 template 기반 `$screen`, SDK 기본 app lifecycle event를 수집하며 Session Replay는 수집하지 않는다. 실제 pathname, query, dynamic route 값과 ID는 screen 이름에 넣지 않는다. Native의 `Application Opened` event는 `before_send`에서 SDK가 추가한 `url`만 제거해 OAuth 초기 URL의 code·state를 보내지 않으며, 나머지 SDK event property는 유지한다. 이는 목표 설정 계약이며 배포 증거는 아니다.
 
 ## Identity와 개인정보 경계
 
@@ -21,13 +21,9 @@ Kosmo Web·Native의 PostHog client는 `prod` 채널에서 공개 `posthogKey`�
 | `bookmark_removed` | 없음                                                           | 응답의 `requestedBookmarkId`가 요청 ID와 일치할 때. 다른 projection의 GraphQL error가 함께 있어도 대상 삭제가 확인되면 포함         |
 | `post_created`     | `selected_profile_id`, `visibility`, `ai_prohibit_image_count` | 유효한 `createPost` 응답의 Post ID 또는 PostRequest ID를 확인한 뒤 한 번                                                            |
 
-현재 Post Composer는 유효한 `createPost.post.id` 또는 `acceptedRequest.id`가 있는 응답에서 기존
-`trackAnalytics` SDK 경로로 `post_created`를 기록한다. `ai_prohibit_image_count`는 실제 제출 snapshot에서
+`ai_prohibit_image_count`는 실제 제출 snapshot에서
 AI 학습 방지 필터를 선택한 첨부 이미지 수이며, 해당 선택이 없으면 `0`이다. 이는 접수된 제출만 세므로 나중의
-게시 처리 실패나 취소도 이미 기록한 event를 회수하지 않는다. `post`가 `null`인 pending 접수도 포함한다. 이
-응답 분기는 부분 GraphQL 오류가 있어도 요청을 접수한 것으로 처리하므로 함께 반환된 오류가 event를 억제하지
-않는다. Network error, 접수 ID가 없는 응답에는 event를 기록하지 않는다. 기존 Account identity와 SDK
-privacy/configuration guard, best-effort 전송을 유지한다.
+게시 처리 실패나 취소도 이미 기록한 event를 회수하지 않는다.
 
 PostHog에서 `ai_prohibit_image_count > 0`으로 필터링하면 보호 이미지가 포함된 제출 수를 볼 수 있다. 분모에는
 `ai_prohibit_image_count` 속성이 있는 `post_created` event만 포함해 Worker event를 제외한 클라이언트 접수 수를
@@ -39,17 +35,17 @@ PostHog에서 `ai_prohibit_image_count > 0`으로 필터링하면 보호 이미�
 기존 집계 필터는 과거 데이터에 유지한다. 일반 Composer 흐름은 별도 Worker capture를 요청하지 않는다. 허용
 property, Web·Native 분류와 Web 주간 집계 조건은 [멀티 Profile 사용 운영 계약](posthog-multi-profile-usage.md)을 따른다.
 
-각 성공 mutation 결과는 해당 callback에서 한 번만 capture한다. 클릭, 메뉴 open, optimistic state, render, count 변화만으로 event를 만들지 않는다. Network error, GraphQL error로 성공 경계를 확인할 수 없는 경우, 필요한 success payload가 없는 경우, 재게시·북마크 대상 ID가 일치하지 않는 경우에는 event를 만들지 않는다. 핵심 성공 ID와 별도 projection 오류가 함께 반환되면 성공 이벤트는 기록하되 기존 UI 오류 처리는 유지한다. Analytics 초기화·identify·capture 실패는 mutation 결과와 기존 오류 처리를 변경하지 않는다.
+Analytics 초기화·identify·capture 실패는 mutation 결과와 기존 오류 처리를 변경하지 않는다.
 
 Account가 바뀐 뒤 늦게 완료된 이전 요청은 새 Account에 귀속하지 않는다. 같은 Account에서 Profile만 바뀐 경우에는 Account identity를 유지한다. Web에서 Account 전환·로그아웃 중 SDK의 reset 또는 identify가 실패하면 제품 흐름은 계속하되, SDK의 실제 `$user_id`와 distinct ID가 현재 Account와 다시 일치할 때까지 명시적 custom event를 보내지 않는다.
 
 ## Worker 데이터베이스 집계 스냅샷
 
-Worker는 `ENVIRONMENT=prod`인 경우에만 매 24시간 `database_counts_snapshot` event를 보낸다. 개발 환경에는 스케줄을 등록하지 않으며, Activity에서도 production 환경과 설정을 다시 확인한다. 이 system event는 고정 `distinct_id`인 `kosmo-production-db`를 사용하고 `$process_person_profile: false`를 보내므로 Account/Profile person이나 로그인 identity와 연결되지 않는다. 스냅샷 시각은 event의 top-level `timestamp`로 전송한다.
+Worker는 `ENVIRONMENT=prod`인 경우에만 매 24시간 `database_counts_snapshot` event를 보낸다. 이 system event는 고정 `distinct_id`인 `kosmo-production-db`를 사용하고 `$process_person_profile: false`를 보내므로 Account/Profile person이나 로그인 identity와 연결되지 않는다.
 
 2026-10-03 Kosmo project의 native Metrics probe에서는 약 30일 뒤 만료되는 결과를 관측했다. 이는 해당 project/probe에 대한 관측이며 다른 project나 plan의 보존 기간을 뜻하지 않는다. 장기 추세의 원본은 일별 `database_counts_snapshot` event로 두고, Dashboard query는 최근 1년 범위를 요청한다. 실제 조회 가능 기간은 해당 project의 event retention에 따르며, 현재 설정을 확인하지 않았으므로 1년 또는 영구 보존을 보장하지 않는다. PostHog [Metrics 문서](https://posthog.com/docs/metrics)를 참고한다.
 
-스냅샷은 read-only repeatable-read PostgreSQL transaction에서 Profile과 Post 전체 row를 집계한다. row security가 집계를 숨기는 경우 쿼리는 실패한다. PostgreSQL statement timeout은 30초다. PostHog event의 top-level `timestamp`는 DB snapshot 관측 시각이며, Workflow run UUID를 event UUID로 재사용해 전송 재시도가 같은 immutable snapshot을 중복 제거할 수 있게 한다. Capture 요청은 10초 뒤 중단한다. DB, 설정, timeout 또는 HTTP 실패는 zero snapshot으로 바꾸지 않고 Workflow Activity 실패로 남는다.
+PostHog event의 top-level `timestamp`는 DB snapshot 관측 시각이다. DB, 설정, timeout 또는 HTTP 실패는 zero snapshot으로 바꾸지 않고 Workflow Activity 실패로 남는다.
 
 허용된 event properties는 다음 숫자 집계와 두 고정 값이다.
 
