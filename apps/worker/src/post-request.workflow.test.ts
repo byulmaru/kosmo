@@ -583,7 +583,10 @@ const createParallelMediaUploadHarness = async (
       getPostRequestMediaStateActivity,
       ...(options.generatePostIdActivity === undefined
         ? {}
-        : { generatePostIdActivity: options.generatePostIdActivity }),
+        : {
+            generatePostIdActivity: options.generatePostIdActivity,
+            reserveIdActivity: options.generatePostIdActivity,
+          }),
     },
     { nexusServices: [mediaUploadServiceHandler] },
   );
@@ -672,6 +675,7 @@ test(
           return committedPost(input);
         },
         generatePostIdActivity: async () => randomUUID(),
+        reserveIdActivity: async () => randomUUID(),
         getPostRequestMediaStateActivity,
         prepareMediaUploadActivity,
         finalizeMediaUploadActivity,
@@ -1189,6 +1193,7 @@ test(
           return committedPost(input);
         },
         generatePostIdActivity: async () => randomUUID(),
+        reserveIdActivity: async () => randomUUID(),
         getPostRequestMediaStateActivity,
       },
       { nexusServices: [mediaUploadServiceHandler] },
@@ -1781,6 +1786,10 @@ test(
         postIdGenerationCalls += 1;
         return randomUUID();
       },
+      reserveIdActivity: async () => {
+        postIdGenerationCalls += 1;
+        return randomUUID();
+      },
     });
 
     await worker.runUntil(async () => {
@@ -1832,6 +1841,13 @@ test(
         });
       },
       generatePostIdActivity: async () => {
+        throw ApplicationFailure.nonRetryable(
+          'database rejected UUID allocation with private details',
+          'POST_ID_GENERATION_FAILED',
+          'private.databaseField',
+        );
+      },
+      reserveIdActivity: async () => {
         throw ApplicationFailure.nonRetryable(
           'database rejected UUID allocation with private details',
           'POST_ID_GENERATION_FAILED',
@@ -1974,6 +1990,10 @@ test(
         );
       },
       generatePostIdActivity: async () => {
+        postIdGenerationCalls += 1;
+        return generatedPostId;
+      },
+      reserveIdActivity: async () => {
         postIdGenerationCalls += 1;
         return generatedPostId;
       },

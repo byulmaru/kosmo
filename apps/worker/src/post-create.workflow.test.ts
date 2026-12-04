@@ -114,18 +114,17 @@ test(
     let effectStarted = Promise.withResolvers<void>();
     let effectReleased = Promise.withResolvers<void>();
 
+    const generatePostId = async (input?: { publishedAt: string | null; receivedAt: string }) => {
+      const postId = postIds[generatedIds.length];
+      assert.ok(postId);
+      generatedIds.push(postId);
+      generatedTimestampInputs.push(input);
+      return postId;
+    };
     const worker = await Worker.create({
       activities: {
-        generatePostIdActivity: async (input?: {
-          publishedAt: string | null;
-          receivedAt: string;
-        }) => {
-          const postId = postIds[generatedIds.length];
-          assert.ok(postId);
-          generatedIds.push(postId);
-          generatedTimestampInputs.push(input);
-          return postId;
-        },
+        generatePostIdActivity: generatePostId,
+        reserveIdActivity: generatePostId,
         createPostActivity: async (
           activityInput: PostCreateActivityInput,
         ): Promise<PostCreateActivityResult> => {
@@ -417,6 +416,11 @@ test(
           generatedIds.push(postId);
           return postId;
         },
+        reserveIdActivity: async () => {
+          const postId = randomUUID();
+          generatedIds.push(postId);
+          return postId;
+        },
         createPostActivity: async (
           activityInput: PostCreateActivityInput,
         ): Promise<PostCreateActivityResult> => {
@@ -599,6 +603,7 @@ test(
     const worker = await Worker.create({
       activities: {
         generatePostIdActivity: async () => postId,
+        reserveIdActivity: async () => postId,
         collectPostLinkPreviewActivity: async ({
           postId: collectedPostId,
         }: LinkPreviewCollectionInput) => {
@@ -723,6 +728,10 @@ test(
     const worker = await Worker.create({
       activities: {
         generatePostIdActivity: async () => {
+          generatedIds.push(postId);
+          return postId;
+        },
+        reserveIdActivity: async () => {
           generatedIds.push(postId);
           return postId;
         },

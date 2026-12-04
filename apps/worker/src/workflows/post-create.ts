@@ -90,7 +90,7 @@ const workflowArgsSchema = z.object({
   requestId: z.uuid(),
 });
 
-const { createPostActivity, createPostActivityV2, generatePostIdActivity } =
+const { createPostActivity, createPostActivityV2, generatePostIdActivity, reserveIdActivity } =
   proxyActivities<typeof activities>(workflowActivityOptions);
 
 const parseInput = (value: unknown): PostCreateWorkflowArgs => {
@@ -227,7 +227,9 @@ async function currentPostCreateWorkflow(
             publishedAt: parsed.input.publishedAt,
             receivedAt: parsed.input.receivedAt,
           })
-        : await generatePostIdActivity());
+        : patched('generic-id-activity-v1')
+          ? await reserveIdActivity()
+          : await generatePostIdActivity());
   const createPost = parsed.revalidateAuthorization ? createPostActivityV2 : createPostActivity;
   const execution = await createPost({
     input: parsed.input,
