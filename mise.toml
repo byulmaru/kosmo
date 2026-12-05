@@ -2,4 +2,4 @@
 "aqua:temporalio/cli" = "1.8.2"
 helm = "4.2.2"
 node = "26.13.1"
-pnpm = "11.28.8"
+pnpm = "11.29.0"
