@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test';
 import { PressableSurface } from '@/components/ui/PressableSurface';
 import { Text } from '@/components/ui/Text';
 import { space } from '@/theme/tokens';
@@ -71,7 +71,8 @@ export const DisabledContract: Story = {
     args.onPress?.mockClear();
     const surface = within(canvasElement).getByRole('button', { name: '항목 열기' });
     expect(surface).toBeDisabled();
-    await userEvent.click(surface);
+    expect(getComputedStyle(surface).pointerEvents).toBe('none');
+    fireEvent.click(surface);
     expect(args.onPress).not.toHaveBeenCalled();
   },
 };
