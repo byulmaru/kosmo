@@ -1,0 +1,61 @@
+name: Image SBOM
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/docker-build.yml
+      - .github/workflows/image-sbom.yml
+      - scripts/read-image-sbom.sh
+      - Dockerfile
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify image SBOM by digest
+    runs-on: ubuntu-24.04-arm
+    services:
+      registry:
+        image: registry:3.1.2@sha256:82f6ff4a7f982960c8aa51617fea3aabc485df6e55cce80d22deb1de36f1bc3c
+        ports:
+          - 5000:5000
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+
+      - uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5 # v4.1.0
+        with:
+          driver-opts: network=host
+
+      - name: Build the KOSMO runtime in the runner's registry
+        id: build
+        uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
+        with:
+          context: .
+          platforms: linux/arm64
+          push: true
+          sbom: true
+          tags: localhost:5000/kosmo:verify
+          cache-from: type=gha,scope=docker-build
+
+      - name: Compare the published SBOM with installed packages
+        env:
+          IMAGE: localhost:5000/kosmo@${{ steps.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          sbom="$RUNNER_TEMP/kosmo.spdx.json"
+          bash scripts/read-image-sbom.sh "$IMAGE" > "$sbom"
+
+          libc6=$(docker run --rm --network none --entrypoint dpkg-query "$IMAGE" -W libc6 | cut -f2)
+          hono=$(docker run --rm --network none --entrypoint node "$IMAGE" -p "require('/app/apps/api/node_modules/hono/package.json').version")
+          jq -e --arg libc6 "$libc6" --arg hono "$hono" '
+            any(.packages[]; .name == "libc6" and .versionInfo == $libc6) and
+            any(.packages[]; .name == "hono" and .versionInfo == $hono)' "$sbom"
+
+          vitest=$(jq -er '.devDependencies.vitest' apps/admin/package.json)
+          docker run --rm --network none --entrypoint sh "$IMAGE" -c 'test ! -e /app/apps/admin/node_modules/vitest/package.json'
+          {
+            echo "Image index: \`$IMAGE\`"
+            echo "- Debian \`libc6 $libc6\` and installed npm \`hono $hono\` match the SPDX package versions."
+            echo "- Admin declares \`vitest $vitest\` as a dev dependency. Its package is absent from Admin's runtime node_modules."
+          } | tee -a "$GITHUB_STEP_SUMMARY"
