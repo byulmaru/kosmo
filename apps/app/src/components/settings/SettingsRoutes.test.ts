@@ -284,13 +284,13 @@ let SettingsLicensesRoute: ComponentType;
 let SettingsDeveloperRoute: ComponentType;
 let ProtectedLayout: ComponentType;
 let WebRouteScrollContainer: ComponentType<RouteScrollContainerProps>;
-let settingsInitialRouteName: string | undefined;
+let settingsAnchor: string | undefined;
 let renderer: ReactTestRenderer | null = null;
 
 before(async () => {
   const settingsLayoutModule = await import('../../app/(tabs)/(protected)/settings/_layout');
   SettingsLayout = settingsLayoutModule.default;
-  settingsInitialRouteName = settingsLayoutModule.unstable_settings.initialRouteName;
+  settingsAnchor = settingsLayoutModule.unstable_settings.anchor;
   ({ RouteScrollContainer: WebRouteScrollContainer } =
     await import('../ui/RouteScrollContainer.web'));
   ({ default: SettingsRoute } = await import('../../app/(tabs)/(protected)/settings/index'));
@@ -365,7 +365,7 @@ describe('Settings routes', () => {
   });
 
   it('Web detail deep link는 synthetic root anchor 없이 route-owned parent를 사용한다', () => {
-    assert.equal(settingsInitialRouteName, undefined);
+    assert.equal(settingsAnchor, undefined);
   });
 
   it('full Web root는 320px master와 flexible Profile detail을 함께 표시한다', async () => {

@@ -60,7 +60,13 @@ Object.assign(globalThis, {
 mock.module('expo-router', {
   exports: {
     Link: ({ children }: { children?: unknown }) => children,
-    unstable_navigationEvents: {
+    useRouter: () => ({ push: () => undefined }),
+  },
+} as unknown as Parameters<typeof mock.module>[1]);
+
+mock.module('expo-router/build/global-state/internalNavigationEvents', {
+  exports: {
+    internalNavigationEvents: {
       addListener: (event: string, listener: () => void) => {
         if (event === 'actionDispatched') {
           navigationListeners.add(listener);
@@ -68,7 +74,6 @@ mock.module('expo-router', {
         return () => navigationListeners.delete(listener);
       },
     },
-    useRouter: () => ({ push: () => undefined }),
   },
 } as unknown as Parameters<typeof mock.module>[1]);
 

@@ -66,9 +66,9 @@ mock.module('react-native', {
   },
 } as unknown as Parameters<typeof mock.module>[1]);
 
-mock.module('expo-router', {
+mock.module('expo-router/build/global-state/internalNavigationEvents', {
   exports: {
-    unstable_navigationEvents: { addListener: () => () => undefined },
+    internalNavigationEvents: { addListener: () => () => undefined },
   },
 } as unknown as Parameters<typeof mock.module>[1]);
 

@@ -29,17 +29,17 @@ Store rating uses an optional native module; see [OTA compatibility](../../docs/
 
 Use Ruby 3.4 (the CI version) and the CocoaPods 1.17.0 version locked in `Gemfile.lock` via `bundle exec pod install`. macOS's system Ruby is not the CI toolchain. Run `xcodebuild -version` and `swift --version` when reporting a native build failure: the `macos-26` CI runner does not pin an Xcode version.
 
-Expo SDK 56's `expo-modules-jsi` is locked to 56.0.14, which includes the [explicit C setter pointer fix](https://github.com/expo/expo/pull/46736) needed for the observed Xcode 27 / Swift 6.4 compilation failure. Install with `pnpm install --frozen-lockfile`; do not patch generated iOS files or `node_modules` to apply that fix.
+Expo SDK 58 locks `expo-modules-jsi` to 58.0.23. SDK 56에서 확인: `expo-modules-jsi` 56.0.14가 관측된 Xcode 27 / Swift 6.4 컴파일 실패에 필요한 [explicit C setter pointer fix](https://github.com/expo/expo/pull/46736)를 포함했다. 58.0.23 잠금에 같은 수정이 들어 있는지는 설치된 소스에서 확인하지 못했다. Install with `pnpm install --frozen-lockfile`; do not patch generated iOS files or `node_modules` to apply that fix.
 
-The local `withIosResourceBundleDeploymentTarget` config plugin raises explicitly lower Pod resource bundle deployment targets to the existing Expo SDK 56 minimum, iOS 16.4. Xcode 27 rejects the old iOS 12–13 targets left by some Pods; the app's deployment target alone does not update those resource bundles. Higher, inherited, and unset values remain unchanged.
+The local `withIosResourceBundleDeploymentTarget` config plugin raises explicitly lower Pod resource bundle deployment targets to the Expo SDK 58 minimum, iOS 16.4 (`Expo.podspec` in Expo 58.0.26 `platforms`). Xcode 27 rejects the old iOS 12–13 targets left by some Pods; the app's deployment target alone does not update those resource bundles. Higher, inherited, and unset values remain unchanged.
 
 Run its focused regression check with `pnpm --filter @kosmo/app test:config-plugins` (Ruby must be on `PATH`, or set `KOSMO_RUBY`). The app's `test` command also runs it in CI. It executes the generated Podfile hook and checks repeat application and target preservation.
 
-For a reproducible SDK 56 clean project, specify the matching template: `pnpm --filter @kosmo/app exec expo prebuild --clean --platform ios --template expo-template-bare-minimum@56.0.36`. The installed Expo 56.0.14 tarball's bundled template identifies itself as SDK 57, so an implicit template does not provide the same validation baseline.
+SDK 56에서 확인: 재현 가능한 SDK 56 clean project에는 `pnpm --filter @kosmo/app exec expo prebuild --clean --platform ios --template expo-template-bare-minimum@56.0.36`처럼 맞는 템플릿을 지정했다. 설치된 Expo 56.0.14 tarball의 번들 템플릿은 SDK 57을 가리켰으므로 암묵적 템플릿은 같은 검증 기준을 주지 않았다. SDK 58에 맞는 템플릿 버전은 설치 소스에서 확인하지 못했다.
 
-A normal iOS prebuild also requires `KOSMO_IOS_GOOGLE_SERVICES_FILE` to point to the Firebase plist. A build that temporarily excludes Firebase only validates that reduced configuration, not the production app. The successful 2026-09-22 [Release/device CI build](https://github.com/byulmaru/kosmo/actions/runs/35740298451/job/106787998544) used Xcode 26.6; it does not establish Xcode 27 Debug/simulator compatibility.
+A normal iOS prebuild also requires `KOSMO_IOS_GOOGLE_SERVICES_FILE` to point to the Firebase plist. A build that temporarily excludes Firebase only validates that reduced configuration, not the production app. SDK 56에서 확인: 성공한 2026-09-22 [Release/device CI build](https://github.com/byulmaru/kosmo/actions/runs/35740298451/job/106787998544) used Xcode 26.6; it does not establish Xcode 27 Debug/simulator compatibility.
 
-On 2026-09-27, the Firebase-excluded configuration passed a clean SDK 56 prebuild and Debug simulator build with Xcode 27.0 (27A266a), Swift 6.4, and CocoaPods 1.17.0 running on Homebrew Ruby 4.0.6. The separate QA app installed and launched on iOS 26.5 without a command-line deployment-target override. This does not verify the Firebase-enabled app, Release/device build, UI behavior, or the CI Ruby 3.4 toolchain.
+SDK 56에서 확인: 2026-09-27에 Firebase 제외 구성이 clean SDK 56 prebuild and Debug simulator build with Xcode 27.0 (27A266a), Swift 6.4, and CocoaPods 1.17.0 running on Homebrew Ruby 4.0.6. The separate QA app installed and launched on iOS 26.5 without a command-line deployment-target override. This does not verify the Firebase-enabled app, Release/device build, UI behavior, or the CI Ruby 3.4 toolchain.
 
 ## Android Google Play internal and closed testing (Alpha)
 
@@ -152,7 +152,7 @@ pnpm --filter @kosmo/app build-storybook
 pnpm --filter @kosmo/app test:storybook
 ```
 
-The workspace enforces a seven-day `minimumReleaseAge`. Until the latest Expo SDK 56 patch releases age into that window, the dependency-version recommendation is checked separately from the other Expo Doctor diagnostics:
+The workspace enforces a seven-day `minimumReleaseAge`. Until the latest Expo SDK 58 patch releases age into that window, the dependency-version recommendation is checked separately from the other Expo Doctor diagnostics:
 
 ```sh
 cd apps/app

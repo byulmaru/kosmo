@@ -1,4 +1,6 @@
+import { useContext } from 'react';
 import { View } from 'react-native';
+import { PostMediaViewerNavigationCloseContext } from '@/components/post/PostMediaViewerContext';
 import { getReactionPeopleHref } from './reactionPeopleRoute';
 import { ReactionSummary } from './ReactionSummary';
 import type { StyleProp, ViewStyle } from 'react-native';
@@ -15,6 +17,7 @@ export function PostReactionSummary({
   onBackgroundPress,
   style,
 }: PostReactionSummaryProps) {
+  const closeViewerOnNavigate = useContext(PostMediaViewerNavigationCloseContext);
   if (!controller.reactionCounts.some(({ count }) => count > 0)) {
     return null;
   }
@@ -27,6 +30,7 @@ export function PostReactionSummary({
         entries={controller.reactionCounts}
         errorTypeIds={controller.errorTypeIds}
         onBackgroundPress={onBackgroundPress}
+        onMore={closeViewerOnNavigate}
         onToggle={controller.toggleReaction}
         pendingTypeIds={controller.pendingTypeIds}
         peopleHref={peopleHref}

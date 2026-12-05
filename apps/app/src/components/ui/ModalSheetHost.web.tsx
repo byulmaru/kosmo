@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Modal } from 'react-native';
 import type { FocusEvent as ReactFocusEvent } from 'react';
 import type { ModalSheetHostProps } from './ModalSheetHost';
@@ -52,11 +53,13 @@ function useVisualViewportBounds(visible: boolean) {
         current?.height === next.height && current.offsetTop === next.offsetTop ? current : next,
       );
     };
+    // React 19.3 schedules native resize updates as continuous; commit the new bounds before the focus-correction rAF reads layout.
+    const handleResize = () => flushSync(update);
     update();
-    viewport.addEventListener('resize', update);
+    viewport.addEventListener('resize', handleResize);
     viewport.addEventListener('scroll', update);
     return () => {
-      viewport.removeEventListener('resize', update);
+      viewport.removeEventListener('resize', handleResize);
       viewport.removeEventListener('scroll', update);
     };
   }, [visible]);
