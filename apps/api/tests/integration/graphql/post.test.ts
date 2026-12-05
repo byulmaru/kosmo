@@ -1530,7 +1530,7 @@ describe('Post Reply GraphQL 경계', () => {
 
     assertNoGraphQLErrors(result);
     assert.deepEqual(
-      result.data?.nodes.map((node) => node?.content.media?.[0]?.altText),
+      result.data?.nodes.map((node) => node?.content?.media[0]?.altText),
       ['첫 번째', '두 번째'],
     );
   });
@@ -1830,7 +1830,7 @@ describe('Post Reply GraphQL 경계', () => {
     assert.equal(JSON.stringify(hidden).includes(media.storageReference!), false);
   });
 
-  test('불완전한 Media representation은 partial list 대신 media field 전체를 unavailable로 만든다', async () => {
+  test('불완전한 Media representation은 partial list 대신 해당 Post의 content를 오류로 비운다', async () => {
     const auth = await createAuthenticatedSession();
     const cases = [
       (mediaId: string) => db.delete(Media).where(eq(Media.id, mediaId)),
@@ -1865,8 +1865,11 @@ describe('Post Reply GraphQL 경계', () => {
 
       const result = await requestPostContent(post.data!.createPost.post.id);
 
-      assertNoGraphQLErrors(result);
-      assert.equal(result.data?.node?.content.media, null);
+      assert.equal(result.data?.node?.content, null);
+      assert.ok(
+        result.errors?.some((error) => error.path?.join('.') === 'node.content.media'),
+        'Media 불변식 위반 오류가 content.media 경로에 보고되어야 한다',
+      );
     }
   });
 
@@ -3114,7 +3117,7 @@ type PostContentNode = {
       id: string;
       mediaType: string | null;
       url: string;
-    }> | null;
+    }>;
     mentionedProfiles: Array<{
       displayName: string;
       id: string;
@@ -3158,6 +3161,7 @@ type GraphQLResult<TData> = {
   errors?: Array<{
     extensions?: { code?: string; field?: string };
     message: string;
+    path?: ReadonlyArray<string | number>;
   }>;
 };
 
