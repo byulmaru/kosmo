@@ -73,8 +73,11 @@ jobs:
         shell: bash
         run: echo "path=$(pnpm store path --silent)" >> "${GITHUB_OUTPUT}"
 
-      - name: Cache pnpm store
-        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+      # Only dependency-cache.yml saves these caches, from main. Restoring here keeps
+      # each PR and merge-queue ref from saving its own copy, which pushed the
+      # repository over the 10GB Actions cache limit.
+      - name: Restore pnpm store cache
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
           key: pnpm-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
@@ -90,10 +93,10 @@ jobs:
         shell: bash
         run: echo "version=$(pnpm --filter @kosmo/app exec playwright --version | sed 's/^Version //')" >> "${GITHUB_OUTPUT}"
 
-      - name: Cache Playwright browsers
+      - name: Restore Playwright browsers cache
         id: playwright-cache
         if: matrix.playwright
-        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright-version.outputs.version }}
@@ -153,8 +156,8 @@ jobs:
         shell: bash
         run: echo "path=$(pnpm store path --silent)" >> "${GITHUB_OUTPUT}"
 
-      - name: Cache pnpm store
-        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+      - name: Restore pnpm store cache
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
           key: pnpm-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
@@ -169,9 +172,9 @@ jobs:
         shell: bash
         run: echo "version=$(pnpm --filter @kosmo/app exec playwright --version | sed 's/^Version //')" >> "${GITHUB_OUTPUT}"
 
-      - name: Cache Playwright browsers
+      - name: Restore Playwright browsers cache
         id: playwright-cache
-        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright-version.outputs.version }}
