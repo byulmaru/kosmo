@@ -1,4 +1,4 @@
-import { Pressable, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 import {
   PolicyBullet,
   PolicyCard,
@@ -7,16 +7,15 @@ import {
   PublicPolicyDocument,
 } from '@/components/public-policy/PublicPolicyDocument';
 import { NavigationLink } from '@/components/shell/NavigationLink';
-import { useTheme } from '@/theme/ThemeProvider';
-import { fontFamilies, spacing, typography } from '@/theme/tokens';
+import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Text } from '@/components/ui/Text';
+import { space } from '@/theme/tokens';
 import type { Href } from 'expo-router';
 
 const EFFECTIVE_DATE = '2026년 9월 9일';
 const POLICY_TITLE = '이전 개인정보 처리방침';
 
 export default function PreviousPrivacyScreen() {
-  const theme = useTheme();
-
   return (
     <PublicPolicyDocument
       currentPolicy="privacy"
@@ -234,23 +233,25 @@ export default function PreviousPrivacyScreen() {
       </PolicySection>
 
       <NavigationLink href={'/privacy' as Href}>
-        <Pressable
+        <PressableSurface
           accessibilityLabel="현재 개인정보 처리방침"
           accessibilityRole="link"
-          style={{ justifyContent: 'center', marginTop: spacing.xxxl, minHeight: 48 }}
+          style={styles.currentPolicyLinkControl}
         >
-          <Text
-            style={{
-              color: theme.textSecondary,
-              fontFamily: fontFamilies.ui,
-              textDecorationLine: 'underline',
-              ...typography.sm,
-            }}
-          >
+          <Text tone="link" variant="copyM">
             현재 개인정보 처리방침
           </Text>
-        </Pressable>
+        </PressableSurface>
       </NavigationLink>
     </PublicPolicyDocument>
   );
 }
+
+const styles = StyleSheet.create({
+  currentPolicyLinkControl: {
+    alignSelf: 'flex-start',
+    justifyContent: 'center',
+    marginTop: space[48],
+    minHeight: 48,
+  },
+});
