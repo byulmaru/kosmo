@@ -4,6 +4,7 @@ const otaBaseUrl = 'https://expo-ota.byulmaru.co/releases/kosmo-native';
 const googleServicesJson = process.env.KOSMO_ANDROID_GOOGLE_SERVICES_FILE;
 const googleServiceInfoPlist = process.env.KOSMO_IOS_GOOGLE_SERVICES_FILE;
 const appVersion = process.env.KOSMO_APP_VERSION ?? '0.0.0';
+const isNativeE2E = process.env.KOSMO_NATIVE_E2E === '1';
 
 if (!/^\d+\.\d+\.\d+$/.test(appVersion)) {
   throw new Error('Expected KOSMO_APP_VERSION to use major.minor.patch format.');
@@ -83,14 +84,15 @@ const config: ExpoConfig = {
   },
   runtimeVersion: '0.4',
   updates: {
-    checkAutomatically: 'ON_LOAD',
+    // E2E must run the PR's embedded bundle against dev servers, not fetch a prod OTA update.
+    checkAutomatically: isNativeE2E ? 'NEVER' : 'ON_LOAD',
     codeSigningCertificate: './certs/certificate.pem',
     codeSigningMetadata: {
       alg: 'rsa-v1_5-sha256',
       keyid: '2026-09',
     },
     enabled: true,
-    requestHeaders: { 'expo-channel-name': 'prod' },
+    requestHeaders: { 'expo-channel-name': isNativeE2E ? 'dev' : 'prod' },
     url: otaBaseUrl,
   },
   plugins: [
