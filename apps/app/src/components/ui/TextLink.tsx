@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Platform, Text as NativeText } from 'react-native';
 import { useTheme } from '@/theme/ThemeProvider';
-import { TextNestingBoundary, useTextVariantStyle } from './textBase';
+import { TextNestingBoundary, useTextVariantStyle } from './Text';
 import type { GestureResponderEvent } from 'react-native';
 import type { TextProps } from './Text';
 
