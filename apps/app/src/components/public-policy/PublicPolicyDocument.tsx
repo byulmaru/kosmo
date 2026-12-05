@@ -1,8 +1,10 @@
 import { Link, Stack } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { NavigationLink } from '@/components/shell/NavigationLink';
+import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
 import type { Href } from 'expo-router';
 import type { PropsWithChildren, ReactNode } from 'react';
 
@@ -24,20 +26,20 @@ export function PublicPolicyDocument({
 
   return (
     <ScrollView
-      contentContainerStyle={[styles.root, { backgroundColor: theme.background }]}
+      contentContainerStyle={[styles.root, { backgroundColor: theme.backgroundCanvas }]}
       testID={testID}
     >
       <Stack.Screen options={{ title }} />
       <View style={styles.article}>
         <NavigationLink href={'/' as Href}>
-          <Pressable accessibilityRole="link" style={styles.backLinkControl}>
-            <Text style={[styles.backLink, { color: theme.textSecondary }]}>KOSMO로 돌아가기</Text>
-          </Pressable>
+          <PressableSurface accessibilityRole="link" style={styles.linkControl}>
+            <Text tone="link" variant="copyM">
+              KOSMO로 돌아가기
+            </Text>
+          </PressableSurface>
         </NavigationLink>
-        <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
-          {title}
-        </Text>
-        <Text style={[styles.effectiveDate, { color: theme.textSecondary }]}>
+        <Text variant="headingM">{title}</Text>
+        <Text style={styles.effectiveDate} tone="secondary" variant="copyM">
           시행일: {effectiveDate}
         </Text>
         <PolicyNavigation currentPolicy={currentPolicy} />
@@ -48,43 +50,45 @@ export function PublicPolicyDocument({
 }
 
 function PolicyNavigation({ currentPolicy }: { currentPolicy: PublicPolicy }) {
-  const theme = useTheme();
-
   return (
     <View accessibilityLabel="정책 문서" role="navigation" style={styles.policyNavigation}>
       {currentPolicy !== 'privacy' ? (
         <NavigationLink href={'/privacy' as Href}>
-          <Pressable
+          <PressableSurface
             accessibilityLabel="개인정보 처리방침"
             accessibilityRole="link"
-            style={styles.policyLinkControl}
+            style={styles.linkControl}
           >
-            <Text style={[styles.policyLink, { color: theme.textSecondary }]}>
+            <Text tone="link" variant="copyM">
               개인정보 처리방침
             </Text>
-          </Pressable>
+          </PressableSurface>
         </NavigationLink>
       ) : null}
       {currentPolicy !== 'account-deletion' ? (
         <NavigationLink href={'/account-deletion' as Href}>
-          <Pressable
+          <PressableSurface
             accessibilityLabel="계정 삭제 안내"
             accessibilityRole="link"
-            style={styles.policyLinkControl}
+            style={styles.linkControl}
           >
-            <Text style={[styles.policyLink, { color: theme.textSecondary }]}>계정 삭제 안내</Text>
-          </Pressable>
+            <Text tone="link" variant="copyM">
+              계정 삭제 안내
+            </Text>
+          </PressableSurface>
         </NavigationLink>
       ) : null}
       {currentPolicy !== 'child-safety' ? (
         <NavigationLink href={'/child-safety' as Href}>
-          <Pressable
+          <PressableSurface
             accessibilityLabel="아동 안전 정책"
             accessibilityRole="link"
-            style={styles.policyLinkControl}
+            style={styles.linkControl}
           >
-            <Text style={[styles.policyLink, { color: theme.textSecondary }]}>아동 안전 정책</Text>
-          </Pressable>
+            <Text tone="link" variant="copyM">
+              아동 안전 정책
+            </Text>
+          </PressableSurface>
         </NavigationLink>
       ) : null}
     </View>
@@ -92,43 +96,47 @@ function PolicyNavigation({ currentPolicy }: { currentPolicy: PublicPolicy }) {
 }
 
 export function PolicySection({ children, title }: PropsWithChildren<{ title: string }>) {
-  const theme = useTheme();
   return (
     <View style={styles.section}>
-      <Text accessibilityRole="header" style={[styles.sectionTitle, { color: theme.text }]}>
-        {title}
-      </Text>
+      <Text variant="headingS">{title}</Text>
       {children}
     </View>
   );
 }
 
 export function PolicyParagraph({ children }: { children: ReactNode }) {
-  const theme = useTheme();
-  return <Text style={[styles.paragraph, { color: theme.textSecondary }]}>{children}</Text>;
+  return (
+    <Text tone="secondary" variant="copyL">
+      {children}
+    </Text>
+  );
 }
 
 export function PolicyEmailLink() {
-  const theme = useTheme();
   return (
     <Link asChild href={'mailto:hello@byulmaru.co' as Href}>
-      <Pressable
+      <PressableSurface
         accessibilityLabel="hello@byulmaru.co로 이메일 보내기"
         accessibilityRole="link"
-        style={styles.emailLinkControl}
+        style={styles.linkControl}
       >
-        <Text style={[styles.emailLink, { color: theme.textSecondary }]}>hello@byulmaru.co</Text>
-      </Pressable>
+        <Text tone="link" variant="copyL">
+          hello@byulmaru.co
+        </Text>
+      </PressableSurface>
     </Link>
   );
 }
 
 export function PolicyBullet({ children }: { children: ReactNode }) {
-  const theme = useTheme();
   return (
     <View style={styles.bulletRow}>
-      <Text style={[styles.bulletMark, { color: theme.textSecondary }]}>•</Text>
-      <Text style={[styles.bulletText, { color: theme.textSecondary }]}>{children}</Text>
+      <Text tone="secondary" variant="copyL">
+        •
+      </Text>
+      <Text style={styles.bulletText} tone="secondary" variant="copyL">
+        {children}
+      </Text>
     </View>
   );
 }
@@ -136,12 +144,13 @@ export function PolicyBullet({ children }: { children: ReactNode }) {
 export function PolicyCard({ children, title }: PropsWithChildren<{ title: string }>) {
   const theme = useTheme();
   return (
-    <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-      <Text
-        accessibilityRole="header"
-        {...{ 'aria-level': 2 }}
-        style={[styles.cardTitle, { color: theme.text }]}
-      >
+    <View
+      style={[
+        styles.card,
+        { backgroundColor: theme.backgroundSurface, borderColor: theme.borderDefault },
+      ]}
+    >
+      <Text accessibilityRole="header" aria-level={2} variant="labelL">
         {title}
       </Text>
       {children}
@@ -150,33 +159,18 @@ export function PolicyCard({ children, title }: PropsWithChildren<{ title: strin
 }
 
 const styles = StyleSheet.create({
-  root: { flexGrow: 1, paddingHorizontal: spacing.lg, paddingVertical: spacing.xxxl },
+  root: { flexGrow: 1, paddingHorizontal: space[16], paddingVertical: space[48] },
   article: { alignSelf: 'center', maxWidth: 840, width: '100%' },
-  backLinkControl: { justifyContent: 'center', minHeight: 48 },
-  backLink: { fontFamily: fontFamilies.ui, marginBottom: spacing.xl, ...typography.sm },
-  emailLinkControl: { justifyContent: 'center', minHeight: 48 },
-  emailLink: { fontFamily: fontFamilies.ui, textDecorationLine: 'underline', ...typography.md },
-  title: { fontFamily: fontFamilies.ui, fontSize: 32, fontWeight: '800', lineHeight: 40 },
-  effectiveDate: {
-    fontFamily: fontFamilies.ui,
-    marginBottom: spacing.xl,
-    marginTop: spacing.sm,
-    ...typography.sm,
-  },
+  linkControl: { alignSelf: 'flex-start', justifyContent: 'center', minHeight: 48 },
+  effectiveDate: { marginBottom: space[24], marginTop: space[8] },
   policyNavigation: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.md,
-    marginBottom: spacing.lg,
+    gap: space[12],
+    marginBottom: space[16],
   },
-  policyLinkControl: { justifyContent: 'center', minHeight: 48 },
-  policyLink: { fontFamily: fontFamilies.ui, textDecorationLine: 'underline', ...typography.sm },
-  section: { gap: spacing.md, marginTop: spacing.xxxl },
-  sectionTitle: { fontFamily: fontFamilies.ui, fontWeight: '800', ...typography.xl },
-  paragraph: { fontFamily: fontFamilies.ui, ...typography.md },
-  card: { borderRadius: radii.md, borderWidth: 1, gap: spacing.sm, padding: spacing.lg },
-  cardTitle: { fontFamily: fontFamilies.ui, fontWeight: '800', ...typography.md },
-  bulletRow: { alignItems: 'flex-start', flexDirection: 'row', gap: spacing.sm },
-  bulletMark: { fontFamily: fontFamilies.ui, ...typography.md },
-  bulletText: { flex: 1, fontFamily: fontFamilies.ui, ...typography.md },
+  section: { gap: space[12], marginTop: space[48] },
+  card: { borderRadius: radius[12], borderWidth: 1, gap: space[8], padding: space[16] },
+  bulletRow: { alignItems: 'flex-start', flexDirection: 'row', gap: space[8] },
+  bulletText: { flex: 1 },
 });

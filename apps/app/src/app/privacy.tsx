@@ -1,4 +1,4 @@
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import {
   PolicyBullet,
   PolicyEmailLink,
@@ -7,8 +7,10 @@ import {
   PublicPolicyDocument,
 } from '@/components/public-policy/PublicPolicyDocument';
 import { NavigationLink } from '@/components/shell/NavigationLink';
+import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fontFamilies, spacing, typography } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 import type { Href } from 'expo-router';
 import type { ReactNode } from 'react';
 
@@ -29,7 +31,7 @@ function PolicyTable({
     <ScrollView contentContainerStyle={styles.tableContent} horizontal tabIndex={0}>
       <View
         role={Platform.OS === 'web' ? 'table' : undefined}
-        style={[styles.table, { borderColor: theme.border, minWidth }]}
+        style={[styles.table, { borderColor: theme.borderDefault, minWidth }]}
       >
         <TableRow cells={headers} header />
         {rows.map((cells, index) => (
@@ -53,41 +55,46 @@ function TableRow({
   return (
     <View
       role={Platform.OS === 'web' ? 'row' : undefined}
-      style={[styles.tableRow, { backgroundColor: header ? theme.surface : theme.background }]}
+      style={[
+        styles.tableRow,
+        { backgroundColor: header ? theme.backgroundSurface : theme.backgroundCanvas },
+      ]}
     >
       {cells.map((cell, index) => (
-        <Text
-          accessibilityLabel={
-            Platform.OS !== 'web' && !header && headers ? `${headers[index]}: ${cell}` : undefined
-          }
-          role={Platform.OS === 'web' ? (header ? 'columnheader' : 'cell') : undefined}
+        <View
           key={`${index}-${cell}`}
-          style={[
-            styles.tableCell,
-            { borderColor: theme.border, color: header ? theme.text : theme.textSecondary },
-            header && styles.tableHeaderCell,
-          ]}
+          role={Platform.OS === 'web' ? (header ? 'columnheader' : 'cell') : undefined}
+          style={[styles.tableCell, { borderColor: theme.borderDefault }]}
         >
-          {cell}
-        </Text>
+          <Text
+            accessibilityLabel={
+              Platform.OS !== 'web' && !header && headers ? `${headers[index]}: ${cell}` : undefined
+            }
+            tone={header ? 'default' : 'secondary'}
+            variant={header ? 'labelM' : 'copyM'}
+          >
+            {cell}
+          </Text>
+        </View>
       ))}
     </View>
   );
 }
 
 function NumberedItem({ children, number }: { children: ReactNode; number: number }) {
-  const theme = useTheme();
   return (
     <View style={styles.bulletRow}>
-      <Text style={[styles.bulletMark, { color: theme.textSecondary }]}>{number}.</Text>
-      <Text style={[styles.bulletText, { color: theme.textSecondary }]}>{children}</Text>
+      <Text tone="secondary" variant="copyL">
+        {number}.
+      </Text>
+      <Text style={styles.bulletText} tone="secondary" variant="copyL">
+        {children}
+      </Text>
     </View>
   );
 }
 
 export default function PrivacyScreen() {
-  const theme = useTheme();
-
   return (
     <PublicPolicyDocument
       currentPolicy="privacy"
@@ -280,59 +287,50 @@ export default function PrivacyScreen() {
           알립니다.
         </PolicyParagraph>
         <NavigationLink href={'/privacy/changes/2026-10-13' as Href}>
-          <Pressable
+          <PressableSurface
             accessibilityLabel="2026년 10월 13일 개인정보처리방침 개정 안내"
             accessibilityRole="link"
             style={styles.previousPolicyLinkControl}
           >
-            <Text style={[styles.previousPolicyLink, { color: theme.textSecondary }]}>
+            <Text tone="link" variant="copyM">
               2026년 10월 13일 개인정보처리방침 개정 안내
             </Text>
-          </Pressable>
+          </PressableSurface>
         </NavigationLink>
       </PolicySection>
 
       <NavigationLink href={'/privacy/2026-09-09' as Href}>
-        <Pressable
+        <PressableSurface
           accessibilityLabel="이전 개인정보 처리방침 (2026년 9월 9일부터 2026년 10월 12일까지)"
           accessibilityRole="link"
           style={styles.previousPolicyLinkControl}
         >
-          <Text style={[styles.previousPolicyLink, { color: theme.textSecondary }]}>
+          <Text tone="link" variant="copyM">
             이전 개인정보 처리방침 (2026년 9월 9일부터 2026년 10월 12일까지)
           </Text>
-        </Pressable>
+        </PressableSurface>
       </NavigationLink>
     </PublicPolicyDocument>
   );
 }
 
 const styles = StyleSheet.create({
-  bulletRow: { alignItems: 'flex-start', flexDirection: 'row', gap: spacing.sm },
-  bulletMark: { fontFamily: fontFamilies.ui, ...typography.md },
-  bulletText: { flex: 1, fontFamily: fontFamilies.ui, ...typography.md },
-  tableContent: { paddingBottom: spacing.xs },
+  bulletRow: { alignItems: 'flex-start', flexDirection: 'row', gap: space[8] },
+  bulletText: { flex: 1 },
+  tableContent: { paddingBottom: space[4] },
   table: { borderLeftWidth: 1, borderTopWidth: 1 },
   tableRow: { flexDirection: 'row' },
   tableCell: {
     borderBottomWidth: 1,
     borderRightWidth: 1,
     flex: 1,
-    fontFamily: fontFamilies.ui,
     minWidth: 160,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    ...typography.sm,
+    padding: space[12],
   },
-  tableHeaderCell: { fontWeight: '800' },
   previousPolicyLinkControl: {
+    alignSelf: 'flex-start',
     justifyContent: 'center',
-    marginTop: spacing.xxxl,
+    marginTop: space[48],
     minHeight: 48,
-  },
-  previousPolicyLink: {
-    fontFamily: fontFamilies.ui,
-    textDecorationLine: 'underline',
-    ...typography.sm,
   },
 });
