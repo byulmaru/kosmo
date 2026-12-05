@@ -59,10 +59,12 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # PR-scoped caches are only visible to that PR, so only main saves the mise cache (PRs restore it).
       - name: Set up mise
         uses: jdx/mise-action@3c2e0cf82a5b2e5249f0d3635a4d83d0ae861518 # v4.2.5
         with:
           version: '2026.9.2'
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Set up Java
         uses: actions/setup-java@0f481fcb613427c0f801b606911222b5b6f3083a # v5.0.0
@@ -265,36 +267,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
 
-      # Boot runs before the build so the simulator finishes booting while the app is built.
-      # The install step waits for boot to complete.
-      - name: Boot iOS simulator
-        id: simulator
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          # Use the newest iOS runtime that has an iPhone available.
-          udid="$(xcrun simctl list devices available --json | jq -r '
-            .devices
-            | to_entries
-            | map(select(.key | test("\\.iOS-[0-9]+-[0-9]+$")))
-            | sort_by(.key | capture("iOS-(?<major>[0-9]+)-(?<minor>[0-9]+)$") | [(.major | tonumber), (.minor | tonumber)])
-            | last
-            | .value
-            | map(select(.name | startswith("iPhone")))
-            | .[0].udid // empty')"
-          if [[ -z "${udid}" ]]; then
-            echo "::error::No available iPhone simulator was found."
-            exit 1
-          fi
-
-          xcrun simctl boot "${udid}"
-          echo "udid=${udid}" >> "${GITHUB_OUTPUT}"
-
+      # PR-scoped caches are only visible to that PR, so only main saves the mise cache (PRs restore it).
       - name: Set up mise
         uses: jdx/mise-action@3c2e0cf82a5b2e5249f0d3635a4d83d0ae861518 # v4.2.5
         with:
           version: '2026.9.2'
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
 
       # Maestro runs on the JVM.
       - name: Set up Java
@@ -341,19 +319,51 @@ jobs:
           key: mobile-e2e-ios-v1-${{ steps.xcode.outputs.version }}-${{ steps.fingerprint.outputs.hash }}-${{ hashFiles('patches/**', 'apps/app/maestro/fixtures/**', '.github/workflows/mobile-e2e.yml') }}
           path: ${{ runner.temp }}/native-binary/Kosmo.app
 
+      # ccache appends a timestamp to its key, so every save is a new entry; only main saves.
       - name: Set up ccache
         if: steps.binary-cache.outputs.cache-hit != 'true'
         uses: hendrikmuhs/ccache-action@f09c25b45002a07be2955cbe52e8cee55643f89d # v1.2.24
         with:
           key: mobile-e2e-ios
+          save: ${{ github.ref == 'refs/heads/main' }}
 
-      - name: Set up Ruby and Bundler
+      - name: Set up Ruby
         if: steps.binary-cache.outputs.cache-hit != 'true'
         uses: ruby/setup-ruby@d45b1a4e94b71acab930e56e79c6aa188764e7f9 # v1
         with:
-          bundler-cache: true
           ruby-version: '3.4'
           working-directory: apps/app
+
+      - name: Read Ruby version
+        if: steps.binary-cache.outputs.cache-hit != 'true'
+        id: ruby-version
+        shell: bash
+        run: echo "version=$(ruby -e 'print RUBY_VERSION')" >> "${GITHUB_OUTPUT}"
+
+      # setup-ruby's bundler-cache saves from every PR, so gems are cached here and saved only from main.
+      - name: Restore Bundler gems
+        if: steps.binary-cache.outputs.cache-hit != 'true'
+        id: bundler-cache
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          key: mobile-e2e-ios-bundler-${{ runner.os }}-${{ runner.arch }}-ruby${{ steps.ruby-version.outputs.version }}-${{ hashFiles('apps/app/Gemfile.lock') }}
+          path: ${{ runner.temp }}/bundle
+
+      - name: Install Bundler gems
+        if: steps.binary-cache.outputs.cache-hit != 'true'
+        working-directory: apps/app
+        shell: bash
+        run: |
+          set -euo pipefail
+          bundle config set --local path "${RUNNER_TEMP}/bundle"
+          bundle install --jobs 4
+
+      - name: Save Bundler gems
+        if: steps.binary-cache.outputs.cache-hit != 'true' && steps.bundler-cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          key: mobile-e2e-ios-bundler-${{ runner.os }}-${{ runner.arch }}-ruby${{ steps.ruby-version.outputs.version }}-${{ hashFiles('apps/app/Gemfile.lock') }}
+          path: ${{ runner.temp }}/bundle
 
       # bundle exec puts the Gemfile's CocoaPods on PATH for pod install.
       - name: Generate clean Expo iOS project
@@ -372,7 +382,15 @@ jobs:
           # Xcode does not export custom build settings to compiler processes.
           CCACHE_BINARY="$(command -v ccache)"
           export CCACHE_BINARY
-          xcodebuild -workspace ios/Kosmo.xcworkspace -scheme Kosmo -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build
+          build() {
+            xcodebuild -workspace ios/Kosmo.xcworkspace -scheme Kosmo -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build
+          }
+          # A Pods header was once reported missing while Xcode was still copying it (cause unconfirmed).
+          # The retry reuses the same DerivedData and ccache, so only unfinished work is redone.
+          if ! build; then
+            echo "::warning::iOS simulator build failed once; retrying in the same DerivedData."
+            build
+          fi
           ccache -s
 
       - name: Stage iOS binary for cache
@@ -433,6 +451,32 @@ jobs:
           set -euo pipefail
           cp "${APP_PATH}/main.jsbundle" "${RUNNER_TEMP}/bundle.js"
           grep -a -q "${GITHUB_SHA}" "${RUNNER_TEMP}/bundle.js" || { echo "::error::Installed JS bundle was not built from ${GITHUB_SHA}."; exit 1; }
+
+      # The macos-26 runner has 3 cores and 7GB, and a simulator booting alongside the JS bundling
+      # likely made it about 3x slower than on Android, so the simulator boots after the app is ready.
+      - name: Boot iOS simulator
+        id: simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Use the newest iOS runtime that has an iPhone available.
+          udid="$(xcrun simctl list devices available --json | jq -r '
+            .devices
+            | to_entries
+            | map(select(.key | test("\\.iOS-[0-9]+-[0-9]+$")))
+            | sort_by(.key | capture("iOS-(?<major>[0-9]+)-(?<minor>[0-9]+)$") | [(.major | tonumber), (.minor | tonumber)])
+            | last
+            | .value
+            | map(select(.name | startswith("iPhone")))
+            | .[0].udid // empty')"
+          if [[ -z "${udid}" ]]; then
+            echo "::error::No available iPhone simulator was found."
+            exit 1
+          fi
+
+          xcrun simctl boot "${udid}"
+          echo "udid=${udid}" >> "${GITHUB_OUTPUT}"
 
       - name: Wait for simulator and install app
         shell: bash
