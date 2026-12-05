@@ -250,7 +250,7 @@ const config = ts.config(
     files: primitivesOnlyFiles,
     ignores: primitivesOnlyIgnores,
     rules: {
-      'ui-contract/primitives-only': 'warn',
+      'ui-contract/primitives-only': 'error',
     },
   },
   {

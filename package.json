@@ -18,7 +18,7 @@
     "dev:worker": "pnpm local:services:up && node scripts/vault-run.mjs -- node scripts/local-development.mjs run -- pnpm --workspace-root run --parallel \"/^local-dev:(temporal|worker)$/\"",
     "lint:docs": "node scripts/check-docs.mjs",
     "lint:policy": "node scripts/check-repo-policy.mjs",
-    "lint:eslint": "eslint .",
+    "lint:eslint": "eslint --max-warnings 0 .",
     "lint:prettier": "prettier --check --ignore-unknown '**/*'",
     "lint:syncpack": "syncpack lint --dependency-types prod,dev,peer",
     "local:down": "node scripts/local-development.mjs services-down",
