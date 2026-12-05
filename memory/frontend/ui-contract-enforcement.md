@@ -17,6 +17,19 @@
 - 새 entry·count 증가·값/경로/메타데이터 변경은 다른 파일과의 조합에 관계없이 예외 변경 진단으로 표시하며, 기존 예외를 늘리거나 바꿀 근거를 리뷰에서 확인한다. snapshot을 자동 재생성하는 CLI나 blanket `eslint-disable`는 제공하지 않는다.
 - 남은 entry는 계속 재현 가능해야 하며, unused entry는 제거를 유도한다. 기존 recipe를 snapshot에 남겼다고 해서 새 코드가 같은 override를 추가할 수 있는 것은 아니다.
 
+## 기본 컴포넌트 조합 규칙
+
+조합 규칙의 정본은 [Design System](../../docs/design/design-system.md)이다. 이 절은 그 규칙을 검사하는 ESLint 규칙 `ui-contract/primitives-only`의 범위와 한계만 설명한다.
+
+- 규칙 범위는 `apps/app/src/**/*.tsx`에서 `apps/app/src/components/ui/`, 테스트, fixture, `__generated__`를 제외한 파일이다. 이 범위에서 RN `Text`, `Pressable`, `TextInput`, `Modal`, `Switch`, `ActivityIndicator`, Touchable 계열과 `react-native-gesture-handler`의 대응 요소, 이들을 감싼 `Animated` 컴포넌트를 JSX로 쓰거나, 이름이 `style`이거나 `Style`로 끝나는 prop과 `StyleSheet.create` 안에 시각 속성(색, 배경, 테두리, 글꼴, 그림자, 투명도, outline)을 쓰면 위반으로 센다.
+- 위반은 `raw-primitive`와 `visual-style` 두 범주로 파일별 건수를 센다.
+- 규칙은 현재 `warn`이다. 루트 `lint:eslint`는 이 기간 동안 `--max-warnings 0`을 쓰지 않는다. 공용 `Text`와 `PressableSurface`가 생기면 규칙을 `error`로, `lint:eslint`를 `--max-warnings 0`으로 되돌린다.
+- `scripts/ui-primitives-baseline.json`은 기존 위반의 파일별 건수를 기록한다. 건수는 감소만 허용하며, 새 파일이나 건수 증가는 경고로 보고된다.
+- baseline은 `node scripts/update-ui-primitives-baseline.mjs`로 갱신한다. 이 명령은 건수가 늘면 파일을 쓰지 않고 실패한다. 건수가 줄었을 때만 파일을 갱신한다. 손으로 JSON 숫자를 올리는 것은 아직 CI가 막지 않으므로 리뷰에서 확인한다.
+- 위 Legacy snapshot 절의 "자동 재생성 CLI는 제공하지 않는다"는 `ui-contract-legacy.json`에만 적용한다. primitives baseline의 갱신 명령은 감소만 기록하므로 이 제한과 충돌하지 않는다.
+- 위반이 남은 파일을 옮기거나 이름을 바꾸면 같은 변경에서 baseline 항목의 경로도 바꾼다. 새 파일로 위반을 옮기면 건수 증가로 보인다.
+- 같은 파일 안의 변수에 담아 넘긴 스타일 객체는 따라가서 센다. 다른 파일에서 import한 스타일 객체, hook이나 함수 호출 결과, prop으로 받은 style은 세지 않으므로 리뷰에서 확인한다.
+
 ## Icon source guardrail
 
 `svgOwnerFiles`는 현재 ESLint `no-restricted-imports` 설정이 파일 단위 SVG value import를 허용하는 목록이다. 여섯 owner의 근거와 역할은 다음과 같다.

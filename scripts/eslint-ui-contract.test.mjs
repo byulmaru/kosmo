@@ -441,3 +441,332 @@ describe('observable App tests', () => {
     );
   });
 });
+
+describe('ui-contract/primitives-only', () => {
+  const screenFile = 'apps/app/src/components/post/Fixture.tsx';
+
+  async function lintPrimitives(source, baselineFiles = {}, name = screenFile) {
+    const runner = new ESLint({
+      cwd: repositoryRoot,
+      overrideConfigFile: true,
+      overrideConfig: [
+        {
+          files: ['**/*.tsx'],
+          languageOptions: {
+            ecmaVersion: 'latest',
+            parser: ts.parser,
+            sourceType: 'module',
+          },
+          plugins: { 'ui-contract': uiContract },
+          rules: {
+            'ui-contract/primitives-only': [
+              'error',
+              { baseline: { version: 1, files: baselineFiles } },
+            ],
+          },
+        },
+      ],
+    });
+    const [result] = await runner.lintText(source, { filePath: name });
+    assert.ok(result);
+    assert.equal(result.fatalErrorCount, 0);
+    return result.messages.filter(({ ruleId }) => ruleId === 'ui-contract/primitives-only');
+  }
+
+  const rawSource = `
+    import { Pressable, Text, View } from 'react-native';
+    export function Fixture() {
+      return (
+        <View>
+          <Text>a</Text>
+          <Pressable />
+        </View>
+      );
+    }
+  `;
+
+  it('reports only the excess over the baseline for each category', async () => {
+    const messages = await lintPrimitives(rawSource, { [screenFile]: { 'raw-primitive': 1 } });
+
+    assert.equal(messages.length, 1);
+    assert.match(messages[0].message, /raw-primitive <Pressable>.*현재 2건, baseline 1건/);
+    assert.match(messages[0].message, /components\/ui의 기본 컴포넌트를 조합하라/);
+  });
+
+  it('reports every occurrence when the file has no baseline entry', async () => {
+    assert.equal((await lintPrimitives(rawSource)).length, 2);
+  });
+
+  it('passes when the count equals the baseline', async () => {
+    assert.deepEqual(await lintPrimitives(rawSource, { [screenFile]: { 'raw-primitive': 2 } }), []);
+  });
+
+  it('asks to lower the baseline when the count dropped', async () => {
+    const messages = await lintPrimitives(rawSource, {
+      [screenFile]: { 'raw-primitive': 3, 'visual-style': 2 },
+    });
+
+    assert.equal(messages.length, 2);
+    assert.match(messages[0].message, /raw-primitive.*baseline을 2\(으\)로 낮춰라/);
+    assert.match(messages[1].message, /visual-style.*baseline을 0\(으\)로 낮춰라/);
+  });
+
+  it('ignores files inside components/ui', async () => {
+    assert.deepEqual(
+      await lintPrimitives(rawSource, {}, 'apps/app/src/components/ui/Fixture.tsx'),
+      [],
+    );
+  });
+
+  it('counts aliased and namespace imports of react-native primitives', async () => {
+    const messages = await lintPrimitives(`
+      import * as RN from 'react-native';
+      import { Switch as Toggle, Modal as Sheet } from 'react-native';
+      export function Fixture() {
+        return (
+          <RN.Text>
+            <Toggle />
+            <Sheet />
+          </RN.Text>
+        );
+      }
+    `);
+
+    assert.deepEqual(
+      messages.map(({ message }) => message.match(/<(\w+)>/)?.[1]),
+      ['Text', 'Switch', 'Modal'],
+    );
+  });
+
+  it('does not count View or primitives that are not from react-native', async () => {
+    const messages = await lintPrimitives(`
+      import { Image, ScrollView, View } from 'react-native';
+      import { Text } from '@/components/ui/Text';
+      export function Fixture() {
+        return (
+          <View>
+            <Text>ui</Text>
+            <Image />
+            <ScrollView />
+          </View>
+        );
+      }
+    `);
+
+    assert.deepEqual(messages, []);
+  });
+
+  it('does not count a shadowed local name as the imported primitive', async () => {
+    const messages = await lintPrimitives(`
+      import { Text } from 'react-native';
+      export function Fixture({ Text }) {
+        return <Text />;
+      }
+    `);
+
+    assert.deepEqual(messages, []);
+  });
+
+  it('counts visual keys in StyleSheet.create and style props but not layout keys', async () => {
+    const messages = await lintPrimitives(`
+      import { StyleSheet, View } from 'react-native';
+      const styles = StyleSheet.create({
+        box: { padding: 4, gap: 2, flex: 1, color: 'red', borderRadius: 4 },
+      });
+      export function Fixture() {
+        return (
+          <View
+            style={[styles.box, { backgroundColor: 'blue', margin: 1 }]}
+            contentContainerStyle={{ opacity: 0.5, flexDirection: 'row' }}
+            other={{ color: 'green' }}
+          />
+        );
+      }
+    `);
+
+    assert.deepEqual(
+      messages.map(({ message }) => message.match(/visual-style (\w+):/)?.[1]),
+      ['color', 'borderRadius', 'backgroundColor', 'opacity'],
+    );
+  });
+
+  it('counts a visual key once even when a style prop sits inside StyleSheet.create', async () => {
+    const messages = await lintPrimitives(`
+      import { StyleSheet } from 'react-native';
+      const styles = StyleSheet.create({ box: { color: 'red' } });
+      export const Fixture = () => <View style={StyleSheet.create({ a: { color: 'blue' } }).a} />;
+    `);
+
+    assert.equal(messages.length, 2);
+  });
+
+  it('counts visual keys whether the value is a token or a literal', async () => {
+    const messages = await lintPrimitives(`
+      import { StyleSheet } from 'react-native';
+      import { theme } from '@/theme';
+      const styles = StyleSheet.create({
+        a: { color: theme.text },
+        b: { 'fontFamily': 'Pretendard' },
+      });
+    `);
+
+    assert.equal(messages.length, 2);
+  });
+
+  function details(messages) {
+    return messages.map(
+      ({ message }) => message.match(/(?:raw-primitive|visual-style) ([^:]+):/)?.[1],
+    );
+  }
+
+  it('does not count top-level StyleSheet.create keys as style properties', async () => {
+    const messages = await lintPrimitives(`
+      import { StyleSheet } from 'react-native';
+      const styles = StyleSheet.create({
+        backgroundBlocked: { padding: 1 },
+        opacityDim: { color: 'red' },
+      });
+    `);
+
+    assert.deepEqual(details(messages), ['color']);
+  });
+
+  it('counts Animated.Text from react-native but not Animated.View', async () => {
+    const messages = await lintPrimitives(`
+      import * as RN from 'react-native';
+      import { Animated, Animated as Anim } from 'react-native';
+      export function Fixture() {
+        return (
+          <Animated.View>
+            <Animated.Text />
+            <Anim.Text />
+            <RN.Animated.Text />
+            <Anim.View />
+          </Animated.View>
+        );
+      }
+    `);
+
+    assert.deepEqual(details(messages), ['<Animated.Text>', '<Animated.Text>', '<Animated.Text>']);
+  });
+
+  it('does not count Animated.Text from another module', async () => {
+    const messages = await lintPrimitives(`
+      import { Animated } from 'react-native-reanimated';
+      export const Fixture = () => <Animated.Text />;
+    `);
+
+    assert.deepEqual(messages, []);
+  });
+
+  it('counts each JSX use of createAnimatedComponent over a raw primitive', async () => {
+    const messages = await lintPrimitives(`
+      import { Animated, Pressable, View } from 'react-native';
+      const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+      const AnimatedView = Animated.createAnimatedComponent(View);
+      const Unused = Animated.createAnimatedComponent(Pressable);
+      export function Fixture() {
+        return (
+          <AnimatedView>
+            <AnimatedPressable />
+            <AnimatedPressable />
+          </AnimatedView>
+        );
+      }
+    `);
+
+    assert.equal(messages.length, 2);
+    assert.match(messages[0].message, /raw-primitive <Pressable>/);
+  });
+
+  it('counts createAnimatedComponent through a react-native namespace import', async () => {
+    const messages = await lintPrimitives(`
+      import * as RN from 'react-native';
+      const AnimatedInput = RN.Animated.createAnimatedComponent(RN.TextInput);
+      export const Fixture = () => <AnimatedInput />;
+    `);
+
+    assert.equal(messages.length, 1);
+    assert.match(messages[0].message, /raw-primitive <TextInput>/);
+  });
+
+  it('counts gesture-handler primitives but not its other exports', async () => {
+    const messages = await lintPrimitives(`
+      import * as Gesture from 'react-native-gesture-handler';
+      import { GestureDetector, Pressable, TextInput as Field } from 'react-native-gesture-handler';
+      export function Fixture() {
+        return (
+          <GestureDetector>
+            <Pressable />
+            <Field />
+            <Gesture.TouchableOpacity />
+            <Gesture.GestureHandlerRootView />
+          </GestureDetector>
+        );
+      }
+    `);
+
+    assert.deepEqual(details(messages), ['<Pressable>', '<TextInput>', '<TouchableOpacity>']);
+  });
+
+  it('counts visual keys of a same-file object that flows into a style prop', async () => {
+    const messages = await lintPrimitives(`
+      import { View } from 'react-native';
+      const frame = { borderWidth: 1, margin: 2 };
+      const unused = { color: 'red' };
+      export function Fixture() {
+        const tint = { backgroundColor: 'blue' };
+        let shadow = { shadowOpacity: 0.2 };
+        return (
+          <View style={frame} contentContainerStyle={[tint, shadow]} pointerEvents={unused} />
+        );
+      }
+    `);
+
+    assert.deepEqual(details(messages), ['borderWidth', 'backgroundColor', 'shadowOpacity']);
+  });
+
+  it('counts a same-file object that flows into StyleSheet.create', async () => {
+    const messages = await lintPrimitives(`
+      import { StyleSheet } from 'react-native';
+      const base = { color: 'red' };
+      const styles = StyleSheet.create({ box: base, other: { ...base, fontSize: 12 } });
+    `);
+
+    assert.deepEqual(details(messages), ['color', 'fontSize']);
+  });
+
+  it('counts only the accessed member of a same-file style map', async () => {
+    const messages = await lintPrimitives(`
+      import { View } from 'react-native';
+      const palette = { a: { color: 'red' }, b: { opacity: 0.5 } };
+      export const Fixture = () => <View style={palette.b} />;
+    `);
+
+    assert.deepEqual(details(messages), ['opacity']);
+  });
+
+  it('counts a visual key once however many paths reach it', async () => {
+    const messages = await lintPrimitives(`
+      import { StyleSheet, View } from 'react-native';
+      const shared = { color: 'red' };
+      const styles = StyleSheet.create({ box: shared });
+      export const Fixture = () => (
+        <View style={[shared, styles.box]} contentContainerStyle={shared} />
+      );
+    `);
+
+    assert.equal(messages.length, 1);
+  });
+
+  it('terminates on self-referencing style variables', async () => {
+    const messages = await lintPrimitives(`
+      import { View } from 'react-native';
+      const a = b;
+      const b = a;
+      export const Fixture = () => <View style={a} />;
+    `);
+
+    assert.deepEqual(messages, []);
+  });
+});

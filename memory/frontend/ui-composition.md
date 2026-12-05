@@ -20,11 +20,11 @@ UI contract enforcement의 consumer와 feature PR의 경계, legacy migration �
 
 ## React Native Components And Styles
 
-- `View`, `Text`, `TextInput`, `Pressable`, `Modal`, `ScrollView` 등 React Native primitive를 기본으로 사용한다. browser-only element나 DOM API는 platform 경계 밖의 공용 컴포넌트에 넣지 않는다.
+- 화면과 기능 컴포넌트는 `apps/app/src/components/ui/`의 기본 컴포넌트만 조합하고, `View`와 배치 속성만 직접 쓴다. 시각 속성과 RN 요소(`Text`, `Pressable`, `TextInput`, `Modal`, `Switch`, `ActivityIndicator`)는 기본 컴포넌트 안에서만 사용한다. 기준은 [Design System](../../docs/design/design-system.md)을 따른다. browser-only element나 DOM API는 platform 경계 밖의 공용 컴포넌트에 넣지 않는다.
 - 프레임워크·라이브러리가 공통 prop을 플랫폼별로 처리하거나 안전하게 무시해 필요한 동작을 유지한다면, 컴포넌트에서 `Platform.OS` 분기를 덧붙이지 않고 동일한 prop을 사용한다. 필요한 분기의 기준과 경계는 [Frontend: Route And Platform](./route-platform.md#route-and-platform-boundaries)을 따른다.
 - system bar·viewport edge까지 backdrop을 확장하는 Web·iOS·Android overlay는 바깥 backdrop이 네 방향 safe area를 한 번만 소유한다. scrim은 끝까지 칠하고 interactive surface만 inset 안에 두며, fullscreen·centered·drawer 같은 presentation 분기는 기본 여백과 배치만 결정한다. Native `Modal`은 system bar 아래까지 backdrop을 확장한 뒤 같은 경계에서 inset을 소비하고, surface 안에 `SafeAreaView`를 중첩해 다시 소비하지 않는다.
 - 색상, spacing, radius, typography, breakpoint는 `apps/app/src/theme` token을 사용한다. 일회성 raw hex/숫자로 Foundation 값을 복제하지 않는다.
-- UI 텍스트는 `fontFamilies.ui`, 포스트 본문과 긴 입력은 `fontFamilies.content`를 사용한다. React Native에는 CSS 상속이 없으므로 공용 primitive 또는 각 `Text`/`TextInput` style에서 family를 명시한다.
+- UI 텍스트는 `fontFamilies.ui`, 포스트 본문과 긴 입력은 `fontFamilies.content`를 사용한다. React Native에는 CSS 상속이 없으므로 family는 공용 `Text`와 입력 기본 컴포넌트가 정한다.
 - 접근성 목표와 target은 [`docs/design/accessibility.md`](../../docs/design/accessibility.md)를 따른다. `accessibilityRole`, `accessibilityLabel`, `accessibilityState`를 실제 동작과 맞추고 선택 tab, disabled/loading button, modal/drawer 상태를 시각 표현만으로 전달하지 않는다.
 - `useWindowDimensions`로 layout 단계를 고르되 product breakpoint 값은 token에서 읽는다. render 중 플랫폼 전역 `window`를 직접 읽지 않는다.
 - 게시글 canonical read 계약은 ProseMirror document JSON이지만 앱 bundle에는 TipTap, ProseMirror runtime/editor/view 또는 WebView editor를 포함하지 않는다. `prosemirror-model` 검증/canonicalization은 server-only subpath에 둔다.

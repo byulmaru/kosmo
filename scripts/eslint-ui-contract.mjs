@@ -4,6 +4,36 @@ import { fileURLToPath } from 'node:url';
 
 const REPOSITORY_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_LEGACY_SNAPSHOT = path.join(REPOSITORY_ROOT, 'scripts/ui-contract-legacy.json');
+const DEFAULT_PRIMITIVES_BASELINE = path.join(
+  REPOSITORY_ROOT,
+  'scripts/ui-primitives-baseline.json',
+);
+
+const RAW_PRIMITIVES = new Set([
+  'Text',
+  'Pressable',
+  'TextInput',
+  'Modal',
+  'Switch',
+  'ActivityIndicator',
+  'TouchableOpacity',
+  'TouchableHighlight',
+  'TouchableWithoutFeedback',
+]);
+
+// react-native-gesture-handler의 같은 이름 컴포넌트도 화면에서 직접 쓰면 기본 컴포넌트를 우회한다.
+const GESTURE_HANDLER_PRIMITIVES = new Set([
+  'Pressable',
+  'TouchableOpacity',
+  'TouchableHighlight',
+  'TouchableWithoutFeedback',
+  'TextInput',
+]);
+
+const RAW_PRIMITIVE_SOURCES = new Map([
+  ['react-native', RAW_PRIMITIVES],
+  ['react-native-gesture-handler', GESTURE_HANDLER_PRIMITIVES],
+]);
 
 const VISUAL_STYLE_KEY =
   /^(?:color|background(?:Color|Image)?|border(?:$|[A-Z])|font(?:$|[A-Z])|shadow(?:$|[A-Z])|opacity$|outline(?:$|[A-Z]))/;
@@ -515,6 +545,381 @@ function createRule(context) {
   };
 }
 
+function loadPrimitivesBaseline(options) {
+  if (options.baseline && typeof options.baseline === 'object') {
+    return options.baseline.files ?? {};
+  }
+
+  const baselinePath = options.baselinePath
+    ? path.resolve(REPOSITORY_ROOT, options.baselinePath)
+    : DEFAULT_PRIMITIVES_BASELINE;
+  return JSON.parse(readFileSync(baselinePath, 'utf8')).files ?? {};
+}
+
+function isStyleAttributeName(name) {
+  return name === 'style' || name.endsWith('Style');
+}
+
+function isStyleSheetCreate(callee) {
+  const expression = unwrapExpression(callee);
+  if (
+    expression?.type !== 'MemberExpression' ||
+    staticPropertyName(expression.property, expression.computed) !== 'create'
+  ) {
+    return false;
+  }
+  const target = unwrapExpression(expression.object);
+  if (target?.type === 'Identifier') {
+    return target.name === 'StyleSheet';
+  }
+  return (
+    target?.type === 'MemberExpression' &&
+    staticPropertyName(target.property, target.computed) === 'StyleSheet'
+  );
+}
+
+function createPrimitivesOnlyRule(context) {
+  const sourceCode = context.sourceCode;
+  if (isUiOwnerFile(context.filename)) {
+    return {};
+  }
+
+  const options = context.options[0] ?? {};
+  const baseline = loadPrimitivesBaseline(options)[relativeFileName(context.filename)] ?? {};
+  const rawPrimitives = [];
+  const visualProperties = new Map();
+  const visitedNodes = new Set();
+  const visitedSheets = new Set();
+
+  // StyleSheet.create 인자의 최상위 키는 스타일 이름이라 건너뛰고 값 객체 안의 키만 센다.
+  function collectStyleSheet(argument) {
+    const expression = unwrapExpression(argument);
+    if (expression?.type === 'Identifier') {
+      if (!visitedSheets.has(expression)) {
+        visitedSheets.add(expression);
+        for (const init of sameFileInitializers(expression)) {
+          collectStyleSheet(init);
+        }
+      }
+      return;
+    }
+    if (expression?.type !== 'ObjectExpression') {
+      collectVisualProperties(expression);
+      return;
+    }
+    for (const property of expression.properties) {
+      if (property.type === 'SpreadElement') {
+        collectStyleSheet(property.argument);
+      } else {
+        collectVisualProperties(property.value);
+      }
+    }
+  }
+
+  // 같은 파일의 const/let 변수 초기값. 구조 분해는 어느 부분인지 알 수 없어 따라가지 않는다.
+  function sameFileInitializers(identifier) {
+    const variable = findVariable(sourceCode, identifier, identifier.name);
+    return (variable?.defs ?? [])
+      .filter(
+        (definition) =>
+          definition.type === 'Variable' &&
+          definition.node.id.type === 'Identifier' &&
+          definition.node.init,
+      )
+      .map((definition) => definition.node.init);
+  }
+
+  // StyleSheet.create 호출은 CallExpression 방문자가 따로 세므로 변수를 따라 들어가지 않는다.
+  function isFollowableInitializer(node) {
+    const expression = unwrapExpression(node);
+    return (
+      expression?.type === 'ObjectExpression' ||
+      expression?.type === 'ArrayExpression' ||
+      expression?.type === 'ConditionalExpression' ||
+      expression?.type === 'LogicalExpression' ||
+      expression?.type === 'Identifier' ||
+      expression?.type === 'MemberExpression'
+    );
+  }
+
+  function functionResults(node) {
+    if (node.body.type !== 'BlockStatement') {
+      return [node.body];
+    }
+    return node.body.body
+      .filter((statement) => statement.type === 'ReturnStatement' && statement.argument)
+      .map((statement) => statement.argument);
+  }
+
+  // 같은 속성이 여러 경로로 도달해도 노드 단위로 한 번만 센다.
+  function collectVisualProperties(root) {
+    const pending = [root];
+    while (pending.length > 0) {
+      const node = pending.pop();
+      if (!node || typeof node.type !== 'string' || visitedNodes.has(node)) {
+        continue;
+      }
+      visitedNodes.add(node);
+
+      if (node.type === 'ObjectExpression') {
+        for (const property of node.properties) {
+          if (property.type !== 'Property') {
+            pending.push(property);
+            continue;
+          }
+          const name = staticPropertyName(property.key, property.computed);
+          if (name && VISUAL_STYLE_KEY.test(name)) {
+            visualProperties.set(property, name);
+          }
+          if (property.computed) {
+            pending.push(property.key);
+          }
+          pending.push(property.value);
+        }
+        continue;
+      }
+
+      if (node.type === 'Identifier') {
+        for (const init of sameFileInitializers(node)) {
+          const expression = unwrapExpression(init);
+          if (
+            expression?.type === 'ArrowFunctionExpression' ||
+            expression?.type === 'FunctionExpression'
+          ) {
+            // 함수에 담긴 스타일은 반환값만 따라간다. 본문의 다른 객체는 스타일로 흘러간다는 증거가 없다.
+            pending.push(...functionResults(expression));
+          } else if (isFollowableInitializer(expression)) {
+            pending.push(expression);
+          }
+        }
+        continue;
+      }
+
+      if (
+        node.type === 'MemberExpression' &&
+        node.object.type === 'Identifier' &&
+        !node.computed &&
+        node.property.type === 'Identifier'
+      ) {
+        for (const init of sameFileInitializers(node.object)) {
+          const object = unwrapExpression(init);
+          if (object?.type !== 'ObjectExpression') {
+            continue;
+          }
+          for (const property of object.properties) {
+            if (
+              property.type === 'Property' &&
+              staticPropertyName(property.key, property.computed) === node.property.name
+            ) {
+              pending.push(property.value);
+            }
+          }
+        }
+        continue;
+      }
+
+      for (const key of sourceCode.visitorKeys[node.type] ?? []) {
+        if (
+          (node.type === 'MemberExpression' && key === 'property' && !node.computed) ||
+          (node.type === 'Property' && key === 'key' && !node.computed)
+        ) {
+          continue;
+        }
+        const child = node[key];
+        if (Array.isArray(child)) {
+          pending.push(...child);
+        } else if (child) {
+          pending.push(child);
+        }
+      }
+    }
+  }
+
+  function importBinding(anchor, name) {
+    const variable = findVariable(sourceCode, anchor, name);
+    const definition = variable?.defs?.find((candidate) => candidate.type === 'ImportBinding');
+    const source = definition?.parent?.source?.value;
+    return definition && typeof source === 'string' ? { definition, source } : undefined;
+  }
+
+  function namedPrimitive(anchor, localName) {
+    const binding = importBinding(anchor, localName);
+    if (binding?.definition.node.type !== 'ImportSpecifier') {
+      return undefined;
+    }
+    const imported = importedName(binding.definition.node);
+    return imported && RAW_PRIMITIVE_SOURCES.get(binding.source)?.has(imported)
+      ? imported
+      : undefined;
+  }
+
+  function namespacePrimitive(anchor, namespaceName, member) {
+    const binding = importBinding(anchor, namespaceName);
+    const type = binding?.definition.node.type;
+    return (type === 'ImportNamespaceSpecifier' || type === 'ImportDefaultSpecifier') &&
+      RAW_PRIMITIVE_SOURCES.get(binding.source)?.has(member)
+      ? member
+      : undefined;
+  }
+
+  // View와 Animated.View는 레이아웃 컨테이너라 세지 않으므로 Animated 쪽은 Text만 본다.
+  function isReactNativeAnimated(anchor, localName) {
+    const binding = importBinding(anchor, localName);
+    return (
+      binding?.source === 'react-native' &&
+      binding.definition.node.type === 'ImportSpecifier' &&
+      importedName(binding.definition.node) === 'Animated'
+    );
+  }
+
+  function isReactNativeNamespace(anchor, localName) {
+    const binding = importBinding(anchor, localName);
+    const type = binding?.definition.node.type;
+    return (
+      binding?.source === 'react-native' &&
+      (type === 'ImportNamespaceSpecifier' || type === 'ImportDefaultSpecifier')
+    );
+  }
+
+  function primitiveOfExpression(node) {
+    const expression = unwrapExpression(node);
+    if (expression?.type === 'Identifier') {
+      return namedPrimitive(expression, expression.name);
+    }
+    if (
+      expression?.type === 'MemberExpression' &&
+      expression.object.type === 'Identifier' &&
+      !expression.optional
+    ) {
+      const member = staticPropertyName(expression.property, expression.computed);
+      return member ? namespacePrimitive(expression, expression.object.name, member) : undefined;
+    }
+    return undefined;
+  }
+
+  function animatedCallee(callee) {
+    const expression = unwrapExpression(callee);
+    if (
+      expression?.type !== 'MemberExpression' ||
+      expression.optional ||
+      staticPropertyName(expression.property, expression.computed) !== 'createAnimatedComponent'
+    ) {
+      return false;
+    }
+    const target = unwrapExpression(expression.object);
+    if (target?.type === 'Identifier') {
+      return isReactNativeAnimated(target, target.name);
+    }
+    return (
+      target?.type === 'MemberExpression' &&
+      target.object.type === 'Identifier' &&
+      staticPropertyName(target.property, target.computed) === 'Animated' &&
+      isReactNativeNamespace(target, target.object.name)
+    );
+  }
+
+  // Animated.createAnimatedComponent(X)로 만든 컴포넌트는 JSX에서 쓴 곳마다 X 한 건으로 센다.
+  function wrappedPrimitive(variable) {
+    for (const definition of variable?.defs ?? []) {
+      if (definition.type !== 'Variable' || definition.node.id.type !== 'Identifier') {
+        continue;
+      }
+      const init = unwrapExpression(definition.node.init);
+      if (init?.type === 'CallExpression' && animatedCallee(init.callee) && init.arguments[0]) {
+        const name = primitiveOfExpression(init.arguments[0]);
+        if (name) {
+          return name;
+        }
+      }
+    }
+    return undefined;
+  }
+
+  function rawPrimitiveDetail(nameNode) {
+    if (nameNode.type === 'JSXIdentifier') {
+      const direct = namedPrimitive(nameNode, nameNode.name);
+      if (direct) {
+        return `<${direct}>`;
+      }
+      const wrapped = wrappedPrimitive(findVariable(sourceCode, nameNode, nameNode.name));
+      return wrapped ? `<${wrapped}> (Animated.createAnimatedComponent)` : undefined;
+    }
+    if (nameNode.type !== 'JSXMemberExpression') {
+      return undefined;
+    }
+    const member = nameNode.property.name;
+    const object = nameNode.object;
+    if (object.type === 'JSXIdentifier') {
+      const direct = namespacePrimitive(nameNode, object.name, member);
+      if (direct) {
+        return `<${direct}>`;
+      }
+      return member === 'Text' && isReactNativeAnimated(nameNode, object.name)
+        ? '<Animated.Text>'
+        : undefined;
+    }
+    return member === 'Text' &&
+      object.type === 'JSXMemberExpression' &&
+      object.object.type === 'JSXIdentifier' &&
+      object.property.name === 'Animated' &&
+      isReactNativeNamespace(nameNode, object.object.name)
+      ? '<Animated.Text>'
+      : undefined;
+  }
+
+  function reportCategory(category, nodes, details, programNode) {
+    const current = nodes.length;
+    const allowed = baseline[category] ?? 0;
+    if (current > allowed) {
+      for (const [index, node] of nodes.slice(allowed).entries()) {
+        context.report({
+          node,
+          message: `${category} ${details[allowed + index]}: 현재 ${current}건, baseline ${allowed}건. 화면과 기능 컴포넌트는 components/ui의 기본 컴포넌트를 조합하라.`,
+        });
+      }
+    } else if (current < allowed) {
+      context.report({
+        node: programNode,
+        message: `${category}: 현재 ${current}건, baseline ${allowed}건. scripts/ui-primitives-baseline.json의 baseline을 ${current}(으)로 낮춰라.`,
+      });
+    }
+  }
+
+  return {
+    JSXOpeningElement(node) {
+      const detail = rawPrimitiveDetail(node.name);
+      if (detail) {
+        rawPrimitives.push({ node, detail });
+      }
+    },
+    CallExpression(node) {
+      if (isStyleSheetCreate(node.callee) && node.arguments[0]) {
+        collectStyleSheet(node.arguments[0]);
+      }
+    },
+    JSXAttribute(node) {
+      if (node.name.type === 'JSXIdentifier' && isStyleAttributeName(node.name.name)) {
+        collectVisualProperties(node.value);
+      }
+    },
+    'Program:exit'(programNode) {
+      const visual = [...visualProperties].sort(([a], [b]) => a.range[0] - b.range[0]);
+      reportCategory(
+        'raw-primitive',
+        rawPrimitives.map(({ node }) => node),
+        rawPrimitives.map(({ detail }) => detail),
+        programNode,
+      );
+      reportCategory(
+        'visual-style',
+        visual.map(([node]) => node),
+        visual.map(([, name]) => name),
+        programNode,
+      );
+    },
+  };
+}
+
 const plugin = {
   rules: {
     'no-visual-style-overrides': {
@@ -531,6 +936,26 @@ const plugin = {
         ],
       },
       create: createRule,
+    },
+    'primitives-only': {
+      meta: {
+        type: 'problem',
+        docs: {
+          description:
+            'count raw React Native primitives and visual styles outside components/ui against a decrease-only baseline',
+        },
+        schema: [
+          {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+              baseline: { type: 'object' },
+              baselinePath: { type: 'string' },
+            },
+          },
+        ],
+      },
+      create: createPrimitivesOnlyRule,
     },
   },
 };
