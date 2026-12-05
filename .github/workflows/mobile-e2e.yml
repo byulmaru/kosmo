@@ -9,6 +9,7 @@ on:
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
       - mise.toml
+      - patches/**
       - .github/workflows/mobile-e2e.yml
   # 03:00 KST. Runs every Maestro flow, not only the smoke-tagged ones.
   schedule:
@@ -23,8 +24,11 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # Builds the PR's embedded JS bundle against dev servers and disables automatic OTA checks.
-  KOSMO_NATIVE_E2E: '1'
+  # Builds the PR's embedded JS bundle against dev servers, disables automatic OTA checks, and keeps Sentry off.
+  EXPO_PUBLIC_KOSMO_NATIVE_E2E: '1'
+  # The commit SHA is inlined into the JS bundle only for provenance so the job can prove the installed bundle was built from this commit.
+  # A cached native binary with a stale bundle would otherwise still pass the static smoke flow. Sentry stays disabled in E2E builds.
+  EXPO_PUBLIC_SENTRY_RELEASE: ${{ github.sha }}
   EXPO_NO_GIT_STATUS: '1'
   SENTRY_DISABLE_AUTO_UPLOAD: 'true'
   MAESTRO_CLI_NO_ANALYTICS: '1'
@@ -71,32 +75,125 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Install Android SDK packages
+      # Needed on the cache-hit path too: repack-app uses build-tools for zipalign and apksigner.
+      - name: Install Android SDK platform and build tools
         shell: bash
         run: |
           set -euo pipefail
 
           sdkmanager --install \
             "platforms;android-36" \
-            "build-tools;36.0.0" \
-            "ndk;27.1.12297006" \
-            "cmake;3.22.1"
+            "build-tools;36.0.0"
 
       - name: Install workspace dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Generate clean Expo Android project
+      - name: Generate Relay artifacts
         working-directory: apps/app
+        run: pnpm relay
+
+      - name: Compute native fingerprint
+        id: fingerprint
+        working-directory: apps/app
+        shell: bash
         run: |
-          pnpm relay
-          pnpm exec expo prebuild --clean --platform android --no-install
+          set -euo pipefail
+          hash="$(pnpm exec expo-updates fingerprint:generate --platform android | jq -r .hash)"
+          if [[ -z "${hash}" || "${hash}" == "null" ]]; then
+            echo "::error::Could not compute the Android native fingerprint."
+            exit 1
+          fi
+          echo "hash=${hash}" >> "${GITHUB_OUTPUT}"
+
+      # The fingerprint does not cover pnpm patches, the Firebase placeholder fixtures, or this workflow,
+      # so their hashes are part of the key as well.
+      - name: Restore Android binary cache
+        id: binary-cache
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          key: mobile-e2e-android-v1-${{ steps.fingerprint.outputs.hash }}-${{ hashFiles('patches/**', 'apps/app/maestro/fixtures/**', '.github/workflows/mobile-e2e.yml') }}
+          path: ${{ runner.temp }}/native-binary/app-release.apk
+
+      - name: Install Android NDK and CMake
+        if: steps.binary-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          sdkmanager --install \
+            "ndk;27.1.12297006" \
+            "cmake;3.22.1"
+
+      - name: Generate clean Expo Android project
+        if: steps.binary-cache.outputs.cache-hit != 'true'
+        working-directory: apps/app
+        run: pnpm exec expo prebuild --clean --platform android --no-install
 
       # x86_64 only, to match the emulator image. Release uses the Expo template debug signing.
       # Gradle's default metaspace is too small for lintVitalAnalyzeRelease; the JVM args match the store build.
       - name: Build Android release APK
+        if: steps.binary-cache.outputs.cache-hit != 'true'
         timeout-minutes: 30
         working-directory: apps/app/android
         run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -Dorg.gradle.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=1024m"
+
+      - name: Stage Android binary for cache
+        if: steps.binary-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/native-binary"
+          cp apps/app/android/app/build/outputs/apk/release/app-release.apk "${RUNNER_TEMP}/native-binary/app-release.apk"
+
+      - name: Save Android binary cache
+        if: steps.binary-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          key: mobile-e2e-android-v1-${{ steps.fingerprint.outputs.hash }}-${{ hashFiles('patches/**', 'apps/app/maestro/fixtures/**', '.github/workflows/mobile-e2e.yml') }}
+          path: ${{ runner.temp }}/native-binary/app-release.apk
+
+      # The fingerprint matched, so the native layer is reused and only the JS bundle is replaced.
+      - name: Repack cached Android APK with current JS bundle
+        if: steps.binary-cache.outputs.cache-hit == 'true'
+        timeout-minutes: 20
+        working-directory: apps/app
+        shell: bash
+        # repack-app bundles unminified Hermes output with a source map and a cold Metro cache, which exceeds the 4GB default here (ubuntu-24.04 has 16GB).
+        env:
+          NODE_OPTIONS: '--max-old-space-size=8192'
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/repacked"
+          pnpm exec repack-app -p android \
+            --source-app "${RUNNER_TEMP}/native-binary/app-release.apk" \
+            -o "${RUNNER_TEMP}/repacked/app-release.apk" \
+            --android-build-tools-dir "${ANDROID_HOME}/build-tools/36.0.0" \
+            -w "${RUNNER_TEMP}/repack-work" \
+            -v \
+            .
+
+      - name: Select Android app to install
+        id: app
+        shell: bash
+        env:
+          CACHE_HIT: ${{ steps.binary-cache.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          if [[ "${CACHE_HIT}" == "true" ]]; then
+            path="${RUNNER_TEMP}/repacked/app-release.apk"
+          else
+            path="${RUNNER_TEMP}/native-binary/app-release.apk"
+          fi
+          echo "path=${path}" >> "${GITHUB_OUTPUT}"
+
+      - name: Verify installed JS bundle matches commit
+        shell: bash
+        env:
+          APP_PATH: ${{ steps.app.outputs.path }}
+        run: |
+          set -euo pipefail
+          unzip -p "${APP_PATH}" assets/index.android.bundle > "${RUNNER_TEMP}/bundle.js"
+          grep -a -q "${GITHUB_SHA}" "${RUNNER_TEMP}/bundle.js" || { echo "::error::Installed JS bundle was not built from ${GITHUB_SHA}."; exit 1; }
 
       - name: Install Maestro
         shell: bash
@@ -138,7 +235,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
-            adb install -r apps/app/android/app/build/outputs/apk/release/app-release.apk
+            adb install -r "${{ steps.app.outputs.path }}"
             maestro test ${{ steps.maestro-args.outputs.args }} --format junit --output "${RUNNER_TEMP}/maestro-report.xml" --test-output-dir "${RUNNER_TEMP}/maestro-output" apps/app/maestro/flows
 
       - name: Upload Android Maestro failure artifacts
@@ -168,53 +265,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
 
-      - name: Set up ccache
-        uses: hendrikmuhs/ccache-action@f09c25b45002a07be2955cbe52e8cee55643f89d # v1.2.24
-        with:
-          key: mobile-e2e-ios
-
-      - name: Set up mise
-        uses: jdx/mise-action@3c2e0cf82a5b2e5249f0d3635a4d83d0ae861518 # v4.2.5
-        with:
-          version: '2026.9.2'
-
-      - name: Set up Ruby and Bundler
-        uses: ruby/setup-ruby@d45b1a4e94b71acab930e56e79c6aa188764e7f9 # v1
-        with:
-          bundler-cache: true
-          ruby-version: '3.4'
-          working-directory: apps/app
-
-      # Maestro runs on the JVM.
-      - name: Set up Java
-        uses: actions/setup-java@0f481fcb613427c0f801b606911222b5b6f3083a # v5.0.0
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Install workspace dependencies
-        run: pnpm install --frozen-lockfile
-
-      # bundle exec puts the Gemfile's CocoaPods on PATH for pod install.
-      - name: Generate clean Expo iOS project
-        working-directory: apps/app
-        run: |
-          pnpm relay
-          bundle exec pnpm exec expo prebuild --clean --platform ios
-
-      # The macos-26 runner is Apple Silicon, so the simulator build only needs arm64.
-      - name: Build iOS simulator app
-        timeout-minutes: 45
-        shell: bash
-        working-directory: apps/app
-        run: |
-          set -euo pipefail
-          # Xcode does not export custom build settings to compiler processes.
-          CCACHE_BINARY="$(command -v ccache)"
-          export CCACHE_BINARY
-          xcodebuild -workspace ios/Kosmo.xcworkspace -scheme Kosmo -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build
-          ccache -s
-
+      # Boot runs before the build so the simulator finishes booting while the app is built.
+      # The install step waits for boot to complete.
       - name: Boot iOS simulator
         id: simulator
         shell: bash
@@ -237,9 +289,160 @@ jobs:
           fi
 
           xcrun simctl boot "${udid}"
-          xcrun simctl bootstatus "${udid}" -b
-          xcrun simctl install "${udid}" apps/app/ios/build/Build/Products/Release-iphonesimulator/Kosmo.app
           echo "udid=${udid}" >> "${GITHUB_OUTPUT}"
+
+      - name: Set up mise
+        uses: jdx/mise-action@3c2e0cf82a5b2e5249f0d3635a4d83d0ae861518 # v4.2.5
+        with:
+          version: '2026.9.2'
+
+      # Maestro runs on the JVM.
+      - name: Set up Java
+        uses: actions/setup-java@0f481fcb613427c0f801b606911222b5b6f3083a # v5.0.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Relay artifacts
+        working-directory: apps/app
+        run: pnpm relay
+
+      - name: Compute native fingerprint
+        id: fingerprint
+        working-directory: apps/app
+        shell: bash
+        run: |
+          set -euo pipefail
+          hash="$(pnpm exec expo-updates fingerprint:generate --platform ios | jq -r .hash)"
+          if [[ -z "${hash}" || "${hash}" == "null" ]]; then
+            echo "::error::Could not compute the iOS native fingerprint."
+            exit 1
+          fi
+          echo "hash=${hash}" >> "${GITHUB_OUTPUT}"
+
+      # The simulator binary depends on the Xcode toolchain, so its version is part of the key.
+      - name: Read Xcode version
+        id: xcode
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(xcodebuild -version | tr '\n' ' ' | shasum -a 256 | cut -c1-12)"
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+
+      # The fingerprint does not cover pnpm patches, the Firebase placeholder fixtures, or this workflow,
+      # so their hashes are part of the key as well.
+      - name: Restore iOS binary cache
+        id: binary-cache
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          key: mobile-e2e-ios-v1-${{ steps.xcode.outputs.version }}-${{ steps.fingerprint.outputs.hash }}-${{ hashFiles('patches/**', 'apps/app/maestro/fixtures/**', '.github/workflows/mobile-e2e.yml') }}
+          path: ${{ runner.temp }}/native-binary/Kosmo.app
+
+      - name: Set up ccache
+        if: steps.binary-cache.outputs.cache-hit != 'true'
+        uses: hendrikmuhs/ccache-action@f09c25b45002a07be2955cbe52e8cee55643f89d # v1.2.24
+        with:
+          key: mobile-e2e-ios
+
+      - name: Set up Ruby and Bundler
+        if: steps.binary-cache.outputs.cache-hit != 'true'
+        uses: ruby/setup-ruby@d45b1a4e94b71acab930e56e79c6aa188764e7f9 # v1
+        with:
+          bundler-cache: true
+          ruby-version: '3.4'
+          working-directory: apps/app
+
+      # bundle exec puts the Gemfile's CocoaPods on PATH for pod install.
+      - name: Generate clean Expo iOS project
+        if: steps.binary-cache.outputs.cache-hit != 'true'
+        working-directory: apps/app
+        run: bundle exec pnpm exec expo prebuild --clean --platform ios
+
+      # The macos-26 runner is Apple Silicon, so the simulator build only needs arm64.
+      - name: Build iOS simulator app
+        if: steps.binary-cache.outputs.cache-hit != 'true'
+        timeout-minutes: 45
+        shell: bash
+        working-directory: apps/app
+        run: |
+          set -euo pipefail
+          # Xcode does not export custom build settings to compiler processes.
+          CCACHE_BINARY="$(command -v ccache)"
+          export CCACHE_BINARY
+          xcodebuild -workspace ios/Kosmo.xcworkspace -scheme Kosmo -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build
+          ccache -s
+
+      - name: Stage iOS binary for cache
+        if: steps.binary-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/native-binary"
+          rm -rf "${RUNNER_TEMP}/native-binary/Kosmo.app"
+          cp -R apps/app/ios/build/Build/Products/Release-iphonesimulator/Kosmo.app "${RUNNER_TEMP}/native-binary/Kosmo.app"
+
+      - name: Save iOS binary cache
+        if: steps.binary-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          key: mobile-e2e-ios-v1-${{ steps.xcode.outputs.version }}-${{ steps.fingerprint.outputs.hash }}-${{ hashFiles('patches/**', 'apps/app/maestro/fixtures/**', '.github/workflows/mobile-e2e.yml') }}
+          path: ${{ runner.temp }}/native-binary/Kosmo.app
+
+      # The fingerprint matched, so the native layer is reused and only the JS bundle is replaced.
+      - name: Repack cached iOS app with current JS bundle
+        if: steps.binary-cache.outputs.cache-hit == 'true'
+        timeout-minutes: 20
+        working-directory: apps/app
+        shell: bash
+        # repack-app bundles unminified Hermes output with a source map and a cold Metro cache, which exceeds the 4GB default here (macos-26 arm64 has 7GB).
+        env:
+          NODE_OPTIONS: '--max-old-space-size=6144'
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/repacked"
+          rm -rf "${RUNNER_TEMP}/repacked/Kosmo.app"
+          pnpm exec repack-app -p ios \
+            --source-app "${RUNNER_TEMP}/native-binary/Kosmo.app" \
+            -o "${RUNNER_TEMP}/repacked/Kosmo.app" \
+            -w "${RUNNER_TEMP}/repack-work" \
+            -v \
+            .
+
+      - name: Select iOS app to install
+        id: app
+        shell: bash
+        env:
+          CACHE_HIT: ${{ steps.binary-cache.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          if [[ "${CACHE_HIT}" == "true" ]]; then
+            path="${RUNNER_TEMP}/repacked/Kosmo.app"
+          else
+            path="${RUNNER_TEMP}/native-binary/Kosmo.app"
+          fi
+          echo "path=${path}" >> "${GITHUB_OUTPUT}"
+
+      - name: Verify installed JS bundle matches commit
+        shell: bash
+        env:
+          APP_PATH: ${{ steps.app.outputs.path }}
+        run: |
+          set -euo pipefail
+          cp "${APP_PATH}/main.jsbundle" "${RUNNER_TEMP}/bundle.js"
+          grep -a -q "${GITHUB_SHA}" "${RUNNER_TEMP}/bundle.js" || { echo "::error::Installed JS bundle was not built from ${GITHUB_SHA}."; exit 1; }
+
+      - name: Wait for simulator and install app
+        shell: bash
+        env:
+          SIMULATOR_UDID: ${{ steps.simulator.outputs.udid }}
+          APP_PATH: ${{ steps.app.outputs.path }}
+        run: |
+          set -euo pipefail
+          xcrun simctl bootstatus "${SIMULATOR_UDID}" -b
+          xcrun simctl install "${SIMULATOR_UDID}" "${APP_PATH}"
 
       - name: Install Maestro
         shell: bash

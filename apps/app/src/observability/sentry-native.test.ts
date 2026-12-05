@@ -86,6 +86,7 @@ mock.module('@sentry/react-native', {
 } as unknown as Parameters<typeof mock.module>[1]);
 
 const originalRelease = process.env.EXPO_PUBLIC_SENTRY_RELEASE;
+const originalNativeE2E = process.env.EXPO_PUBLIC_KOSMO_NATIVE_E2E;
 const globals = globalThis as typeof globalThis & { __DEV__?: unknown };
 const originalDev = globals.__DEV__;
 const sentryModule = new URL('./sentry-native.ts', import.meta.url).href;
@@ -97,6 +98,11 @@ after(() => {
     delete process.env.EXPO_PUBLIC_SENTRY_RELEASE;
   } else {
     process.env.EXPO_PUBLIC_SENTRY_RELEASE = originalRelease;
+  }
+  if (originalNativeE2E === undefined) {
+    delete process.env.EXPO_PUBLIC_KOSMO_NATIVE_E2E;
+  } else {
+    process.env.EXPO_PUBLIC_KOSMO_NATIVE_E2E = originalNativeE2E;
   }
   if (originalDev === undefined) {
     delete globals.__DEV__;
@@ -123,6 +129,21 @@ describe('Native app Sentry configuration', () => {
     captureReactError(new Error('not sent'), { componentStack: '\n    at Screen' } as ErrorInfo);
     assert.equal(initCalls.length, 0);
     assert.equal(captureCalls.length, 0);
+  });
+
+  it('does not initialize or capture in native E2E builds even with a release', async () => {
+    process.env.EXPO_PUBLIC_SENTRY_RELEASE = 'kosmo@abc123';
+    process.env.EXPO_PUBLIC_KOSMO_NATIVE_E2E = '1';
+    try {
+      const { captureHandledError, captureReactError } = await import(`${sentryModule}?native-e2e`);
+
+      captureHandledError(new Error('not sent'), { operation: 'upload' });
+      captureReactError(new Error('not sent'), { componentStack: '\n    at Screen' } as ErrorInfo);
+      assert.equal(initCalls.length, 0);
+      assert.equal(captureCalls.length, 0);
+    } finally {
+      delete process.env.EXPO_PUBLIC_KOSMO_NATIVE_E2E;
+    }
   });
 
   it('initializes with release metadata and privacy settings', async () => {
