@@ -5,7 +5,7 @@ import { borderWidths, radius as radiusTokens } from '@/theme/tokens';
 import { useAnimatedColorTransition } from './useAnimatedColorTransition';
 import type { ReactNode, Ref } from 'react';
 import type { FocusEvent, PressableProps, StyleProp, View, ViewStyle } from 'react-native';
-import type { LayoutStyle } from './layoutStyle';
+import type { LayoutStyle } from '@/theme/layoutStyle';
 
 export type PressableSurfaceState = {
   focused: boolean;

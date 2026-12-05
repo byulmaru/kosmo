@@ -1,10 +1,10 @@
 import { createRef } from 'react';
 import { StyleSheet } from 'react-native';
-import { PressableSurface } from './PressableSurface';
-import { Text } from './Text';
-import { TextLink } from './TextLink';
+import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Text } from '@/components/ui/Text';
+import { TextLink } from '@/components/ui/TextLink';
 import type { Text as NativeText, View } from 'react-native';
-import type { LayoutStyle, TextLayoutStyle } from './layoutStyle';
+import type { LayoutStyle, TextLayoutStyle } from '@/theme/layoutStyle';
 
 const sheet = StyleSheet.create({
   layoutOnly: { flex: 1, gap: 8, minHeight: 48, paddingHorizontal: 16 },
