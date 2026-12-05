@@ -1,10 +1,10 @@
 # syntax=docker/dockerfile:1
 
 ARG NODE_VERSION=26.13.1
-# 11.29.0 bundles undici 7.30.2; workspace overrides do not patch pnpm's own dependencies.
-ARG PNPM_VERSION=11.29.0
+# 12.26.0 bundles undici 7.30.2 (via node-gyp); workspace overrides do not patch pnpm's own dependencies.
+ARG PNPM_VERSION=12.26.0
 
-FROM ghcr.io/pnpm/pnpm:${PNPM_VERSION}@sha256:e8ac4859e062e6a9d2723f3d59d7da6bda03907e9c35227458cba187ec7290fe AS pnpm
+FROM ghcr.io/pnpm/pnpm:${PNPM_VERSION}@sha256:a786cedd8eb12b4952d107fc1fd803b1f5dbd09bbe6b3ff324bdbabcb582e842 AS pnpm
 
 FROM node:${NODE_VERSION}-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS workspace
 
