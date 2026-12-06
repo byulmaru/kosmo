@@ -1,6 +1,8 @@
 import { createRef } from 'react';
 import type { Text as NativeText, View } from 'react-native';
 import type { PressableSurfaceProps } from '@/components/ui/PressableSurface';
+import type { SeparatorProps } from '@/components/ui/Separator';
+import type { SurfaceProps } from '@/components/ui/Surface';
 import type { TextProps } from '@/components/ui/Text';
 import type { TextLinkProps } from '@/components/ui/TextLink';
 import type { LayoutStyle, TextLayoutStyle } from '@/theme/layoutStyle';
@@ -46,3 +48,17 @@ export const textFontSize: TextProps['style'] = { fontSize: 40 };
 export const linkColor: TextLinkProps['style'] = { color: 'red' };
 // @ts-expect-error PressableSurface does not accept function styles.
 export const pressableFunction: PressableSurfaceProps['style'] = () => ({ flex: 1 });
+
+export const surfaceStyle: SurfaceProps['style'] = [layoutOnly, { alignSelf: 'center' }];
+export const separatorStyle: SeparatorProps['style'] = { marginVertical: 8 };
+
+// @ts-expect-error Surface owns its background through tone.
+export const surfaceBackground: SurfaceProps['style'] = { backgroundColor: 'red' };
+// @ts-expect-error Surface owns its border through border.
+export const surfaceBorder: SurfaceProps['style'] = withBorder;
+// @ts-expect-error Surface owns its shadow through elevation.
+export const surfaceShadow: SurfaceProps['style'] = withShadow;
+// @ts-expect-error Separator owns its color through tone.
+export const separatorColor: SeparatorProps['style'] = { backgroundColor: 'red' };
+// @ts-expect-error Separator thickness is a border token.
+export const separatorBorder: SeparatorProps['style'] = { borderWidth: 2 };

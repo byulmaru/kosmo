@@ -10,8 +10,8 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { PolicyCard, PolicyParagraph } from '@/components/public-policy/PublicPolicyDocument';
 import { NavigationLink } from '@/components/shell/NavigationLink';
 import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Surface } from '@/components/ui/Surface';
 import { Text } from '@/components/ui/Text';
-import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
 import type { MediaPublicationRights } from '@kosmo/core/media-metadata';
 import type { Href } from 'expo-router';
@@ -34,68 +34,69 @@ const permissions = [
 ] as const;
 
 export function ImageUseTermsPage({ rights }: { rights: MediaPublicationRights | null }) {
-  const theme = useTheme();
-
   return (
-    <ScrollView contentContainerStyle={[styles.root, { backgroundColor: theme.backgroundCanvas }]}>
-      <View style={styles.article}>
-        <NavigationLink href={'/' as Href}>
-          <PressableSurface
-            accessibilityLabel="KOSMO로 돌아가기"
-            accessibilityRole="link"
-            style={styles.backLinkControl}
-          >
-            <Text tone="link" variant="copyM">
-              KOSMO로 돌아가기
-            </Text>
-          </PressableSurface>
-        </NavigationLink>
-        {rights === null ? (
-          <Text variant="headingM">유효하지 않은 이미지 이용 조건입니다.</Text>
-        ) : (
-          <>
-            <Text variant="headingM">{TITLE}</Text>
-            <View style={styles.cards}>
-              {scopes.map((scope) => (
-                <PolicyCard key={scope} title={scopeTitles[scope]}>
-                  <PolicyParagraph>{MEDIA_USE_SCOPE_DESCRIPTIONS[scope]}</PolicyParagraph>
-                  <Text variant="labelL">{MEDIA_USE_PERMISSION_LABELS[rights[scope]]}</Text>
+    <Surface style={styles.scrollSurface} tone="canvas">
+      <ScrollView contentContainerStyle={styles.root}>
+        <View style={styles.article}>
+          <NavigationLink href={'/' as Href}>
+            <PressableSurface
+              accessibilityLabel="KOSMO로 돌아가기"
+              accessibilityRole="link"
+              style={styles.backLinkControl}
+            >
+              <Text tone="link" variant="copyM">
+                KOSMO로 돌아가기
+              </Text>
+            </PressableSurface>
+          </NavigationLink>
+          {rights === null ? (
+            <Text variant="headingM">유효하지 않은 이미지 이용 조건입니다.</Text>
+          ) : (
+            <>
+              <Text variant="headingM">{TITLE}</Text>
+              <View style={styles.cards}>
+                {scopes.map((scope) => (
+                  <PolicyCard key={scope} title={scopeTitles[scope]}>
+                    <PolicyParagraph>{MEDIA_USE_SCOPE_DESCRIPTIONS[scope]}</PolicyParagraph>
+                    <Text variant="labelL">{MEDIA_USE_PERMISSION_LABELS[rights[scope]]}</Text>
+                  </PolicyCard>
+                ))}
+              </View>
+              <View style={styles.notes}>
+                <PolicyCard title="출처 표시">
+                  <PolicyParagraph>{MEDIA_USE_ATTRIBUTION_REQUIREMENT}</PolicyParagraph>
                 </PolicyCard>
-              ))}
-            </View>
-            <View style={styles.notes}>
-              <PolicyCard title="출처 표시">
-                <PolicyParagraph>{MEDIA_USE_ATTRIBUTION_REQUIREMENT}</PolicyParagraph>
-              </PolicyCard>
-              <PolicyCard title="이용 수준 안내">
-                <View style={styles.definitions}>
-                  {permissions.map((permission) => (
-                    <View key={permission} style={styles.definition}>
-                      <Text variant="labelL">{MEDIA_USE_PERMISSION_LABELS[permission]}</Text>
-                      <PolicyParagraph>
-                        {MEDIA_USE_PERMISSION_DESCRIPTIONS[permission]}
-                      </PolicyParagraph>
-                    </View>
-                  ))}
-                </View>
-              </PolicyCard>
-              <PolicyCard title="이미지 변경">
-                <PolicyParagraph>{MEDIA_USE_ORIGINAL_DESCRIPTION}</PolicyParagraph>
-              </PolicyCard>
-              <PolicyCard title="AI 학습">
-                <PolicyParagraph>
-                  AI 모델 학습 목적의 이용은 선택한 조건과 관계없이 허용되지 않습니다.
-                </PolicyParagraph>
-              </PolicyCard>
-            </View>
-          </>
-        )}
-      </View>
-    </ScrollView>
+                <PolicyCard title="이용 수준 안내">
+                  <View style={styles.definitions}>
+                    {permissions.map((permission) => (
+                      <View key={permission} style={styles.definition}>
+                        <Text variant="labelL">{MEDIA_USE_PERMISSION_LABELS[permission]}</Text>
+                        <PolicyParagraph>
+                          {MEDIA_USE_PERMISSION_DESCRIPTIONS[permission]}
+                        </PolicyParagraph>
+                      </View>
+                    ))}
+                  </View>
+                </PolicyCard>
+                <PolicyCard title="이미지 변경">
+                  <PolicyParagraph>{MEDIA_USE_ORIGINAL_DESCRIPTION}</PolicyParagraph>
+                </PolicyCard>
+                <PolicyCard title="AI 학습">
+                  <PolicyParagraph>
+                    AI 모델 학습 목적의 이용은 선택한 조건과 관계없이 허용되지 않습니다.
+                  </PolicyParagraph>
+                </PolicyCard>
+              </View>
+            </>
+          )}
+        </View>
+      </ScrollView>
+    </Surface>
   );
 }
 
 const styles = StyleSheet.create({
+  scrollSurface: { flexGrow: 1, flexShrink: 1 },
   root: { flexGrow: 1, paddingHorizontal: space[16], paddingVertical: space[48] },
   article: { alignSelf: 'center', maxWidth: 840, width: '100%' },
   backLinkControl: { alignSelf: 'flex-start', justifyContent: 'center', minHeight: 48 },

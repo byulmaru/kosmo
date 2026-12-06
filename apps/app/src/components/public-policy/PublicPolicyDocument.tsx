@@ -2,9 +2,9 @@ import { Link, Stack } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { NavigationLink } from '@/components/shell/NavigationLink';
 import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Surface } from '@/components/ui/Surface';
 import { Text } from '@/components/ui/Text';
-import { useTheme } from '@/theme/ThemeProvider';
-import { radius, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 import type { Href } from 'expo-router';
 import type { PropsWithChildren, ReactNode } from 'react';
 
@@ -22,30 +22,27 @@ export function PublicPolicyDocument({
   testID: string;
   title: string;
 }>) {
-  const theme = useTheme();
-
   return (
-    <ScrollView
-      contentContainerStyle={[styles.root, { backgroundColor: theme.backgroundCanvas }]}
-      testID={testID}
-    >
-      <Stack.Screen options={{ title }} />
-      <View style={styles.article}>
-        <NavigationLink href={'/' as Href}>
-          <PressableSurface accessibilityRole="link" style={styles.linkControl}>
-            <Text tone="link" variant="copyM">
-              KOSMO로 돌아가기
-            </Text>
-          </PressableSurface>
-        </NavigationLink>
-        <Text variant="headingM">{title}</Text>
-        <Text style={styles.effectiveDate} tone="secondary" variant="copyM">
-          시행일: {effectiveDate}
-        </Text>
-        <PolicyNavigation currentPolicy={currentPolicy} />
-        {children}
-      </View>
-    </ScrollView>
+    <Surface style={styles.scrollSurface} tone="canvas">
+      <ScrollView contentContainerStyle={styles.root} testID={testID}>
+        <Stack.Screen options={{ title }} />
+        <View style={styles.article}>
+          <NavigationLink href={'/' as Href}>
+            <PressableSurface accessibilityRole="link" style={styles.linkControl}>
+              <Text tone="link" variant="copyM">
+                KOSMO로 돌아가기
+              </Text>
+            </PressableSurface>
+          </NavigationLink>
+          <Text variant="headingM">{title}</Text>
+          <Text style={styles.effectiveDate} tone="secondary" variant="copyM">
+            시행일: {effectiveDate}
+          </Text>
+          <PolicyNavigation currentPolicy={currentPolicy} />
+          {children}
+        </View>
+      </ScrollView>
+    </Surface>
   );
 }
 
@@ -142,23 +139,18 @@ export function PolicyBullet({ children }: { children: ReactNode }) {
 }
 
 export function PolicyCard({ children, title }: PropsWithChildren<{ title: string }>) {
-  const theme = useTheme();
   return (
-    <View
-      style={[
-        styles.card,
-        { backgroundColor: theme.backgroundSurface, borderColor: theme.borderDefault },
-      ]}
-    >
+    <Surface border="default" padding={16} radius={12} style={styles.card} tone="surface">
       <Text accessibilityRole="header" aria-level={2} variant="labelL">
         {title}
       </Text>
       {children}
-    </View>
+    </Surface>
   );
 }
 
 const styles = StyleSheet.create({
+  scrollSurface: { flexGrow: 1, flexShrink: 1 },
   root: { flexGrow: 1, paddingHorizontal: space[16], paddingVertical: space[48] },
   article: { alignSelf: 'center', maxWidth: 840, width: '100%' },
   linkControl: { alignSelf: 'flex-start', justifyContent: 'center', minHeight: 48 },
@@ -170,7 +162,7 @@ const styles = StyleSheet.create({
     marginBottom: space[16],
   },
   section: { gap: space[12], marginTop: space[48] },
-  card: { borderRadius: radius[12], borderWidth: 1, gap: space[8], padding: space[16] },
+  card: { gap: space[8] },
   bulletRow: { alignItems: 'flex-start', flexDirection: 'row', gap: space[8] },
   bulletText: { flex: 1 },
 });
