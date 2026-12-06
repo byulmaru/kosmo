@@ -1,0 +1,317 @@
+import { useState } from 'react';
+import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useReducedMotion, useTheme } from '@/theme/ThemeProvider';
+import { borderWidths, layoutRecipes, radius as radiusTokens, space } from '@/theme/tokens';
+import { Text } from './Text';
+import { useAnimatedColorTransition } from './useAnimatedColorTransition';
+import type { ReactNode, Ref } from 'react';
+import type { PressableProps, StyleProp, ViewStyle } from 'react-native';
+import type { LayoutStyle } from '@/theme/layoutStyle';
+
+export type ListItemProps = Omit<
+  PressableProps,
+  'children' | 'disabled' | 'ref' | 'role' | 'style'
+> & {
+  'aria-current'?: 'page';
+  description?: string;
+  density?: 'default' | 'compact';
+  disabled?: boolean;
+  divider?: boolean;
+  highlighted?: boolean;
+  hrefAttrs?: { rel?: string; target?: string };
+  itemRole?: 'link' | 'option';
+  leading?: ReactNode;
+  radius?: keyof typeof radiusTokens;
+  ref?: Ref<View>;
+  selected?: boolean;
+  style?: StyleProp<LayoutStyle>;
+  title: string;
+  trailing?: ReactNode;
+  variant?: 'row' | 'option' | 'link';
+};
+
+type FeedbackProps = {
+  borderRadius: number;
+  disabled: boolean;
+  highlighted: boolean;
+  hovered: boolean;
+  pressed: boolean;
+  selected: boolean;
+};
+
+// 배경 우선순위는 비활성, 눌림, 선택, 강조와 호버 순서다. 선택 표시는 호버 색에 덮이지 않아야
+// 현재 위치를 계속 알 수 있다.
+function Feedback({
+  borderRadius,
+  disabled,
+  highlighted,
+  hovered,
+  pressed,
+  selected,
+}: FeedbackProps) {
+  const theme = useTheme();
+  const reducedMotion = useReducedMotion();
+  const interaction = pressed || highlighted || hovered;
+  const backgroundColor = disabled
+    ? theme.stateDisabledSurface
+    : pressed
+      ? theme.statePressed
+      : selected
+        ? theme.stateSelectedSurface
+        : interaction
+          ? theme.stateHover
+          : 'transparent';
+  const animatedBackground = useAnimatedColorTransition({
+    color: backgroundColor,
+    interactionKey: pressed ? 'pressed' : interaction ? 'active-hover' : 'idle',
+    instantKey: theme,
+    reducedMotion,
+    role: disabled ? 'instant' : interaction && !selected ? 'interaction' : 'selection',
+    selectionKey: selected,
+  });
+  const borderColor = disabled
+    ? theme.borderDisabled
+    : selected
+      ? theme.stateSelectedBorder
+      : 'transparent';
+  const animatedBorder = useAnimatedColorTransition({
+    color: borderColor,
+    instantKey: theme,
+    reducedMotion,
+    role: disabled ? 'instant' : 'selection',
+  });
+
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={
+        [
+          StyleSheet.absoluteFill,
+          {
+            backgroundColor: animatedBackground,
+            borderColor: animatedBorder,
+            borderRadius,
+            borderWidth: selected || disabled ? borderWidths[1] : 0,
+          },
+        ] as unknown as ViewStyle
+      }
+    />
+  );
+}
+
+function ListItemContent({
+  description,
+  disabled,
+  divider,
+  feedback,
+  leading,
+  title,
+  trailing,
+}: {
+  description?: string;
+  disabled: boolean;
+  divider: boolean;
+  feedback: ReactNode;
+  leading?: ReactNode;
+  title: string;
+  trailing?: ReactNode;
+}) {
+  const theme = useTheme();
+
+  return (
+    <>
+      {feedback}
+      {leading ? <View style={styles.leading}>{leading}</View> : null}
+      <View style={styles.copy}>
+        <Text style={styles.text} tone={disabled ? 'disabled' : 'default'} variant="labelL">
+          {title}
+        </Text>
+        {description ? (
+          <Text style={styles.text} tone={disabled ? 'disabled' : 'secondary'} variant="copyM">
+            {description}
+          </Text>
+        ) : null}
+      </View>
+      {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
+      {divider ? (
+        <View
+          pointerEvents="none"
+          style={[styles.divider, { backgroundColor: theme.borderSubtle }]}
+        />
+      ) : null}
+    </>
+  );
+}
+
+// 호출부 style은 레이아웃만 받는다. 색과 테두리 모양은 variant로, 모서리는 radius로 고른다.
+// 웹에서 option과 link 의미는 RNW가 props에서 읽는 aria-selected, aria-disabled, aria-current로 전달한다.
+export function ListItem({
+  description,
+  density = 'default',
+  disabled = false,
+  divider = false,
+  highlighted = false,
+  itemRole,
+  leading,
+  onBlur,
+  onFocus,
+  onPress,
+  radius = 0,
+  ref,
+  selected = false,
+  style,
+  testID,
+  title,
+  trailing,
+  variant = 'row',
+  ...props
+}: ListItemProps) {
+  const theme = useTheme();
+  const [focusVisible, setFocusVisible] = useState(false);
+  const web = Platform.OS === 'web';
+  const borderRadius = radiusTokens[radius];
+  const resolveStyle = (focused: boolean) =>
+    StyleSheet.flatten([
+      styles.root,
+      density === 'compact' ? styles.compact : undefined,
+      variant === 'option' ? styles.option : undefined,
+      variant === 'link' ? styles.link : undefined,
+      variant === 'link' && density === 'compact' ? styles.linkCompact : undefined,
+      { borderRadius },
+      style,
+      focused
+        ? ({
+            outlineColor: theme.stateFocusRing,
+            outlineOffset: 2,
+            outlineStyle: 'solid',
+            outlineWidth: borderWidths[2],
+          } as ViewStyle)
+        : undefined,
+    ] as StyleProp<ViewStyle>);
+
+  if (onPress === undefined && itemRole === undefined) {
+    return (
+      <View style={resolveStyle(false)} testID={testID}>
+        <ListItemContent
+          description={description}
+          disabled={disabled}
+          divider={divider}
+          feedback={
+            <Feedback
+              borderRadius={borderRadius}
+              disabled={disabled}
+              highlighted={highlighted}
+              hovered={false}
+              pressed={false}
+              selected={selected}
+            />
+          }
+          leading={leading}
+          title={title}
+          trailing={trailing}
+        />
+      </View>
+    );
+  }
+
+  const optionProps =
+    web && itemRole === 'option'
+      ? {
+          'aria-disabled': disabled,
+          'aria-selected': selected,
+          role: 'option',
+          tabIndex: -1,
+        }
+      : {};
+
+  return (
+    <Pressable
+      {...props}
+      {...(optionProps as Record<string, unknown>)}
+      accessibilityRole={
+        itemRole === 'link' ? 'link' : web && itemRole === 'option' ? undefined : 'button'
+      }
+      accessibilityState={{ disabled, selected }}
+      disabled={disabled}
+      onBlur={(event) => {
+        setFocusVisible(false);
+        onBlur?.(event);
+      }}
+      onFocus={(event) => {
+        if (web) {
+          const target = event.currentTarget as unknown as {
+            matches?: (selector: string) => boolean;
+          };
+          setFocusVisible(Boolean(target.matches?.(':focus-visible')));
+        }
+        onFocus?.(event);
+      }}
+      onPointerDown={web ? () => setFocusVisible(false) : undefined}
+      onPress={onPress}
+      ref={ref}
+      style={resolveStyle(focusVisible)}
+      testID={testID}
+    >
+      {(state) => {
+        const hovered = web && Boolean((state as { hovered?: boolean }).hovered);
+        return (
+          <ListItemContent
+            description={description}
+            disabled={disabled}
+            divider={divider}
+            feedback={
+              <Feedback
+                borderRadius={borderRadius}
+                disabled={disabled}
+                highlighted={highlighted}
+                hovered={hovered}
+                pressed={state.pressed}
+                selected={selected}
+              />
+            }
+            leading={leading}
+            title={title}
+            trailing={trailing}
+          />
+        );
+      }}
+    </Pressable>
+  );
+}
+
+// option과 link 테두리는 선택 상태와 무관하게 항상 둔다. 선택 테두리가 켜져도 행 크기가 바뀌지 않게 하려고.
+const styles = StyleSheet.create({
+  root: {
+    ...layoutRecipes.listRow,
+    minWidth: 0,
+    position: 'relative',
+    width: '100%',
+  },
+  compact: { minHeight: 40, paddingVertical: space[4] },
+  option: {
+    borderWidth: borderWidths[1],
+    minHeight: 48,
+    padding: space[12] - borderWidths[1],
+  },
+  link: {
+    borderWidth: borderWidths[1],
+    paddingHorizontal: space[16] - borderWidths[1],
+    paddingTop: space[12] - borderWidths[1],
+    paddingBottom: space[12],
+  },
+  linkCompact: {
+    paddingTop: space[4] - borderWidths[1],
+    paddingBottom: space[4],
+  },
+  leading: { flexShrink: 0 },
+  copy: { ...layoutRecipes.labelSupportStack, flex: 1, minWidth: 0 },
+  text: { flexShrink: 1 },
+  trailing: { flexShrink: 0 },
+  divider: {
+    bottom: 0,
+    height: borderWidths[1],
+    left: 0,
+    position: 'absolute',
+    right: 0,
+  },
+});

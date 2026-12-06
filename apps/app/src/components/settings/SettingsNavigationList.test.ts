@@ -225,15 +225,6 @@ mock.module(new URL('./SettingsItem.tsx', import.meta.url), {
   exports: {
     SettingsItem: (props: Record<string, unknown>) =>
       createElement('SettingsItem', props, createElement('Text', null, props.label as string)),
-    SettingsItemContent: (props: Record<string, unknown>) =>
-      createElement(
-        'View',
-        null,
-        props.leading as ReactNode,
-        createElement('Text', null, props.label as string),
-        props.description ? createElement('Text', null, props.description as string) : null,
-        props.trailing as ReactNode,
-      ),
   },
 } as unknown as Parameters<typeof mock.module>[1]);
 mock.module(new URL('../ui/LoadingIndicator.tsx', import.meta.url), {
@@ -369,7 +360,10 @@ describe('SettingsNavigationList', () => {
       const activeDestination = rendered('Pressable').find((node) => node.props.href === href);
       assert.ok(activeDestination);
       assert.equal(activeDestination.props['aria-current'], 'page');
-      assert.deepEqual(activeDestination.props.accessibilityState, { selected: true });
+      assert.deepEqual(activeDestination.props.accessibilityState, {
+        disabled: false,
+        selected: true,
+      });
 
       navigationPath = '/settings';
       await rerenderAtPath(navigationPath);
@@ -753,7 +747,7 @@ describe('SettingsNavigationList', () => {
     const internal = rendered('Pressable').find((node) => node.props.href === '/settings/profile');
     assert.ok(internal);
     assert.equal(internal.props['aria-current'], 'page');
-    assert.deepEqual(internal.props.accessibilityState, { selected: true });
+    assert.deepEqual(internal.props.accessibilityState, { disabled: false, selected: true });
   });
 
   it('migration route는 현재·선택 상태를 표시한다', async () => {
@@ -764,7 +758,7 @@ describe('SettingsNavigationList', () => {
     );
     assert.ok(migration);
     assert.equal(migration.props['aria-current'], 'page');
-    assert.deepEqual(migration.props.accessibilityState, { selected: true });
+    assert.deepEqual(migration.props.accessibilityState, { disabled: false, selected: true });
   });
 
   it('legacy following import path는 canonical migration row의 현재·선택 상태를 사용한다', async () => {
@@ -775,7 +769,7 @@ describe('SettingsNavigationList', () => {
     );
     assert.ok(migration);
     assert.equal(migration.props['aria-current'], 'page');
-    assert.deepEqual(migration.props.accessibilityState, { selected: true });
+    assert.deepEqual(migration.props.accessibilityState, { disabled: false, selected: true });
   });
 
   it('root detail을 visual selected로 표시해도 root path에서는 current page가 아니다', async () => {
@@ -786,7 +780,7 @@ describe('SettingsNavigationList', () => {
     );
     assert.ok(profileSettings);
     assert.equal(profileSettings.props['aria-current'], undefined);
-    assert.deepEqual(profileSettings.props.accessibilityState, { selected: true });
+    assert.deepEqual(profileSettings.props.accessibilityState, { disabled: false, selected: true });
   });
 
   it('차단 프로필 route에서도 뮤트 및 차단 category는 선택 상태만 유지한다', async () => {
@@ -797,7 +791,7 @@ describe('SettingsNavigationList', () => {
     );
     assert.ok(muteAndBlock);
     assert.equal(muteAndBlock.props['aria-current'], undefined);
-    assert.deepEqual(muteAndBlock.props.accessibilityState, { selected: true });
+    assert.deepEqual(muteAndBlock.props.accessibilityState, { disabled: false, selected: true });
   });
 
   it('테마 경로의 메뉴는 현재 페이지와 선택 상태를 표시한다', async () => {
@@ -805,7 +799,7 @@ describe('SettingsNavigationList', () => {
     const theme = rendered('Pressable').find((link) => link.props.href === '/settings/theme')!;
     assert.equal(theme.props.accessibilityLabel, '화면 설정 열기, 시스템');
     assert.equal(theme.props['aria-current'], 'page');
-    assert.deepEqual(theme.props.accessibilityState, { selected: true });
+    assert.deepEqual(theme.props.accessibilityState, { disabled: false, selected: true });
   });
 
   it('개발 정보 route에서도 정보 category는 선택 상태만 유지한다', async () => {
@@ -813,7 +807,7 @@ describe('SettingsNavigationList', () => {
 
     const info = rendered('Pressable').find((link) => link.props.href === '/settings/info')!;
     assert.equal(info.props['aria-current'], undefined);
-    assert.deepEqual(info.props.accessibilityState, { selected: true });
+    assert.deepEqual(info.props.accessibilityState, { disabled: false, selected: true });
   });
 
   it('코스모 탈퇴 destination은 현재 페이지와 선택 상태를 표시한다', async () => {
@@ -824,7 +818,7 @@ describe('SettingsNavigationList', () => {
     );
     assert.ok(deletion);
     assert.equal(deletion.props['aria-current'], 'page');
-    assert.deepEqual(deletion.props.accessibilityState, { selected: true });
+    assert.deepEqual(deletion.props.accessibilityState, { disabled: false, selected: true });
   });
 });
 

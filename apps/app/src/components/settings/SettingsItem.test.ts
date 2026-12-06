@@ -12,7 +12,22 @@ const require = createRequire(import.meta.url);
 
 mock.module('react-native', {
   exports: {
+    Animated: {
+      Color: class {
+        constructor(public value: string) {}
+        setValue(value: string) {
+          this.value = value;
+        }
+        stopAnimation(callback?: () => void) {
+          callback?.();
+        }
+      },
+      View: 'View',
+      timing: () => ({ start: () => {}, stop: () => {} }),
+    },
+    Platform: { OS: 'web' },
     StyleSheet: {
+      absoluteFill: {},
       create: <T>(styles: T) => styles,
       flatten: (style: unknown) =>
         Array.isArray(style) ? Object.assign({}, ...style.filter(Boolean)) : style,
@@ -23,6 +38,7 @@ mock.module('react-native', {
 } as unknown as Parameters<typeof mock.module>[1]);
 mock.module(new URL('../../theme/ThemeProvider.tsx', import.meta.url), {
   exports: {
+    useReducedMotion: () => false,
     useTheme: () => ({
       borderSubtle: '#eeeeee',
       foregroundPrimary: '#111111',
@@ -76,7 +92,6 @@ describe('SettingsItem', () => {
     assert.equal(item.props.style.width, '100%');
     assert.equal(item.props.style.minWidth, 0);
     assert.equal(item.props.style.minHeight, 64);
-    assert.equal(item.props.style.backgroundColor, '#fff8dc');
     assert.equal(rendered('Leading').length, 1);
     assert.equal(rendered('Trailing').length, 1);
     assert.deepEqual(texts(), [
@@ -132,10 +147,13 @@ function byTestId(testID: string): ReactTestInstance {
   );
 }
 
+// Text 래퍼가 중첩 경계를 넣으므로 직계 children이 아니라 하위 노드의 문자열을 모아 읽는다.
+function textOf(node: ReactTestInstance): string {
+  return node.children.map((child) => (typeof child === 'string' ? child : textOf(child))).join('');
+}
+
 function texts(): string[] {
-  return rendered('Text').flatMap((node) =>
-    typeof node.props.children === 'string' ? [node.props.children] : [],
-  );
+  return rendered('Text').map(textOf);
 }
 
 function flattenStyle(style: unknown): Record<string, unknown> {

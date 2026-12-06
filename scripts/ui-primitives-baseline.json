@@ -391,15 +391,6 @@
       "visual-style": 8,
       "raw-primitive": 5
     },
-    "apps/app/src/components/settings/SettingsItem.tsx": {
-      "visual-style": 9,
-      "raw-primitive": 2
-    },
-    "apps/app/src/components/settings/SettingsLinkRow.tsx": {
-      "raw-primitive": 2,
-      "visual-style": 10,
-      "raw-icon": 1
-    },
     "apps/app/src/components/settings/SettingsNaturalLanguageMute.tsx": {
       "raw-primitive": 3,
       "visual-style": 3

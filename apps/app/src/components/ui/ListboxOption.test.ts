@@ -3,7 +3,7 @@ import { before, beforeEach, mock, test } from 'node:test';
 import { createElement, forwardRef } from 'react';
 import { act, create } from 'react-test-renderer';
 import type { ElementType, ReactNode } from 'react';
-import type { ReactTestRenderer } from 'react-test-renderer';
+import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import type * as ListboxOptionModule from './ListboxOption';
 
 const mockModule = (specifier: string | URL, exports: object) =>
@@ -22,9 +22,6 @@ type PressableProps = {
 const PressableHost = forwardRef<unknown, PressableProps>(function PressableMock(props, ref) {
   const { children, ...rest } = props;
   const state = { hovered: false, pressed: false };
-  if (typeof props.style === 'function') {
-    props.style(state);
-  }
   return createElement(
     'Pressable',
     { ...rest, ref },
@@ -117,8 +114,12 @@ mockModule('@/theme/tokens', {
     easing: { standard: 'standard-easing' },
     easingPoints: { standard: [0.17, 0.73, 0.14, 1] },
   },
-  radius: { 12: 12 },
-  space: { 4: 4, 12: 12, 48: 48 },
+  layoutRecipes: {
+    labelSupportStack: {},
+    listRow: {},
+  },
+  radius: { 0: 0, 12: 12 },
+  space: { 4: 4, 12: 12, 16: 16, 48: 48 },
   textStyles: {
     uiCopyM: { fontSize: 14, lineHeight: 20 },
     uiLabelL: { fontSize: 16, lineHeight: 24 },
@@ -178,6 +179,11 @@ function flattenStyle(style: unknown): Record<string, unknown> {
   );
 }
 
+// 텍스트는 Text 래퍼가 중첩 경계를 넣으므로 직계 children이 아니라 하위 노드를 모아 읽는다.
+function textOf(node: ReactTestInstance): string {
+  return node.children.map((child) => (typeof child === 'string' ? child : textOf(child))).join('');
+}
+
 function feedbackStyle(renderer: ReactTestRenderer) {
   const feedback = renderer.root
     .findAllByType(ViewHost)
@@ -198,13 +204,17 @@ test('ListboxOption exposes selected option semantics and selects on press', () 
   assert.equal(option.props['aria-disabled'], false);
   assert.equal(option.props.tabIndex, -1);
   assert.equal(option.props.accessibilityLabel, '항목: 설명');
-  assert.equal(flattenStyle(option.props.style({ hovered: true, pressed: false })).minHeight, 48);
+  const root = flattenStyle(option.props.style);
+  assert.equal(root.minHeight, 48);
+  assert.equal(root.borderWidth, 1);
+  assert.equal(root.padding, 11);
+  assert.equal(root.borderRadius, 12);
   assert.equal(
-    renderer.root.findAllByType(TextHost).some((node) => node.props.children === '항목'),
+    renderer.root.findAllByType(TextHost).some((node) => textOf(node) === '항목'),
     true,
   );
   assert.equal(
-    renderer.root.findAllByType(TextHost).some((node) => node.props.children === '설명'),
+    renderer.root.findAllByType(TextHost).some((node) => textOf(node) === '설명'),
     true,
   );
 
@@ -212,50 +222,13 @@ test('ListboxOption exposes selected option semantics and selects on press', () 
   assert.equal(selected, 1);
 });
 
-test('ListboxOption feedback follows static and stateful caller corner radii', () => {
-  const staticRenderer = renderOption({
-    style: { borderRadius: 20, borderTopLeftRadius: 6, width: '80%' },
-  });
-  const staticFeedback = feedbackStyle(staticRenderer);
-  assert.equal(
-    flattenStyle(optionNode(staticRenderer).props.style({ hovered: false, pressed: false })).width,
-    '80%',
-  );
-  assert.equal(staticFeedback.borderRadius, 20);
-  assert.equal(staticFeedback.borderTopLeftRadius, 6);
-  assert.equal(staticFeedback.width, '100%');
+test('ListboxOption takes corners from the radius prop and layout from style only', () => {
+  const renderer = renderOption({ style: { width: '80%' } });
+  const root = flattenStyle(optionNode(renderer).props.style);
 
-  const callbackRenderer = renderOption({
-    style: (state) => {
-      return [
-        { borderRadius: 24, borderTopLeftRadius: 10, borderTopRightRadius: 12 },
-        {
-          borderBottomEndRadius: state.pressed ? 9 : 7,
-          borderBottomStartRadius: 8,
-          borderTopEndRadius: 5,
-          borderTopRightRadius: 4,
-          borderTopStartRadius: 3,
-          width: '70%',
-        },
-      ];
-    },
-  });
-  const callbackFeedback = feedbackStyle(callbackRenderer);
-  const statefulOption = optionNode(callbackRenderer);
-  const statefulRootStyle = flattenStyle(
-    statefulOption.props.style({ hovered: false, pressed: false }),
-  );
-
-  assert.equal(statefulRootStyle.width, '70%');
-  assert.equal(statefulRootStyle.borderTopRightRadius, 4);
-  assert.equal(callbackFeedback.borderRadius, 24);
-  assert.equal(callbackFeedback.borderTopLeftRadius, 10);
-  assert.equal(callbackFeedback.borderTopRightRadius, 4);
-  assert.equal(callbackFeedback.borderTopStartRadius, 3);
-  assert.equal(callbackFeedback.borderTopEndRadius, 5);
-  assert.equal(callbackFeedback.borderBottomStartRadius, 8);
-  assert.equal(callbackFeedback.borderBottomEndRadius, 7);
-  assert.equal(callbackFeedback.width, '100%');
+  assert.equal(root.width, '80%');
+  assert.equal(root.borderRadius, 12);
+  assert.equal(feedbackStyle(renderer).borderRadius, 12);
 });
 
 test('ListboxOption uses supported native button semantics without Web option props', () => {
@@ -405,11 +378,9 @@ test('Listbox selection keeps its 200ms color transition while focus makes only 
     timingCalls.some(({ duration }) => duration === 200),
     true,
   );
-  const focusedLayer = renderer.root
-    .findAllByType(ViewHost)
-    .find((node) => node.props.pointerEvents === 'none');
-  assert.ok(focusedLayer);
-  assert.equal(flattenStyle(focusedLayer.props.style).borderWidth, 2);
+  const focusedRoot = flattenStyle(optionNode(renderer).props.style);
+  assert.equal(focusedRoot.outlineWidth, 2);
+  assert.equal(focusedRoot.outlineColor, 'focus-ring');
 });
 
 test('disabled ListboxOption exposes disabled semantics and ignores selection', () => {
