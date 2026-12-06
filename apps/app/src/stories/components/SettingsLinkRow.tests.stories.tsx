@@ -18,6 +18,19 @@ type Story = StoryObj<typeof meta>;
 export const InteractionContract: Story = interactionContract;
 export const ReducedMotionContract: Story = reducedMotionContract;
 
+// 선택되지 않은 링크 행의 루트 테두리는 색이 있으면 안 된다(검은 1px 회귀 방지).
+export const IdleRowBorderIsTransparent: Story = {
+  args: { selected: false },
+  play: async ({ canvasElement }) => {
+    const link = within(canvasElement).getByRole('link', {
+      name: '게시물 기본 공개 범위 설정 열기',
+    });
+    await userEvent.unhover(link);
+    expect(getComputedStyle(link).borderTopWidth).toBe('1px');
+    expect(getComputedStyle(link).borderTopColor).toBe('rgba(0, 0, 0, 0)');
+  },
+};
+
 export const BoundaryContract: Story = {
   ...boundaryContract,
   globals: { reduceMotion: true },
