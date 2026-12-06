@@ -1,4 +1,5 @@
 import baseMeta, {
+  DisabledContract as disabledContract,
   InteractionContract as interactionContract,
   NavigationLinkContract as navigationLinkContract,
 } from './TextLink.stories';
@@ -13,5 +14,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+export const DisabledContract: Story = disabledContract;
 export const InteractionContract: Story = interactionContract;
 export const NavigationLinkContract: Story = navigationLinkContract;

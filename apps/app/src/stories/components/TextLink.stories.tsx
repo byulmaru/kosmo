@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fireEvent, fn, userEvent, within } from 'storybook/test';
 import { NavigationLink } from '@/components/shell/NavigationLink';
 import { Text } from '@/components/ui/Text';
 import { TextLink } from '@/components/ui/TextLink';
@@ -28,7 +28,7 @@ const meta = {
     },
   },
   component: TextLink,
-  excludeStories: ['InteractionContract', 'NavigationLinkContract'],
+  excludeStories: ['DisabledContract', 'InteractionContract', 'NavigationLinkContract'],
   parameters: { controls: { disable: true } },
   title: 'KOSMO/Components/TextLink',
 } satisfies Meta<typeof TextLink>;
@@ -48,6 +48,24 @@ export const InteractionContract: Story = {
     const link = within(canvasElement).getByRole('link', { name: '이용 약관 보기' });
     await userEvent.click(link);
     expect(args.onPress).toHaveBeenCalledOnce();
+    args.onPress?.mockClear();
+    fireEvent.keyDown(link, { key: 'Enter' });
+    expect(args.onPress).toHaveBeenCalledOnce();
+  },
+};
+
+export const DisabledContract: Story = {
+  args: { disabled: true },
+  render: (args) => <TextLink {...args} />,
+  play: async ({ args, canvasElement }) => {
+    args.onPress?.mockClear();
+    const link = within(canvasElement).getByRole('link', { name: '이용 약관 보기' });
+    expect(link).toHaveAttribute('aria-disabled', 'true');
+    expect(link).not.toHaveAttribute('tabindex');
+    await userEvent.tab();
+    expect(link).not.toHaveFocus();
+    fireEvent.keyDown(link, { key: 'Enter' });
+    expect(args.onPress).not.toHaveBeenCalled();
   },
 };
 

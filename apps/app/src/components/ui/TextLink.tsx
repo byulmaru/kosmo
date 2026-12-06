@@ -21,7 +21,9 @@ type WebTextLinkProps = {
 // 주지 않으므로 Native는 onPressIn/onPressOut, Web은 pointer 이벤트로 hover와 pressed를 만든다.
 export function TextLink({
   accessibilityRole = 'link',
+  accessibilityState,
   children,
+  disabled,
   onPress,
   onPressIn,
   onPressOut,
@@ -37,7 +39,7 @@ export function TextLink({
   const web = Platform.OS === 'web';
   // href가 없으면 Web에서 div role=link라 키보드가 닿지 않고 Enter도 click이 되지 않는다.
   const keyboardOperable =
-    web && (props as { href?: unknown }).href == null && onPress !== undefined;
+    web && !disabled && (props as { href?: unknown }).href == null && onPress !== undefined;
   const color = pressed
     ? theme.actionLinkPressed
     : hovered
@@ -48,8 +50,13 @@ export function TextLink({
     <NativeText
       {...props}
       accessibilityRole={accessibilityRole}
-      onPress={onPress}
+      accessibilityState={disabled ? { ...accessibilityState, disabled: true } : accessibilityState}
+      disabled={disabled}
+      onPress={disabled ? undefined : onPress}
       onPressIn={(event) => {
+        if (disabled) {
+          return;
+        }
         setPressed(true);
         onPressIn?.(event);
       }}
@@ -72,8 +79,8 @@ export function TextLink({
                 }
               : undefined),
             onPointerCancel: () => setPressed(false),
-            onPointerDown: () => setPressed(true),
-            onPointerEnter: () => setHovered(true),
+            onPointerDown: () => !disabled && setPressed(true),
+            onPointerEnter: () => !disabled && setHovered(true),
             onPointerLeave: () => {
               setHovered(false);
               setPressed(false);
