@@ -137,7 +137,8 @@ const config: ExpoConfig = {
       {
         android: {
           enableMinifyInReleaseBuilds: true,
-          enableShrinkResourcesInReleaseBuilds: true,
+          // AGP 9's resource shrinker drops attrs that Material 1.13 XML still references, so repack-app (apktool) cannot relink a cached E2E APK.
+          enableShrinkResourcesInReleaseBuilds: !isNativeE2E,
         },
         ios: {
           useFrameworks: 'static',
