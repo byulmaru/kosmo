@@ -1,4 +1,6 @@
 import baseMeta, {
+  CheckboxDisabledInteractionContract as checkboxDisabledInteractionContract,
+  CheckboxInteractionContract as checkboxInteractionContract,
   DisabledInteractionContract as disabledInteractionContract,
   InteractionContract as interactionContract,
 } from './Field.stories';
@@ -15,3 +17,5 @@ type Story = StoryObj<typeof meta>;
 
 export const InteractionContract: Story = interactionContract;
 export const DisabledInteractionContract: Story = disabledInteractionContract;
+export const CheckboxInteractionContract: Story = checkboxInteractionContract;
+export const CheckboxDisabledInteractionContract: Story = checkboxDisabledInteractionContract;

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useArgs } from 'storybook/preview-api';
 import { expect, fn, userEvent, within } from 'storybook/test';
+import { Checkbox } from '@/components/ui/Checkbox';
 import { Field } from '@/components/ui/Field';
 import { Switch } from '@/components/ui/Switch';
 import { space } from '@/theme/tokens';
@@ -57,6 +58,36 @@ function FieldCatalog({
   );
 }
 
+type CheckboxFieldCatalogProps = {
+  disabled?: boolean;
+  label?: string;
+  onValueChange?: (value: boolean) => void;
+};
+
+// Checkbox는 접근성 이름을 생략해 Field 라벨을 쓴다. 라벨 누르기 계약을 Switch와 같은 방식으로 검증한다.
+function CheckboxFieldCatalog({
+  disabled = false,
+  label = defaultLabel,
+  onValueChange,
+}: CheckboxFieldCatalogProps) {
+  const [checked, setChecked] = useState(false);
+
+  return (
+    <View style={{ maxWidth: 360, width: '100%' }}>
+      <Field controlPosition="start" disabled={disabled} label={label}>
+        <Checkbox
+          checked={checked}
+          disabled={disabled}
+          onCheckedChange={(nextChecked) => {
+            setChecked(nextChecked);
+            onValueChange?.(nextChecked);
+          }}
+        />
+      </Field>
+    </View>
+  );
+}
+
 const meta = {
   args: {
     controlPosition: 'end',
@@ -75,7 +106,12 @@ const meta = {
     value: { control: 'boolean' },
   },
   component: FieldCatalog,
-  excludeStories: ['InteractionContract', 'DisabledInteractionContract'],
+  excludeStories: [
+    'InteractionContract',
+    'DisabledInteractionContract',
+    'CheckboxInteractionContract',
+    'CheckboxDisabledInteractionContract',
+  ],
   parameters: { controls: { disable: true } },
   title: 'KOSMO/Components/Field',
 } satisfies Meta<typeof FieldCatalog>;
@@ -128,6 +164,36 @@ export const DisabledInteractionContract: Story = {
     expect(toggle).toBeDisabled();
     await userEvent.click(canvas.getByText(args.label ?? defaultLabel));
     expect(toggle).not.toBeChecked();
+    expect(args.onValueChange).not.toHaveBeenCalled();
+  },
+};
+
+export const CheckboxInteractionContract: Story = {
+  args: { disabled: false, label: defaultLabel, value: false },
+  render: (args) => <CheckboxFieldCatalog {...args} />,
+  play: async ({ args, canvasElement }) => {
+    args.onValueChange?.mockClear();
+    const canvas = within(canvasElement);
+    const checkbox = canvas.getByRole('checkbox', { name: args.label ?? defaultLabel });
+
+    expect(checkbox).toHaveAttribute('aria-checked', 'false');
+    await userEvent.click(canvas.getByText(args.label ?? defaultLabel));
+    expect(checkbox).toHaveAttribute('aria-checked', 'true');
+    expect(args.onValueChange).toHaveBeenLastCalledWith(true);
+  },
+};
+
+export const CheckboxDisabledInteractionContract: Story = {
+  args: { disabled: true, label: defaultLabel, value: false },
+  render: (args) => <CheckboxFieldCatalog {...args} />,
+  play: async ({ args, canvasElement }) => {
+    args.onValueChange?.mockClear();
+    const canvas = within(canvasElement);
+    const checkbox = canvas.getByRole('checkbox', { name: args.label ?? defaultLabel });
+
+    expect(checkbox).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(canvas.getByText(args.label ?? defaultLabel));
+    expect(checkbox).toHaveAttribute('aria-checked', 'false');
     expect(args.onValueChange).not.toHaveBeenCalled();
   },
 };
