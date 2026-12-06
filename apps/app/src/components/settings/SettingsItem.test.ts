@@ -158,6 +158,6 @@ function texts(): string[] {
 
 function flattenStyle(style: unknown): Record<string, unknown> {
   return Array.isArray(style)
-    ? Object.assign({}, ...style.filter(Boolean))
-    : (style as Record<string, unknown>);
+    ? Object.assign({}, ...style.map((item) => flattenStyle(item)))
+    : ((style ?? {}) as Record<string, unknown>);
 }
