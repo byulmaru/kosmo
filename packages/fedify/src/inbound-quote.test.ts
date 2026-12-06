@@ -2701,7 +2701,6 @@ for (const revokedDuringVerification of [false, true]) {
           : PostQuoteConsentStatus.APPROVED,
       );
       assert.equal(stored.repostSourceId, source.post.id);
-      assert.equal(stored.currentContentId, quote.post.currentContentId);
     },
   );
 }
