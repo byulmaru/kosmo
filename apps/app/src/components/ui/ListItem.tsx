@@ -8,15 +8,21 @@ import type { ReactNode, Ref } from 'react';
 import type { PressableProps, StyleProp, ViewStyle } from 'react-native';
 import type { LayoutStyle } from '@/theme/layoutStyle';
 
+type ListItemVariant = 'row' | 'option' | 'link' | 'menuitem';
+
 export type ListItemProps = Omit<
   PressableProps,
   'children' | 'disabled' | 'ref' | 'role' | 'style'
 > & {
   'aria-current'?: 'page';
+  busy?: boolean;
   description?: string;
   density?: 'default' | 'compact';
   disabled?: boolean;
   divider?: boolean;
+  dividerEdge?: 'bottom' | 'top';
+  // menuitem 첫 항목이 메뉴 표면의 안쪽 여백까지 누름 영역을 넓힌다.
+  extendedHitArea?: boolean;
   highlighted?: boolean;
   hrefAttrs?: { rel?: string; target?: string };
   itemRole?: 'link' | 'option';
@@ -26,9 +32,13 @@ export type ListItemProps = Omit<
   selected?: boolean;
   style?: StyleProp<LayoutStyle>;
   title: string;
+  tone?: 'default' | 'danger';
   trailing?: ReactNode;
-  variant?: 'row' | 'option' | 'link';
+  variant?: ListItemVariant;
 };
+
+// actionMenuSurface의 padding(space[4])과 테두리 두께만큼이다. 첫 메뉴 항목의 누름 영역을 표면 가장자리까지 넓힌다.
+const menuSurfaceInset = space[4] + borderWidths[1];
 
 type FeedbackProps = {
   borderInset: number;
@@ -112,29 +122,59 @@ function Feedback({
 
 function ListItemContent({
   description,
+  dividerEdge,
   disabled,
   divider,
   feedback,
+  hitAreaInset,
   leading,
   title,
+  titleVariant,
+  tone,
   trailing,
+  variant,
 }: {
   description?: string;
+  dividerEdge: 'bottom' | 'top';
   disabled: boolean;
   divider: boolean;
   feedback: ReactNode;
+  hitAreaInset?: number;
   leading?: ReactNode;
   title: string;
+  titleVariant: 'copyM' | 'labelL';
+  tone: 'default' | 'danger';
   trailing?: ReactNode;
+  variant: ListItemVariant;
 }) {
   const theme = useTheme();
+  const titleTone = disabled ? 'disabled' : tone === 'danger' ? 'danger' : 'default';
 
   return (
     <>
       {feedback}
+      {hitAreaInset === undefined ? null : (
+        <View
+          accessible={false}
+          aria-hidden
+          style={[
+            styles.hitArea,
+            {
+              bottom: -hitAreaInset,
+              left: -hitAreaInset,
+              right: -hitAreaInset,
+              top: -hitAreaInset,
+            },
+          ]}
+        />
+      )}
       {leading ? <View style={styles.leading}>{leading}</View> : null}
       <View style={styles.copy}>
-        <Text style={styles.text} tone={disabled ? 'disabled' : 'default'} variant="labelL">
+        <Text
+          style={[styles.text, variant === 'menuitem' ? styles.menuitemTitle : undefined]}
+          tone={titleTone}
+          variant={titleVariant}
+        >
           {title}
         </Text>
         {description ? (
@@ -147,7 +187,11 @@ function ListItemContent({
       {divider ? (
         <View
           pointerEvents="none"
-          style={[styles.divider, { backgroundColor: theme.borderSubtle }]}
+          style={[
+            styles.divider,
+            dividerEdge === 'top' ? styles.dividerTop : styles.dividerBottom,
+            { backgroundColor: theme.borderSubtle },
+          ]}
         />
       ) : null}
     </>
@@ -157,10 +201,13 @@ function ListItemContent({
 // 호출부 style은 레이아웃만 받는다. 색과 테두리 모양은 variant로, 모서리는 radius로 고른다.
 // 웹에서 option과 link 의미는 RNW가 props에서 읽는 aria-selected, aria-disabled, aria-current로 전달한다.
 export function ListItem({
+  busy = false,
   description,
   density = 'default',
   disabled = false,
   divider = false,
+  dividerEdge = 'bottom',
+  extendedHitArea,
   highlighted = false,
   itemRole,
   leading,
@@ -173,6 +220,7 @@ export function ListItem({
   style,
   testID,
   title,
+  tone = 'default',
   trailing,
   variant = 'row',
   ...props
@@ -180,14 +228,19 @@ export function ListItem({
   const theme = useTheme();
   const [focusVisible, setFocusVisible] = useState(false);
   const web = Platform.OS === 'web';
+  // 웹 메뉴는 본문 글꼴(copyM), 그 밖의 메뉴와 행은 강조 라벨(labelL)을 쓴다.
+  const titleVariant = variant === 'menuitem' && web ? 'copyM' : 'labelL';
+  const hitAreaInset = extendedHitArea ? menuSurfaceInset : undefined;
   const borderRadius = radiusTokens[radius];
-  const borderInset = variant === 'row' ? 0 : borderWidths[1];
+  // menuitem은 배경이 행 경계에 맞아야 해서 덮개를 바깥으로 늘리지 않는다.
+  const borderInset = variant === 'row' || variant === 'menuitem' ? 0 : borderWidths[1];
   const hoverOverSelected = variant === 'link';
   const resolveStyle = (focused: boolean) =>
     StyleSheet.flatten([
       styles.root,
       density === 'compact' ? styles.compact : undefined,
       variant === 'option' ? styles.option : undefined,
+      variant === 'menuitem' ? styles.menuitem : undefined,
       variant === 'link' ? styles.link : undefined,
       variant === 'link' && density === 'compact' ? styles.linkCompact : undefined,
       { borderRadius },
@@ -207,6 +260,7 @@ export function ListItem({
       <View style={resolveStyle(false)} testID={testID}>
         <ListItemContent
           description={description}
+          dividerEdge={dividerEdge}
           disabled={disabled}
           divider={divider}
           feedback={
@@ -223,7 +277,10 @@ export function ListItem({
           }
           leading={leading}
           title={title}
+          titleVariant={titleVariant}
+          tone={tone}
           trailing={trailing}
+          variant={variant}
         />
       </View>
     );
@@ -238,15 +295,30 @@ export function ListItem({
           tabIndex: -1,
         }
       : {};
+  // busy가 꺼진 기본 상태는 기존 accessibilityState 모양을 그대로 둔다.
+  const busyProps = busy ? { 'aria-busy': true } : {};
+  const stateProps = busy ? { busy, disabled, selected } : { disabled, selected };
+  // 웹에서는 RNW가 role prop을 DOM role로 그대로 옮기므로 accessibilityRole을 비운다.
+  const menuItemProps = web && variant === 'menuitem' ? { role: 'menuitem' as const } : {};
+  const accessibilityRole =
+    itemRole === 'link'
+      ? 'link'
+      : variant === 'menuitem'
+        ? web
+          ? undefined
+          : 'menuitem'
+        : web && itemRole === 'option'
+          ? undefined
+          : 'button';
 
   return (
     <Pressable
       {...props}
       {...(optionProps as Record<string, unknown>)}
-      accessibilityRole={
-        itemRole === 'link' ? 'link' : web && itemRole === 'option' ? undefined : 'button'
-      }
-      accessibilityState={{ disabled, selected }}
+      {...menuItemProps}
+      {...(busyProps as Record<string, unknown>)}
+      accessibilityRole={accessibilityRole}
+      accessibilityState={stateProps}
       disabled={disabled}
       onBlur={(event) => {
         setFocusVisible(false);
@@ -272,6 +344,7 @@ export function ListItem({
         return (
           <ListItemContent
             description={description}
+            dividerEdge={dividerEdge}
             disabled={disabled}
             divider={divider}
             feedback={
@@ -286,9 +359,13 @@ export function ListItem({
                 selected={selected}
               />
             }
+            hitAreaInset={hitAreaInset}
             leading={leading}
             title={title}
+            titleVariant={titleVariant}
+            tone={tone}
             trailing={trailing}
+            variant={variant}
           />
         );
       }}
@@ -325,15 +402,27 @@ const styles = StyleSheet.create({
     paddingTop: space[4] - borderWidths[1],
     paddingBottom: space[4],
   },
+  // 웹 메뉴 항목 높이와 여백은 호출부가 style로 낮춘다. 여기서는 시트 메뉴 기준을 둔다.
+  menuitem: {
+    gap: space[8],
+    justifyContent: 'flex-start',
+    minHeight: 44,
+    paddingHorizontal: space[12],
+    paddingVertical: space[8],
+  },
+  hitArea: { position: 'absolute' },
   leading: { flexShrink: 0 },
   copy: { ...layoutRecipes.labelSupportStack, flex: 1, minWidth: 0 },
   text: { flexShrink: 1 },
+  // 메뉴 제목은 왼쪽 정렬로 고정한다. 웹 메뉴가 이전부터 이 정렬을 썼다.
+  menuitemTitle: { textAlign: 'left' },
   trailing: { flexShrink: 0 },
   divider: {
-    bottom: 0,
     height: borderWidths[1],
     left: 0,
     position: 'absolute',
     right: 0,
   },
+  dividerBottom: { bottom: 0 },
+  dividerTop: { top: 0 },
 });

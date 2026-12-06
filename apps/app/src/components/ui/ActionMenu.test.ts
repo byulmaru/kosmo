@@ -8,9 +8,22 @@ import type { ReactTestRenderer } from 'react-test-renderer';
 import type * as ActionMenuModule from './ActionMenu';
 import type * as BottomSheetSurfaceModule from './BottomSheetSurface';
 
+const countRenderedText = (node: unknown, text: string): number => {
+  if (typeof node === 'string') {
+    return node === text ? 1 : 0;
+  }
+  if (Array.isArray(node)) {
+    return node.reduce((sum, child) => sum + countRenderedText(child, text), 0);
+  }
+  if (node && typeof node === 'object') {
+    return countRenderedText((node as { children?: unknown }).children, text);
+  }
+  return 0;
+};
+
 const mockModule = (specifier: string | URL, exports: object) =>
   mock.module(specifier, {
-    exports,
+    namedExports: exports,
   } as unknown as Parameters<typeof mock.module>[1]);
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -41,15 +54,44 @@ class AnimatedValueMock {
   }
 }
 
+const testTheme = {
+  backgroundElevated: 'elevated',
+  borderDefault: 'border',
+  borderStrong: 'strong',
+  borderSubtle: 'subtle',
+  danger: 'danger',
+  feedbackDangerBase: 'danger',
+  feedbackDangerOnSubtle: 'danger-on-subtle',
+  foregroundDisabled: 'disabled',
+  foregroundPrimary: 'foreground',
+  overlayScrim: 'scrim',
+  stateHover: 'hover',
+  statePressed: 'pressed',
+};
+
+class AnimatedColorMock {
+  constructor(public value: unknown) {}
+  setValue(value: unknown) {
+    this.value = value;
+  }
+  stopAnimation(callback?: () => void) {
+    callback?.();
+  }
+}
+
 mockModule('react-native', {
   ActivityIndicator: ActivityIndicatorHost,
   Animated: {
     Value: AnimatedValueMock,
+    Color: AnimatedColorMock,
     View: 'AnimatedView',
     timing: (
       _value: AnimatedValueMock,
       config: { duration?: number; toValue: number; useNativeDriver?: boolean },
     ) => {
+      if (!(_value instanceof AnimatedValueMock)) {
+        return { start() {}, stop() {} };
+      }
       dismissAnimationTarget = config.toValue;
       return {
         start() {
@@ -73,12 +115,23 @@ mockModule('react-native', {
       },
     }),
   },
+  processColor: (color: unknown) => color,
   Platform: {
     get OS() {
       return platformOS;
     },
   },
-  Pressable: PressableHost,
+  Pressable: (props: { children?: unknown } & Record<string, unknown>) => {
+    const { children, ...rest } = props;
+    const content =
+      typeof children === 'function'
+        ? (children as (state: { hovered: boolean; pressed: boolean }) => unknown)({
+            hovered: false,
+            pressed: false,
+          })
+        : children;
+    return createElement(PressableHost, rest, content as never);
+  },
   StyleSheet: {
     absoluteFill: {},
     create: <T>(styles: T) => styles,
@@ -101,19 +154,7 @@ mockModule('@/components/ui/Dropdown', {
 mockModule('@/theme/ThemeProvider', {
   useElevation: () => ({ floating: {}, overlay: {} }),
   useReducedMotion: () => reducedMotion,
-  useTheme: () => ({
-    backgroundElevated: 'elevated',
-    borderDefault: 'border',
-    borderStrong: 'strong',
-    borderSubtle: 'subtle',
-    danger: 'danger',
-    feedbackDangerBase: 'danger',
-    feedbackDangerOnSubtle: 'danger-on-subtle',
-    foregroundPrimary: 'foreground',
-    overlayScrim: 'scrim',
-    stateHover: 'hover',
-    statePressed: 'pressed',
-  }),
+  useTheme: () => testTheme,
 });
 
 function contrastRatio(foreground: string, background: string): number {
@@ -141,7 +182,17 @@ mockModule('@/theme/tokens', {
   },
   radius: { 16: 16, full: 999 },
   space: { 4: 4, 8: 8, 12: 12 },
-  textStyles: { uiLabelL: {}, uiLabelS: {} },
+  textStyles: {
+    contentM: {},
+    uiCopyL: {},
+    uiCopyM: {},
+    uiCopyS: {},
+    uiHeadingM: {},
+    uiHeadingS: {},
+    uiLabelL: {},
+    uiLabelM: {},
+    uiLabelS: {},
+  },
 });
 mockModule('@/theme/useOverlayMotion', {
   useOverlayMotion: (visible: boolean) => ({
@@ -341,20 +392,20 @@ for (const platform of ['web', 'ios', 'android'] as const) {
       assert.ok(dots);
       assert.equal(dots.props.accessible, false);
       assert.equal(dots.props['aria-hidden'], true);
-      assert.equal(flattenStyle(dots.props.style).color, 'foreground');
+      assert.equal(flattenStyle(dots.props.style).color, 'disabled');
       const item = renderer.root
         .findAllByType(PressableHost)
         .find((node) => (node.props.role ?? node.props.accessibilityRole) === 'menuitem');
       assert.ok(item);
       assert.equal(item.props.accessibilityLabel, '로그아웃');
       assert.equal(item.props['aria-busy'], true);
-      assert.deepEqual(item.props.accessibilityState, { busy: true, disabled: true });
+      assert.deepEqual(item.props.accessibilityState, {
+        busy: true,
+        disabled: true,
+        selected: false,
+      });
       assert.equal(item.props.disabled, true);
-      assert.equal(
-        renderer.root.findAllByType(TextHost).filter((node) => node.props.children === '로그아웃')
-          .length,
-        1,
-      );
+      assert.equal(countRenderedText(renderer.toJSON(), '로그아웃'), 1);
 
       reducedMotion = false;
       await act(async () => renderer.update(createElement(actionMenuModule!.ActionMenu, props)));
@@ -492,7 +543,9 @@ test('shared bottom sheet follows an upward drag, then collapses and dismisses o
   const sheetHeight = () =>
     flattenStyle(renderer.root.findByProps({ accessibilityViewIsModal: true }).props.style).height;
   const handleButton = () => renderer.root.findByType(PressableHost);
-  const handleTarget = handleButton().parent;
+  const handleTarget = renderer.root.find(
+    (node) => node.type === ViewHost && typeof node.props.onMoveShouldSetResponder === 'function',
+  );
   assert.ok(handleTarget);
   assert.equal(handleButton().props.accessibilityLabel, '시트 펼치기');
   assert.deepEqual(handleButton().props.accessibilityState, { expanded: false });
@@ -622,7 +675,7 @@ test('Web ActionMenu stays mounted through exit motion before unmounting', async
   await act(async () => renderer?.root.findByProps({ testID: 'trigger' }).props.onPress());
   const item = renderer?.root
     .findAllByType(PressableHost)
-    .find((node) => node.props.role === 'menuitem');
+    .find((node) => (node.props.role ?? node.props.accessibilityRole) === 'menuitem');
   exitMounted = true;
   await act(async () => item?.props.onPress());
   assert.deepEqual(selected, ['selected']);
@@ -635,7 +688,8 @@ test('Web ActionMenu stays mounted through exit motion before unmounting', async
     items: [{ ...props.items[0]!, label: '더 길어진 다음 메뉴 항목' }],
   };
   await act(async () => renderer?.update(createElement(actionMenuModule!.ActionMenu, nextProps)));
-  assert.equal(renderer?.root.findByType(TextHost).props.children, '확인 열기');
+  assert.equal(countRenderedText(renderer?.toJSON(), '확인 열기'), 1);
+  assert.equal(countRenderedText(renderer?.toJSON(), '더 길어진 다음 메뉴 항목'), 0);
   assert.equal(flattenStyle(exitingMenu?.props.style).minWidth, 160);
 
   exitMounted = false;
@@ -643,7 +697,7 @@ test('Web ActionMenu stays mounted through exit motion before unmounting', async
   assert.equal(renderer?.root.findAllByProps({ role: 'menu' }).length, 0);
   await act(async () => renderer?.update(createElement(actionMenuModule!.ActionMenu, nextProps)));
   await act(async () => renderer?.root.findByProps({ testID: 'trigger' }).props.onPress());
-  assert.equal(renderer?.root.findByType(TextHost).props.children, '더 길어진 다음 메뉴 항목');
+  assert.equal(countRenderedText(renderer?.toJSON(), '더 길어진 다음 메뉴 항목'), 1);
   await act(async () => renderer?.unmount());
   platformOS = 'ios';
 });
@@ -679,31 +733,18 @@ test('Web ActionMenu exposes static item geometry to asChild renderers', async (
   });
   await act(async () => renderer?.root.findByProps({ testID: 'trigger' }).props.onPress());
 
-  const getItemStyle = itemStyles.get('settings') as
-    | ((state: { hovered?: boolean; pressed: boolean }) => unknown)
-    | undefined;
-  const getDisabledItemStyle = itemStyles.get('disabled') as
-    | ((state: { hovered?: boolean; pressed: boolean }) => unknown)
-    | undefined;
-  assert.ok(getItemStyle);
-  assert.ok(getDisabledItemStyle);
-  const mergedStyle = flattenStyle(getItemStyle({ hovered: false, pressed: false }));
-  assert.equal(mergedStyle.height, 36);
-  assert.equal(mergedStyle.minHeight, 36);
-  assert.equal(mergedStyle.paddingHorizontal, 8);
-  assert.equal(mergedStyle.position, 'relative');
-  assert.equal(
-    flattenStyle(getItemStyle({ hovered: true, pressed: false })).backgroundColor,
-    'hover',
-  );
-  assert.equal(
-    flattenStyle(getItemStyle({ hovered: true, pressed: true })).backgroundColor,
-    'pressed',
-  );
-  assert.equal(
-    flattenStyle(getDisabledItemStyle({ hovered: true, pressed: true })).backgroundColor,
-    undefined,
-  );
+  const settingsStyle = flattenStyle(itemStyles.get('settings'));
+  assert.equal(settingsStyle.height, 36);
+  assert.equal(settingsStyle.minHeight, 36);
+  assert.equal(settingsStyle.paddingHorizontal, 8);
+  const disabledItem = renderer?.root
+    .findAllByType(PressableHost)
+    .find(
+      (node) =>
+        (node.props.role ?? node.props.accessibilityRole) === 'menuitem' && node.props.disabled,
+    );
+  assert.ok(disabledItem);
+  assert.equal(disabledItem.props.disabled, true);
   await act(async () => renderer?.unmount());
 });
 
@@ -794,12 +835,12 @@ test('Web ActionMenu preserves focus when its parent refreshes equivalent items'
   assert.ok(onKeyDown);
   exitMounted = true;
   await act(async () =>
-    renderer.root.findByType('Dropdown' as unknown as ElementType).props.onRequestClose('escape'),
+    renderer!.root
+      .find((node) => (node.type as { name?: string }).name === 'Dropdown')
+      .props.onRequestClose('escape'),
   );
   assert.equal(renderer!.root.findByProps({ role: 'menu' }).props['aria-hidden'], true);
-  assert.deepEqual(
-    renderer!.root.findAllByType(TextHost).map((node) => node.props.children),
-    ['설정 갱신', '로그아웃 갱신'],
-  );
+  assert.equal(countRenderedText(renderer!.toJSON(), '설정 갱신'), 1);
+  assert.equal(countRenderedText(renderer!.toJSON(), '로그아웃 갱신'), 1);
   await act(async () => renderer.unmount());
 });

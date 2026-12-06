@@ -8,7 +8,7 @@ import type { ReactTestRenderer } from 'react-test-renderer';
 import type * as CheckboxModule from './Checkbox';
 
 const mockModule = (specifier: string | URL, exports: object) =>
-  mock.module(specifier, { exports } as unknown as Parameters<typeof mock.module>[1]);
+  mock.module(specifier, { namedExports: exports } as unknown as Parameters<typeof mock.module>[1]);
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -113,6 +113,19 @@ mockModule('@/theme/ThemeProvider', {
 mockModule('@/theme/tokens', {
   borderWidths: { 1: 1, 2: 2 },
   iconSizes: { 20: 20 },
+  layoutRecipes: { labelSupportStack: {}, listRow: {} },
+  space: { 4: 4, 8: 8, 12: 12, 16: 16 },
+  textStyles: {
+    contentM: {},
+    uiCopyL: {},
+    uiCopyM: {},
+    uiCopyS: {},
+    uiHeadingM: {},
+    uiHeadingS: {},
+    uiLabelL: {},
+    uiLabelM: {},
+    uiLabelS: {},
+  },
   motion: {
     duration: { fast: 120, instant: 0, standard: 200 },
     easing: { standard: 'standard-easing' },

@@ -363,20 +363,29 @@ export const SurfaceAndDismissContract: Story = {
         0,
       );
       expect(getComputedStyle(copyLabel).textAlign).toBe('left');
-      expect(getComputedStyle(copyItem).borderTopWidth).toBe('0px');
-      expect(getComputedStyle(deleteItem).borderTopWidth).toBe('1px');
-      expect(getComputedStyle(deleteItem).borderTopColor).toBe(
+      // 구분선은 ListItem이 그리는 1px 절대 위치 자식 요소다. 배경 오버레이와 구분하려고 높이로 찾는다.
+      const dividerOf = (item: HTMLElement) =>
+        Array.from(item.children).find((child) => getComputedStyle(child).height === '1px');
+      // 눌림, 호버, 비활성 배경은 ListItem이 메뉴 항목 자신이 아니라 첫 번째 자식 오버레이에 그린다.
+      const feedbackOf = (item: HTMLElement) => item.firstElementChild as HTMLElement;
+      expect(dividerOf(copyItem)).toBeUndefined();
+      const deleteDivider = dividerOf(deleteItem);
+      expect(deleteDivider).toBeDefined();
+      expect(getComputedStyle(deleteDivider!).position).toBe('absolute');
+      expect(getComputedStyle(deleteDivider!).top).toBe('0px');
+      expect(getComputedStyle(deleteDivider!).height).toBe('1px');
+      expect(getComputedStyle(deleteDivider!).backgroundColor).toBe(
         serializeColor(semanticColors.light.borderSubtle),
       );
       await pointerUser.pointer({ keys: '[MouseLeft>]', target: copyItem });
       await waitFor(() =>
-        expect(getComputedStyle(copyItem).backgroundColor).toBe(
+        expect(getComputedStyle(feedbackOf(copyItem)).backgroundColor).toBe(
           serializeColor(semanticColors.light.statePressed),
         ),
       );
       await pointerUser.pointer({ keys: '[/MouseLeft]', target: copyItem });
       await waitFor(() =>
-        expect(getComputedStyle(copyItem).backgroundColor).not.toBe(
+        expect(getComputedStyle(feedbackOf(copyItem)).backgroundColor).not.toBe(
           serializeColor(semanticColors.light.statePressed),
         ),
       );
@@ -387,14 +396,14 @@ export const SurfaceAndDismissContract: Story = {
       onSelect.mockClear();
       await pointerUser.pointer({ keys: '[MouseLeft>]', target: copyItem });
       await waitFor(() =>
-        expect(getComputedStyle(copyItem).backgroundColor).toBe(
+        expect(getComputedStyle(feedbackOf(copyItem)).backgroundColor).toBe(
           serializeColor(semanticColors.light.statePressed),
         ),
       );
       await pointerUser.pointer({ target: styleMenu });
       await pointerUser.pointer({ keys: '[/MouseLeft]', target: styleMenu });
       await waitFor(() =>
-        expect(getComputedStyle(copyItem).backgroundColor).not.toBe(
+        expect(getComputedStyle(feedbackOf(copyItem)).backgroundColor).not.toBe(
           serializeColor(semanticColors.light.statePressed),
         ),
       );
@@ -404,13 +413,13 @@ export const SurfaceAndDismissContract: Story = {
       expect(copyItem).toHaveFocus();
       fireEvent.keyDown(copyItem, { key: 'Enter' });
       await waitFor(() =>
-        expect(getComputedStyle(copyItem).backgroundColor).toBe(
+        expect(getComputedStyle(feedbackOf(copyItem)).backgroundColor).toBe(
           serializeColor(semanticColors.light.statePressed),
         ),
       );
       fireEvent.keyUp(copyItem, { key: 'Enter' });
       await waitFor(() =>
-        expect(getComputedStyle(copyItem).backgroundColor).not.toBe(
+        expect(getComputedStyle(feedbackOf(copyItem)).backgroundColor).not.toBe(
           serializeColor(semanticColors.light.statePressed),
         ),
       );
@@ -428,7 +437,7 @@ export const SurfaceAndDismissContract: Story = {
 
       const hoveredCopyItem = within(styleMenu).getByRole('menuitem', { name: '링크 복사' });
       await userEvent.hover(hoveredCopyItem);
-      expect(getComputedStyle(hoveredCopyItem).backgroundColor).toBe(
+      expect(getComputedStyle(feedbackOf(hoveredCopyItem)).backgroundColor).toBe(
         serializeColor(semanticColors.light.stateHover),
       );
 
@@ -436,7 +445,7 @@ export const SurfaceAndDismissContract: Story = {
       expect(disabledItem).toHaveAttribute('aria-disabled', 'true');
       expect(disabledItem).toHaveAttribute('tabindex', '-1');
       expect(getComputedStyle(disabledItem).pointerEvents).toBe('none');
-      const disabledBackground = getComputedStyle(disabledItem).backgroundColor;
+      const disabledBackground = getComputedStyle(feedbackOf(disabledItem)).backgroundColor;
       expect(disabledBackground).not.toBe(serializeColor(semanticColors.light.statePressed));
       expect(disabledBackground).not.toBe(serializeColor(semanticColors.light.stateHover));
 

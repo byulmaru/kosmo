@@ -33,6 +33,20 @@ export const DisabledDoesNotPress: Story = {
   },
 };
 
+export const MenuItemRolePress: Story = {
+  args: { title: '메뉴 누르기', variant: 'menuitem', onPress: fn() },
+  render: (args) => (
+    <View role="menu">
+      <ListItem {...args} />
+    </View>
+  ),
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('menuitem', { name: '메뉴 누르기' }));
+    await expect(args.onPress).toHaveBeenCalledTimes(1);
+  },
+};
+
 export const SelectedOptionState: Story = {
   args: { itemRole: 'option', selected: true, title: '선택 항목', onPress: fn() },
   render: (args) => (

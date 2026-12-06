@@ -8,9 +8,10 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Platform, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Dropdown } from '@/components/ui/Dropdown';
+import { ListItem } from '@/components/ui/ListItem';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { useElevation, useTheme } from '@/theme/ThemeProvider';
 import { borderWidths, iconSizes, layoutRecipes, radius, space, textStyles } from '@/theme/tokens';
@@ -339,70 +340,43 @@ export function ActionMenu({
                 >
                   {(open ? items : closingItems).map((item, index) => {
                     const Icon = item.icon;
-                    const itemColor =
-                      item.tone === 'danger'
+                    const itemColor = item.disabled
+                      ? theme.foregroundDisabled
+                      : item.tone === 'danger'
                         ? theme.feedbackDangerOnSubtle
                         : theme.foregroundPrimary;
-                    const itemStyle = StyleSheet.flatten([
-                      styles.item,
-                      styles.webItem,
-                      index > 0
-                        ? {
-                            borderTopColor: theme.borderSubtle,
-                            borderTopWidth: borderWidths[1],
-                          }
-                        : undefined,
-                      item.disabled ? { opacity: 0.45 } : undefined,
-                    ]);
                     const control = (
-                      <Pressable
+                      <ListItem
                         accessibilityLabel={item.accessibilityLabel ?? item.label}
-                        aria-busy={item.busy || undefined}
-                        key={item.key}
-                        accessibilityState={{ busy: item.busy, disabled: item.disabled }}
+                        busy={item.busy}
+                        dividerEdge="top"
+                        divider={index > 0}
                         disabled={item.disabled}
+                        extendedHitArea={index === 0}
+                        leading={
+                          item.busy ? (
+                            <View accessible={false} aria-hidden style={styles.webIcon}>
+                              <LoadingIndicator color={itemColor} />
+                            </View>
+                          ) : Icon ? (
+                            <View accessible={false} aria-hidden style={styles.webIcon}>
+                              <Icon color={itemColor} size={iconSizes[18]} strokeWidth={2} />
+                            </View>
+                          ) : undefined
+                        }
                         onPress={() => select(item)}
-                        role="menuitem"
-                        style={(state) => {
-                          const webState = state as { hovered?: boolean };
-                          const hovered = web && Boolean(webState.hovered);
-                          return [
-                            itemStyle,
-                            item.disabled
-                              ? undefined
-                              : {
-                                  backgroundColor: state.pressed
-                                    ? theme.statePressed
-                                    : hovered
-                                      ? theme.stateHover
-                                      : undefined,
-                                },
-                          ];
-                        }}
-                      >
-                        {index === 0 ? (
-                          <View accessible={false} aria-hidden style={styles.webFirstItemHitArea} />
-                        ) : null}
-                        {item.busy ? (
-                          <View accessible={false} aria-hidden style={styles.webIcon}>
-                            <LoadingIndicator color={itemColor} />
-                          </View>
-                        ) : Icon ? (
-                          <View accessible={false} aria-hidden style={styles.webIcon}>
-                            <Icon color={itemColor} size={iconSizes[18]} strokeWidth={2} />
-                          </View>
-                        ) : null}
-                        <Text style={[styles.label, styles.webLabel, { color: itemColor }]}>
-                          {item.label}
-                        </Text>
-                      </Pressable>
+                        style={styles.webMenuItem}
+                        title={item.label}
+                        tone={item.tone}
+                        variant="menuitem"
+                      />
                     );
                     return renderItem
                       ? cloneElement(
                           renderItem({ children: control, item, onSelect: () => select(item) }),
                           { key: item.key },
                         )
-                      : control;
+                      : cloneElement(control, { key: item.key });
                   })}
                 </View>
                 {error ? (
@@ -458,25 +432,29 @@ export function ActionMenu({
           <View accessibilityLabel={accessibilityLabel} accessibilityRole="menu">
             {items.map((item, index) => {
               const Icon = item.icon;
-              const itemColor =
-                item.tone === 'danger' ? theme.feedbackDangerOnSubtle : theme.foregroundPrimary;
+              // 닫히는 중에는 disabled 모양을 보이지 않는다. 닫힌 상태의 누름은 select()가 막는다.
+              const itemColor = item.disabled
+                ? theme.foregroundDisabled
+                : item.tone === 'danger'
+                  ? theme.feedbackDangerOnSubtle
+                  : theme.foregroundPrimary;
               const control = (
-                <Pressable
+                <ListItem
                   accessibilityLabel={item.accessibilityLabel ?? item.label}
-                  accessibilityRole="menuitem"
-                  aria-busy={item.busy || undefined}
-                  accessibilityState={{ busy: item.busy, disabled: !open || item.disabled }}
-                  disabled={!open || item.disabled}
+                  busy={item.busy}
+                  disabled={item.disabled}
+                  leading={
+                    item.busy ? (
+                      <LoadingIndicator accessible={false} aria-hidden color={itemColor} />
+                    ) : Icon ? (
+                      <Icon color={itemColor} size={sheetIconSize} strokeWidth={2} />
+                    ) : undefined
+                  }
                   onPress={() => select(item)}
-                  style={[styles.item, styles.nativeItem]}
-                >
-                  {item.busy ? (
-                    <LoadingIndicator accessible={false} aria-hidden color={itemColor} />
-                  ) : Icon ? (
-                    <Icon color={itemColor} size={sheetIconSize} strokeWidth={2} />
-                  ) : null}
-                  <Text style={[styles.label, { color: itemColor }]}>{item.label}</Text>
-                </Pressable>
+                  title={item.label}
+                  tone={item.tone}
+                  variant="menuitem"
+                />
               );
               return (
                 <View key={item.key}>
@@ -508,44 +486,18 @@ export function ActionMenu({
 const styles = StyleSheet.create({
   control: { position: 'relative' },
   error: { paddingHorizontal: space[12], paddingVertical: space[8], ...textStyles.uiCopyS },
-  item: {
-    justifyContent: 'center',
-    minHeight: 44,
-    paddingHorizontal: space[12],
-    paddingVertical: space[8],
-  },
   nativeDivider: { borderTopWidth: borderWidths[1], marginHorizontal: space[8] },
-  nativeItem: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: space[8],
-    justifyContent: 'flex-start',
-  },
-  label: textStyles.uiLabelL,
   webIcon: { alignItems: 'center', height: 18, justifyContent: 'center', width: 18 },
-  webFirstItemHitArea: {
-    bottom: -webMenuInset,
-    left: -webMenuInset,
-    position: 'absolute',
-    right: -webMenuInset,
-    top: -webMenuInset,
-  },
   webError: {
     borderRadius: radius[12],
     borderWidth: borderWidths[1],
     marginTop: space[4],
   },
-  webItem: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: space[8],
+  webMenuItem: {
     height: webMenuItemHeight,
-    justifyContent: 'flex-start',
     minHeight: webMenuItemHeight,
     paddingHorizontal: space[8],
-    position: 'relative',
   },
-  webLabel: { flex: 1, textAlign: 'left', ...textStyles.uiCopyM },
   webMenu: {
     borderWidth: borderWidths[1],
   },
