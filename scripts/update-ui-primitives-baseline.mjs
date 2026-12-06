@@ -7,8 +7,11 @@ import { primitivesOnlyFiles, primitivesOnlyIgnores } from '../eslint.config.mjs
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const baselineFile = path.join(root, 'scripts/ui-primitives-baseline.json');
 const RULE_ID = 'ui-contract/primitives-only';
-const CATEGORIES = ['raw-primitive', 'visual-style'];
+const CATEGORIES = ['raw-primitive', 'visual-style', 'raw-icon'];
 const bootstrap = process.argv.includes('--bootstrap');
+// 새 범주는 baseline에 한 번도 없을 때만 추가한다. 그 뒤로는 일반 규칙으로 줄이기만 한다.
+const addCategoryIndex = process.argv.indexOf('--add-category');
+const addCategory = addCategoryIndex === -1 ? undefined : process.argv[addCategoryIndex + 1];
 
 function fail(message) {
   console.error(message);
@@ -20,6 +23,18 @@ if (bootstrap && existsSync(baselineFile)) {
 }
 if (!bootstrap && !existsSync(baselineFile)) {
   fail('baseline 파일이 없다. 최초 생성은 --bootstrap으로 한다.');
+}
+if (addCategoryIndex !== -1) {
+  if (bootstrap) {
+    fail('--add-category와 --bootstrap은 함께 쓸 수 없다.');
+  }
+  if (!CATEGORIES.includes(addCategory)) {
+    fail(`--add-category는 ${CATEGORIES.join(', ')} 중 하나여야 한다.`);
+  }
+  const existing = JSON.parse(readFileSync(baselineFile, 'utf8')).files ?? {};
+  if (Object.values(existing).some((byCategory) => addCategory in byCategory)) {
+    fail(`${addCategory}는 이미 baseline에 있다. 새 범주만 추가할 수 있다.`);
+  }
 }
 
 // 빈 baseline을 주입하면 규칙이 대상 파일의 모든 건을 보고하므로 보고 개수가 곧 현재 건수다.
@@ -59,6 +74,9 @@ if (!bootstrap) {
   const increases = [];
   for (const [file, byCategory] of Object.entries(files)) {
     for (const category of CATEGORIES) {
+      if (category === addCategory) {
+        continue;
+      }
       const next = byCategory[category] ?? 0;
       const before = previous[file]?.[category] ?? 0;
       if (next > before) {

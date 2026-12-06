@@ -35,6 +35,9 @@ const RAW_PRIMITIVE_SOURCES = new Map([
   ['react-native-gesture-handler', GESTURE_HANDLER_PRIMITIVES],
 ]);
 
+// lucide 아이콘을 JSX로 직접 그리면 Icon 기본 컴포넌트를 우회한다. 아이콘 색과 크기 규칙이 흩어진다.
+const LUCIDE_SOURCE = 'lucide-react-native';
+
 const VISUAL_STYLE_KEY =
   /^(?:color|background(?:Color|Image)?|border(?:$|[A-Z])|font(?:$|[A-Z])|shadow(?:$|[A-Z])|opacity$|outline(?:$|[A-Z]))/;
 
@@ -587,6 +590,7 @@ function createPrimitivesOnlyRule(context) {
   const options = context.options[0] ?? {};
   const baseline = loadPrimitivesBaseline(options)[relativeFileName(context.filename)] ?? {};
   const rawPrimitives = [];
+  const rawIcons = [];
   const visualProperties = new Map();
   const visitedNodes = new Set();
   const visitedSheets = new Set();
@@ -867,6 +871,61 @@ function createPrimitivesOnlyRule(context) {
       : undefined;
   }
 
+  // 가져온 lucide 이름이나 lucide 이름을 고르는 조건식 변수를 JSX로 그리는 곳을 찾는다.
+  // 조건식은 두 가지 모두 센다. 정적으로 알 수 없는 props.icon 같은 값은 세지 않는다.
+  function lucideIconOfName(anchor, name, seen) {
+    const binding = importBinding(anchor, name);
+    if (binding) {
+      return binding.source === LUCIDE_SOURCE && binding.definition.node.type === 'ImportSpecifier'
+        ? importedName(binding.definition.node)
+        : undefined;
+    }
+    if (seen.has(name)) {
+      return undefined;
+    }
+    seen.add(name);
+    const variable = findVariable(sourceCode, anchor, name);
+    for (const definition of variable?.defs ?? []) {
+      if (definition.type !== 'Variable' || definition.node.id.type !== 'Identifier') {
+        continue;
+      }
+      const found = lucideIconOfExpression(definition.node.init, anchor, seen);
+      if (found) {
+        return found;
+      }
+    }
+    return undefined;
+  }
+
+  function lucideIconOfExpression(node, anchor, seen = new Set()) {
+    const expression = unwrapExpression(node);
+    if (expression?.type === 'Identifier') {
+      return lucideIconOfName(anchor, expression.name, seen);
+    }
+    if (expression?.type === 'ConditionalExpression') {
+      return (
+        lucideIconOfExpression(expression.consequent, anchor, seen) ??
+        lucideIconOfExpression(expression.alternate, anchor, seen)
+      );
+    }
+    return undefined;
+  }
+
+  function rawIconDetail(nameNode) {
+    if (nameNode.type === 'JSXIdentifier') {
+      const icon = lucideIconOfName(nameNode, nameNode.name, new Set());
+      return icon ? `<${icon}>` : undefined;
+    }
+    if (nameNode.type === 'JSXMemberExpression' && nameNode.object.type === 'JSXIdentifier') {
+      const binding = importBinding(nameNode, nameNode.object.name);
+      return binding?.definition.node.type === 'ImportNamespaceSpecifier' &&
+        binding.source === LUCIDE_SOURCE
+        ? `<${nameNode.object.name}.${nameNode.property.name}>`
+        : undefined;
+    }
+    return undefined;
+  }
+
   function reportCategory(category, nodes, details, programNode) {
     const current = nodes.length;
     const allowed = baseline[category] ?? 0;
@@ -874,7 +933,11 @@ function createPrimitivesOnlyRule(context) {
       for (const [index, node] of nodes.slice(allowed).entries()) {
         context.report({
           node,
-          message: `${category} ${details[allowed + index]}: 현재 ${current}건, baseline ${allowed}건. 화면과 기능 컴포넌트는 components/ui의 기본 컴포넌트를 조합하라.`,
+          message: `${category} ${details[allowed + index]}: 현재 ${current}건, baseline ${allowed}건. ${
+            category === 'raw-icon'
+              ? '아이콘은 components/ui/Icon으로 그려라.'
+              : '화면과 기능 컴포넌트는 components/ui의 기본 컴포넌트를 조합하라.'
+          }`,
         });
       }
     } else if (current < allowed) {
@@ -890,6 +953,10 @@ function createPrimitivesOnlyRule(context) {
       const detail = rawPrimitiveDetail(node.name);
       if (detail) {
         rawPrimitives.push({ node, detail });
+      }
+      const iconDetail = rawIconDetail(node.name);
+      if (iconDetail) {
+        rawIcons.push({ node, detail: iconDetail });
       }
     },
     CallExpression(node) {
@@ -914,6 +981,12 @@ function createPrimitivesOnlyRule(context) {
         'visual-style',
         visual.map(([node]) => node),
         visual.map(([, name]) => name),
+        programNode,
+      );
+      reportCategory(
+        'raw-icon',
+        rawIcons.map(({ node }) => node),
+        rawIcons.map(({ detail }) => detail),
         programNode,
       );
     },

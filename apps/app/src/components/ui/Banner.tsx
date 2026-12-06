@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { readBannerDismissal, writeBannerDismissal } from '@/lib/bannerDismissalStorage';
 import { useTheme } from '@/theme/ThemeProvider';
 import { borderWidths, radius, space, textStyles } from '@/theme/tokens';
+import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import type { LucideIcon } from 'lucide-react-native';
 import type { ReactNode } from 'react';
@@ -26,7 +27,7 @@ function BannerContent({
   action,
   dismissalKey,
   dismissDisabled = false,
-  icon: Icon,
+  icon: LeadingIcon,
   message,
   style,
 }: BannerProps) {
@@ -47,15 +48,9 @@ function BannerContent({
         style,
       ]}
     >
-      {Icon ? (
-        <View
-          accessible={false}
-          accessibilityElementsHidden
-          aria-hidden
-          importantForAccessibility="no-hide-descendants"
-          style={styles.icon}
-        >
-          <Icon color={theme.foregroundSecondary} size={20} strokeWidth={2} />
+      {LeadingIcon ? (
+        <View style={styles.icon}>
+          <Icon icon={LeadingIcon} size={20} tone="secondary" />
         </View>
       ) : null}
       <Text style={[styles.message, { color: theme.foregroundPrimary }]}>{message}</Text>
@@ -70,7 +65,7 @@ function BannerContent({
           }}
           style={styles.dismiss}
         >
-          <X color={theme.foregroundSecondary} size={18} strokeWidth={2} />
+          <Icon icon={X} size={18} tone="secondary" />
         </IconButton>
       ) : null}
     </View>
