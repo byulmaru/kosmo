@@ -3,6 +3,7 @@ name: Docker Build
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 env:
   SENTRY_RELEASE: ${{ github.sha }}
@@ -30,6 +31,7 @@ jobs:
         uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5 # v4.1.0
 
       - name: Log in to GHCR
+        if: github.ref == 'refs/heads/main'
         uses: docker/login-action@650006c6eb7dba73a995cc03b0b2d7f5ca915bee # v4.2.0
         with:
           registry: ghcr.io
@@ -44,16 +46,16 @@ jobs:
             ghcr.io/${{ github.repository }}
           tags: |
             type=sha,format=long
-            type=raw,value=main
+            type=raw,value=main,enable=${{ github.ref == 'refs/heads/main' }}
 
       - name: Build and push Docker image
         uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
         env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_AUTH_TOKEN: ${{ github.ref == 'refs/heads/main' && secrets.SENTRY_AUTH_TOKEN || '' }}
         with:
           context: .
           file: ./Dockerfile
-          push: true
+          push: ${{ github.ref == 'refs/heads/main' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           no-cache-filters: app-build
@@ -62,15 +64,15 @@ jobs:
             SENTRY_PROJECT=${{ vars.SENTRY_PROJECT }}
             SENTRY_URL=${{ vars.SENTRY_URL || 'https://sentry.byulma.run/' }}
             SENTRY_RELEASE=${{ env.SENTRY_RELEASE }}
-            SENTRY_UPLOAD_REQUIRED=1
-          secret-envs: |
-            sentry_auth_token=SENTRY_AUTH_TOKEN
+            SENTRY_UPLOAD_REQUIRED=${{ github.ref == 'refs/heads/main' && 1 || 0 }}
+          secret-envs: ${{ github.ref == 'refs/heads/main' && 'sentry_auth_token=SENTRY_AUTH_TOKEN' || '' }}
 
   # The Docker build context has no git history, so commit association must run
   # in a job with a full checkout. set-commits is idempotent, so releases that
   # share this SHA (for example expo-ota) do not need a duplicate call.
   sentry_release_commits:
     name: Sentry Release Commits
+    if: github.ref == 'refs/heads/main'
     needs: docker_build
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 10
