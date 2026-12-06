@@ -130,6 +130,15 @@ const repoSourceFiles = [
 ];
 const repoNonTestIgnores = [...repoTestOrFixtureFiles];
 
+// scripts/update-ui-primitives-baseline.mjs가 같은 파일 집합으로 건수를 센다.
+export const primitivesOnlyFiles = ['apps/app/src/**/*.tsx'];
+export const primitivesOnlyIgnores = [
+  ...repoTestOrFixtureFiles,
+  'apps/app/src/components/ui/**',
+  '**/*.type-test.tsx',
+  '**/__generated__/**',
+];
+
 const repoRules = [
   // documented-contracts applies the drizzle relations rule to every file. The core block repeats
   // it because a later no-restricted-imports option replaces the earlier one instead of merging.
@@ -236,6 +245,13 @@ const config = ts.config(
   {
     files: appSourceFiles,
     rules: iconContractRules,
+  },
+  {
+    files: primitivesOnlyFiles,
+    ignores: primitivesOnlyIgnores,
+    rules: {
+      'ui-contract/primitives-only': 'warn',
+    },
   },
   {
     files: svgOwnerFiles,

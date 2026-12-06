@@ -12,6 +12,7 @@ KOSMO의 UI/시각 디자인, 상호작용 표현, 접근성 결정을 기록하
 - [coachmark.md](./coachmark.md) — 온보딩 Coachmark의 배치, dismiss, focus와 검증 계약
 - [accessibility.md](./accessibility.md) — Web·Android·iOS 접근성 목표, target과 검증 기준
 - [colors.md](./colors.md) — 컬러 토큰 정책
+- [design-system.md](./design-system.md) — 기본 컴포넌트 목록, 닫힌 API와 조합 계층의 정본
 - [foundations.md](./foundations.md) — typography, spacing, radius, border, elevation, icon, density와 UI 일관성 Inventory
 - [icons.md](./icons.md) — Lucide 정본, semantic mapping, Figma handoff와 시각 검토 queue
 - [motion.md](./motion.md) — duration, easing, component motion과 OS reduced-motion 대체 규칙

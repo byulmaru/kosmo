@@ -115,7 +115,7 @@ Fullscreen media와 제품 고유 shadow는 일괄 치환하지 않고 아래 In
 | Route loading·empty·error·retry | 분리      | `StateView`, `Skeleton`, `Button` vocabulary와 확인된 공용 row geometry는 공유하고 placeholder·pagination·복합 row geometry는 route가 소유                                                         | DSN-21, 최종 Figma evidence는 DSN-13             |
 | Shell·viewport·scroll           | 분리      | `UniversalShell`과 768/1280 단계는 공유하고 picker·drawer·route overlay의 focus/scroll은 해당 surface가 소유                                                                                       | DSN-21, 최종 Figma evidence는 DSN-13             |
 
-같은 역할의 소비자가 추가로 확인되기 전에는 새 공용 primitive를 선행 생성하지 않는다. 역할이 다른 UI를 형태가 비슷하다는 이유만으로 합치지 않는다.
+`전용 유지`와 `분리` 판정은 상태, 동작, lifecycle을 기준으로 한다. 시각 표현은 [design-system.md](./design-system.md)의 조합 규칙을 따르며, 필요한 표현이 기본 컴포넌트로 안 되면 화면에서 직접 만들지 않고 기본 컴포넌트를 추가하거나 확장한다.
 
 ## 상태·접근성·viewport 정본
 

@@ -1,0 +1,149 @@
+# 디자인 시스템
+
+React Native 앱 `apps/app`의 UI 구성 규칙 정본이다. 토큰 값은 `apps/app/src/theme/tokens.ts`가, 토큰의 역할과 공통 규칙은 [foundations.md](./foundations.md)가 정한다.
+
+## 1. 원칙
+
+- 화면과 기능 컴포넌트는 `apps/app/src/components/ui/`의 기본 컴포넌트만 조합해서 만든다.
+- 시각 속성(색, 배경, 테두리, 글꼴, 그림자, 투명도, outline)은 기본 컴포넌트 안에서만 정한다. 화면은 `View`와 배치 속성(flex, gap, padding, margin, width, height, position 등)으로 기본 컴포넌트를 배열만 한다. `Box`, `Stack` 같은 레이아웃 컴포넌트는 만들지 않는다.
+- 화면의 `View` style은 배치 속성만 쓰고, 간격 값(gap, padding, margin)은 `space` 토큰만 쓴다.
+- `components/ui/` 안에도 두 단계가 있다. 기본 컴포넌트(primitive)만 RN 요소와 시각 속성을 직접 다룬다. 패턴 컴포넌트는 기본 컴포넌트를 조합만 한다.
+- 기본 컴포넌트의 API는 닫혀 있다. 시각 차이는 토큰에 대응하는 enum prop(`variant`, `tone`, `size`)으로만 고른다. 임의 색, 임의 숫자 크기, 시각 속성을 담은 `style`을 받지 않는다. 기본 컴포넌트가 받는 `style`은 배치 속성만 허용하는 타입(`LayoutStyle`)으로 제한한다.
+- `asChild`처럼 자식에 스타일을 합쳐 넣는 통로는 두지 않는다. 라우트 이동을 기본 컴포넌트에 연결하는 방식은 navigation guard와 scroll 기록을 소유한 `components/shell/NavigationLink`와 함께 컴포넌트 작업에서 정한다.
+- 필요한 표현이 기본 컴포넌트로 안 되면 화면에서 직접 만들지 않는다. 기존 기본 컴포넌트에 variant를 추가하거나 새 기본 컴포넌트를 `components/ui/`에 만든다. 소비자 수는 조건이 아니다.
+- 새 기본 컴포넌트와 새 variant는 Storybook story를 함께 둔다.
+- ESLint 규칙 `ui-contract/primitives-only`가 `components/ui/` 밖의 RN 금지 요소와 시각 style 속성을 파일별로 세고, 기존 위반 건수는 `scripts/ui-primitives-baseline.json`에 기록한다. 이 규칙은 공용 `Text`와 `PressableSurface`가 생길 때까지 경고로 동작하며, 그 뒤 오류로 올린다. `LayoutStyle` 타입, 화면 간격 값의 `space` 토큰 제한, 기본 컴포넌트와 패턴 컴포넌트의 구분은 아직 도구가 검사하지 않는 목표다.
+
+## 2. 기본 컴포넌트
+
+| 분류     | 컴포넌트                                                                                   | 상태                | 닫힌 API                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| -------- | ------------------------------------------------------------------------------------------ | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 텍스트   | `Text`                                                                                     | 새로 만듦           | `variant`: foundations.md 역할 9개(`headingM`, `headingS`, `copyL`, `copyM`, `copyS`, `labelL`, `labelM`, `labelS`, `contentM`, 각각 tokens.ts `textStyles`의 `uiHeadingM` 등에 대응). `headingM`, `headingS`는 `accessibilityRole="header"`를 자동으로 붙인다. `contentM`은 포스트 본문과 긴 입력 전용(`fontFamilies.content`)이고, 나머지 variant는 UI 글꼴(`fontFamilies.ui`)이다. `tone`: 3절 표. 중첩된 `Text`는 variant와 tone을 지정하지 않으면 부모를 상속한다 |
+| 텍스트   | `TextLink`                                                                                 | 새로 만듦           | `Text`의 variant 상속, `actionLink*` 토큰으로 hover, pressed 표현, `accessibilityRole="link"`                                                                                                                                                                                                                                                                                                                                                                          |
+| 텍스트   | `VisuallyHidden`                                                                           | 새로 만듦           | 화면에는 안 보이고 보조기술에만 읽히는 텍스트                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| 상호작용 | `PressableSurface`                                                                         | 새로 만듦           | 모든 누르는 요소의 바탕. hover(`stateHover`), pressed(`statePressed`), focus ring(`stateFocusRing`), disabled(`stateDisabledSurface`, `stateDisabledForeground`)를 소유. `radius` enum                                                                                                                                                                                                                                                                                 |
+| 상호작용 | `Button`                                                                                   | 있음, API 닫기 필요 | `tone`(`ghost` 추가: 테두리와 배경 없는 저강조), `size`, `loading`(크기를 유지하고 보조기술에 진행 상태를 알린다). `PressableProps`의 `style` 제거. `tone`의 context로 자식 `Text`와 `Icon`의 tone을 정한다(자식이 tone을 따로 지정하지 않으면 따른다)                                                                                                                                                                                                                 |
+| 상호작용 | `IconButton`                                                                               | 있음, API 닫기 필요 | `accessibilityLabel` 필수(타입 수준). `size` enum(`iconSizes` 대응). `visualStyle`, 숫자 `targetSize`, `visualSize`, `feedbackRadius` 제거                                                                                                                                                                                                                                                                                                                             |
+| 아이콘   | `Icon`                                                                                     | 새로 만듦           | Lucide 아이콘을 받아 `size`(`iconSizes` 16, 18, 20, 24, 48, 64)와 `tone`만 고른다. `Button`, `Badge`, `Surface`(`tone="inverse"`) 안에서는 context로 tone을 받는다                                                                                                                                                                                                                                                                                                     |
+| 입력     | `TextField`, `TextArea`                                                                    | 있음, API 닫기 필요 | 시각 `style` 제거                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| 입력     | `Checkbox`, `RadioGroup`, `RadioOption`, `SelectTrigger`, `SegmentedControl`, `Slider`     | 있음                |                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| 입력     | `Switch`                                                                                   | 새로 만듦           | RN `Switch`를 감싸고 색은 토큰으로 고정                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 입력     | `Field`                                                                                    | 새로 만듦           | `Checkbox`, `Switch`, `RadioGroup` 등에 label, 도움말, 오류를 붙이는 묶음. 라벨을 눌러도 컨트롤이 바뀐다                                                                                                                                                                                                                                                                                                                                                               |
+| 표면     | `Surface`                                                                                  | 새로 만듦           | `tone`(canvas, surface, elevated, inverse: `background*` 토큰. `elevated`는 배경색(`backgroundElevated`)이고 그림자는 `elevation`이 따로 정한다), `border`(none, subtle, default, strong: `border*` 토큰), `padding`(값은 `space` 토큰 키), `radius` enum(tokens.ts `radius` 키), `elevation`(tokens.ts `elevations` 키). 카드, 패널, 다이얼로그 바탕이 모두 이것                                                                                                      |
+| 표면     | `Separator`                                                                                | 새로 만듦           | `orientation`(horizontal, vertical), `tone`(subtle, default). 기본적으로 접근성 트리에서 숨김                                                                                                                                                                                                                                                                                                                                                                          |
+| 목록     | `ListItem`                                                                                 | 새로 만듦           | 일반 목록 행과 메뉴 항목이 함께 쓰는 행. `ListboxOption`은 이 컴포넌트 위로 옮긴다                                                                                                                                                                                                                                                                                                                                                                                     |
+| 상태     | `Badge`                                                                                    | 새로 만듦           | 숫자, 점, 짧은 라벨. `tone`은 feedback 계열. `tone`의 context로 자식 `Text`와 `Icon`의 tone을 정한다(자식이 따로 지정하지 않으면 따른다)                                                                                                                                                                                                                                                                                                                               |
+| 상태     | `Progress`                                                                                 | 새로 만듦           | 진행률 막대                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| 상태     | `StateView`                                                                                | 있음, API 닫기 필요 | 빈 상태 전용(`EmptyState`)으로 좁히고 로딩은 `Spinner`/`Skeleton`, 오류는 `Banner`로 나눌지 컴포넌트 작업에서 정한다. `actionStyle` 제거                                                                                                                                                                                                                                                                                                                               |
+| 상태     | `Skeleton`                                                                                 | 있음, API 닫기 필요 | 바깥에서 크기를 style로 줄 수 없으므로 모양별 API를 둔다: `text`(줄 수), `circle`(`Avatar` `size` enum), `box`(배치 속성으로 크기). 세부 API는 컴포넌트 작업에서 닫는다                                                                                                                                                                                                                                                                                                |
+| 상태     | `LoadingIndicator`                                                                         | 있음                | 이름은 유지. `color` 제거                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| 상태     | `Toast`, `Banner`                                                                          | 있음                |                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| 정체성   | `Avatar`                                                                                   | 있음, API 닫기 필요 | 숫자 `size` 대신 enum                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| 탐색     | `Tabs`(`TabList`, `Tab`)                                                                   | 있음                |                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| 오버레이 | `ModalOverlay`, `ModalSheet`, `BottomSheetSurface`, `Dropdown`, `Tooltip`, `ListboxOption` | 있음                | 바탕은 `Surface`. `Dropdown`은 앵커 표면(popover) 역할이면 `Popover`로 이름을 바꾸고, 선택 목록 역할이면 `SelectTrigger`나 `ActionMenu`에 흡수한다. 컴포넌트 작업에서 정한다                                                                                                                                                                                                                                                                                           |
+
+값 목록은 컴포넌트 작업에서 정한다.
+
+| 컴포넌트     | 값 목록을 정하는 prop           |
+| ------------ | ------------------------------- |
+| `Button`     | `tone`, `size`                  |
+| `IconButton` | `size` (`iconSizes`에서 고른다) |
+| `Avatar`     | `size`                          |
+| `Icon`       | `tone`                          |
+| `Badge`      | `tone`                          |
+
+### 2.1 enum과 토큰 대응
+
+`Surface`
+
+| prop        | 값                                            | 토큰 키                          |
+| ----------- | --------------------------------------------- | -------------------------------- |
+| `tone`      | `canvas`                                      | `backgroundCanvas`               |
+| `tone`      | `surface`                                     | `backgroundSurface`              |
+| `tone`      | `elevated`                                    | `backgroundElevated`             |
+| `tone`      | `inverse`                                     | `backgroundInverse`              |
+| `border`    | `none`                                        | 색 토큰 없음, `borderWidths` `0` |
+| `border`    | `subtle`                                      | `borderSubtle`                   |
+| `border`    | `default`                                     | `borderDefault`                  |
+| `border`    | `strong`                                      | `borderStrong`                   |
+| `padding`   | `0`, `4`, `8`, `12`, `16`, `24`, `32`, `48`   | `space` 키 그대로                |
+| `radius`    | `0`, `4`, `8`, `12`, `16`, `20`, `24`, `full` | `radius` 키 그대로               |
+| `elevation` | `flat`, `raised`, `floating`, `overlay`       | `elevations` 키 그대로           |
+
+`Separator`
+
+| prop   | 값        | 토큰 키         |
+| ------ | --------- | --------------- |
+| `tone` | `subtle`  | `borderSubtle`  |
+| `tone` | `default` | `borderDefault` |
+
+`PressableSurface`의 `radius`는 `Surface`의 `radius`와 같은 `radius` 키를 쓴다.
+
+`Icon`, `IconButton`의 `size`
+
+| 값                                 | 토큰                  |
+| ---------------------------------- | --------------------- |
+| `16`, `18`, `20`, `24`, `48`, `64` | `iconSizes` 키 그대로 |
+
+### 2.2 패턴 컴포넌트
+
+패턴 컴포넌트는 `apps/app/src/components/ui/`에 있지만 기본 컴포넌트를 조합만 한다. `View`와 배치 속성은 쓸 수 있고, RN 요소와 시각 속성은 직접 쓰지 않는다. 현재 패턴 컴포넌트는 `ConfirmationContent`, `FormOverlay`, `Coachmark`, `MultiSelectCombobox`, `RouteTabList`, `BottomTabBar`, `SidebarNavigation`, `TimestampText`, `ActionMenu`, `ColorPickerPanel`, `ColorWell`, `SearchToolbar`다.
+
+## 3. `Text` variant와 tone
+
+`variant`
+
+| variant    | foundations 역할 | `textStyles` 키 |
+| ---------- | ---------------- | --------------- |
+| `headingM` | `UI/Heading/M`   | `uiHeadingM`    |
+| `headingS` | `UI/Heading/S`   | `uiHeadingS`    |
+| `copyL`    | `UI/Copy/L`      | `uiCopyL`       |
+| `copyM`    | `UI/Copy/M`      | `uiCopyM`       |
+| `copyS`    | `UI/Copy/S`      | `uiCopyS`       |
+| `labelL`   | `UI/Label/L`     | `uiLabelL`      |
+| `labelM`   | `UI/Label/M`     | `uiLabelM`      |
+| `labelS`   | `UI/Label/S`     | `uiLabelS`      |
+| `contentM` | `Content/M`      | `contentM`      |
+
+`tone` (light/dark 공통 토큰 키)
+
+| tone        | 토큰 키                  |
+| ----------- | ------------------------ |
+| `default`   | `foregroundPrimary`      |
+| `secondary` | `foregroundSecondary`    |
+| `muted`     | `foregroundMuted`        |
+| `disabled`  | `foregroundDisabled`     |
+| `inverse`   | `foregroundInverse`      |
+| `danger`    | `feedbackDangerOnSubtle` |
+| `link`      | `actionLinkBase`         |
+
+`Button`의 `tone="primary"`와 뜻이 겹치지 않도록 기본 글자색은 `default`라고 부른다.
+
+## 4. 조합 계층
+
+| 계층          | 위치                                                                               | 할 수 있는 것                                                                                               |
+| ------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| 기본 컴포넌트 | `apps/app/src/components/ui/`                                                      | 토큰 소비, 시각 속성, RN `Text`, `Pressable`, `TextInput`, `Modal`, `Switch`, `ActivityIndicator` 직접 사용 |
+| 패턴 컴포넌트 | `apps/app/src/components/ui/`                                                      | 기본 컴포넌트 조합, `View`와 배치 속성                                                                      |
+| 기능 컴포넌트 | `apps/app/src/components/<영역>/` (예: `PageHeader`, `SettingsItem`, `PostLayout`) | 기본 컴포넌트 조합, `View`와 배치 속성                                                                      |
+| 화면          | `apps/app/src/app/`                                                                | 기능 컴포넌트와 같음                                                                                        |
+
+현재 ESLint 규칙은 `components/ui/` 전체를 기본 컴포넌트로 본다. 패턴 컴포넌트 구분은 아직 lint가 검사하지 않는다.
+
+## 5. 예외
+
+| 대상                                        | 예외                                                |
+| ------------------------------------------- | --------------------------------------------------- |
+| `PostMediaViewer`, `PostMediaViewerSurface` | 고정 black, white와 강한 overlay. baseline에 남긴다 |
+
+그 밖의 예외는 두지 않는다. 기존 위반은 예외가 아니라 이관 대상이다.
+
+## 6. 관련 문서
+
+| 문서                                   | 내용                           |
+| -------------------------------------- | ------------------------------ |
+| [foundations.md](./foundations.md)     | 토큰 값과 역할                 |
+| [colors.md](./colors.md)               | 색 토큰                        |
+| [typography.md](./typography.md)       | 글꼴과 `textStyles`            |
+| [accessibility.md](./accessibility.md) | 포커스, 접근성 이름, 상태      |
+| [icons.md](./icons.md)                 | 아이콘 정본과 semantic mapping |
