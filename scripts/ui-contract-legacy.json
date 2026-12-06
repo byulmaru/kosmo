@@ -1,16 +1,6 @@
 {
   "version": 1,
   "entries": {
-    "apps/app/src/components/post/ComposerMediaEditor.tsx::TextArea::style::borderWidth::Identifier:borderWidths|Punctuator:[|Numeric:1|Punctuator:]": {
-      "occurrences": 1,
-      "reason": "Existing media editor surface recipe; preserve current target and focus visuals.",
-      "reference": "docs/design/post-composer.md"
-    },
-    "apps/app/src/components/post/ComposerMediaEditor.tsx::TextArea::style::outlineWidth::Numeric:0": {
-      "occurrences": 1,
-      "reason": "Existing media editor surface recipe; preserve current target and focus visuals.",
-      "reference": "docs/design/post-composer.md"
-    },
     "apps/app/src/components/post/ComposerMediaEditor.tsx::IconButton::visualStyle::backgroundColor::Identifier:selected|Punctuator:?|JSXIdentifier:theme|Punctuator:.|JSXIdentifier:actionPrimaryBase|Punctuator::|JSXIdentifier:theme|Punctuator:.|JSXIdentifier:backgroundElevated": {
       "occurrences": 1,
       "reason": "Existing media editor surface recipe; preserve current target and focus visuals.",
@@ -31,48 +21,8 @@
       "reason": "Existing media editor surface recipe; preserve current target and focus visuals.",
       "reference": "docs/design/post-composer.md"
     },
-    "apps/app/src/components/post/PostComposer.tsx::TextArea::style::borderWidth::Identifier:borderWidths|Punctuator:[|Numeric:0|Punctuator:]": {
-      "occurrences": 2,
-      "reason": "Existing composer input/focus recipe; preserve current editor interaction visuals.",
-      "reference": "docs/design/post-composer.md"
-    },
-    "apps/app/src/components/post/PostComposer.tsx::TextArea::style::outlineStyle::String:'solid'": {
-      "occurrences": 1,
-      "reason": "Existing composer input/focus recipe; preserve current editor interaction visuals.",
-      "reference": "docs/design/post-composer.md"
-    },
-    "apps/app/src/components/post/PostComposer.tsx::TextArea::style::outlineWidth::Numeric:0": {
-      "occurrences": 1,
-      "reason": "Existing composer input/focus recipe; preserve current editor interaction visuals.",
-      "reference": "docs/design/post-composer.md"
-    },
-    "apps/app/src/components/post/PostComposer.tsx::TextField::style::borderWidth::Identifier:borderWidths|Punctuator:[|Numeric:1|Punctuator:]": {
-      "occurrences": 2,
-      "reason": "Existing composer input/focus recipe; preserve current editor interaction visuals.",
-      "reference": "docs/design/post-composer.md"
-    },
-    "apps/app/src/components/post/PostComposer.tsx::TextField::style::outlineWidth::Numeric:0": {
-      "occurrences": 2,
-      "reason": "Existing composer input/focus recipe; preserve current editor interaction visuals.",
-      "reference": "docs/design/post-composer.md"
-    },
-    "apps/app/src/components/post/PostComposer.tsx::TextArea::style::backgroundColor::JSXIdentifier:theme|Punctuator:.|JSXIdentifier:backgroundElevated": {
-      "occurrences": 1,
-      "reason": "Existing composer input/focus recipe; preserve current editor interaction visuals.",
-      "reference": "docs/design/post-composer.md"
-    },
-    "apps/app/src/components/post/PostComposer.tsx::TextArea::style::color::JSXIdentifier:theme|Punctuator:.|JSXIdentifier:foregroundPrimary": {
-      "occurrences": 1,
-      "reason": "Existing composer input/focus recipe; preserve current editor interaction visuals.",
-      "reference": "docs/design/post-composer.md"
-    },
     "apps/app/src/components/post/PostComposer.tsx::IconButton::visualStyle::backgroundColor::Identifier:selected|Punctuator:?|JSXIdentifier:theme|Punctuator:.|JSXIdentifier:stateSelectedSurface|Punctuator::|String:'transparent'": {
       "occurrences": 1,
-      "reason": "Existing composer input/focus recipe; preserve current editor interaction visuals.",
-      "reference": "docs/design/post-composer.md"
-    },
-    "apps/app/src/components/post/PostComposer.tsx::TextField::style::borderRadius::Identifier:radius|Punctuator:[|Numeric:0|Punctuator:]": {
-      "occurrences": 2,
       "reason": "Existing composer input/focus recipe; preserve current editor interaction visuals.",
       "reference": "docs/design/post-composer.md"
     },
@@ -115,16 +65,6 @@
       "occurrences": 5,
       "reason": "Existing media-item target recipe; preserve current media affordances.",
       "reference": "docs/design/post-composer.md"
-    },
-    "apps/app/src/components/profile/ProfileEditForm.tsx::TextField::style::color::JSXIdentifier:theme|Punctuator:.|JSXIdentifier:foregroundMuted": {
-      "occurrences": 1,
-      "reason": "Existing profile-edit muted-input recipe; preserve current edit presentation.",
-      "reference": "docs/design/settings.md"
-    },
-    "apps/app/src/components/profile/ProfileEditForm.tsx::TextArea::style::color::JSXIdentifier:theme|Punctuator:.|JSXIdentifier:foregroundMuted": {
-      "occurrences": 1,
-      "reason": "Existing profile-edit muted-input recipe; preserve current edit presentation.",
-      "reference": "docs/design/settings.md"
     },
     "apps/app/src/components/profile/ProfileMoreButton.tsx::IconButton::style::borderRadius::JSXIdentifier:radius|Punctuator:.|JSXIdentifier:full": {
       "occurrences": 1,

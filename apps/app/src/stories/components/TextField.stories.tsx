@@ -92,6 +92,7 @@ export const RepresentativeStates: Story = {
       <TextField defaultValue="입력된 값" label="입력 완료" />
       <TextField error="입력값을 확인해 주세요." label="오류" value="잘못된 값" />
       <TextField editable={false} label="비활성" value="수정할 수 없는 값" />
+      <TextField label="보조 값" tone="muted" value="흐린 색 값" />
       <TextArea label="여러 줄 입력" placeholder="본문을 입력하세요." />
     </View>
   ),

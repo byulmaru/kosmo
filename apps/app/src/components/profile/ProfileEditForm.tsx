@@ -89,7 +89,8 @@ export function ProfileEditForm({
               editable={!disabled}
               error={displayNameError}
               onChangeText={(displayName) => onChange({ ...value, displayName })}
-              style={[styles.value, !disabled && { color: theme.foregroundMuted }]}
+              tone="muted"
+              variant="copyL"
               value={value.displayName}
             />
             <Text style={[styles.counter, { color: theme.foregroundSecondary }]}>
@@ -106,7 +107,8 @@ export function ProfileEditForm({
               editable={!disabled}
               error={bioError}
               onChangeText={(bio) => onChange({ ...value, bio })}
-              style={[styles.value, !disabled && { color: theme.foregroundMuted }]}
+              tone="muted"
+              variant="copyL"
               value={value.bio}
             />
             <Text style={[styles.counter, { color: theme.foregroundSecondary }]}>
@@ -149,9 +151,6 @@ const styles = StyleSheet.create({
   },
   controlSupport: { ...layoutRecipes.labelSupportStack },
   label: textStyles.uiLabelL,
-  value: {
-    ...textStyles.uiCopyL,
-  },
   counter: {
     alignSelf: 'flex-end',
     ...textStyles.uiCopyS,

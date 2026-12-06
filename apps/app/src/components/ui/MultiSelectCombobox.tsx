@@ -8,7 +8,8 @@ import { ICON_BUTTON_TARGET_SIZE, IconButton } from './IconButton';
 import { ListboxOption } from './ListboxOption';
 import { TextField } from './TextField';
 import type { ReactNode } from 'react';
-import type { TextInput, TextInputKeyPressEvent, TextInputProps, ViewProps } from 'react-native';
+import type { TextInput, TextInputKeyPressEvent, ViewProps } from 'react-native';
+import type { TextInputProps as TextFieldInputProps } from './TextInput';
 
 export type MultiSelectOption = {
   disabled?: boolean;
@@ -256,7 +257,7 @@ export function MultiSelectCombobox({
     ref: inputRef,
     style: [styles.textFieldInput, { paddingRight: query.length > 0 ? space[48] : space[12] }],
     value: query,
-  } as unknown as TextInputProps & InputWebProps;
+  } as unknown as TextFieldInputProps & InputWebProps;
 
   return (
     <View style={styles.root}>

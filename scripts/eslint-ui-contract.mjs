@@ -53,6 +53,10 @@ const COMPONENTS = new Map([
   ['Avatar', { styleProps: ['style'], alternative: 'Avatar size/elevation props' }],
   ['TextField', { styleProps: ['style'], alternative: 'TextField contract or a UI-only PR' }],
   ['TextArea', { styleProps: ['style'], alternative: 'TextArea contract or a UI-only PR' }],
+  [
+    'TextInput',
+    { styleProps: ['style'], alternative: 'TextInput variant/tone props or a UI-only PR' },
+  ],
   ['RadioOption', { styleProps: ['style'], alternative: 'RadioOption contract or a UI-only PR' }],
   [
     'StateView',
@@ -67,11 +71,11 @@ function moduleName(source, filename) {
     : normalized;
   const match =
     resolved.match(
-      /(?:^|\/)apps\/app\/src\/components\/ui\/(Avatar|Button|IconButton|TextField|RadioGroup|StateView)(?:\.[cm]?[jt]sx?)?$/,
+      /(?:^|\/)apps\/app\/src\/components\/ui\/(Avatar|Button|IconButton|TextField|TextInput|RadioGroup|StateView)(?:\.[cm]?[jt]sx?)?$/,
     ) ??
     (normalized.startsWith('@/components/ui/')
       ? normalized.match(
-          /(?:^|\/)components\/ui\/(Avatar|Button|IconButton|TextField|RadioGroup|StateView)(?:\.[cm]?[jt]sx?)?$/,
+          /(?:^|\/)components\/ui\/(Avatar|Button|IconButton|TextField|TextInput|RadioGroup|StateView)(?:\.[cm]?[jt]sx?)?$/,
         )
       : undefined);
   if (match) {

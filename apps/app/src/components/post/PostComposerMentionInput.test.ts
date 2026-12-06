@@ -355,7 +355,7 @@ test('desktop and mobile body inputs omit observed selection and apply only a on
   };
 
   for (const { Component, hostType, platformOS } of [
-    { Component: PostComposer, hostType: 'TextArea', platformOS: 'web' },
+    { Component: PostComposer, hostType: 'TextInput', platformOS: 'web' },
     {
       Component: MobileFullscreenComposerShellCandidate,
       hostType: 'TextInput',

@@ -3,8 +3,18 @@ import { before, mock, test } from 'node:test';
 import { createElement } from 'react';
 import { act, create } from 'react-test-renderer';
 import type { ElementType } from 'react';
-import type { ReactTestRenderer } from 'react-test-renderer';
+import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import type * as TextFieldModule from './TextField';
+
+// 테두리와 포커스 링은 입력을 감싸는 상자 View가 그리므로 입력의 가장 가까운 View를 읽는다.
+const boxStyleOf = (input: ReactTestInstance) => {
+  let node = input.parent;
+  while (node && (node.type as unknown) !== 'View') {
+    node = node.parent;
+  }
+  assert.ok(node);
+  return Object.assign({}, ...node.props.style.flat().filter(Boolean));
+};
 
 const mockModule = (specifier: string | URL, exports: object) =>
   mock.module(specifier, {
@@ -99,7 +109,7 @@ test('focused TextField keeps the default inner border and semantic focus ring o
     await act(async () => input?.props.onFocus({}));
     const focusedInput = renderer?.root.findByType(TextInputHost);
     assert.ok(focusedInput);
-    const style = Object.assign({}, ...focusedInput.props.style.flat().filter(Boolean));
+    const style = boxStyleOf(focusedInput);
     assert.equal(style.borderColor, 'border', platform);
     assert.equal(style.borderWidth, 2, platform);
     assert.equal(style.outlineColor, 'focus-ring', platform);
@@ -129,7 +139,7 @@ test('focused error TextField uses a danger ring without changing the inner bord
     await act(async () => input?.props.onFocus({}));
     const focusedInput = renderer?.root.findByType(TextInputHost);
     assert.ok(focusedInput);
-    const style = Object.assign({}, ...focusedInput.props.style.flat().filter(Boolean));
+    const style = boxStyleOf(focusedInput);
     assert.equal(style.borderColor, 'border', platform);
     assert.equal(style.borderWidth, 2, platform);
     assert.equal(style.outlineColor, 'danger-border', platform);
