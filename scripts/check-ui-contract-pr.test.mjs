@@ -840,9 +840,9 @@ describe('check-ui-contract-pr', () => {
     const root = await createRepository({
       [CHECKER_PATH]: 'export {};\n',
       'scripts/ui-contract-legacy.json':
-        '{"version":1,"entries":{"apps/app/src/components/Feature.tsx::Feature::style::color::String:\'red\'":{"occurrences":1,"reason":"legacy","reference":"docs/design/x.md"}}}\n',
+        '{"version":1,"entries":{"apps/app/src/components/Feature.tsx::TextField::style::color::String:\'red\'":{"occurrences":1,"reason":"legacy","reference":"docs/design/x.md"}}}\n',
       'apps/app/src/components/Feature.tsx':
-        "export const Feature = () => <Feature style={{ color: 'red', margin: 1 }} />;\n",
+        "export const Feature = () => <TextField style={{ color: 'red', margin: 1 }} />;\n",
     });
     await writeRepositoryFile(
       root,
@@ -852,7 +852,7 @@ describe('check-ui-contract-pr', () => {
     await writeRepositoryFile(
       root,
       'apps/app/src/components/Feature.tsx',
-      'export const Feature = () => <Feature style={{ margin: 1 }} />;\n',
+      'export const Feature = () => <TextField style={{ margin: 1 }} />;\n',
     );
     commit(root, 'legacy cleanup');
     const result = checkPullRequest({ ...refs(root), cwd: root });
@@ -1014,8 +1014,8 @@ describe('check-ui-contract-pr', () => {
   });
 
   it('matches legacy cleanup by visual fingerprint while retaining duplicate values', async () => {
-    const redKey = "apps/app/src/components/Feature.tsx::Feature::style::color::String:'red'";
-    const blueKey = "apps/app/src/components/Feature.tsx::Feature::style::color::String:'blue'";
+    const redKey = "apps/app/src/components/Feature.tsx::TextField::style::color::String:'red'";
+    const blueKey = "apps/app/src/components/Feature.tsx::TextField::style::color::String:'blue'";
     const root = await createRepository({
       [CHECKER_PATH]: 'export {};\n',
       'scripts/ui-contract-legacy.json': JSON.stringify({
@@ -1026,7 +1026,7 @@ describe('check-ui-contract-pr', () => {
         },
       }),
       'apps/app/src/components/Feature.tsx':
-        "export const Feature = () => <><Feature style={{ color: 'red' }} /><Feature style={{ color: 'blue' }} /><Feature style={{ color: 'blue' }} /></>;\n",
+        "export const Feature = () => <><TextField style={{ color: 'red' }} /><TextField style={{ color: 'blue' }} /><TextField style={{ color: 'blue' }} /></>;\n",
     });
     await writeRepositoryFile(
       root,
@@ -1041,11 +1041,94 @@ describe('check-ui-contract-pr', () => {
     await writeRepositoryFile(
       root,
       'apps/app/src/components/Feature.tsx',
-      "export const Feature = () => <><Feature style={{ color: 'blue' }} /><Feature style={{ color: 'blue' }} /></>;\n",
+      "export const Feature = () => <><TextField style={{ color: 'blue' }} /><TextField style={{ color: 'blue' }} /></>;\n",
     );
     commit(root, 'remove one exact legacy visual value');
     const result = checkPullRequest({ ...refs(root), cwd: root });
     assert.deepEqual(result.errors, []);
+  });
+
+  const rawAndLegacyBase = [
+    "import { TextInput } from 'react-native';",
+    "import { TextField } from '@/components/ui/TextField';",
+    "export const Feature = () => <><TextField style={{ color: 'red' }} /><TextInput style={{ color: 'blue' }} /></>;",
+    '',
+  ].join('\n');
+  const redLegacyKey = "apps/app/src/components/Feature.tsx::TextField::style::color::String:'red'";
+  const legacySnapshot = (occurrences) =>
+    JSON.stringify({
+      version: 1,
+      entries: occurrences
+        ? { [redLegacyKey]: { occurrences, reason: 'legacy red', reference: 'docs/design/x.md' } }
+        : {},
+    });
+
+  it('allows legacy narrowing together with a raw primitive visual cleanup in the same file', async () => {
+    const root = await createRepository({
+      [CHECKER_PATH]: 'export {};\n',
+      'scripts/ui-contract-legacy.json': legacySnapshot(1),
+      'apps/app/src/components/Feature.tsx': rawAndLegacyBase,
+    });
+    await writeRepositoryFile(root, 'scripts/ui-contract-legacy.json', legacySnapshot(0));
+    await writeRepositoryFile(
+      root,
+      'apps/app/src/components/Feature.tsx',
+      [
+        "import { TextInput } from 'react-native';",
+        "import { TextField } from '@/components/ui/TextField';",
+        'export const Feature = () => <><TextField /><TextInput /></>;',
+        '',
+      ].join('\n'),
+    );
+    commit(root, 'clean up legacy field and raw input');
+    const result = checkPullRequest({ ...refs(root), cwd: root });
+    assert.deepEqual(result.errors, []);
+  });
+
+  it('rejects a legacy cleanup when the same file gains a new visual entry', async () => {
+    const root = await createRepository({
+      [CHECKER_PATH]: 'export {};\n',
+      'scripts/ui-contract-legacy.json': legacySnapshot(1),
+      'apps/app/src/components/Feature.tsx': rawAndLegacyBase,
+    });
+    await writeRepositoryFile(root, 'scripts/ui-contract-legacy.json', legacySnapshot(0));
+    await writeRepositoryFile(
+      root,
+      'apps/app/src/components/Feature.tsx',
+      [
+        "import { TextInput } from 'react-native';",
+        "import { TextField } from '@/components/ui/TextField';",
+        "export const Feature = () => <><TextField /><TextInput style={{ color: 'blue' }} /><TextInput style={{ backgroundColor: 'green' }} /></>;",
+        '',
+      ].join('\n'),
+    );
+    commit(root, 'clean up legacy field and add a visual');
+    const result = checkPullRequest({ ...refs(root), cwd: root });
+    assert.notDeepEqual(result.errors, []);
+    assert.ok(result.errors.some((error) => error.includes('Feature.tsx')));
+  });
+
+  it('rejects a legacy cleanup whose removed entries do not match the legacy reduction', async () => {
+    const twoRed =
+      "export const Feature = () => <><TextField style={{ color: 'red' }} /><TextField style={{ color: 'red' }} /></>;\n";
+    const oneRed = "export const Feature = () => <><TextField style={{ color: 'red' }} /></>;\n";
+    const none = 'export const Feature = () => <TextField />;\n';
+    const cases = [
+      { name: 'more removed than reduced', legacyBefore: 1, base: twoRed, head: none },
+      { name: 'fewer removed than reduced', legacyBefore: 2, base: oneRed, head: none },
+    ];
+    for (const { name, legacyBefore, base, head } of cases) {
+      const root = await createRepository({
+        [CHECKER_PATH]: 'export {};\n',
+        'scripts/ui-contract-legacy.json': legacySnapshot(legacyBefore),
+        'apps/app/src/components/Feature.tsx': base,
+      });
+      await writeRepositoryFile(root, 'scripts/ui-contract-legacy.json', legacySnapshot(0));
+      await writeRepositoryFile(root, 'apps/app/src/components/Feature.tsx', head);
+      commit(root, name);
+      const result = checkPullRequest({ ...refs(root), cwd: root });
+      assert.notDeepEqual(result.errors, [], name);
+    }
   });
 });
 

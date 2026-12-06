@@ -30,7 +30,7 @@ const GESTURE_HANDLER_PRIMITIVES = new Set([
   'TextInput',
 ]);
 
-const RAW_PRIMITIVE_SOURCES = new Map([
+export const RAW_PRIMITIVE_SOURCES = new Map([
   ['react-native', RAW_PRIMITIVES],
   ['react-native-gesture-handler', GESTURE_HANDLER_PRIMITIVES],
 ]);
@@ -41,7 +41,7 @@ const LUCIDE_SOURCE = 'lucide-react-native';
 const VISUAL_STYLE_KEY =
   /^(?:color|background(?:Color|Image)?|border(?:$|[A-Z])|font(?:$|[A-Z])|shadow(?:$|[A-Z])|opacity$|outline(?:$|[A-Z]))/;
 
-const COMPONENTS = new Map([
+export const COMPONENTS = new Map([
   ['Button', { styleProps: ['style'], alternative: 'Button tone/size props' }],
   [
     'IconButton',
