@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { useToast } from '@/components/ui/ToastProvider';
+import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
 import { useTheme } from '@/theme/ThemeProvider';
 import type { RefObject } from 'react';
 import type { StyleProp, View as NativeView, ViewStyle } from 'react-native';
@@ -51,14 +52,11 @@ export function PaginationSurface({
   return (
     <View ref={endRef} style={style}>
       <LoadingIndicator accessibilityLabel={loadingLabel} color={theme.foregroundSecondary} />
-      <Text accessibilityLiveRegion="polite" style={styles.srOnly}>
-        {loadingLabel}
-      </Text>
+      <VisuallyHidden accessibilityLiveRegion="polite">{loadingLabel}</VisuallyHidden>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   sentinel: { height: 1 },
-  srOnly: { height: 1, left: 0, overflow: 'hidden', position: 'absolute', top: 0, width: 1 },
 });

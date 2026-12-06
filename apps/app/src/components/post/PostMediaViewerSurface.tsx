@@ -15,6 +15,7 @@ import {
 import { PostContentPrivacyBoundary } from '@/components/post/PostContentPrivacyBoundary';
 import { IconButton } from '@/components/ui/IconButton';
 import { Toast } from '@/components/ui/Toast';
+import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
 import { useReducedMotion, useTheme } from '@/theme/ThemeProvider';
 import { borderWidths, radius, space, textStyles } from '@/theme/tokens';
 import { useToastMotion } from '@/theme/useOverlayMotion';
@@ -381,14 +382,13 @@ export function PostMediaViewerSurface({
 
           {navigable ? (
             <>
-              <Text
+              <VisuallyHidden
                 accessibilityLiveRegion="polite"
                 role="status"
-                style={styles.screenReaderOnly}
                 testID="post-media-viewer-position"
               >
                 {`${currentIndex + 1} / ${media.length}`}
-              </Text>
+              </VisuallyHidden>
               {multiple ? (
                 <View
                   aria-hidden
@@ -728,7 +728,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     ...textStyles.uiLabelM,
   },
-  screenReaderOnly: { height: 1, opacity: 0, position: 'absolute', width: 1 },
   loadingFallback: { color: '#ffffff', ...textStyles.uiLabelL },
   status: {
     alignItems: 'center',

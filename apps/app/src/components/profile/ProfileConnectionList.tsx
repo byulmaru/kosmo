@@ -1,9 +1,10 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { graphql, usePaginationFragment } from 'react-relay';
 import { usePaginationScrollRegistration } from '@/components/pagination/PaginationScrollView';
 import { PaginationSurface } from '@/components/pagination/PaginationSurface';
 import { useAutomaticPagination } from '@/components/pagination/useAutomaticPagination';
 import { Skeleton, StateView } from '@/components/ui/StateView';
+import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
 import { useTheme } from '@/theme/ThemeProvider';
 import { layoutRecipes, spacing } from '@/theme/tokens';
 import { ProfileListItem } from './ProfileListItem';
@@ -115,9 +116,7 @@ export function ProfileConnectionListState({
               </View>
             ))}
           </View>
-          <Text accessibilityLiveRegion="polite" style={styles.srOnly}>
-            {text.loadingLabel}
-          </Text>
+          <VisuallyHidden accessibilityLiveRegion="polite">{text.loadingLabel}</VisuallyHidden>
         </>
       ) : (
         <StateView
@@ -263,12 +262,4 @@ const styles = StyleSheet.create({
   },
   avatarSkeleton: { borderWidth: 1 },
   skeletonCopy: { flex: 1, gap: spacing.sm, minWidth: 0 },
-  srOnly: {
-    height: 1,
-    left: 0,
-    overflow: 'hidden',
-    position: 'absolute',
-    top: 0,
-    width: 1,
-  },
 });

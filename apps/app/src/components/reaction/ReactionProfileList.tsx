@@ -3,6 +3,7 @@ import { AccessibilityInfo, Platform, StyleSheet, Text, View } from 'react-nativ
 import { PaginationSurface } from '@/components/pagination/PaginationSurface';
 import { ProfileListItem } from '@/components/profile/ProfileListItem';
 import { StateView } from '@/components/ui/StateView';
+import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fontFamilies, spacing, typography } from '@/theme/tokens';
 import type React from 'react';
@@ -68,13 +69,12 @@ export function ReactionProfileList({
   return (
     <View style={styles.root}>
       {presentation === 'route' ? (
-        <Text
+        <VisuallyHidden
           accessibilityLiveRegion="polite"
           role={Platform.OS === 'web' ? 'status' : undefined}
-          style={styles.srOnly}
         >
           {announcement}
-        </Text>
+        </VisuallyHidden>
       ) : (
         <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
           반응한 사람
@@ -137,7 +137,6 @@ export function ReactionProfileList({
 const styles = StyleSheet.create({
   root: { gap: spacing.md },
   title: { fontFamily: fontFamilies.ui, fontWeight: '700', ...typography.lg },
-  srOnly: { height: 1, left: 0, overflow: 'hidden', position: 'absolute', top: 0, width: 1 },
   item: { alignItems: 'center', flexDirection: 'row' },
   itemReaction: { fontSize: 20, lineHeight: 24, marginLeft: spacing.lg },
   itemSeparator: { borderBottomWidth: 1 },

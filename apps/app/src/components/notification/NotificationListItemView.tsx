@@ -5,6 +5,7 @@ import { PostContentPrivacyBoundary } from '@/components/post/PostContentPrivacy
 import { PostMediaImage } from '@/components/post/PostMediaImage';
 import { Avatar } from '@/components/ui/Avatar';
 import { TimestampText } from '@/components/ui/TimestampText';
+import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
 import { useTheme } from '@/theme/ThemeProvider';
 import { borderWidths, radius, space, textStyles } from '@/theme/tokens';
 import { notificationKindPresentations } from './notificationKindPresentation';
@@ -140,7 +141,7 @@ export function NotificationListItemView(props: NotificationListItemViewProps) {
           <SourceUnavailableNotificationTarget {...props} />
         ) : isPostNotificationChild(props) ? (
           <>
-            {unread ? <Text style={styles.srOnly}>읽지 않은 알림</Text> : null}
+            {unread ? <VisuallyHidden>읽지 않은 알림</VisuallyHidden> : null}
             <View style={styles.replyInset} testID="reply-notification-inset">
               {props.children}
             </View>
@@ -196,7 +197,7 @@ function SourceUnavailableNotificationTarget({
       <View style={styles.sourceUnavailableSummary}>
         <Text style={[styles.copy, { color: theme.foregroundPrimary }]}>{label}</Text>
         <TimestampText style={styles.time}>{timestamp}</TimestampText>
-        {unread ? <Text style={styles.srOnly}>읽지 않은 알림</Text> : null}
+        {unread ? <VisuallyHidden>읽지 않은 알림</VisuallyHidden> : null}
       </View>
     </View>
   );
@@ -529,7 +530,6 @@ const styles = StyleSheet.create({
     paddingLeft: Platform.OS === 'web' ? space[12] : space[8],
     paddingRight: Platform.OS === 'web' ? space[24] : space[8],
   },
-  srOnly: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', left: 0, top: 0 },
   row: {
     flexDirection: 'row',
     alignItems: 'flex-start',

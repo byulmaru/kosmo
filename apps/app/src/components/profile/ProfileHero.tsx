@@ -16,6 +16,7 @@ import { NavigationLink } from '@/components/shell/NavigationLink';
 import { Avatar } from '@/components/ui/Avatar';
 import { Skeleton } from '@/components/ui/StateView';
 import { useToast } from '@/components/ui/ToastProvider';
+import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
 import { getPublicWebOrigin } from '@/config/origin';
 import { useSession } from '@/session/SessionProvider';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -139,9 +140,9 @@ export function ProfileHero({
           <Skeleton height={16} width="30%" />
           <Skeleton height={16} width="70%" />
         </View>
-        <Text accessibilityLiveRegion="polite" style={styles.srOnly}>
+        <VisuallyHidden accessibilityLiveRegion="polite">
           프로필을 불러오는 중입니다.
-        </Text>
+        </VisuallyHidden>
       </View>
     );
   }
@@ -417,12 +418,4 @@ const styles = StyleSheet.create({
   count: textStyles.uiLabelM,
   countLabel: textStyles.uiCopyM,
   skeletonCopy: { gap: space[8], paddingHorizontal: space[16], paddingTop: space[8] },
-  srOnly: {
-    height: 1,
-    left: 0,
-    overflow: 'hidden',
-    position: 'absolute',
-    top: 0,
-    width: 1,
-  },
 });

@@ -1,4 +1,5 @@
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontFamilies, spacing, typography } from '../theme/tokens';
 import { BrandLogo } from './BrandLogo';
@@ -73,9 +74,7 @@ export function PageHeaderView(props: PageHeaderProps) {
             ) : (
               mark
             )}
-            <Text accessibilityRole="header" style={styles.srOnly}>
-              {props.accessibilityLabel}
-            </Text>
+            <VisuallyHidden accessibilityRole="header">{props.accessibilityLabel}</VisuallyHidden>
           </View>
           <View style={styles.brandActionSlot} testID="page-header-trailing-slot">
             {props.trailing}
@@ -154,12 +153,5 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     marginLeft: 'auto',
     zIndex: 1,
-  },
-  srOnly: {
-    height: 1,
-    overflow: 'hidden',
-    pointerEvents: 'none',
-    position: 'absolute',
-    width: 1,
   },
 });

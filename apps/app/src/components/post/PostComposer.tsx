@@ -25,6 +25,7 @@ import { Circle, Svg } from 'react-native-svg';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
 import { TextArea, TextField } from '@/components/ui/TextField';
+import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
 import { useElevation, useTheme } from '@/theme/ThemeProvider';
 import {
   borderWidths,
@@ -557,9 +558,9 @@ export function PostComposer({
         >
           {remaining.toLocaleString('ko-KR')}
         </Text>
-        <Text nativeID={remainingDescriptionId} style={styles.remainingDescription}>
+        <VisuallyHidden nativeID={remainingDescriptionId}>
           남은 글자 수 {remaining.toLocaleString('ko-KR')}자
-        </Text>
+        </VisuallyHidden>
         {surface === 'overlay' ? <ProgressRing remaining={remaining} /> : null}
         {showSubmit ? (
           <Button
@@ -1166,9 +1167,9 @@ export function MobileFullscreenComposerShellCandidate({
           >
             {remaining.toLocaleString('ko-KR')}
           </Text>
-          <Text nativeID={remainingDescriptionId} style={styles.remainingDescription}>
+          <VisuallyHidden nativeID={remainingDescriptionId}>
             남은 글자 수 {remaining.toLocaleString('ko-KR')}자
-          </Text>
+          </VisuallyHidden>
           <ProgressRing remaining={remaining} />
         </View>
       </View>
@@ -1529,7 +1530,6 @@ const styles = StyleSheet.create({
   railBody: { maxHeight: railBodyMaxHeight },
   railMedia: { paddingBottom: space[12], paddingHorizontal: space[12], paddingTop: space[12] },
   remaining: { width: 40, ...textStyles.uiCopyS, textAlign: 'right' },
-  remainingDescription: { height: 1, opacity: 0, position: 'absolute', width: 1 },
   root: { gap: space[16], padding: space[16] },
   submit: { alignItems: 'center', flexDirection: 'row', gap: space[8] },
   textBody: { minHeight: 184 },

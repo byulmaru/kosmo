@@ -1,4 +1,4 @@
-import { Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { PageHeader } from '@/components/PageHeader';
 import { PaginationSurface } from '@/components/pagination/PaginationSurface';
 import { PostActionAuthenticationProvider } from '@/components/post/PostActionAuthentication';
@@ -7,6 +7,7 @@ import { PostListItem } from '@/components/post/PostListItem';
 import { PostMediaViewerHostProvider } from '@/components/post/PostMediaViewerHost';
 import { getShellLayout } from '@/components/shell/shellLayout';
 import { Skeleton, StateView } from '@/components/ui/StateView';
+import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
 import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
 import type { ReactNode } from 'react';
@@ -139,9 +140,9 @@ function BookmarkListSkeleton() {
           </View>
         ))}
       </View>
-      <Text accessibilityLiveRegion="polite" style={styles.srOnly}>
+      <VisuallyHidden accessibilityLiveRegion="polite">
         북마크 목록을 불러오는 중입니다.
-      </Text>
+      </VisuallyHidden>
     </View>
   );
 }
@@ -188,5 +189,4 @@ const styles = StyleSheet.create({
   state: { alignItems: 'center', gap: spacing.sm, padding: spacing.xxxl },
   actionButton: { minHeight: 44 },
   pagination: { alignItems: 'center', padding: spacing.lg },
-  srOnly: { height: 1, left: 0, overflow: 'hidden', position: 'absolute', top: 0, width: 1 },
 });
