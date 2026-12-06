@@ -52,8 +52,8 @@ export const MenuItemTopDividerAndFocus: Story = {
   args: { title: '첫째' },
   render: () => (
     <View role="menu">
-      <ListItem title="첫째" variant="menuitem" />
-      <ListItem divider dividerEdge="top" title="둘째" variant="menuitem" />
+      <ListItem title="첫째" variant="menuitem" onPress={fn()} />
+      <ListItem divider dividerEdge="top" title="둘째" variant="menuitem" onPress={fn()} />
     </View>
   ),
   play: async ({ canvasElement }) => {
