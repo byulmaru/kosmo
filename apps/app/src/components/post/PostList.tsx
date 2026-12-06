@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useRef } from 'react';
-import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { graphql, useFragment, usePaginationFragment } from 'react-relay';
 import { InfiniteList } from '@/components/pagination/InfiniteList';
 import { usePaginationScrollContext } from '@/components/pagination/PaginationScrollView';
@@ -7,6 +7,7 @@ import { getShellLayout } from '@/components/shell/shellLayout';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { Skeleton, StateView } from '@/components/ui/StateView';
 import { useToast } from '@/components/ui/ToastProvider';
+import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
 import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
 import { PostActionAuthenticationProvider } from './PostActionAuthentication';
@@ -461,9 +462,9 @@ export const PostList = memo(function PostList({
                       accessibilityLabel="게시글을 더 불러오는 중"
                       color={theme.foregroundSecondary}
                     />
-                    <Text accessibilityLiveRegion="polite" style={styles.srOnly}>
+                    <VisuallyHidden accessibilityLiveRegion="polite">
                       게시글을 더 불러오는 중입니다.
-                    </Text>
+                    </VisuallyHidden>
                   </View>
                 ) : null
               }
@@ -513,9 +514,9 @@ function PostListSkeleton() {
           </View>
         ))}
       </View>
-      <Text accessibilityLiveRegion="polite" style={styles.srOnly}>
+      <VisuallyHidden accessibilityLiveRegion="polite">
         게시글 목록을 불러오는 중입니다.
-      </Text>
+      </VisuallyHidden>
     </View>
   );
 }
@@ -561,12 +562,4 @@ const styles = StyleSheet.create({
   skeletonHeader: { gap: spacing.sm },
   skeletonBody: { gap: 10, marginTop: spacing.md },
   state: { alignItems: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.xxxl },
-  srOnly: {
-    height: 1,
-    left: 0,
-    overflow: 'hidden',
-    position: 'absolute',
-    top: 0,
-    width: 1,
-  },
 });

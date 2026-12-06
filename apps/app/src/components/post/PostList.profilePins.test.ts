@@ -15,7 +15,7 @@ import {
 } from 'relay-runtime';
 import query from '../../app/(tabs)/(profile)/[profileHandle]/__generated__/ProfilePostListPageQuery.graphql';
 import type { ReactNode } from 'react';
-import type { ReactTestRenderer } from 'react-test-renderer';
+import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import type { GraphQLResponse } from 'relay-runtime';
 import type { ProfilePostListPageQuery } from '../../app/(tabs)/(profile)/[profileHandle]/__generated__/ProfilePostListPageQuery.graphql';
 import type { ProfilePinAction_post$key } from './__generated__/ProfilePinAction_post.graphql';
@@ -137,6 +137,9 @@ afterEach(async () => {
   requests.length = 0;
   activeActionPostId = null;
 });
+function textOf(node: ReactTestInstance): string {
+  return node.children.map((child) => (typeof child === 'string' ? child : textOf(child))).join('');
+}
 function Harness() {
   const data = Relay.useLazyLoadQuery<ProfilePostListPageQuery>(
     query,
@@ -420,7 +423,7 @@ for (const reduced of [false, true]) {
       (node) => node.props.accessibilityLiveRegion === 'polite',
     );
     assert.ok(announcement);
-    assert.equal(announcement.props.children, '게시글을 더 불러오는 중입니다.');
+    assert.equal(textOf(announcement), '게시글을 더 불러오는 중입니다.');
 
     await respond({
       node: {

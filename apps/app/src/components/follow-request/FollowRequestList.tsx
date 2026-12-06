@@ -4,6 +4,7 @@ import { ConnectionHandler } from 'relay-runtime';
 import { PageHeader } from '@/components/PageHeader';
 import { useAutomaticPagination } from '@/components/pagination/useAutomaticPagination';
 import { Skeleton, StateView } from '@/components/ui/StateView';
+import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fontFamilies, spacing, typography } from '@/theme/tokens';
 import { FollowRequestListItem } from './FollowRequestListItem';
@@ -129,9 +130,9 @@ export function FollowRequestListState({
             ))}
           </View>
           {loadingAnnouncement ? (
-            <Text accessibilityLiveRegion="polite" style={styles.srOnly}>
+            <VisuallyHidden accessibilityLiveRegion="polite">
               팔로워 요청을 불러오는 중입니다.
-            </Text>
+            </VisuallyHidden>
           ) : null}
         </>
       ) : (
@@ -170,12 +171,4 @@ const styles = StyleSheet.create({
   },
   avatarSkeleton: { borderWidth: 1 },
   skeletonCopy: { flex: 1, gap: spacing.sm, minWidth: 0 },
-  srOnly: {
-    height: 1,
-    left: 0,
-    overflow: 'hidden',
-    position: 'absolute',
-    top: 0,
-    width: 1,
-  },
 });

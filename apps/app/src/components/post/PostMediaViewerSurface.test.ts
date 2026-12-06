@@ -1377,7 +1377,7 @@ describe('PostMediaViewerSurface', () => {
     );
     assert.ok(byTestId('post-media-viewer-compact-detail'));
     assert.ok(findByLabel('다음 이미지'));
-    assert.equal(byTestId('post-media-viewer-position').children.join(''), '1 / 4');
+    assert.equal(textOf(byTestId('post-media-viewer-position')), '1 / 4');
 
     await act(async () => getToast()?.action.onPress());
     assert.notEqual(image(), first);
@@ -1402,7 +1402,7 @@ describe('PostMediaViewerSurface', () => {
     });
     assert.equal(getToast(), null);
     assert.equal(image(), second);
-    assert.equal(byTestId('post-media-viewer-position').children.join(''), '2 / 4');
+    assert.equal(textOf(byTestId('post-media-viewer-position')), '2 / 4');
     await act(async () => image().props.onError());
     await render({ currentIndex: 0 });
     assert.equal(getToast(), null, 'A로 돌아오면 이전 오류 이력 없이 다시 요청한다');
@@ -1453,7 +1453,7 @@ describe('PostMediaViewerSurface', () => {
     assert.ok(image().props.source?.uri, '같은 Media를 재사용하는 새 revision은 다시 로드한다');
     assert.equal(queryByTestId('post-media-viewer-error-toast'), null);
     assert.equal(findByLabel('이미지 뷰어 닫기'), close);
-    assert.equal(byTestId('post-media-viewer-position').children.join(''), '2 / 4');
+    assert.equal(textOf(byTestId('post-media-viewer-position')), '2 / 4');
     await act(async () => oldError());
     assert.ok(image().props.source?.uri);
     await render();
@@ -1502,7 +1502,7 @@ describe('PostMediaViewerSurface', () => {
     assert.ok(findByLabel('이미지 뷰어 닫기'));
     assert.ok(findByLabel('이전 이미지'));
     assert.ok(findByLabel('다음 이미지'));
-    assert.equal(byTestId('post-media-viewer-position').children.join(''), '2 / 4');
+    assert.equal(textOf(byTestId('post-media-viewer-position')), '2 / 4');
   });
 
   it('단일 Media에서는 visual navigation과 counter를 숨긴다', async () => {
@@ -1511,7 +1511,7 @@ describe('PostMediaViewerSurface', () => {
     assert.equal(queryByLabel('이전 이미지'), null);
     assert.equal(queryByLabel('다음 이미지'), null);
     assert.equal(queryByTestId('post-media-viewer-counter'), null);
-    assert.equal(byTestId('post-media-viewer-position').children.join(''), '1 / 1');
+    assert.equal(textOf(byTestId('post-media-viewer-position')), '1 / 1');
   });
 
   it('첫·중간·마지막 위치에서 비순환 경계와 disabled callback을 지킨다', async () => {
@@ -1556,7 +1556,7 @@ describe('PostMediaViewerSurface', () => {
 
     assert.deepEqual(args, [[], [], []]);
     assert.ok(queryByType('Image'));
-    assert.equal(byTestId('post-media-viewer-position').children.join(''), '2 / 4');
+    assert.equal(textOf(byTestId('post-media-viewer-position')), '2 / 4');
   });
 
   it('Web blank-stage click and iOS image-stage blank tap use the existing close callback', async () => {
@@ -2002,6 +2002,11 @@ function byRole(role: string): ReactTestInstance {
 
 function rendered(type: string): ReactTestInstance[] {
   return renderer?.root.findAll((node) => node.type === type) ?? [];
+}
+
+// VisuallyHidden은 ui/Text 조합을 거치므로 문자열이 한 단계 아래에 있다.
+function textOf(node: ReactTestInstance): string {
+  return node.children.map((child) => (typeof child === 'string' ? child : textOf(child))).join('');
 }
 
 function textContents(): string[] {

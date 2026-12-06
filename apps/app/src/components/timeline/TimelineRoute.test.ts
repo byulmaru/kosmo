@@ -5,7 +5,7 @@ import { createElement } from 'react';
 import { act, create } from 'react-test-renderer';
 import { ConnectionHandler, ROOT_ID } from 'relay-runtime';
 import type { ComponentType, ReactNode } from 'react';
-import type { ReactTestRenderer } from 'react-test-renderer';
+import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -30,6 +30,10 @@ let width = 390;
 let boundaryState: 'content' | 'loading' = 'content';
 let routeTimeline = 'local';
 let renderer: ReactTestRenderer | undefined;
+
+function textOf(node: ReactTestInstance): string {
+  return node.children.map((child) => (typeof child === 'string' ? child : textOf(child))).join('');
+}
 const shellChrome = {
   navigationDrawerOpen: false,
   openNavigationDrawer: () => {
@@ -163,10 +167,12 @@ test('Native 타임라인 파라미터가 Local 또는 Federated이면 같은 ro
     renderer = create(createElement(HomeScreen));
   });
 
-  const timelineHeading = () =>
-    renderer!.root
+  const timelineHeading = () => {
+    const heading = renderer!.root
       .findAll((node) => (node.type as unknown) === 'Text')
-      .find((node) => node.props.accessibilityRole === 'header')?.props.children;
+      .find((node) => node.props.accessibilityRole === 'header');
+    return heading && textOf(heading);
+  };
   assert.equal(timelineHeading(), '로컬');
 
   routeTimeline = 'federated';
@@ -192,9 +198,7 @@ test('모바일 Web route는 로딩부터 콘텐츠까지 자기 메뉴와 단�
       );
       const headings = renderer!.root
         .findAll((node) => (node.type as unknown) === 'Text')
-        .filter(
-          (node) => node.props.accessibilityRole === 'header' && node.props.children === title,
-        );
+        .filter((node) => node.props.accessibilityRole === 'header' && textOf(node) === title);
       assert.equal(headings.length, 1);
       const menu = renderer!.root
         .findAll((node) => (node.type as unknown) === 'Pressable')

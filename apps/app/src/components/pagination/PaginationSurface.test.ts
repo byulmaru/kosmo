@@ -25,6 +25,7 @@ const mockModule = (specifier: string | URL, exports: object) =>
 
 mockModule('react-native', {
   ActivityIndicator: SpinnerHost,
+  Platform: { OS: 'ios' },
   StyleSheet: { create: (styles: object) => styles },
   Text: TextHost,
   View: ViewHost,

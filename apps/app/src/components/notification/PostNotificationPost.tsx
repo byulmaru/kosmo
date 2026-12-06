@@ -12,6 +12,7 @@ import { ProfileNameBlock } from '@/components/profile/ProfileNameBlock';
 import { NavigationLink } from '@/components/shell/NavigationLink';
 import { Avatar } from '@/components/ui/Avatar';
 import { TimestampText } from '@/components/ui/TimestampText';
+import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
 import { formatTimelineTimestamp } from '@/lib/date';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radii, spacing, textStyles } from '@/theme/tokens';
@@ -94,7 +95,7 @@ export function PostNotificationPost({
   return (
     <>
       <View role="article" style={styles.root} testID={`${kind}-notification-post`}>
-        <Text style={styles.srOnly}>{label}</Text>
+        <VisuallyHidden>{label}</VisuallyHidden>
         <NotificationKindRail
           accessibilityLabel={`${label} 게시글로 이동`}
           href={detailHref}
@@ -174,7 +175,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     minWidth: 0,
   },
-  srOnly: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', left: 0, top: 0 },
   content: { flex: 1, gap: spacing.xs, minWidth: 0 },
   header: {
     alignItems: 'center',

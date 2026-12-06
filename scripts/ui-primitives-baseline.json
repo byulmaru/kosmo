@@ -29,7 +29,7 @@
     },
     "apps/app/src/components/PageHeaderView.tsx": {
       "visual-style": 6,
-      "raw-primitive": 3
+      "raw-primitive": 2
     },
     "apps/app/src/components/Splash.tsx": {
       "visual-style": 3,
@@ -40,8 +40,7 @@
       "visual-style": 1
     },
     "apps/app/src/components/bookmark/BookmarkList.tsx": {
-      "visual-style": 4,
-      "raw-primitive": 1
+      "visual-style": 4
     },
     "apps/app/src/components/content-report/ContentReportForm.tsx": {
       "raw-primitive": 5,
@@ -57,22 +56,21 @@
     },
     "apps/app/src/components/follow-request/FollowRequestList.tsx": {
       "visual-style": 9,
-      "raw-primitive": 2
+      "raw-primitive": 1
     },
     "apps/app/src/components/notification/NotificationLinkTarget.tsx": {
       "raw-primitive": 1,
       "visual-style": 5
     },
     "apps/app/src/components/notification/NotificationList.tsx": {
-      "visual-style": 4,
-      "raw-primitive": 1
+      "visual-style": 4
     },
     "apps/app/src/components/notification/NotificationListItemView.tsx": {
       "visual-style": 16,
-      "raw-primitive": 11
+      "raw-primitive": 9
     },
     "apps/app/src/components/notification/PostNotificationPost.tsx": {
-      "raw-primitive": 4,
+      "raw-primitive": 3,
       "visual-style": 3
     },
     "apps/app/src/components/onboarding/FirstProfileOnboardingFrame.tsx": {
@@ -85,9 +83,6 @@
     },
     "apps/app/src/components/onboarding/FirstProfileTagDiscoveryRoute.tsx": {
       "visual-style": 2,
-      "raw-primitive": 1
-    },
-    "apps/app/src/components/pagination/PaginationSurface.tsx": {
       "raw-primitive": 1
     },
     "apps/app/src/components/post/ComposerMediaEditor.tsx": {
@@ -106,8 +101,8 @@
       "visual-style": 8
     },
     "apps/app/src/components/post/PostComposer.tsx": {
-      "visual-style": 66,
-      "raw-primitive": 18
+      "visual-style": 65,
+      "raw-primitive": 16
     },
     "apps/app/src/components/post/PostComposerHost.tsx": {
       "visual-style": 14,
@@ -156,7 +151,6 @@
       "visual-style": 14
     },
     "apps/app/src/components/post/PostList.tsx": {
-      "raw-primitive": 2,
       "visual-style": 4
     },
     "apps/app/src/components/post/PostListItem.tsx": {
@@ -176,8 +170,8 @@
       "visual-style": 11
     },
     "apps/app/src/components/post/PostMediaViewerSurface.tsx": {
-      "raw-primitive": 9,
-      "visual-style": 19
+      "raw-primitive": 8,
+      "visual-style": 18
     },
     "apps/app/src/components/post/PostRequestCard.tsx": {
       "visual-style": 11,
@@ -204,8 +198,7 @@
       "visual-style": 2
     },
     "apps/app/src/components/profile/ProfileConnectionList.tsx": {
-      "visual-style": 6,
-      "raw-primitive": 1
+      "visual-style": 6
     },
     "apps/app/src/components/profile/ProfileDefaultPostVisibilityControl.tsx": {
       "visual-style": 13,
@@ -233,7 +226,7 @@
     },
     "apps/app/src/components/profile/ProfileHero.tsx": {
       "visual-style": 11,
-      "raw-primitive": 10
+      "raw-primitive": 9
     },
     "apps/app/src/components/profile/ProfileListItemContent.tsx": {
       "raw-primitive": 4,
@@ -286,7 +279,7 @@
       "visual-style": 8
     },
     "apps/app/src/components/reaction/ReactionProfileList.tsx": {
-      "raw-primitive": 3,
+      "raw-primitive": 2,
       "visual-style": 9
     },
     "apps/app/src/components/reaction/ReactionSelector.tsx": {

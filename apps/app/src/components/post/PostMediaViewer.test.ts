@@ -498,7 +498,7 @@ describe('PostMediaViewer', () => {
       false,
     );
     assert.equal(byTestId('post-media-viewer-position').props.role, 'status');
-    assert.equal(byTestId('post-media-viewer-position').children.join(''), '1 / 1');
+    assert.equal(positionText(), '1 / 1');
   });
 
   it('Web keyboard와 Native pager가 같은 인접 index를 사용한다', async () => {
@@ -1214,6 +1214,15 @@ function visibleText(text: string): ReactTestInstance {
 function byTestId(testID: string): ReactTestInstance {
   assert.ok(renderer);
   return renderer.root.findByProps({ testID });
+}
+
+// VisuallyHidden은 ui/Text 조합을 거치므로 문자열이 한 단계 아래에 있다.
+function textOf(node: ReactTestInstance): string {
+  return node.children.map((child) => (typeof child === 'string' ? child : textOf(child))).join('');
+}
+
+function positionText(): string {
+  return textOf(byTestId('post-media-viewer-position'));
 }
 
 function textContents(): string[] {

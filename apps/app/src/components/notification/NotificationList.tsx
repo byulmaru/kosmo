@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useTransition } from 'react';
-import { Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { graphql, useMutation, usePaginationFragment } from 'react-relay';
 import { PaginationSurface } from '@/components/pagination/PaginationSurface';
 import { useAutomaticPagination } from '@/components/pagination/useAutomaticPagination';
@@ -9,6 +9,7 @@ import { PostMediaViewerHostProvider } from '@/components/post/PostMediaViewerHo
 import { useShellChrome } from '@/components/shell/ShellChromeContext';
 import { Skeleton, StateView } from '@/components/ui/StateView';
 import { useToast } from '@/components/ui/ToastProvider';
+import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
 import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
 import {
@@ -297,9 +298,9 @@ export function NotificationListState({
               </View>
             ))}
           </View>
-          <Text accessibilityLiveRegion="polite" style={styles.srOnly}>
+          <VisuallyHidden accessibilityLiveRegion="polite">
             알림을 불러오는 중입니다.
-          </Text>
+          </VisuallyHidden>
         </>
       ) : state === 'error' ? (
         <StateView
@@ -346,12 +347,4 @@ const styles = StyleSheet.create({
   },
   skeletonContent: { flex: 1, gap: spacing.sm, minWidth: 0 },
   skeletonCopy: { flex: 1, gap: spacing.sm, minWidth: 0 },
-  srOnly: {
-    height: 1,
-    left: 0,
-    overflow: 'hidden',
-    position: 'absolute',
-    top: 0,
-    width: 1,
-  },
 });
