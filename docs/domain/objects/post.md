@@ -47,12 +47,12 @@ outbound Create와 Delete addressing은 아래 Local Note 표현 계약을 따�
 
 ## 속성
 
-| 속성             | 타입/nullability            | 검증 정책                                                                                                  | 존재 조건                                               | 조회 조건           | 조회 권한 |
-| ---------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------- | --------- |
-| 생성 시각        | 시각, 필수                  | 생성 결과로 기록하며 변경 불가                                                                             | 항상                                                    | Post 조회 정책 통과 | 없음      |
-| 삭제 시각        | 시각, nullable              | Tombstone 전이 결과로 기록하며 변경 불가                                                                   | Lifecycle이 Tombstone                                   | Tombstone 조회 정책 | 없음      |
-| 마지막 수정 시각 | 시각, nullable              | 작성자 Post Content 수정으로 새 revision이 생길 때 기록한다. 내용을 보존하는 내부 재처리는 기록하지 않는다 | 작성자 수정으로 새 revision이 생긴 적이 있는 Local Post | Post 조회 정책 통과 | 없음      |
-| 인용 허용 정책   | Quote Approval Policy, 필수 | 모두, 팔로워, 본인만 중 하나                                                                               | Content가 있는 Local Post                               | Post 조회 정책 통과 | 없음      |
+| 속성             | 타입/nullability            | 검증 정책                                                                                                                           | 존재 조건                                                          | 조회 조건           | 조회 권한 |
+| ---------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------- | --------- |
+| 생성 시각        | 시각, 필수                  | 생성 결과로 기록하며 변경 불가                                                                                                      | 항상                                                               | Post 조회 정책 통과 | 없음      |
+| 삭제 시각        | 시각, nullable              | Tombstone 전이 결과로 기록하며 변경 불가                                                                                            | Lifecycle이 Tombstone                                              | Tombstone 조회 정책 | 없음      |
+| 마지막 수정 시각 | 시각, nullable              | 작성자 Post Content 수정 또는 수신한 `Update(Note)`로 새 revision이 생길 때 기록한다. 내용을 보존하는 내부 재처리는 기록하지 않는다 | 작성자 수정 또는 Update 수신으로 새 revision이 생긴 적이 있는 Post | Post 조회 정책 통과 | 없음      |
+| 인용 허용 정책   | Quote Approval Policy, 필수 | 모두, 팔로워, 본인만 중 하나                                                                                                        | Content가 있는 Local Post                                          | Post 조회 정책 통과 | 없음      |
 
 ActivityPub Note 수신으로 생성한 Post는 `published`가 있고 수신 시각 이하일 때 그 값을 생성 시각으로 사용한다.
 `published`가 없거나 수신 시각보다 미래이면 수신 시각을 사용한다. 신규 Note의 ID 정렬 시점도 이 생성 시각을
@@ -681,7 +681,7 @@ ActivityPub audience는 Post Visibility에서 다음과 같이 투영한다.
   [PROD-925](https://linear.app/byulmaru/issue/PROD-925)의 Backlog 범위이며 현재 출시를 막지 않는다.
 - Local Quote 작성·발신, Kosmo Source용 QuoteRequest와 승인 발급, 미저장 Followers Only Source의
   인증 조회, 주기적 승인 재검증, 역방향 인용 목록과 Quote 알림은 원격 Quote 수신과 별도 계약이다.
-- 수신한 `Update(Note)`로 Remote Post 내용을 갱신하는 것과 다른 viewer 화면에 수정을 실시간으로 반영하는 것은 포함하지 않는다.
+- 수신한 `Update(Note)`로 Remote Post 내용을 갱신하는 것은 [ADR 0034](../decisions/0034-remote-post-content-edit-update-note.md)가 정의하며 이 제외 항목에서 대체되었다. 다른 viewer 화면에 수정을 실시간으로 반영하는 것은 포함하지 않는다.
 
 ### Quote의 비동기 처리와 동일 작성 시도 — 2026-11-16
 

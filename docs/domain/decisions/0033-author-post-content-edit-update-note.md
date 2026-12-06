@@ -52,7 +52,7 @@ Accepted
 
 - 수정 중 새 Media 업로드와 Alt Text 수정.
 - 과거 revision 목록·조회·복원과 수정 이력 표시.
-- inbound `Update(Note)`로 Remote Post 내용을 갱신하는 것.
+- inbound `Update(Note)`로 Remote Post 내용을 갱신하는 것. ([ADR 0034](./0034-remote-post-content-edit-update-note.md)에서 대체되었다.)
 - 다른 viewer 화면에 수정 내용을 실시간으로 반영하는 것.
 
 ## 대체 범위
