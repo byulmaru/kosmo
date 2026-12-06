@@ -363,18 +363,13 @@ export const SurfaceAndDismissContract: Story = {
         0,
       );
       expect(getComputedStyle(copyLabel).textAlign).toBe('left');
-      // 구분선은 ListItem이 그리는 1px 절대 위치 자식 요소다. 배경 오버레이와 구분하려고 높이로 찾는다.
-      const dividerOf = (item: HTMLElement) =>
-        Array.from(item.children).find((child) => getComputedStyle(child).height === '1px');
+      // 메뉴 위쪽 구분선은 항목 자신의 테두리다. 절대 위치 막대로 그리면 여백이 넓어져 글자 위치가 밀린다.
       // 눌림, 호버, 비활성 배경은 ListItem이 메뉴 항목 자신이 아니라 첫 번째 자식 오버레이에 그린다.
       const feedbackOf = (item: HTMLElement) => item.firstElementChild as HTMLElement;
-      expect(dividerOf(copyItem)).toBeUndefined();
-      const deleteDivider = dividerOf(deleteItem);
-      expect(deleteDivider).toBeDefined();
-      expect(getComputedStyle(deleteDivider!).position).toBe('absolute');
-      expect(getComputedStyle(deleteDivider!).top).toBe('0px');
-      expect(getComputedStyle(deleteDivider!).height).toBe('1px');
-      expect(getComputedStyle(deleteDivider!).backgroundColor).toBe(
+      expect(getComputedStyle(copyItem).borderTopWidth).toBe('0px');
+      expect(getComputedStyle(deleteItem).borderTopWidth).toBe('1px');
+      expect(getComputedStyle(deleteItem).borderTopStyle).toBe('solid');
+      expect(getComputedStyle(deleteItem).borderTopColor).toBe(
         serializeColor(semanticColors.light.borderSubtle),
       );
       await pointerUser.pointer({ keys: '[MouseLeft>]', target: copyItem });
