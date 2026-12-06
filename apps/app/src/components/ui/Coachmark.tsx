@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Platform,
@@ -100,14 +100,12 @@ export function Coachmark({
   const modalVisible = overlayMotion.mounted && targetReady;
   const presentationReady = Boolean(modalVisible && overlayMotion.entered && bubble.height > 0);
   // Web Modal focus trapping can start before measured content mounts; refocus once actions are ready.
-  const focusCoachmarkAction = useCallback(
-    (node: NativeView | null) => {
-      if (Platform.OS === 'web' && presentationReady) {
-        node?.focus();
-      }
-    },
-    [presentationReady],
-  );
+  const focusCoachmarkActionRef = useRef<NativeView>(null);
+  useEffect(() => {
+    if (Platform.OS === 'web' && presentationReady) {
+      focusCoachmarkActionRef.current?.focus();
+    }
+  }, [presentationReady]);
 
   const close = () => {
     if (visible) {
@@ -324,8 +322,8 @@ export function Coachmark({
                     <Button
                       accessibilityLabel="건너뛰기"
                       disabled={!presentationReady}
-                      onPress={close}
                       focusRing="inset"
+                      onPress={close}
                       size="compact"
                       style={styles.skip}
                       tone="ghost"
@@ -356,7 +354,7 @@ export function Coachmark({
                       <Button
                         accessibilityLabel={onNext ? '다음' : '완료'}
                         attached={onNext || onPrevious ? 'end' : undefined}
-                        controlRef={focusCoachmarkAction}
+                        controlRef={focusCoachmarkActionRef}
                         disabled={!presentationReady}
                         focusRing="inset"
                         onPress={onNext ?? onComplete}

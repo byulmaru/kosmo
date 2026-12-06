@@ -29,6 +29,7 @@ export const TextField = forwardRef<NativeTextInput, TextFieldProps>(function Te
 ) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
+  const borderWidth = focused ? borderWidths[2] : borderWidths[1];
   const errorId = useId();
   const webValidationProps =
     Platform.OS === 'web'
@@ -43,7 +44,6 @@ export const TextField = forwardRef<NativeTextInput, TextFieldProps>(function Te
       <View
         style={[
           styles.box,
-          multiline && styles.multilineBox,
           {
             backgroundColor: editable ? theme.backgroundSurface : theme.stateDisabledSurface,
             borderColor: focused
@@ -53,7 +53,7 @@ export const TextField = forwardRef<NativeTextInput, TextFieldProps>(function Te
                 : editable
                   ? theme.borderDefault
                   : theme.borderDisabled,
-            borderWidth: focused ? borderWidths[2] : borderWidths[1],
+            borderWidth,
             ...(focused
               ? ({
                   outlineColor: error ? theme.feedbackDangerBorder : theme.stateFocusRing,
@@ -79,7 +79,18 @@ export const TextField = forwardRef<NativeTextInput, TextFieldProps>(function Te
             setFocused(true);
             onFocus?.(event);
           }}
-          style={[styles.input, multiline && styles.multilineInput, style]}
+          style={[
+            styles.input,
+            {
+              // 테두리는 감싸는 상자가 그린다. 입력을 그 안쪽으로 밀면 높이와 글자 위치가 main과 달라지므로
+              // 입력이 상자 테두리 자리까지 덮고 같은 크기로 안쪽 여백만 테두리 두께만큼 늘린다.
+              margin: -borderWidth,
+              paddingHorizontal: space[12] + borderWidth,
+              paddingVertical: space[8] + borderWidth,
+            },
+            multiline && styles.multilineInput,
+            style,
+          ]}
           tone={tone}
           variant={variant ?? (multiline ? 'contentM' : 'copyL')}
           {...webValidationProps}
@@ -105,17 +116,12 @@ const styles = StyleSheet.create({
   box: {
     borderRadius: radius[12],
     flexDirection: 'column',
-    minHeight: 44,
-  },
-  multilineBox: {
-    minHeight: 160,
   },
   input: {
-    flex: 1,
-    paddingHorizontal: space[12],
-    paddingVertical: space[8],
+    minHeight: 44,
   },
   multilineInput: {
+    minHeight: 160,
     textAlignVertical: 'top',
   },
   error: textStyles.uiCopyS,

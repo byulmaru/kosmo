@@ -342,26 +342,12 @@ export function PostComposer({
         onRetryMentionSearch={onRetryMentionSearch}
         renderInput={(mentionInput) => {
           return (
-            <Surface
-              radius={12}
-              tone="elevated"
-              style={[
-                hasTrailingContent
-                  ? styles.trailingContentBody
-                  : items.length > 0
-                    ? styles.mediaBody
-                    : styles.textBody,
-                surface === 'rail' ? styles.railBody : null,
-                surface === 'overlay' && items.length === 0 && !hasTrailingContent
-                  ? styles.overlayTextBody
-                  : null,
-                bodyContentHeight > 0 ? { height: bodyContentHeight } : null,
-              ]}
-            >
+            <Surface radius={12} tone="elevated">
               <UiTextInput
                 {...mentionInput.webProps}
                 accessibilityLabel={copy.bodyLabel}
                 aria-describedby={Platform.OS === 'web' ? remainingDescriptionId : undefined}
+                aria-invalid={Platform.OS === 'web' ? false : undefined}
                 editable={!submitting}
                 multiline
                 onBlur={() => setBodyFocused(false)}
@@ -387,7 +373,19 @@ export function PostComposer({
                 placeholder={composerPlaceholder}
                 ref={bodyRef ?? bodyInputRef}
                 scrollEnabled={surface === 'rail' && bodyContentHeight > railBodyMaxHeight}
-                style={styles.bodyInput}
+                style={[
+                  styles.bodyInput,
+                  hasTrailingContent
+                    ? styles.trailingContentBody
+                    : items.length > 0
+                      ? styles.mediaBody
+                      : styles.textBody,
+                  surface === 'rail' ? styles.railBody : null,
+                  surface === 'overlay' && items.length === 0 && !hasTrailingContent
+                    ? styles.overlayTextBody
+                    : null,
+                  bodyContentHeight > 0 ? { height: bodyContentHeight } : null,
+                ]}
                 {...(mentionInput.selection ? { selection: mentionInput.selection } : {})}
                 value={body}
                 variant="contentM"
@@ -928,7 +926,10 @@ export function MobileFullscreenComposerShellCandidate({
                   shouldAutoSizeBody && !bodyUsesTrailingContentLayout ? undefined : false
                 }
                 {...(mentionInput.selection ? { selection: mentionInput.selection } : {})}
-                style={styles.mobileBodyInput}
+                style={[
+                  styles.mobileBodyInput,
+                  bodyUsesTrailingContentLayout ? styles.mobileTrailingContentBody : null,
+                ]}
                 value={body}
                 variant="contentM"
                 {...(Platform.OS === 'web' ? { onPointerDown: scrollToBody } : {})}
@@ -1410,11 +1411,7 @@ function ContentWarningField({
   value: string;
 }) {
   return (
-    <Surface
-      border={disabled ? 'disabled' : 'default'}
-      style={styles.contentWarningBox}
-      tone={disabled ? 'disabled' : 'surface'}
-    >
+    <Surface border={disabled ? 'disabled' : 'default'} tone={disabled ? 'disabled' : 'surface'}>
       <UiTextInput
         accessibilityLabel="콘텐츠 경고"
         editable={!disabled}
@@ -1430,15 +1427,19 @@ function ContentWarningField({
 const styles = StyleSheet.create({
   authorLayer: { position: 'relative', zIndex: 20 },
   bodyInput: {
-    flex: 1,
     paddingHorizontal: space[12],
     paddingVertical: space[8],
     textAlignVertical: 'top',
   },
   content: { gap: space[12], paddingHorizontal: space[12] },
   contentWarning: { paddingBottom: space[12] },
-  contentWarningBox: { minHeight: 44 },
-  contentWarningInput: { flex: 1, paddingHorizontal: space[12], paddingVertical: space[8] },
+  // 테두리는 Surface가 그리고 입력은 그 바깥 가장자리까지 덮는다. 높이와 글자 위치를 main과 맞추기 위해서다.
+  contentWarningInput: {
+    margin: -borderWidths[1],
+    minHeight: 44,
+    paddingHorizontal: space[12] + borderWidths[1],
+    paddingVertical: space[8] + borderWidths[1],
+  },
   editor: { borderRadius: radius[12], borderWidth: borderWidths[1], overflow: 'visible' },
   overlayAuthor: { flex: 1, minWidth: 0 },
   overlayContent: { minHeight: 0 },
