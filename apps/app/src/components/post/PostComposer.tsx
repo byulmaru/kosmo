@@ -23,6 +23,7 @@ import {
 import { Circle, Svg } from 'react-native-svg';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
+import { Surface } from '@/components/ui/Surface';
 import { TextInput as UiTextInput } from '@/components/ui/TextInput';
 import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
 import { useElevation, useTheme } from '@/theme/ThemeProvider';
@@ -341,9 +342,10 @@ export function PostComposer({
         onRetryMentionSearch={onRetryMentionSearch}
         renderInput={(mentionInput) => {
           return (
-            <View
+            <Surface
+              radius={12}
+              tone="elevated"
               style={[
-                styles.body,
                 hasTrailingContent
                   ? styles.trailingContentBody
                   : items.length > 0
@@ -354,7 +356,6 @@ export function PostComposer({
                   ? styles.overlayTextBody
                   : null,
                 bodyContentHeight > 0 ? { height: bodyContentHeight } : null,
-                { backgroundColor: theme.backgroundElevated },
               ]}
             >
               <UiTextInput
@@ -391,7 +392,7 @@ export function PostComposer({
                 value={body}
                 variant="contentM"
               />
-            </View>
+            </Surface>
           );
         }}
         selection={selection}
@@ -869,12 +870,13 @@ export function MobileFullscreenComposerShellCandidate({
         onRetryMentionSearch={onRetryMentionSearch}
         renderInput={(mentionInput) => {
           return (
-            <View
+            <Surface
+              radius={12}
+              tone="canvas"
               style={[
                 styles.mobileBody,
                 bodyUsesTrailingContentLayout ? styles.mobileTrailingContentBody : null,
                 shouldAutoSizeBody && bodyContentHeight > 0 ? { height: bodyContentHeight } : null,
-                { backgroundColor: theme.backgroundCanvas },
               ]}
             >
               <UiTextInput
@@ -931,7 +933,7 @@ export function MobileFullscreenComposerShellCandidate({
                 variant="contentM"
                 {...(Platform.OS === 'web' ? { onPointerDown: scrollToBody } : {})}
               />
-            </View>
+            </Surface>
           );
         }}
         selection={selection}
@@ -1407,16 +1409,11 @@ function ContentWarningField({
   onChangeText: (value: string) => void;
   value: string;
 }) {
-  const theme = useTheme();
   return (
-    <View
-      style={[
-        styles.contentWarningBox,
-        {
-          backgroundColor: disabled ? theme.stateDisabledSurface : theme.backgroundSurface,
-          borderColor: disabled ? theme.borderDisabled : theme.borderDefault,
-        },
-      ]}
+    <Surface
+      border={disabled ? 'disabled' : 'default'}
+      style={styles.contentWarningBox}
+      tone={disabled ? 'disabled' : 'surface'}
     >
       <UiTextInput
         accessibilityLabel="콘텐츠 경고"
@@ -1426,13 +1423,12 @@ function ContentWarningField({
         style={styles.contentWarningInput}
         value={value}
       />
-    </View>
+    </Surface>
   );
 }
 
 const styles = StyleSheet.create({
   authorLayer: { position: 'relative', zIndex: 20 },
-  body: { borderRadius: radius[12] },
   bodyInput: {
     flex: 1,
     paddingHorizontal: space[12],
@@ -1441,7 +1437,7 @@ const styles = StyleSheet.create({
   },
   content: { gap: space[12], paddingHorizontal: space[12] },
   contentWarning: { paddingBottom: space[12] },
-  contentWarningBox: { borderWidth: borderWidths[1], minHeight: 44 },
+  contentWarningBox: { minHeight: 44 },
   contentWarningInput: { flex: 1, paddingHorizontal: space[12], paddingVertical: space[8] },
   editor: { borderRadius: radius[12], borderWidth: borderWidths[1], overflow: 'visible' },
   overlayAuthor: { flex: 1, minWidth: 0 },
@@ -1471,7 +1467,6 @@ const styles = StyleSheet.create({
   },
   mediaBody: { minHeight: 100 },
   mobileBody: {
-    borderRadius: radius[12],
     flex: 1,
     minHeight: 80,
   },

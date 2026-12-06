@@ -6,8 +6,8 @@ import type { StyleProp, ViewProps } from 'react-native';
 import type { LayoutStyle } from '@/theme/layoutStyle';
 import type { elevations as elevationTokens, ThemeColors } from '@/theme/tokens';
 
-export type SurfaceTone = 'canvas' | 'surface' | 'elevated' | 'inverse';
-export type SurfaceBorder = 'none' | 'subtle' | 'default' | 'strong';
+export type SurfaceTone = 'canvas' | 'surface' | 'elevated' | 'inverse' | 'disabled';
+export type SurfaceBorder = 'none' | 'subtle' | 'default' | 'strong' | 'disabled';
 
 export type SurfaceProps = Omit<ViewProps, 'children' | 'style'> & {
   border?: SurfaceBorder;
@@ -24,12 +24,14 @@ const toneColorKeys = {
   surface: 'backgroundSurface',
   elevated: 'backgroundElevated',
   inverse: 'backgroundInverse',
+  disabled: 'stateDisabledSurface',
 } as const satisfies Record<SurfaceTone, keyof ThemeColors>;
 
 const borderColorKeys = {
   subtle: 'borderSubtle',
   default: 'borderDefault',
   strong: 'borderStrong',
+  disabled: 'borderDisabled',
 } as const satisfies Record<Exclude<SurfaceBorder, 'none'>, keyof ThemeColors>;
 
 export function Surface({
