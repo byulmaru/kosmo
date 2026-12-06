@@ -6,11 +6,13 @@ import {
   MEDIA_USE_SCOPE_DESCRIPTIONS,
   MediaUsePermission,
 } from '@kosmo/core/media-metadata';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { PolicyCard, PolicyParagraph } from '@/components/public-policy/PublicPolicyDocument';
 import { NavigationLink } from '@/components/shell/NavigationLink';
+import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fontFamilies, space, textStyles } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 import type { MediaPublicationRights } from '@kosmo/core/media-metadata';
 import type { Href } from 'expo-router';
 
@@ -38,38 +40,26 @@ export function ImageUseTermsPage({ rights }: { rights: MediaPublicationRights |
     <ScrollView contentContainerStyle={[styles.root, { backgroundColor: theme.backgroundCanvas }]}>
       <View style={styles.article}>
         <NavigationLink href={'/' as Href}>
-          <Pressable
+          <PressableSurface
             accessibilityLabel="KOSMO로 돌아가기"
             accessibilityRole="link"
             style={styles.backLinkControl}
           >
-            <Text style={[styles.backLink, { color: theme.foregroundSecondary }]}>
+            <Text tone="link" variant="copyM">
               KOSMO로 돌아가기
             </Text>
-          </Pressable>
+          </PressableSurface>
         </NavigationLink>
         {rights === null ? (
-          <Text
-            accessibilityRole="header"
-            style={[styles.pageTitle, { color: theme.foregroundPrimary }]}
-          >
-            유효하지 않은 이미지 이용 조건입니다.
-          </Text>
+          <Text variant="headingM">유효하지 않은 이미지 이용 조건입니다.</Text>
         ) : (
           <>
-            <Text
-              accessibilityRole="header"
-              style={[styles.pageTitle, { color: theme.foregroundPrimary }]}
-            >
-              {TITLE}
-            </Text>
+            <Text variant="headingM">{TITLE}</Text>
             <View style={styles.cards}>
               {scopes.map((scope) => (
                 <PolicyCard key={scope} title={scopeTitles[scope]}>
                   <PolicyParagraph>{MEDIA_USE_SCOPE_DESCRIPTIONS[scope]}</PolicyParagraph>
-                  <Text style={[styles.selectedPermission, { color: theme.foregroundPrimary }]}>
-                    {MEDIA_USE_PERMISSION_LABELS[rights[scope]]}
-                  </Text>
+                  <Text variant="labelL">{MEDIA_USE_PERMISSION_LABELS[rights[scope]]}</Text>
                 </PolicyCard>
               ))}
             </View>
@@ -81,9 +71,7 @@ export function ImageUseTermsPage({ rights }: { rights: MediaPublicationRights |
                 <View style={styles.definitions}>
                   {permissions.map((permission) => (
                     <View key={permission} style={styles.definition}>
-                      <Text style={[styles.definitionTitle, { color: theme.foregroundPrimary }]}>
-                        {MEDIA_USE_PERMISSION_LABELS[permission]}
-                      </Text>
+                      <Text variant="labelL">{MEDIA_USE_PERMISSION_LABELS[permission]}</Text>
                       <PolicyParagraph>
                         {MEDIA_USE_PERMISSION_DESCRIPTIONS[permission]}
                       </PolicyParagraph>
@@ -110,18 +98,9 @@ export function ImageUseTermsPage({ rights }: { rights: MediaPublicationRights |
 const styles = StyleSheet.create({
   root: { flexGrow: 1, paddingHorizontal: space[16], paddingVertical: space[48] },
   article: { alignSelf: 'center', maxWidth: 840, width: '100%' },
-  backLinkControl: { justifyContent: 'center', minHeight: 48 },
-  backLink: {
-    fontFamily: fontFamilies.ui,
-    marginBottom: space[24],
-    textDecorationLine: 'underline',
-    ...textStyles.uiCopyM,
-  },
-  pageTitle: { fontFamily: fontFamilies.ui, ...textStyles.uiHeadingM },
+  backLinkControl: { alignSelf: 'flex-start', justifyContent: 'center', minHeight: 48 },
   cards: { gap: space[16], marginTop: space[32] },
   notes: { gap: space[24], marginTop: space[32] },
-  selectedPermission: { fontFamily: fontFamilies.ui, ...textStyles.uiLabelL },
   definitions: { gap: space[12] },
   definition: { gap: space[4] },
-  definitionTitle: { fontFamily: fontFamilies.ui, ...textStyles.uiLabelL },
 });

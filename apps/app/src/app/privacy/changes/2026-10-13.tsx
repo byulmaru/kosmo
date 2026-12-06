@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 import {
   PolicyBullet,
   PolicyEmailLink,
@@ -7,16 +7,14 @@ import {
   PublicPolicyDocument,
 } from '@/components/public-policy/PublicPolicyDocument';
 import { NavigationLink } from '@/components/shell/NavigationLink';
-import { useTheme } from '@/theme/ThemeProvider';
-import { fontFamilies, typography } from '@/theme/tokens';
+import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Text } from '@/components/ui/Text';
 import type { Href } from 'expo-router';
 
 const EFFECTIVE_DATE = '2026년 10월 13일';
 const POLICY_TITLE = '개인정보처리방침 개정 안내';
 
 export default function PrivacyChangeNoticeScreen() {
-  const theme = useTheme();
-
   return (
     <PublicPolicyDocument
       currentPolicy="privacy"
@@ -56,18 +54,18 @@ export default function PrivacyChangeNoticeScreen() {
           있습니다. 문의는 아래 이메일로 보내주세요.
         </PolicyParagraph>
         <NavigationLink href={'/privacy' as Href}>
-          <Pressable accessibilityRole="link" style={styles.policyLinkControl}>
-            <Text style={[styles.policyLink, { color: theme.textSecondary }]}>
+          <PressableSurface accessibilityRole="link" style={styles.policyLinkControl}>
+            <Text tone="link" variant="copyM">
               현재 개인정보처리방침
             </Text>
-          </Pressable>
+          </PressableSurface>
         </NavigationLink>
         <NavigationLink href={'/privacy/2026-09-09' as Href}>
-          <Pressable accessibilityRole="link" style={styles.policyLinkControl}>
-            <Text style={[styles.policyLink, { color: theme.textSecondary }]}>
+          <PressableSurface accessibilityRole="link" style={styles.policyLinkControl}>
+            <Text tone="link" variant="copyM">
               이전 개인정보처리방침 (2026년 9월 9일 시행)
             </Text>
-          </Pressable>
+          </PressableSurface>
         </NavigationLink>
         <PolicyEmailLink />
       </PolicySection>
@@ -76,6 +74,5 @@ export default function PrivacyChangeNoticeScreen() {
 }
 
 const styles = StyleSheet.create({
-  policyLinkControl: { justifyContent: 'center', minHeight: 48 },
-  policyLink: { fontFamily: fontFamilies.ui, textDecorationLine: 'underline', ...typography.sm },
+  policyLinkControl: { alignSelf: 'flex-start', justifyContent: 'center', minHeight: 48 },
 });

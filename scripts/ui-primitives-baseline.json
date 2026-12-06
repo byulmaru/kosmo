@@ -25,16 +25,7 @@
       "raw-primitive": 2
     },
     "apps/app/src/app/privacy.tsx": {
-      "visual-style": 17,
-      "raw-primitive": 7
-    },
-    "apps/app/src/app/privacy/2026-09-09.tsx": {
-      "raw-primitive": 2,
-      "visual-style": 2
-    },
-    "apps/app/src/app/privacy/changes/2026-10-13.tsx": {
-      "raw-primitive": 4,
-      "visual-style": 3
+      "visual-style": 7
     },
     "apps/app/src/components/PageHeader.native.tsx": {
       "visual-style": 1
@@ -286,12 +277,10 @@
       "visual-style": 1
     },
     "apps/app/src/components/public-policy/ImageUseTermsPage.tsx": {
-      "visual-style": 10,
-      "raw-primitive": 6
+      "visual-style": 1
     },
     "apps/app/src/components/public-policy/PublicPolicyDocument.tsx": {
-      "visual-style": 31,
-      "raw-primitive": 17
+      "visual-style": 5
     },
     "apps/app/src/components/reaction/FullReactionPicker.tsx": {
       "visual-style": 22,
