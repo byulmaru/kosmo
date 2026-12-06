@@ -14,6 +14,7 @@ import { ProfileTagEditor } from '@/components/profile/ProfileTagEditor';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
+import { Progress } from '@/components/ui/Progress';
 import { RadioGroup, RadioOption } from '@/components/ui/RadioGroup';
 import { Switch } from '@/components/ui/Switch';
 import { TextArea, TextField } from '@/components/ui/TextField';
@@ -183,24 +184,13 @@ export function FirstProfileOnboardingScreen(props: FirstProfileOnboardingScreen
             ) : null
           }
           progress={
-            <View
-              accessibilityLabel={`${firstProfileSteps.indexOf(step) + 1} / 5단계`}
-              style={styles.progress}
-            >
-              {firstProfileSteps.map((item, index) => (
-                <View
-                  key={item}
-                  style={[
-                    styles.progressPart,
-                    {
-                      backgroundColor:
-                        index <= firstProfileSteps.indexOf(step)
-                          ? theme.actionPrimaryBase
-                          : theme.borderDefault,
-                    },
-                  ]}
-                />
-              ))}
+            <View style={styles.progress}>
+              <Progress
+                accessibilityLabel={`${firstProfileSteps.indexOf(step) + 1} / 5단계`}
+                style={styles.progressTrack}
+                total={firstProfileSteps.length}
+                value={firstProfileSteps.indexOf(step) + 1}
+              />
               <Text style={[textStyles.uiCopyS, { color: theme.foregroundSecondary }]}>
                 {firstProfileSteps.indexOf(step) + 1} / 5
               </Text>
@@ -392,7 +382,7 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   scrollContent: { alignItems: 'center', flexGrow: 1 },
   progress: { alignItems: 'center', flexDirection: 'row', gap: space[8] },
-  progressPart: { borderRadius: radius.full, flex: 1, height: space[4] },
+  progressTrack: { flex: 1 },
   spacer: { flex: 1, minWidth: 0 },
   fields: { gap: space[12] },
   handleField: { alignItems: 'center', flexDirection: 'row', gap: space[8] },
