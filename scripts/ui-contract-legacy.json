@@ -200,11 +200,6 @@
       "occurrences": 1,
       "reason": "Existing reaction summary trailing-action recipe; preserve current reaction geometry.",
       "reference": "docs/design/reactions.md"
-    },
-    "apps/app/src/components/shell/PublicContentInvitation.tsx::Button::style::borderRadius::Identifier:radius|Punctuator:.|Identifier:full": {
-      "occurrences": 1,
-      "reason": "Existing invitation CTA recipe; preserve current invitation geometry.",
-      "reference": "apps/app/src/components/shell/PublicContentInvitation.tsx"
     }
   }
 }

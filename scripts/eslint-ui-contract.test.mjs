@@ -442,6 +442,27 @@ describe('observable App tests', () => {
   });
 });
 
+describe('Avatar visual contract', () => {
+  it('rejects visual style on Avatar and accepts layout style and enum props', async () => {
+    const visual = await lint(`
+      import { Avatar } from '@/components/ui/Avatar';
+      export function Fixture() {
+        return <Avatar label="코스모" style={{ backgroundColor: 'red', width: 48 }} />;
+      }
+    `);
+    assert.equal(violations(visual).length, 1);
+    assert.match(violations(visual)[0].message, /Avatar.*size\/elevation/);
+
+    const allowed = await lint(`
+      import { Avatar } from '@/components/ui/Avatar';
+      export function Fixture() {
+        return <Avatar label="코스모" size={48} elevation="hero" style={{ marginTop: 4 }} />;
+      }
+    `);
+    assert.deepEqual(violations(allowed), []);
+  });
+});
+
 describe('ui-contract/primitives-only', () => {
   const screenFile = 'apps/app/src/components/post/Fixture.tsx';
 

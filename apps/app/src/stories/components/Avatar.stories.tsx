@@ -36,7 +36,7 @@ export const SizesAndBackgrounds: Story = {
 function AvatarSizes() {
   return (
     <Row>
-      {[24, 32, 40, 48, 64].map((size) => (
+      {([24, 32, 40, 48, 64] as const).map((size) => (
         <Avatar key={size} label="코스모" size={size} />
       ))}
     </Row>

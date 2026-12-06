@@ -19,7 +19,7 @@ const meta = {
       description: '`compact`는 Web Post Composer footer 전용이며 Native에서는 사용하지 않습니다.',
       options: ['default', 'compact'],
     },
-    tone: { control: 'select', options: ['primary', 'secondary', 'danger'] },
+    tone: { control: 'select', options: ['primary', 'secondary', 'danger', 'ghost'] },
   },
   component: Button,
   excludeStories: ['InteractionContract'],
@@ -81,12 +81,27 @@ export const RepresentativeStates: Story = {
           <Button>기본</Button>
           <Button tone="secondary">보조</Button>
           <Button tone="danger">위험</Button>
+          <Button tone="ghost">고스트</Button>
           <Button size="compact">기본 Compact</Button>
           <Button size="compact" tone="secondary">
             보조 Compact
           </Button>
           <Button size="compact" tone="danger">
             위험 Compact
+          </Button>
+        </Row>
+      </Section>
+      <Section title="Shape and attachment">
+        <Row>
+          <Button shape="pill">필</Button>
+          <Button shape="pill" tone="secondary">
+            보조 필
+          </Button>
+          <Button attached="start" tone="primary">
+            앞
+          </Button>
+          <Button attached="end" tone="primary">
+            뒤
           </Button>
         </Row>
       </Section>
