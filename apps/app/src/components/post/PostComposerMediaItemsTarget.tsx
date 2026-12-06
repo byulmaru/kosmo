@@ -8,6 +8,7 @@ import {
 } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Badge } from '@/components/ui/Badge';
 import { IconButton } from '@/components/ui/IconButton';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -248,18 +249,11 @@ export function PostComposerMediaItemsTarget({
               ) : null}
 
               {failed ? (
-                <View
-                  style={[
-                    styles.failureBadge,
-                    {
-                      backgroundColor: theme.feedbackDangerSubtle,
-                      borderColor: theme.feedbackDangerBorder,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.statusText, { color: theme.feedbackDangerOnSubtle }]}>
-                    {item.requiresReselection ? '원본 다시 선택 필요' : '업로드 실패'}
-                  </Text>
+                <View style={styles.failureBadge}>
+                  <Badge
+                    label={item.requiresReselection ? '원본 다시 선택 필요' : '업로드 실패'}
+                    tone="danger"
+                  />
                 </View>
               ) : null}
             </View>
@@ -426,13 +420,8 @@ const styles = StyleSheet.create({
   },
   statusText: textStyles.uiCopyM,
   failureBadge: {
-    borderRadius: radius.full,
-    borderWidth: borderWidths[1],
     bottom: space[4],
-    height: statusVisualHeight,
-    justifyContent: 'center',
     left: space[4],
-    paddingHorizontal: space[8],
     position: 'absolute',
   },
 });

@@ -19,6 +19,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BrandLogo } from '@/components/BrandLogo';
+import { Badge } from '@/components/ui/Badge';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { useReducedMotion, useTheme } from '@/theme/ThemeProvider';
 import { borderWidths, iconSizes, motion, radius, space, textStyles } from '@/theme/tokens';
@@ -287,10 +288,9 @@ function SidebarVisual({
           />
         )}
         {unread && compact ? (
-          <View
-            style={[styles.unread, { backgroundColor: theme.accent }]}
-            testID="sidebar-unread-indicator"
-          />
+          <View style={styles.unread} testID="sidebar-unread-indicator">
+            <Badge dot tone="inverse" />
+          </View>
         ) : null}
       </View>
       {compact ? null : (
@@ -309,12 +309,10 @@ function SidebarVisual({
               accessibilityElementsHidden
               aria-hidden
               importantForAccessibility="no-hide-descendants"
-              style={[styles.unreadCount, { backgroundColor: theme.actionPrimaryBase }]}
+              style={styles.unreadCount}
               testID="sidebar-unread-count"
             >
-              <Text style={[textStyles.uiLabelS, { color: theme.actionPrimaryOnBase }]}>
-                {unreadCount > 9 ? '9+' : unreadCount}
-              </Text>
+              <Badge count={unreadCount} tone="primary" />
             </View>
           ) : null}
         </>
@@ -760,21 +758,13 @@ const styles = StyleSheet.create({
   iconFrame: { alignItems: 'center', position: 'relative', width: iconSizes[20] },
   trailingIcon: { marginLeft: 'auto', marginRight: space[16] },
   unread: {
-    borderRadius: radius.full,
     height: 8,
     position: 'absolute',
     right: -2,
     top: -2,
     width: 8,
   },
-  unreadCount: {
-    alignItems: 'center',
-    borderRadius: radius.full,
-    height: 24,
-    justifyContent: 'center',
-    marginLeft: 'auto',
-    width: 24,
-  },
+  unreadCount: { marginLeft: 'auto' },
   footer: {
     borderTopWidth: borderWidths[1],
     gap: space[4],
