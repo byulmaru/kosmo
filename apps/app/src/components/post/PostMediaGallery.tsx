@@ -16,27 +16,12 @@ export function PostMediaGallery({
   sensitive,
 }: {
   readonly interactive?: boolean;
-  readonly media: ReadonlyArray<PostMediaItem> | null;
+  readonly media: ReadonlyArray<PostMediaItem>;
   readonly onMediaOpen?: PostMediaOpenHandler;
   readonly sensitive: boolean;
 }) {
   const theme = useTheme();
   const [revealed, setRevealed] = useState(false);
-
-  if (media === null) {
-    return (
-      <View
-        accessibilityLiveRegion="polite"
-        accessibilityRole="alert"
-        style={[styles.unavailable, { backgroundColor: theme.surface, borderColor: theme.border }]}
-        testID="post-media-unavailable"
-      >
-        <Text style={[styles.unavailableText, { color: theme.textSecondary }]}>
-          이미지를 불러올 수 없습니다.
-        </Text>
-      </View>
-    );
-  }
 
   const items = media.slice(0, 4);
   if (items.length === 0) {
@@ -231,16 +216,6 @@ const styles = StyleSheet.create({
   tile: { flex: 1, minHeight: 0, minWidth: 0, overflow: 'hidden' },
   twoItemSensitiveSizer: { aspectRatio: 1, marginBottom: -spacing.sm / 2, width: '50%' },
   twoTileRow: { flexDirection: 'row', gap: spacing.sm, width: '100%' },
-  unavailable: {
-    alignItems: 'center',
-    borderRadius: radii.md,
-    borderWidth: 1,
-    gap: spacing.sm,
-    justifyContent: 'center',
-    minHeight: 144,
-    padding: spacing.lg,
-  },
-  unavailableText: { fontFamily: fontFamilies.ui, textAlign: 'center', ...typography.sm },
   visibilityButton: {
     marginTop: spacing.xs,
     minHeight: 48,

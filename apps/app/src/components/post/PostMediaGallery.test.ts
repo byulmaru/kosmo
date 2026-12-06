@@ -25,7 +25,7 @@ mock.module('./PostMediaImage', {
 
 let PostMediaGallery: ComponentType<{
   interactive?: boolean;
-  media: ReadonlyArray<PostMediaItem> | null;
+  media: ReadonlyArray<PostMediaItem>;
   onMediaOpen?: (index: number) => void;
   sensitive: boolean;
 }>;
@@ -175,11 +175,6 @@ describe('PostMediaGallery', () => {
     assert.equal(pressable('민감한 이미지 표시'), reveal);
   });
 
-  it('표시 정보 unavailable을 Post 전체 오류 없이 표시한다', async () => {
-    await render({ media: null, sensitive: false });
-    assert.equal(byTestId('post-media-unavailable').props.accessibilityRole, 'alert');
-  });
-
   it('비대화형 Sensitive Media에서는 image와 공개 control을 mount하지 않는다', async () => {
     await render({ interactive: false, media: [media(1, null)], sensitive: true });
 
@@ -194,7 +189,7 @@ function media(index: number, altText: string | null): PostMediaItem {
 
 async function render(props: {
   interactive?: boolean;
-  media: ReadonlyArray<PostMediaItem> | null;
+  media: ReadonlyArray<PostMediaItem>;
   onMediaOpen?: (index: number) => void;
   sensitive: boolean;
 }) {
