@@ -68,7 +68,10 @@ export const States: Story = {
   render: () => (
     <Catalog>
       <Section title="상태">
-        <ListItem divider selected itemRole="option" title="선택됨" onPress={fn()} />
+        {/* RN Role 타입에 listbox가 없어 웹 role을 직접 넘긴다. */}
+        <View aria-label="상태 선택" {...({ role: 'listbox' } as Record<string, unknown>)}>
+          <ListItem divider selected itemRole="option" title="선택됨" onPress={fn()} />
+        </View>
         <ListItem divider highlighted title="강조됨" onPress={fn()} />
         <ListItem divider disabled title="비활성" onPress={fn()} />
         <ListItem title="기본" onPress={fn()} />

@@ -31,42 +31,49 @@ export type ListItemProps = Omit<
 };
 
 type FeedbackProps = {
+  borderInset: number;
   borderRadius: number;
   disabled: boolean;
   highlighted: boolean;
   hovered: boolean;
+  hoverOverSelected: boolean;
   pressed: boolean;
   selected: boolean;
 };
 
-// 배경 우선순위는 비활성, 눌림, 선택, 강조와 호버 순서다. 선택 표시는 호버 색에 덮이지 않아야
-// 현재 위치를 계속 알 수 있다.
+// 배경 우선순위는 변형마다 다르다. option과 row는 선택 표시가 호버 색에 덮이지 않는다.
+// link는 호버가 선택 배경보다 앞선다.
+// 덮개는 테두리 바깥 가장자리까지 덮어야 한다. 테두리는 선택 여부와 무관하게 있고, 안쪽에 그리면
+// 배경이 행 경계보다 테두리 두께만큼 짧아진다.
 function Feedback({
+  borderInset,
   borderRadius,
   disabled,
   highlighted,
   hovered,
+  hoverOverSelected,
   pressed,
   selected,
 }: FeedbackProps) {
   const theme = useTheme();
   const reducedMotion = useReducedMotion();
   const interaction = pressed || highlighted || hovered;
+  const interactionWins = hoverOverSelected ? interaction : interaction && !selected;
   const backgroundColor = disabled
     ? theme.stateDisabledSurface
     : pressed
       ? theme.statePressed
-      : selected
-        ? theme.stateSelectedSurface
-        : interaction
-          ? theme.stateHover
+      : interactionWins
+        ? theme.stateHover
+        : selected
+          ? theme.stateSelectedSurface
           : 'transparent';
   const animatedBackground = useAnimatedColorTransition({
     color: backgroundColor,
     interactionKey: pressed ? 'pressed' : interaction ? 'active-hover' : 'idle',
     instantKey: theme,
     reducedMotion,
-    role: disabled ? 'instant' : interaction && !selected ? 'interaction' : 'selection',
+    role: disabled ? 'instant' : interactionWins ? 'interaction' : 'selection',
     selectionKey: selected,
   });
   const borderColor = disabled
@@ -92,6 +99,10 @@ function Feedback({
             borderColor: animatedBorder,
             borderRadius,
             borderWidth: selected || disabled ? borderWidths[1] : 0,
+            bottom: -borderInset,
+            left: -borderInset,
+            right: -borderInset,
+            top: -borderInset,
           },
         ] as unknown as ViewStyle
       }
@@ -170,6 +181,8 @@ export function ListItem({
   const [focusVisible, setFocusVisible] = useState(false);
   const web = Platform.OS === 'web';
   const borderRadius = radiusTokens[radius];
+  const borderInset = variant === 'row' ? 0 : borderWidths[1];
+  const hoverOverSelected = variant === 'link';
   const resolveStyle = (focused: boolean) =>
     StyleSheet.flatten([
       styles.root,
@@ -198,6 +211,8 @@ export function ListItem({
           divider={divider}
           feedback={
             <Feedback
+              borderInset={borderInset}
+              hoverOverSelected={hoverOverSelected}
               borderRadius={borderRadius}
               disabled={disabled}
               highlighted={highlighted}
@@ -261,6 +276,8 @@ export function ListItem({
             divider={divider}
             feedback={
               <Feedback
+                borderInset={borderInset}
+                hoverOverSelected={hoverOverSelected}
                 borderRadius={borderRadius}
                 disabled={disabled}
                 highlighted={highlighted}
