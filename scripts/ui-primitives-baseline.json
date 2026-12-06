@@ -210,8 +210,8 @@
       "raw-primitive": 8
     },
     "apps/app/src/components/post/PostMediaGallery.tsx": {
-      "visual-style": 17,
-      "raw-primitive": 3
+      "visual-style": 11,
+      "raw-primitive": 2
     },
     "apps/app/src/components/post/PostMediaImage.tsx": {
       "visual-style": 17,

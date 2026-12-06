@@ -137,7 +137,7 @@ export function PostContentRenderer({
       {visibleLinkPreview ? (
         <PostLinkPreviewCard interactive={interactive} preview={visibleLinkPreview} />
       ) : null}
-      {contentVisible && showMedia ? (
+      {contentVisible && showMedia && media !== null ? (
         <PostMediaGallery
           interactive={interactive}
           media={media}
