@@ -64,7 +64,6 @@ function SelectTriggerCatalog({ disabled, open, updateArgs, ...args }: SelectTri
           <ListboxOption
             label={args.value || args.placeholder}
             selected={Boolean(args.value)}
-            style={{ borderRadius: radius[8] }}
             onSelect={args.onPress}
           />
         </View>
