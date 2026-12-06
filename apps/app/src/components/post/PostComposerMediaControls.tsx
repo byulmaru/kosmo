@@ -1,7 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { ImagePlusIcon, RefreshCwIcon, XIcon } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { Image, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { graphql, useMutation } from 'react-relay';
 import { releaseImagePreview, uploadImage } from '@/components/media/imageUpload';
 import {
@@ -16,6 +16,7 @@ import {
   IconButton,
 } from '@/components/ui/IconButton';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
+import { Switch } from '@/components/ui/Switch';
 import { TextField } from '@/components/ui/TextField';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -654,7 +655,6 @@ export function PostComposerMediaItems({
           </View>
           <Switch
             accessibilityLabel="민감한 이미지로 표시"
-            accessibilityState={{ checked: sensitiveMedia, disabled }}
             disabled={disabled}
             onValueChange={onSensitiveMediaChange}
             value={sensitiveMedia}

@@ -121,8 +121,8 @@
       "visual-style": 2
     },
     "apps/app/src/components/onboarding/FirstProfileOnboardingScreen.tsx": {
-      "raw-primitive": 22,
-      "visual-style": 28
+      "raw-primitive": 19,
+      "visual-style": 26
     },
     "apps/app/src/components/onboarding/FirstProfileTagDiscoveryRoute.tsx": {
       "visual-style": 2,
@@ -130,7 +130,7 @@
     },
     "apps/app/src/components/post/ComposerMediaEditor.tsx": {
       "visual-style": 74,
-      "raw-primitive": 35,
+      "raw-primitive": 32,
       "raw-icon": 6
     },
     "apps/app/src/components/post/ComposerSurfaceShell.tsx": {
@@ -158,7 +158,7 @@
     },
     "apps/app/src/components/post/PostComposerMediaControls.tsx": {
       "raw-icon": 3,
-      "raw-primitive": 4,
+      "raw-primitive": 3,
       "visual-style": 11
     },
     "apps/app/src/components/post/PostComposerMediaItemsTarget.tsx": {
@@ -374,7 +374,7 @@
       "raw-icon": 2
     },
     "apps/app/src/components/settings/ProfilePostingSettings.tsx": {
-      "raw-primitive": 3,
+      "raw-primitive": 2,
       "visual-style": 2
     },
     "apps/app/src/components/settings/ProfileSettingsScreen.tsx": {
