@@ -51,6 +51,7 @@ export function TextLink({
       {...props}
       accessibilityRole={accessibilityRole}
       accessibilityState={disabled ? { ...accessibilityState, disabled: true } : accessibilityState}
+      aria-disabled={disabled ? true : undefined}
       disabled={disabled}
       onPress={disabled ? undefined : onPress}
       onPressIn={(event) => {
