@@ -9,7 +9,6 @@ import { findRemotePostByActivityPubUri } from './activitypub-post-uri';
 import { isHttpUri, uniqueHref } from './activitypub-uri';
 import { handleInboundNoteUpdate } from './inbound-create-note';
 import { observeInbound } from './inbound-observability';
-import type { InboundObservation } from './inbound-observability';
 import { handleInboundQuote, hasInboundQuote } from './inbound-quote';
 import {
   findStoredRemoteProfileActorByUri,
@@ -20,6 +19,7 @@ import {
 import type { InboxContext } from '@fedify/fedify';
 import type { Update } from '@fedify/vocab';
 import type { RemoteProfileUpdateInput } from '@kosmo/core/temporal/workflows';
+import type { InboundObservation } from './inbound-observability';
 
 const noNetworkDocumentLoader = async (url: string) => {
   throw new Error(`Network lookup is disabled for inbound Update: ${url}`);
@@ -37,8 +37,8 @@ const observeNoteUpdate = (
     objectOrigin: objectUri.origin,
   });
 
-// Note 갱신과 인용 승인 갱신은 같은 Update에서 함께 일어나므로, 내용 갱신이
-// 거절되거나 순서가 뒤바뀌었으면 인용 승인도 건드리지 않는다.
+// 인용 승인만 바뀐 Update는 updated가 저장값과 같아 내용 기준으로는 stale이 되므로,
+// 내용 결과와 상관없이 인용 승인 갱신은 항상 적용한다.
 const handleInboundNoteObjectUpdate = async ({
   activityId,
   actorUri,
@@ -105,31 +105,24 @@ const handleInboundNoteObjectUpdate = async ({
       { outcome: 'rejected', phase: 'projection', reasonCode: result.reason },
       { actorUri, objectUri },
     );
-    return;
-  }
-  if (result.status === 'stale') {
+  } else if (result.status === 'stale') {
     observeNoteUpdate(
       { outcome: 'noop', phase: 'projection', reasonCode: 'note_update_stale' },
       { actorUri, objectUri },
     );
-    return;
-  }
-  if (result.status === 'inactive') {
+  } else if (result.status === 'inactive') {
     observeNoteUpdate(
       { outcome: 'noop', phase: 'projection', reasonCode: 'note_update_target_inactive' },
       { actorUri, objectUri },
     );
-    return;
+  } else if (result.status === 'unchanged') {
+    observeNoteUpdate(
+      { outcome: 'noop', phase: 'projection', reasonCode: 'note_update_unchanged' },
+      { actorUri, objectUri },
+    );
   }
 
-  const hasQuote = await hasInboundQuote({ context, note });
-  if (!hasQuote) {
-    if (result.status === 'unchanged') {
-      observeNoteUpdate(
-        { outcome: 'noop', phase: 'projection', reasonCode: 'note_update_unchanged' },
-        { actorUri, objectUri },
-      );
-    }
+  if (!(await hasInboundQuote({ context, note }))) {
     return;
   }
 
