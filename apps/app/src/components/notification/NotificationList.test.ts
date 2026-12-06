@@ -171,6 +171,7 @@ mockModule('@/components/ui/ToastProvider', {
 mockModule('@/theme/ThemeProvider', { useTheme: () => ({ border: '#ddd', text: '#111' }) });
 mockModule('@/theme/tokens', {
   spacing: { lg: 16, md: 12, sm: 8, xxxl: 48 },
+  textStyles: {},
 });
 mockModule('./NotificationListItem', {
   FollowRequestNotificationListItem: () => null,

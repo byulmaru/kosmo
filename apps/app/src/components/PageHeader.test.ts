@@ -18,6 +18,9 @@ mockModule('react-native', {
   View: 'View',
 });
 mockModule(new URL('./BrandLogo.tsx', import.meta.url), { BrandLogo: 'BrandLogo' });
+mockModule(new URL('./ui/VisuallyHidden.tsx', import.meta.url), {
+  VisuallyHidden: 'VisuallyHidden',
+});
 mockModule(new URL('./shell/NavigationLink.tsx', import.meta.url), {
   NavigationLink: 'NavigationLink',
 });
@@ -183,7 +186,7 @@ test('text variant renders its optional trailing action beside the heading', () 
 test('brand variant exposes one Home heading and hides the approved mark from accessibility', () => {
   const leading = createElement('Pressable', { accessibilityLabel: '메뉴 열기' });
   const header = renderHeader({ accessibilityLabel: '홈', leading, variant: 'brand' });
-  const headings = findElements(header, 'Text').filter(
+  const headings = findElements(header, 'VisuallyHidden').filter(
     (element) => element.props.accessibilityRole === 'header',
   );
   const logos = findElements(header, 'BrandLogo');
@@ -198,8 +201,6 @@ test('brand variant exposes one Home heading and hides the approved mark from ac
   assert.equal(logos[0]?.props.width, 38);
   assert.equal(hiddenLogoWrappers.length, 1);
   assert.equal(hiddenLogoWrappers[0]?.props.accessibilityElementsHidden, true);
-  const headingStyle = headings[0]?.props.style as Record<string, unknown>;
-  assert.equal(headingStyle?.pointerEvents, 'none');
   assert.equal(findElements(header, 'Pressable').length, 1);
 });
 
@@ -232,7 +233,7 @@ test('brand variant keeps the route heading while naming its Home navigation lin
     brandHref: '/home',
     variant: 'brand',
   });
-  const heading = findElements(header, 'Text').find(
+  const heading = findElements(header, 'VisuallyHidden').find(
     (element) => element.props.accessibilityRole === 'header',
   );
   const brandAction = findElements(header, 'Pressable').find(
