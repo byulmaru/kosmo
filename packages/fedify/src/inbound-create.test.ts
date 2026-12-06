@@ -40,8 +40,8 @@ import {
 } from '@kosmo/core/post-content/server';
 import { temporalClient } from '@kosmo/core/temporal/client';
 import { postCreateWorkflow } from '@kosmo/core/temporal/post-create';
-import { remotePostEditWorkflow } from '@kosmo/core/temporal/workflows';
 import {
+  remotePostEditWorkflow,
   remoteProfileLookupWorkflow,
   remoteProfileRefreshWorkflow,
 } from '@kosmo/core/temporal/workflows';

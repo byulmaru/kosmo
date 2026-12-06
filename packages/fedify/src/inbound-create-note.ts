@@ -40,8 +40,8 @@ import type {
   PostCreateWorkflowArgs,
   PostCreateWorkflowResult,
 } from '@kosmo/core/temporal/post-create';
-import type { InboundObservation } from './inbound-observability';
 import type { RemotePostEditInput, RemotePostEditResult } from '@kosmo/core/temporal/workflows';
+import type { InboundObservation } from './inbound-observability';
 
 type StoredRemoteProfileActor = NonNullable<
   Awaited<ReturnType<typeof findOrMaterializeRemoteProfileActorByUri>>
