@@ -12,7 +12,7 @@ React Native 앱 `apps/app`의 UI 구성 규칙 정본이다. 토큰 값은 `app
 - `asChild`처럼 자식에 스타일을 합쳐 넣는 통로는 두지 않는다. 라우트 이동을 기본 컴포넌트에 연결하는 방식은 navigation guard와 scroll 기록을 소유한 `components/shell/NavigationLink`와 함께 컴포넌트 작업에서 정한다.
 - 필요한 표현이 기본 컴포넌트로 안 되면 화면에서 직접 만들지 않는다. 기존 기본 컴포넌트에 variant를 추가하거나 새 기본 컴포넌트를 `components/ui/`에 만든다. 소비자 수는 조건이 아니다.
 - 새 기본 컴포넌트와 새 variant는 Storybook story를 함께 둔다.
-- ESLint 규칙 `ui-contract/primitives-only`가 `components/ui/` 밖의 RN 금지 요소와 시각 style 속성을 파일별로 세고, 기존 위반 건수는 `scripts/ui-primitives-baseline.json`에 기록한다. 이 규칙은 오류로 동작하며 루트 `lint:eslint`는 경고도 실패로 처리한다. `LayoutStyle` 타입, 화면 간격 값의 `space` 토큰 제한, 기본 컴포넌트와 패턴 컴포넌트의 구분은 아직 도구가 검사하지 않는 목표다.
+- ESLint 규칙 `ui-contract/primitives-only`가 `components/ui/` 밖의 RN 금지 요소와 시각 style 속성을 파일별로 세고, 기존 위반 건수는 `scripts/ui-primitives-baseline.json`에 기록한다. 이 규칙은 표면 기본 컴포넌트(`Surface`, `Separator`)가 생길 때까지 경고로 동작하며, 그 뒤 오류로 올린다. `LayoutStyle` 타입, 화면 간격 값의 `space` 토큰 제한, 기본 컴포넌트와 패턴 컴포넌트의 구분은 아직 도구가 검사하지 않는 목표다.
 
 ## 2. 기본 컴포넌트
 
@@ -118,6 +118,8 @@ React Native 앱 `apps/app`의 UI 구성 규칙 정본이다. 토큰 값은 `app
 | `link`      | `actionLinkBase`         |
 
 `Button`의 `tone="primary"`와 뜻이 겹치지 않도록 기본 글자색은 `default`라고 부른다.
+
+`link` tone은 밑줄을 함께 표시한다.
 
 ## 4. 조합 계층
 

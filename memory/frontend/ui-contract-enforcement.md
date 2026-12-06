@@ -23,8 +23,8 @@
 
 - 규칙 범위는 `apps/app/src/**/*.tsx`에서 `apps/app/src/components/ui/`, 테스트, fixture, `__generated__`를 제외한 파일이다. 이 범위에서 RN `Text`, `Pressable`, `TextInput`, `Modal`, `Switch`, `ActivityIndicator`, Touchable 계열과 `react-native-gesture-handler`의 대응 요소, 이들을 감싼 `Animated` 컴포넌트를 JSX로 쓰거나, 이름이 `style`이거나 `Style`로 끝나는 prop과 `StyleSheet.create` 안에 시각 속성(색, 배경, 테두리, 글꼴, 그림자, 투명도, outline)을 쓰면 위반으로 센다.
 - 위반은 `raw-primitive`와 `visual-style` 두 범주로 파일별 건수를 센다.
-- 규칙은 `error`다.
-- `scripts/ui-primitives-baseline.json`은 기존 위반의 파일별 건수를 기록한다. 건수는 감소만 허용하며, 새 파일이나 건수 증가는 오류로 보고된다.
+- 규칙은 현재 `warn`이고, 루트 `lint:eslint`는 이 기간 동안 `--max-warnings 0`을 쓰지 않는다. `Surface`와 `Separator`가 생기면 규칙을 `error`로, `lint:eslint`를 `--max-warnings 0`으로 되돌린다.
+- `scripts/ui-primitives-baseline.json`은 기존 위반의 파일별 건수를 기록한다. 건수는 감소만 허용하며, 새 파일이나 건수 증가는 경고로 보고된다.
 - baseline은 `node scripts/update-ui-primitives-baseline.mjs`로 갱신한다. 이 명령은 건수가 늘면 파일을 쓰지 않고 실패한다. 건수가 줄었을 때만 파일을 갱신한다. 손으로 JSON 숫자를 올리는 것은 아직 CI가 막지 않으므로 리뷰에서 확인한다.
 - 위 Legacy snapshot 절의 "자동 재생성 CLI는 제공하지 않는다"는 `ui-contract-legacy.json`에만 적용한다. primitives baseline의 갱신 명령은 감소만 기록하므로 이 제한과 충돌하지 않는다.
 - 위반이 남은 파일을 옮기거나 이름을 바꾸면 같은 변경에서 baseline 항목의 경로도 바꾼다. 새 파일로 위반을 옮기면 건수 증가로 보인다.

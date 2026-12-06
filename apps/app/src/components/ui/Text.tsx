@@ -49,6 +49,10 @@ const toneColorKeys = {
   link: 'actionLinkBase',
 } as const satisfies Record<TextTone, keyof ThemeColors>;
 
+// link 색은 TextLink의 hover, pressed 색으로 바뀌므로 밑줄만 공유한다. 두 곳이 따로 밑줄을 주면
+// 한쪽만 바뀌어 링크가 밑줄 없이 보일 수 있다.
+export const linkTextDecoration = { textDecorationLine: 'underline' } as const satisfies TextStyle;
+
 // React Native에는 CSS 상속이 없어 중첩 Text만 부모 스타일을 이어받는다. 중첩 여부를 알아야
 // 최상위에서는 기본 variant와 tone을 채우고, 중첩에서는 지정한 값만 덮을 수 있다.
 const TextNestingContext = createContext(false);
@@ -108,7 +112,12 @@ export function Text({
       }
       ref={ref}
       role={role}
-      style={[variantStyle, color === undefined ? undefined : { color }, style]}
+      style={[
+        variantStyle,
+        color === undefined ? undefined : { color },
+        tone === 'link' ? linkTextDecoration : undefined,
+        style,
+      ]}
     >
       <TextNestingBoundary>{children}</TextNestingBoundary>
     </NativeText>

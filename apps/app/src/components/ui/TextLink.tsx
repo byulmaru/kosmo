@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Platform, Text as NativeText } from 'react-native';
 import { useTheme } from '@/theme/ThemeProvider';
-import { TextNestingBoundary, useTextVariantStyle } from './Text';
+import { linkTextDecoration, TextNestingBoundary, useTextVariantStyle } from './Text';
 import type { GestureResponderEvent } from 'react-native';
 import type { TextProps } from './Text';
 
@@ -58,7 +58,7 @@ export function TextLink({
         setPressed(false);
         onPressOut?.(event);
       }}
-      style={[variantStyle, { color, textDecorationLine: 'underline' }, style]}
+      style={[variantStyle, { color }, linkTextDecoration, style]}
       {...(web
         ? ({
             ...(keyboardOperable
