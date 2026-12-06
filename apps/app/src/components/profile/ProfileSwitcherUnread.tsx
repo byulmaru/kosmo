@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { Badge } from '@/components/ui/Badge';
 
 type IndicatorProps = Readonly<{
@@ -11,17 +11,26 @@ export function ProfileSwitcherUnreadIndicator({ compact, visible }: IndicatorPr
     return null;
   }
 
+  if (compact) {
+    return (
+      <Badge
+        dot
+        ring
+        size={12}
+        style={styles.compactIndicator}
+        testID="profile-switcher-closed-unread"
+        tone="primary"
+      />
+    );
+  }
+
   return (
-    <View
-      accessible={false}
-      accessibilityElementsHidden
-      aria-hidden
-      importantForAccessibility="no-hide-descendants"
-      style={compact ? styles.compactIndicator : styles.wideIndicator}
+    <Badge
+      dot
+      style={styles.wideIndicator}
       testID="profile-switcher-closed-unread"
-    >
-      {compact ? <Badge dot size={12} ring tone="primary" /> : <Badge dot tone="primary" />}
-    </View>
+      tone="primary"
+    />
   );
 }
 
@@ -30,32 +39,18 @@ export function ProfileSwitcherUnreadBadge({ count }: Readonly<{ count?: number 
     return null;
   }
 
-  return (
-    <View
-      accessible={false}
-      accessibilityElementsHidden
-      aria-hidden
-      importantForAccessibility="no-hide-descendants"
-      testID="profile-switcher-unread-count"
-    >
-      <Badge count={count} tone="primary" />
-    </View>
-  );
+  return <Badge count={count} testID="profile-switcher-unread-count" tone="primary" />;
 }
 
 const styles = StyleSheet.create({
   compactIndicator: {
-    height: 12,
     position: 'absolute',
     right: 0,
     top: 0,
-    width: 12,
   },
   wideIndicator: {
-    height: 8,
     position: 'absolute',
     right: -9,
     top: -4,
-    width: 8,
   },
 });

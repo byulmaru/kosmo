@@ -14,6 +14,7 @@ type BadgeShape =
 
 export type BadgeProps = BadgeShape & {
   style?: StyleProp<LayoutStyle>;
+  testID?: string;
   tone: BadgeTone;
 };
 
@@ -55,6 +56,7 @@ export function Badge(props: BadgeProps) {
         aria-hidden
         importantForAccessibility="no-hide-descendants"
         style={[styles.count, { backgroundColor: background }, props.style]}
+        testID={props.testID}
       >
         <Text style={[textStyles.uiLabelS, { color: foreground }]}>
           {props.count > max ? `${max}+` : props.count}
@@ -82,12 +84,16 @@ export function Badge(props: BadgeProps) {
           },
           props.style,
         ]}
+        testID={props.testID}
       />
     );
   }
 
   return (
-    <View style={[styles.label, { backgroundColor: background, borderColor: border }, props.style]}>
+    <View
+      style={[styles.label, { backgroundColor: background, borderColor: border }, props.style]}
+      testID={props.testID}
+    >
       <Text style={[textStyles.uiLabelS, { color: foreground }]}>{props.label}</Text>
     </View>
   );
