@@ -38,7 +38,12 @@ FROM workspace AS deps
 # Keep the store in the cached deps layer so the app license check can read it.
 RUN pnpm install --frozen-lockfile --ignore-scripts --store-dir=/var/cache/pnpm/store
 
-RUN pnpm rebuild --pending
+# Name the allowBuilds dependencies explicitly: an unnamed rebuild also runs workspace
+# project scripts (apps/app prepare needs relay sources that are not copied yet).
+# The non-empty check matters because an empty name list would rebuild everything.
+RUN names=$(pnpm config get allowBuilds --json | node -e 'const m=JSON.parse(require("fs").readFileSync(0,"utf8"));console.log(Object.keys(m).filter((k)=>m[k]===true).join(" "))') \
+  && test -n "$names" \
+  && pnpm rebuild --pending $names
 
 # pnpm install --ignore-scripts skips this package-name bin link, but app builds invoke it.
 RUN test -e apps/app/node_modules/.bin/relay-compiler \
