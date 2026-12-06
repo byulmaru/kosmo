@@ -235,17 +235,24 @@ export function ListItem({
   // menuitem은 배경이 행 경계에 맞아야 해서 덮개를 바깥으로 늘리지 않는다.
   const borderInset = variant === 'row' || variant === 'menuitem' ? 0 : borderWidths[1];
   const hoverOverSelected = variant === 'link';
+  // 메뉴 위쪽 구분선은 테두리로 그린다. 절대 위치 막대로 두면 항목 안쪽 여백이 1px 넓어져 글자 위치가 달라진다.
+  const inlineMenuDivider = variant === 'menuitem' && divider && dividerEdge === 'top';
+  const absoluteDivider = divider && !inlineMenuDivider;
   const resolveStyle = (focused: boolean) =>
     StyleSheet.flatten([
       styles.root,
       density === 'compact' ? styles.compact : undefined,
       variant === 'option' ? styles.option : undefined,
       variant === 'menuitem' ? styles.menuitem : undefined,
+      inlineMenuDivider
+        ? { borderTopColor: theme.borderSubtle, borderTopWidth: borderWidths[1] }
+        : undefined,
       variant === 'link' ? styles.link : undefined,
       variant === 'link' && density === 'compact' ? styles.linkCompact : undefined,
       { borderRadius },
       style,
-      focused
+      // menuitem은 브라우저 기본 포커스 링을 쓴다. 메뉴 안에서 테마 링을 따로 그리면 가장자리까지 넓어진다.
+      focused && variant !== 'menuitem'
         ? ({
             outlineColor: theme.stateFocusRing,
             outlineOffset: 2,
@@ -262,7 +269,7 @@ export function ListItem({
           description={description}
           dividerEdge={dividerEdge}
           disabled={disabled}
-          divider={divider}
+          divider={absoluteDivider}
           feedback={
             <Feedback
               borderInset={borderInset}
@@ -346,7 +353,7 @@ export function ListItem({
             description={description}
             dividerEdge={dividerEdge}
             disabled={disabled}
-            divider={divider}
+            divider={absoluteDivider}
             feedback={
               <Feedback
                 borderInset={borderInset}

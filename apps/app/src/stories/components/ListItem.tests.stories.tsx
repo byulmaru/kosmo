@@ -47,6 +47,26 @@ export const MenuItemRolePress: Story = {
   },
 };
 
+// 위쪽 구분선은 테두리로 그려야 항목 높이와 글자 위치가 메뉴 이전 구현과 같다. 포커스 링도 브라우저 기본값을 쓴다.
+export const MenuItemTopDividerAndFocus: Story = {
+  args: { title: '첫째' },
+  render: () => (
+    <View role="menu">
+      <ListItem title="첫째" variant="menuitem" />
+      <ListItem divider dividerEdge="top" title="둘째" variant="menuitem" />
+    </View>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const second = canvas.getByRole('menuitem', { name: '둘째' });
+    await expect(getComputedStyle(second).borderTopWidth).toBe('1px');
+    await userEvent.tab();
+    const first = canvas.getByRole('menuitem', { name: '첫째' });
+    await expect(first).toHaveFocus();
+    await expect(getComputedStyle(first).outlineStyle).not.toBe('solid');
+  },
+};
+
 export const SelectedOptionState: Story = {
   args: { itemRole: 'option', selected: true, title: '선택 항목', onPress: fn() },
   render: (args) => (
