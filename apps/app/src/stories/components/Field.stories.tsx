@@ -61,6 +61,7 @@ function FieldCatalog({
 type CheckboxFieldCatalogProps = {
   disabled?: boolean;
   label?: string;
+  labelVariant?: 'label' | 'body';
   onValueChange?: (value: boolean) => void;
 };
 
@@ -68,13 +69,14 @@ type CheckboxFieldCatalogProps = {
 function CheckboxFieldCatalog({
   disabled = false,
   label = defaultLabel,
+  labelVariant = 'label',
   onValueChange,
 }: CheckboxFieldCatalogProps) {
   const [checked, setChecked] = useState(false);
 
   return (
     <View style={{ maxWidth: 360, width: '100%' }}>
-      <Field controlPosition="start" disabled={disabled} label={label}>
+      <Field controlPosition="start" disabled={disabled} label={label} labelVariant={labelVariant}>
         <Checkbox
           checked={checked}
           disabled={disabled}
@@ -111,6 +113,7 @@ const meta = {
     'DisabledInteractionContract',
     'CheckboxInteractionContract',
     'CheckboxDisabledInteractionContract',
+    'BodyCheckboxInteractionContract',
   ],
   parameters: { controls: { disable: true } },
   title: 'KOSMO/Components/Field',
@@ -198,11 +201,27 @@ export const CheckboxDisabledInteractionContract: Story = {
   },
 };
 
+export const BodyCheckboxInteractionContract: Story = {
+  args: { disabled: false, label: defaultLabel, value: false },
+  render: (args) => <CheckboxFieldCatalog {...args} labelVariant="body" />,
+  play: async ({ args, canvasElement }) => {
+    args.onValueChange?.mockClear();
+    const canvas = within(canvasElement);
+    const checkbox = canvas.getByRole('checkbox', { name: args.label ?? defaultLabel });
+
+    expect(checkbox).toHaveAttribute('aria-checked', 'false');
+    await userEvent.click(canvas.getByText(args.label ?? defaultLabel));
+    expect(checkbox).toHaveAttribute('aria-checked', 'true');
+    expect(args.onValueChange).toHaveBeenLastCalledWith(true);
+  },
+};
+
 export const RepresentativeStates: Story = {
   parameters: { controls: { disable: true } },
   render: () => (
     <View style={{ gap: space[24], width: '100%' }}>
       <FieldCatalog description={defaultDescription} label={defaultLabel} />
+      <CheckboxFieldCatalog label="모든 처리 내용을 확인했습니다." labelVariant="body" />
       <FieldCatalog
         error="설정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요."
         description={defaultDescription}

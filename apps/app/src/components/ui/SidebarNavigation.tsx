@@ -17,7 +17,7 @@ import {
   UsersRound,
 } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { BrandLogo } from '@/components/BrandLogo';
 import { Badge } from '@/components/ui/Badge';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
@@ -28,6 +28,7 @@ import { Avatar } from './Avatar';
 import { getIconButtonHitSlop } from './IconButton';
 import { getInteractionTargetSize } from './interactionTarget';
 import { getUnreadNotificationAccessibilityLabel } from './navigationChrome';
+import { Text } from './Text';
 import { useAnimatedColorTransition } from './useAnimatedColorTransition';
 import type { Href } from 'expo-router';
 import type { LucideIcon } from 'lucide-react-native';
@@ -708,7 +709,9 @@ export function SidebarNavigation({
             <Text
               accessibilityLiveRegion="polite"
               accessibilityRole="alert"
-              style={[styles.error, { color: theme.danger }]}
+              style={styles.error}
+              tone="danger"
+              variant="copyS"
             >
               {logoutError}
             </Text>
@@ -779,5 +782,5 @@ const styles = StyleSheet.create({
   },
   inlineUtility: { gap: space[0] },
   nestedVisual: { paddingLeft: space[32] },
-  error: { marginTop: space[8], ...textStyles.uiCopyS },
+  error: { marginTop: space[8] },
 });

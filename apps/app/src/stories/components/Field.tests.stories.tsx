@@ -1,4 +1,5 @@
 import baseMeta, {
+  BodyCheckboxInteractionContract as bodyCheckboxInteractionContract,
   CheckboxDisabledInteractionContract as checkboxDisabledInteractionContract,
   CheckboxInteractionContract as checkboxInteractionContract,
   DisabledInteractionContract as disabledInteractionContract,
@@ -19,3 +20,4 @@ export const InteractionContract: Story = interactionContract;
 export const DisabledInteractionContract: Story = disabledInteractionContract;
 export const CheckboxInteractionContract: Story = checkboxInteractionContract;
 export const CheckboxDisabledInteractionContract: Story = checkboxDisabledInteractionContract;
+export const BodyCheckboxInteractionContract: Story = bodyCheckboxInteractionContract;

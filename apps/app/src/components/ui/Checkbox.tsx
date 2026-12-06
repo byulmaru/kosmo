@@ -140,6 +140,14 @@ export function Checkbox({
     }
   };
 
+  // Field 밖의 체크박스는 접근 이름이 없으면 스크린리더가 이름 없이 읽으므로 개발 중에 알린다.
+  useEffect(() => {
+    const isDev = (globalThis as typeof globalThis & { __DEV__?: unknown }).__DEV__ === true;
+    if (isDev && !field && accessibilityLabel === undefined) {
+      console.warn('Checkbox outside Field needs accessibilityLabel.');
+    }
+  }, [accessibilityLabel, field]);
+
   // Field 라벨을 누르면 이 체크박스를 토글한다. 비활성이면 라벨 누르기도 무시해야 해서 등록 시점에 막는다.
   useEffect(() => {
     if (!registerToggle) {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { before, beforeEach, mock, test } from 'node:test';
-import { createElement } from 'react';
+import { createContext, createElement } from 'react';
 import { act, create } from 'react-test-renderer';
 import type { ElementType, ReactNode } from 'react';
 import type { ReactTestRenderer } from 'react-test-renderer';
@@ -132,6 +132,10 @@ mockModule('@/theme/tokens', {
     easingPoints: { standard: [0.17, 0.73, 0.14, 1] },
   },
   radius: { 4: 4, 8: 8, full: 999 },
+});
+// Checkbox는 FieldContext만 읽는다. 실제 Field를 로드하면 Text와 전체 토큰이 필요해 이 테스트 범위를 벗어난다.
+mockModule(new URL('./Field.tsx', import.meta.url), {
+  FieldContext: createContext(null),
 });
 
 let Checkbox: typeof CheckboxModule.Checkbox | undefined;
