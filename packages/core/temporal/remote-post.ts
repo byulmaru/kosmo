@@ -1,4 +1,5 @@
 import { hashedWorkflowId } from './workflow-id';
+import type { PostContentDocumentV1 } from '../post-content';
 import type { WorkflowDefinition, WorkflowDefinitionWithLegacyId } from './client';
 import type { ActivityPubPostCreateInput } from './post-create';
 
@@ -28,6 +29,36 @@ export const remotePostCreateWorkflow: WorkflowDefinition<
 > = {
   workflow: REMOTE_POST_CREATE_WORKFLOW_TYPE,
   workflowIdFromArgs: ({ requestId }) => `${REMOTE_POST_CREATE_WORKFLOW_TYPE}:${requestId}`,
+};
+
+export const REMOTE_POST_EDIT_WORKFLOW_TYPE = 'remotePostEditWorkflow';
+
+export type RemotePostEditMediaCandidate = {
+  readonly altText: string | null;
+  readonly mediaType: string | null;
+  readonly url: string;
+};
+
+export type RemotePostEditInput = {
+  readonly requestId: string;
+  readonly postId: string;
+  readonly authorProfileId: string;
+  readonly document: PostContentDocumentV1;
+  readonly hashtagNames: readonly string[];
+  readonly media: readonly RemotePostEditMediaCandidate[];
+  readonly mentionProfileIds: readonly string[];
+  readonly editedAt: string;
+};
+
+export type RemotePostEditResult =
+  | { readonly status: 'updated'; readonly postId: string; readonly contentId: string }
+  | { readonly status: 'unchanged' | 'stale' | 'inactive'; readonly postId: string };
+
+export const remotePostEditWorkflow: WorkflowDefinition<
+  (input: RemotePostEditInput) => Promise<RemotePostEditResult>
+> = {
+  workflow: REMOTE_POST_EDIT_WORKFLOW_TYPE,
+  workflowIdFromArgs: (input) => hashedWorkflowId(REMOTE_POST_EDIT_WORKFLOW_TYPE, input.requestId),
 };
 
 export type RemotePostLookupInput = {

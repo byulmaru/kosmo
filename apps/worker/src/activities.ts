@@ -71,6 +71,7 @@ export {
   sendQuoteOwnerEffectActivity,
 } from './activities/quote-owner';
 export { resolveActivityPubQuoteActivity } from './activities/quote-resolution';
+export { editRemotePostActivity } from './activities/remote-post-edit';
 export {
   lookupRemotePostActivity,
   prepareRemotePostActivity,

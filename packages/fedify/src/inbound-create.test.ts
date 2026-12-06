@@ -41,6 +41,7 @@ import {
 import { temporalClient } from '@kosmo/core/temporal/client';
 import { postCreateWorkflow } from '@kosmo/core/temporal/post-create';
 import {
+  remotePostEditWorkflow,
   remoteProfileLookupWorkflow,
   remoteProfileRefreshWorkflow,
 } from '@kosmo/core/temporal/workflows';
@@ -154,6 +155,11 @@ const mockRemoteProfileRefresh = (execute: (actorUri: string) => Promise<string>
         assert.equal(workflowOptions.workflowId, 'post-create:' + args.requestId);
         assert.equal(workflowOptions.workflowIdConflictPolicy, 'USE_EXISTING');
         assert.equal(workflowOptions.workflowIdReusePolicy, 'REJECT_DUPLICATE');
+        return nativeWorkflowExecute(workflow as never, options as never);
+      }
+
+      if (workflow === remotePostEditWorkflow.workflow) {
+        // Edit Workflows run in the real Temporal worker, not through the profile refresh seam.
         return nativeWorkflowExecute(workflow as never, options as never);
       }
 

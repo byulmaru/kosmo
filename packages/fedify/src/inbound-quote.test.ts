@@ -2321,6 +2321,71 @@ test('IRI-only 및 authorization-only Update는 Quote 상태를 변경하지 않
   assert.deepEqual(after, before);
 });
 
+test('같은 updated의 승인 Update도 content가 stale이어도 authorization 변경을 적용한다', async () => {
+  const actorUri = 'https://quote.example/users/same-updated';
+  const sourceActor = await createRemoteActor(
+    'same-updated-source',
+    'https://source.example/users/same-updated',
+  );
+  const quoteActor = await createRemoteActor('same-updated-quote', actorUri);
+  const target = new URL('https://source.example/notes/same-updated');
+  const source = await createRemotePost(sourceActor.id, target.href);
+  const quoteUri = new URL('https://quote.example/notes/same-updated');
+  const quote = await createRemotePost(quoteActor.id, quoteUri.href);
+  const updated = Temporal.Instant.from('2026-09-10T00:00:00Z');
+  const base = new Note({
+    attribution: new URL(actorUri),
+    id: quoteUri,
+    quote: target,
+    to: PUBLIC_COLLECTION,
+  });
+  const edited = base.clone({ content: 'same updated body', updated });
+  const authorization = quoteInteraction.createAuthorization({
+    attributedTo: new URL('https://source.example/users/same-updated'),
+    id: new URL('https://source.example/authorizations/same-updated'),
+    interactingObject: edited,
+    interactionTarget: target,
+  });
+  const context = createContext(
+    new Map([[authorization.id!.href, await authorization.toJsonLd({ format: 'expand' })]]),
+  );
+  const readQuote = () =>
+    db
+      .select({
+        approvalUri: Posts.quoteConsentApprovalUri,
+        lastEditedAt: Posts.lastEditedAt,
+        sourcePostId: Posts.repostSourceId,
+        status: Posts.quoteConsentStatus,
+      })
+      .from(Posts)
+      .where(eq(Posts.id, quote.post.id))
+      .then(firstOrThrow);
+
+  await handleInboundQuote({ actorUri, context, note: base, postId: quote.post.id, receivedAt });
+  await handleInboundUpdate(
+    context,
+    new Update({ actor: new URL(actorUri), object: edited }),
+    receivedAt,
+  );
+  const afterContent = await readQuote();
+  assert.equal(afterContent.lastEditedAt?.toString(), updated.toString());
+  assert.equal(afterContent.status, PostQuoteConsentStatus.PENDING);
+
+  await handleInboundUpdate(
+    context,
+    new Update({
+      actor: new URL(actorUri),
+      object: edited.clone({ quoteAuthorization: authorization }),
+    }),
+    receivedAt,
+  );
+  const after = await readQuote();
+  assert.equal(after.status, PostQuoteConsentStatus.APPROVED);
+  assert.equal(after.approvalUri, authorization.id!.href);
+  assert.equal(after.lastEditedAt?.toString(), updated.toString());
+  assert.equal(after.sourcePostId, source.post.id);
+});
+
 test('self-quote와 legacy Update는 승인 참조 expectation만 바꾸고 APPROVED를 유지한다', async () => {
   const selfActor = await createRemoteActor(
     'update-self',
@@ -2636,7 +2701,6 @@ for (const revokedDuringVerification of [false, true]) {
           : PostQuoteConsentStatus.APPROVED,
       );
       assert.equal(stored.repostSourceId, source.post.id);
-      assert.equal(stored.currentContentId, quote.post.currentContentId);
     },
   );
 }

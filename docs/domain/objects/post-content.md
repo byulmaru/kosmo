@@ -57,7 +57,8 @@ Hashtag 정규화 identity로 일치하는 occurrence만 Hashtag node와 관계�
 typed `Hashtag`가 가리키는 URL은 identity 입력으로 사용하거나 가져오지 않는다. 원격 이름에는 Local 작성의 64 code point와 문자
 문법 제한을 적용하지 않고, 연결한 node는 본문 occurrence의 정확한 token을 보존한다. 같은 identity가 반복되면 각
 occurrence를 보존하고 관계는 한 번만 저장한다. 같은 원격 Note identity로 중복 수신한 ActivityPub `Create`는 처음 저장한 Content와
-관계를 유지하고 새 revision을 만들지 않는다. 이 동작은 새 Remote Note revision 생성에만 적용하며 `Update(Note)`와 Remote
+관계를 유지하고 새 revision을 만들지 않는다. 이 동작은 새 Remote Note revision 생성에만 적용한다. 같은 원격 Note identity의 `Update(Note)`는 저장된 Remote Post에 대해
+[ADR 0034](../decisions/0034-remote-post-content-edit-update-note.md)의 규칙으로 새 revision을 만들 수 있으며, Remote
 revision backfill은 포함하지 않는다.
 
 500자 작성 제한은 Local Post의 작성 내용에만 적용하며, Content Warning summary와 body Plain Text의 합계를
@@ -151,10 +152,10 @@ document, Post의 현재 집합 또는 Current Content 교체 중 하나라도 �
 
 ## 행동
 
-| 행동              | 행동 주체 Profile | 대상 객체 | 입력값                                                                             | 권한                            | 조건                                                                                                                                                                                                                          | 결과                                                                                                                                                |
-| ----------------- | ----------------- | --------- | ---------------------------------------------------------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Post Content 작성 | Profile           | Post      | Content Warning, 본문, typed handle·선택 Mention 대상, Sensitive Media, Media 목록 | `Account.Active`, `Post.Author` | Post가 Active이고 Content를 가지며 입력 document가 현재 schema와 길이·Media·typed/selected Mention 검증을 통과한다. 로컬 본문 Hashtag는 위 로컬 작성 규칙을 따른다. 참조한 Local Media의 Upload Account가 요청 Account와 같다 | 기존 revision은 유지되고 새 immutable Post Content, Hashtag 관계와 body node identity에서 파생한 Post의 현재 Mentioned Profile 집합이 함께 반영된다 |
-| Remote Note 수신  | Remote Profile    | Post      | ActivityPub Note, embedded typed Hashtag metadata                                  | 기존 Remote Note 수신 정책      | typed Hashtag name과 공통 정규화 identity가 일치하는 body occurrence가 있을 때만 Hashtag를 연결한다. inbound `Update(Note)`는 제공하지 않는다                                                                                 | 새 immutable Post Content, 일치하는 Hashtag 관계와 실제 검증된 body node에서 파생한 Post의 현재 Mentioned Profile 집합이 함께 반영된다              |
+| 행동              | 행동 주체 Profile | 대상 객체 | 입력값                                                                             | 권한                            | 조건                                                                                                                                                                                                                                                              | 결과                                                                                                                                                |
+| ----------------- | ----------------- | --------- | ---------------------------------------------------------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Post Content 작성 | Profile           | Post      | Content Warning, 본문, typed handle·선택 Mention 대상, Sensitive Media, Media 목록 | `Account.Active`, `Post.Author` | Post가 Active이고 Content를 가지며 입력 document가 현재 schema와 길이·Media·typed/selected Mention 검증을 통과한다. 로컬 본문 Hashtag는 위 로컬 작성 규칙을 따른다. 참조한 Local Media의 Upload Account가 요청 Account와 같다                                     | 기존 revision은 유지되고 새 immutable Post Content, Hashtag 관계와 body node identity에서 파생한 Post의 현재 Mentioned Profile 집합이 함께 반영된다 |
+| Remote Note 수신  | Remote Profile    | Post      | ActivityPub Note, embedded typed Hashtag metadata                                  | 기존 Remote Note 수신 정책      | typed Hashtag name과 공통 정규화 identity가 일치하는 body occurrence가 있을 때만 Hashtag를 연결한다. inbound `Update(Note)`는 저장된 Remote Post에 대해서만 [ADR 0034](../decisions/0034-remote-post-content-edit-update-note.md)의 규칙으로 새 revision을 만든다 | 새 immutable Post Content, 일치하는 Hashtag 관계와 실제 검증된 body node에서 파생한 Post의 현재 Mentioned Profile 집합이 함께 반영된다              |
 
 본문, Content Warning, Sensitive Media, Media의 추가·제거·순서 또는 Media 자체 교체 중 하나라도
 바뀌면 새 Post Content를 만든다. 이미지 교체는 먼저 새 Local Media를 Ready로 만든 다음 그 Media를 참조하는 새
@@ -184,7 +185,7 @@ Content가 참조한 상태에서 Alt Text를 다시 입력하는 것은 정상�
 Media의 최신 Alt Text가 그 Media를 참조하는 모든 Post에서 보인다.
 
 이 수정 행동은 revision 모델이 보존하는 별도 제품 capability이며 현재 Post Composer 이미지 업로드 계약이
-제공하지 않는다. 작성자 수정, 동시 수정 정책과 ActivityPub `Update(Note)` 전달은 [ADR 0033](../decisions/0033-author-post-content-edit-update-note.md)가 정의한다. 구 reader의 본문 text 보존은 기존 본문 text 대체 표시를 재사용해 검증하며, link 클릭
+제공하지 않는다. 작성자 수정, 동시 수정 정책과 ActivityPub `Update(Note)` 전달은 [ADR 0033](../decisions/0033-author-post-content-edit-update-note.md)가 정의한다. 수신한 `Update(Note)`로 저장된 Remote Post를 갱신하는 규칙은 [ADR 0034](../decisions/0034-remote-post-content-edit-update-note.md)가 정의한다. 구 reader의 본문 text 보존은 기존 본문 text 대체 표시를 재사용해 검증하며, link 클릭
 동작과 문단 구조의 일시적 저하를 허용하고 Media와 Content Warning은 유지한다. 서버의 본문 파생값부터 구 reader
 표시까지 글자·Media·Content Warning 보존을 검증한 뒤, 현재 Post Content V1에 additive한 Mention node 저장을
 활성화한다. 이 change에서는 document schema version을 올리거나 V1/V2 동시 읽기 또는 document version 변환을 도입하지 않으며,

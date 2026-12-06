@@ -40,5 +40,6 @@
 ## 제외 범위
 
 - ActivityPub tag 인식, Profile 확보와 Mention 관계 저장
-- local compose, outbound federation, remote `Update(Note)`, audience·DIRECT visibility와 Notification/FCM
+- local compose, outbound federation, audience·DIRECT visibility와 Notification/FCM
+- remote `Update(Note)`로 Remote Post 내용을 갱신하는 규칙은 [ADR 0034](../domain/decisions/0034-remote-post-content-edit-update-note.md)가 정의한다. 이 문서의 표시 규칙은 갱신된 revision에도 그대로 적용한다.
 - 일반 link preview와 OG metadata

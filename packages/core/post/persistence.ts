@@ -2,6 +2,7 @@ export {
   createPostInTransaction,
   createPostPersisted,
   deletePostPersisted,
+  editRemotePostPersisted,
   isActivityPubPostUriConflict,
   resolveActivityPubPostCreatedAt,
   resolveLocalPostHashtags,

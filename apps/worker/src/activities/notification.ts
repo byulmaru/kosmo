@@ -99,7 +99,7 @@ export async function createPostEditedNotificationsActivity({
   accountId,
   contentId,
 }: {
-  readonly accountId: string;
+  readonly accountId: string | null;
   readonly contentId: string;
 }): Promise<void> {
   await materializeWithNotificationEvents((eventCollector) =>

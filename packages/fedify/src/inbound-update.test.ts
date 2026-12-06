@@ -2,7 +2,18 @@ import '@kosmo/core/polyfill';
 
 import assert from 'node:assert/strict';
 import { after, afterEach, before, beforeEach, describe, mock, test } from 'node:test';
-import { Accept, Endpoints, Follow, Image, Note, Person, Update } from '@fedify/vocab';
+import { createFederation, MemoryKvStore } from '@fedify/fedify';
+import {
+  Accept,
+  Create,
+  Endpoints,
+  Follow,
+  Image,
+  Note,
+  Person,
+  PUBLIC_COLLECTION,
+  Update,
+} from '@fedify/vocab';
 import {
   ActivityPubActorType,
   InstanceKind,
@@ -11,7 +22,9 @@ import {
   PostVisibility,
   ProfileFollowPolicy,
   ProfileMediaKind,
+  ProfileState,
 } from '@kosmo/core/enums';
+import { postContentDocumentToText } from '@kosmo/core/post-content/server';
 import { temporalClient } from '@kosmo/core/temporal/client';
 import {
   executeProfileFollowPairTransition,
@@ -26,6 +39,8 @@ import type * as CoreSeed from '@kosmo/core/db/seed';
 import type { ProfileFollowPair } from '@kosmo/core/services';
 import type { RemoteProfileUpdateInput } from '@kosmo/core/temporal/workflows';
 import type { handleInboundAccept as HandleInboundAccept } from './inbound-accept';
+import type { handleInboundCreate as HandleInboundCreate } from './inbound-create';
+import type { InboundObservation } from './inbound-observability';
 import type { handleInboundUpdate as HandleInboundUpdate } from './inbound-update';
 
 const publicOrigin = 'http://127.0.0.1:4173';
@@ -35,6 +50,8 @@ const firstLocalProfileId = '019f7abc-1111-7777-8888-123456789abc';
 const secondLocalProfileId = '019f7abc-2222-7777-8888-123456789abc';
 
 let ActivityPubActors: typeof CoreDb.ActivityPubActors;
+let ActivityPubPosts: typeof CoreDb.ActivityPubPosts;
+let PostContents: typeof CoreDb.PostContents;
 let db: typeof CoreDb.db;
 let first: typeof CoreDb.first;
 let firstOrThrow: typeof CoreDb.firstOrThrow;
@@ -49,6 +66,7 @@ let Posts: typeof CoreDb.Posts;
 let Profiles: typeof CoreDb.Profiles;
 let handleInboundAccept: typeof HandleInboundAccept;
 let handleInboundUpdate: typeof HandleInboundUpdate;
+let runInboundCreate: typeof HandleInboundCreate;
 let localInstanceId: string;
 
 describe('inbound actor Update', () => {
@@ -57,12 +75,14 @@ describe('inbound actor Update', () => {
     process.env.PUBLIC_ORIGIN = publicOrigin;
     ({
       ActivityPubActors,
+      ActivityPubPosts,
       db,
       first,
       firstOrThrow,
       Instances,
       Media,
       pg,
+      PostContents,
       ProfileFollowRequests,
       ProfileFollows,
       ProfileMedia,
@@ -73,6 +93,7 @@ describe('inbound actor Update', () => {
     const { seedDatabase } = (await import('@kosmo/core/db/seed')) as typeof CoreSeed;
     ({ handleInboundAccept } = await import('./inbound-accept'));
     ({ handleInboundUpdate } = await import('./inbound-update'));
+    ({ handleInboundCreate: runInboundCreate } = await import('./inbound-create'));
     const { localInstance } = await seedDatabase({ publicOrigin });
     localInstanceId = localInstance.id;
   });
@@ -230,7 +251,7 @@ describe('inbound actor Update', () => {
     assert.equal(stored.actor.lastFetchedAt?.toString(), updatedAt.toString());
   });
 
-  test('ignores mismatched, unsupported, unknown, and local actor updates without document loading', async () => {
+  test('ignores mismatched Note and actor updates without document loading', async () => {
     const fixture = await createRemoteActor(ProfileFollowPolicy.OPEN);
     const localProfile = await createLocalActor(firstLocalProfileId, 'update-local-collision');
     const before = await readRemoteActor(fixture.profile.id);
@@ -245,6 +266,17 @@ describe('inbound actor Update', () => {
     const rejected = [
       new Update({ actor: remoteActorUri, object: createActor({ id: otherActorUri }) }),
       new Update({ actor: remoteActorUri, object: new Note({ id: remoteActorUri }) }),
+      new Update({
+        actor: remoteActorUri,
+        object: new Note({ id: new URL('https://remote.example/notes/unattributed') }),
+      }),
+      new Update({
+        actor: remoteActorUri,
+        object: new Note({
+          id: new URL('https://remote.example/notes/mallory'),
+          attribution: otherActorUri,
+        }),
+      }),
       new Update({ actor: unknownActorUri, object: createActor({ id: unknownActorUri }) }),
       new Update({
         actor: localActorUri,
@@ -473,11 +505,244 @@ describe('inbound actor Update', () => {
     });
     await assertFollowPairCompleted(pair);
   });
+
+  describe('inbound Note Update', () => {
+    const firstEditedAt = Temporal.Instant.from('2026-07-16T01:00:00Z');
+    const olderEditedAt = Temporal.Instant.from('2026-07-16T00:30:00Z');
+
+    test('content change creates a revision and records the Note updated time', async () => {
+      await createNoteActor();
+      await storeRemoteNote(createRemoteNote({ content: 'Hello' }));
+      const before = await readRemotePost(noteUri);
+
+      await runNoteUpdate(createRemoteNote({ content: 'Edited', updated: firstEditedAt }));
+
+      const after = await readRemotePost(noteUri);
+      assert.notEqual(after.post.currentContentId, before.post.currentContentId);
+      assert.equal(after.contents.length, 2);
+      assert.equal(postContentDocumentToText(after.currentContent.document), 'Edited');
+      assert.equal(after.post.lastEditedAt?.toString(), firstEditedAt.toString());
+    });
+
+    test('Update with the same content creates no revision', async () => {
+      await createNoteActor();
+      await storeRemoteNote(createRemoteNote({ content: 'Hello' }));
+      const before = await readRemotePost(noteUri);
+
+      const observations = await runNoteUpdate(
+        createRemoteNote({ content: 'Hello', updated: firstEditedAt }),
+      );
+
+      const after = await readRemotePost(noteUri);
+      assert.equal(after.post.currentContentId, before.post.currentContentId);
+      assert.equal(after.contents.length, 1);
+      assert.deepEqual(observations, [{ outcome: 'noop', reasonCode: 'note_update_unchanged' }]);
+    });
+
+    test('Update older than the stored edit is stale and keeps the current revision', async () => {
+      await createNoteActor();
+      await storeRemoteNote(createRemoteNote({ content: 'Hello' }));
+      await runNoteUpdate(createRemoteNote({ content: 'Edited', updated: firstEditedAt }));
+      const before = await readRemotePost(noteUri);
+
+      const observations = await runNoteUpdate(
+        createRemoteNote({ content: 'Older', updated: olderEditedAt }),
+      );
+
+      const after = await readRemotePost(noteUri);
+      assert.equal(after.post.currentContentId, before.post.currentContentId);
+      assert.equal(after.contents.length, 2);
+      assert.equal(after.post.lastEditedAt?.toString(), firstEditedAt.toString());
+      assert.deepEqual(observations, [{ outcome: 'noop', reasonCode: 'note_update_stale' }]);
+    });
+
+    test('Update for an unknown Note is a noop and creates no Post', async () => {
+      const profile = await createNoteActor();
+      const unknownUri = new URL('https://remote.example/notes/unknown');
+
+      const observations = await runNoteUpdate(
+        createRemoteNote({ content: 'Edited', id: unknownUri, updated: firstEditedAt }),
+      );
+
+      assert.deepEqual(observations, [
+        { outcome: 'noop', reasonCode: 'note_update_target_missing' },
+      ]);
+      const mappings = await db
+        .select()
+        .from(ActivityPubPosts)
+        .where(eq(ActivityPubPosts.uri, unknownUri.href));
+      assert.equal(mappings.length, 0);
+      const posts = await db.select().from(Posts).where(eq(Posts.profileId, profile.id));
+      assert.equal(posts.length, 0);
+    });
+
+    test('Update for a deleted Post is a noop and keeps the tombstone state', async () => {
+      const profile = await createNoteActor();
+      await storeRemoteNote(createRemoteNote({ content: 'Hello' }));
+      const before = await readRemotePost(noteUri);
+      await db
+        .update(Posts)
+        .set({ state: PostState.DELETED })
+        .where(eq(Posts.profileId, profile.id));
+
+      const observations = await runNoteUpdate(
+        createRemoteNote({ content: 'Edited', updated: firstEditedAt }),
+      );
+
+      const after = await readRemotePost(noteUri);
+      assert.equal(after.post.state, PostState.DELETED);
+      assert.equal(after.post.currentContentId, before.post.currentContentId);
+      assert.equal(after.contents.length, 1);
+      assert.deepEqual(observations, [
+        { outcome: 'noop', reasonCode: 'note_update_target_inactive' },
+      ]);
+    });
+
+    test('Update from a suspended author is a noop and keeps the current revision', async () => {
+      const profile = await createNoteActor();
+      await storeRemoteNote(createRemoteNote({ content: 'Hello' }));
+      const before = await readRemotePost(noteUri);
+      await db
+        .update(Profiles)
+        .set({ state: ProfileState.SUSPENDED })
+        .where(eq(Profiles.id, profile.id));
+
+      const observations = await runNoteUpdate(
+        createRemoteNote({ content: 'Edited', updated: firstEditedAt }),
+      );
+
+      const after = await readRemotePost(noteUri);
+      assert.equal(after.post.currentContentId, before.post.currentContentId);
+      assert.equal(after.contents.length, 1);
+      assert.deepEqual(observations, [{ outcome: 'noop', reasonCode: 'unusable_author' }]);
+    });
+  });
 });
 
 const assertFollowPairCompleted = async (pair: ProfileFollowPair): Promise<void> => {
   const handle = temporalClient.workflow.getHandle(profileFollowPairWorkflowId(pair));
   await temporalClient.withDeadline(Date.now() + 30_000, () => handle.result());
+};
+
+const noteUri = new URL('https://remote.example/notes/1');
+
+const uriFederation = createFederation<void>({ kv: new MemoryKvStore() });
+uriFederation.setObjectDispatcher(Note, '/ap/note/{id}', () => null);
+const uriContext = uriFederation.createContext(new URL(publicOrigin), undefined);
+
+const createNoteContext = (): InboxContext<void> =>
+  ({
+    ...createContext(),
+    parseUri: (uri: URL | null) => uriContext.parseUri(uri),
+  }) as unknown as InboxContext<void>;
+
+const createNoteActor = async () => {
+  const instance = await db
+    .insert(Instances)
+    .values({
+      canonicalOrigin: 'https://remote.example',
+      domain: 'remote.example',
+      kind: InstanceKind.ACTIVITYPUB,
+      state: InstanceState.ACTIVE,
+    })
+    .returning()
+    .then(firstOrThrow);
+  const profile = await db
+    .insert(Profiles)
+    .values({
+      displayName: 'alice',
+      followPolicy: ProfileFollowPolicy.OPEN,
+      handle: 'alice',
+      instanceId: instance.id,
+      normalizedHandle: 'alice',
+    })
+    .returning()
+    .then(firstOrThrow);
+  // 최근 fetch로 두어야 Note 처리 중 프로필 갱신 워크플로가 원격 조회를 하지 않는다.
+  await db.insert(ActivityPubActors).values({
+    followersUri: `${remoteActorUri.href}/followers`,
+    lastFetchedAt: Temporal.Now.instant(),
+    profileId: profile.id,
+    type: ActivityPubActorType.PERSON,
+    uri: remoteActorUri.href,
+  });
+
+  return profile;
+};
+
+const createRemoteNote = ({
+  content,
+  id = noteUri,
+  updated,
+}: {
+  content: string;
+  id?: URL;
+  updated?: Temporal.Instant;
+}) =>
+  new Note({
+    attribution: remoteActorUri,
+    content,
+    id,
+    to: PUBLIC_COLLECTION,
+    ...(updated ? { updated } : {}),
+  });
+
+const storeRemoteNote = async (note: Note) => {
+  const objectUri = note.id;
+  assert.ok(objectUri);
+  await runInboundCreate(
+    createNoteContext(),
+    new Create({ actor: remoteActorUri, object: note }),
+    Temporal.Instant.from('2026-07-16T00:00:00Z'),
+  );
+  const mapping = await db
+    .select({ postId: ActivityPubPosts.postId })
+    .from(ActivityPubPosts)
+    .where(eq(ActivityPubPosts.uri, objectUri.href))
+    .then(firstOrThrow);
+  try {
+    await temporalClient.workflow.getHandle(`post-create-effects:${mapping.postId}`).result();
+  } catch (error) {
+    if (!(error instanceof Error && error.name === 'WorkflowNotFoundError')) {
+      throw error;
+    }
+  }
+};
+
+const readRemotePost = async (uri: URL) => {
+  const mapping = await db
+    .select()
+    .from(ActivityPubPosts)
+    .where(eq(ActivityPubPosts.uri, uri.href))
+    .then(firstOrThrow);
+  const post = await db.select().from(Posts).where(eq(Posts.id, mapping.postId)).then(firstOrThrow);
+  const contents = await db.select().from(PostContents).where(eq(PostContents.postId, post.id));
+  const currentContent = contents.find(({ id }) => id === post.currentContentId);
+  assert.ok(currentContent);
+
+  return { contents, currentContent, post };
+};
+
+const runNoteUpdate = async (note: Note) => {
+  const observations: InboundObservation[] = [];
+  const restore = setInboundObservabilityReporter({
+    log: (observation) => {
+      observations.push(observation);
+    },
+  });
+  try {
+    await handleInboundUpdate(
+      createNoteContext(),
+      new Update({ actor: remoteActorUri, object: note }),
+      Temporal.Instant.from('2026-07-16T03:00:00Z'),
+    );
+  } finally {
+    restore();
+  }
+
+  return observations
+    .filter(({ activityType }) => activityType === 'Update')
+    .map(({ outcome, reasonCode }) => ({ outcome, reasonCode }));
 };
 
 type PersonOptions = ConstructorParameters<typeof Person>[0];
@@ -643,6 +908,15 @@ const cleanFixtures = async () => {
     secondLocalProfileId,
     ...remoteProfiles.map(({ id }) => id),
   ];
+  const profilePosts = await db
+    .select({ id: Posts.id })
+    .from(Posts)
+    .where(inArray(Posts.profileId, profileIds));
+  if (profilePosts.length > 0) {
+    const postIds = profilePosts.map(({ id }) => id);
+    await db.update(Posts).set({ currentContentId: null }).where(inArray(Posts.id, postIds));
+    await db.delete(PostContents).where(inArray(PostContents.postId, postIds));
+  }
   await db.delete(ProfilePinnedPosts).where(inArray(ProfilePinnedPosts.profileId, profileIds));
   await db.delete(Posts).where(inArray(Posts.profileId, profileIds));
   await db.delete(Profiles).where(inArray(Profiles.id, profileIds));

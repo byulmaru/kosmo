@@ -29,9 +29,14 @@ import {
   ProfileState,
 } from '../enums';
 import { NotFoundError, PermissionDeniedError, ValidationError } from '../error';
-import { normalizePostContentPlainText } from '../post-content';
+import {
+  getPostContentMediaIds,
+  normalizePostContentPlainText,
+  readPostContentDocumentV1,
+} from '../post-content';
 import {
   applyRemotePostContentHashtags,
+  arePostContentRevisionsEqual,
   canonicalizePostContentDocument,
   findRemotePostContentHashtags,
   getPostContentMentionProfileIds,
@@ -60,6 +65,11 @@ import type {
   PostContentHashtagReference,
   PostContentMentionReference,
 } from '../post-content/server';
+import type {
+  RemotePostEditInput,
+  RemotePostEditMediaCandidate,
+  RemotePostEditResult,
+} from '../temporal/remote-post';
 
 export type RepostResult = {
   readonly created: boolean;
@@ -903,3 +913,199 @@ export async function createPostPersisted(
     return { created: false };
   }
 }
+
+type RemotePostEditWriteInput = RemotePostEditInput & { readonly contentId: string };
+
+class RemotePostEditUnchanged extends Error {
+  readonly postId: string;
+
+  constructor(postId: string) {
+    super('Remote Post edit content is unchanged');
+    this.postId = postId;
+  }
+}
+
+const resolveRemotePostEditMediaIds = async (
+  tx: Transaction,
+  {
+    candidates,
+    currentDocument,
+    profileId,
+  }: {
+    readonly candidates: readonly RemotePostEditMediaCandidate[];
+    readonly currentDocument: PostContentDocumentV1;
+    readonly profileId: string;
+  },
+): Promise<string[]> => {
+  if (candidates.length > 4) {
+    throw new ValidationError('Remote Media cannot be attached', { field: 'media' });
+  }
+
+  const currentMediaIds = [...new Set(getPostContentMediaIds(currentDocument))];
+  const reusable =
+    currentMediaIds.length === 0
+      ? []
+      : await tx
+          .select({
+            altText: Media.altText,
+            id: Media.id,
+            mediaType: Media.mediaType,
+            url: Media.url,
+          })
+          .from(Media)
+          .where(inArray(Media.id, currentMediaIds));
+
+  const mediaIds: string[] = [];
+  for (const candidate of candidates) {
+    const reusableIndex = reusable.findIndex(
+      (media) =>
+        media.url === candidate.url &&
+        media.altText === candidate.altText &&
+        media.mediaType === candidate.mediaType,
+    );
+    if (reusableIndex !== -1) {
+      mediaIds.push(reusable[reusableIndex]!.id);
+      reusable.splice(reusableIndex, 1);
+      continue;
+    }
+
+    const media = await tx
+      .insert(Media)
+      .values({
+        ...candidate,
+        profileId,
+        source: MediaSource.REMOTE,
+        state: MediaState.READY,
+      })
+      .returning({ id: Media.id })
+      .then(firstOrThrow);
+    mediaIds.push(media.id);
+  }
+  return mediaIds;
+};
+
+const editRemotePostInTransaction = async (
+  tx: Transaction,
+  input: RemotePostEditWriteInput,
+): Promise<RemotePostEditResult> => {
+  const committedRevision = await tx
+    .select({ id: PostContents.id })
+    .from(PostContents)
+    .where(eq(PostContents.id, input.contentId))
+    .then(first);
+  if (committedRevision) {
+    return { status: 'updated', postId: input.postId, contentId: input.contentId };
+  }
+
+  const post = await tx
+    .select({
+      currentContentId: Posts.currentContentId,
+      lastEditedAt: Posts.lastEditedAt,
+      profileId: Posts.profileId,
+      state: Posts.state,
+    })
+    .from(Posts)
+    .where(eq(Posts.id, input.postId))
+    .limit(1)
+    .for('update')
+    .then(first);
+  if (
+    !post ||
+    post.state !== PostState.ACTIVE ||
+    post.currentContentId === null ||
+    post.profileId !== input.authorProfileId
+  ) {
+    return { status: 'inactive', postId: input.postId };
+  }
+
+  const editedAt = Temporal.Instant.from(input.editedAt);
+  if (post.lastEditedAt !== null && Temporal.Instant.compare(editedAt, post.lastEditedAt) <= 0) {
+    return { status: 'stale', postId: input.postId };
+  }
+
+  const currentRow = await tx
+    .select({ document: PostContents.document })
+    .from(PostContents)
+    .where(eq(PostContents.id, post.currentContentId))
+    .then(firstOrThrow);
+  const currentDocument = readPostContentDocumentV1(currentRow.document);
+  if (!currentDocument) {
+    throw new Error('Post content document is invalid');
+  }
+
+  const resolved = await resolveRemotePostHashtags(tx, input.document, input.hashtagNames);
+  const mediaIds = await resolveRemotePostEditMediaIds(tx, {
+    candidates: input.media,
+    currentDocument,
+    profileId: input.authorProfileId,
+  });
+  let document = resolved.document;
+  if (mediaIds.length > 0) {
+    document = canonicalizePostContentDocument({
+      ...document,
+      body: {
+        ...document.body,
+        content: [
+          ...document.body.content,
+          ...mediaIds.map((mediaId) => ({
+            attrs: { mediaId },
+            type: 'media' as const,
+          })),
+        ],
+      },
+    });
+  }
+
+  if (arePostContentRevisionsEqual(currentDocument, document)) {
+    throw new RemotePostEditUnchanged(input.postId);
+  }
+
+  await tx.insert(PostContents).values({
+    id: input.contentId,
+    document,
+    postId: input.postId,
+  });
+  await tx
+    .update(Posts)
+    .set({ currentContentId: input.contentId, lastEditedAt: editedAt })
+    .where(eq(Posts.id, input.postId));
+
+  if (resolved.hashtagIds.length > 0) {
+    await tx.insert(PostContentHashtags).values(
+      resolved.hashtagIds.map((hashtagId) => ({
+        hashtagId,
+        postContentId: input.contentId,
+      })),
+    );
+  }
+
+  await tx.update(PostMentions).set({ postId: null }).where(eq(PostMentions.postId, input.postId));
+  const bodyMentionProfileIds = new Set(getPostContentMentionProfileIds(document));
+  const mentionProfileIds = [...new Set(input.mentionProfileIds)].filter((profileId) =>
+    bodyMentionProfileIds.has(profileId),
+  );
+  if (mentionProfileIds.length > 0) {
+    await tx.insert(PostMentions).values(
+      mentionProfileIds.map((profileId) => ({
+        postContentId: input.contentId,
+        postId: input.postId,
+        profileId,
+      })),
+    );
+  }
+
+  return { status: 'updated', postId: input.postId, contentId: input.contentId };
+};
+
+export const editRemotePostPersisted = async (
+  input: RemotePostEditWriteInput,
+): Promise<RemotePostEditResult> => {
+  try {
+    return await db.transaction((tx) => editRemotePostInTransaction(tx, input));
+  } catch (error) {
+    if (error instanceof RemotePostEditUnchanged) {
+      return { status: 'unchanged', postId: error.postId };
+    }
+    throw error;
+  }
+};

@@ -1,14 +1,17 @@
 import '@kosmo/core/polyfill';
 
 import { isActor, Note } from '@fedify/vocab';
+import { InstanceState, ProfileState } from '@kosmo/core/enums';
 import { ConflictError, NotFoundError } from '@kosmo/core/error';
 import { runWorkflow } from '@kosmo/core/temporal/client';
 import { remoteProfileUpdateWorkflow } from '@kosmo/core/temporal/workflows';
 import { findRemotePostByActivityPubUri } from './activitypub-post-uri';
 import { isHttpUri, uniqueHref } from './activitypub-uri';
+import { handleInboundNoteUpdate } from './inbound-create-note';
 import { observeInbound } from './inbound-observability';
 import { handleInboundQuote, hasInboundQuote } from './inbound-quote';
 import {
+  findStoredRemoteProfileActorByUri,
   RemoteActorMaterializationError,
   rethrowRemoteActorWorkflowError,
   serializeReceipt,
@@ -16,9 +19,122 @@ import {
 import type { InboxContext } from '@fedify/fedify';
 import type { Update } from '@fedify/vocab';
 import type { RemoteProfileUpdateInput } from '@kosmo/core/temporal/workflows';
+import type { InboundObservation } from './inbound-observability';
 
 const noNetworkDocumentLoader = async (url: string) => {
   throw new Error(`Network lookup is disabled for inbound Update: ${url}`);
+};
+
+const observeNoteUpdate = (
+  observation: Pick<InboundObservation, 'outcome' | 'phase' | 'reasonCode'>,
+  { actorUri, objectUri }: { actorUri: URL; objectUri: URL },
+) =>
+  observeInbound({
+    ...observation,
+    activityType: 'Update',
+    actorOrigin: actorUri.origin,
+    handler: 'update',
+    objectOrigin: objectUri.origin,
+  });
+
+// 인용 승인만 바뀐 Update는 updated가 저장값과 같아 내용 기준으로는 stale이 되므로,
+// 내용 결과와 상관없이 인용 승인 갱신은 항상 적용한다.
+const handleInboundNoteObjectUpdate = async ({
+  activityId,
+  actorUri,
+  context,
+  note,
+  objectUri,
+  receivedAt,
+}: {
+  activityId?: string;
+  actorUri: URL;
+  context: InboxContext<void>;
+  note: Note;
+  objectUri: URL;
+  receivedAt: Temporal.Instant;
+}): Promise<void> => {
+  if (note.id?.href !== objectUri.href || uniqueHref(note.attributionIds) !== actorUri.href) {
+    observeNoteUpdate(
+      { outcome: 'rejected', phase: 'protocol', reasonCode: 'note_update_object_mismatch' },
+      { actorUri, objectUri },
+    );
+    return;
+  }
+
+  const identity = await findRemotePostByActivityPubUri(context, objectUri, actorUri);
+  if (identity.status === 'missing') {
+    observeNoteUpdate(
+      { outcome: 'noop', phase: 'projection', reasonCode: 'note_update_target_missing' },
+      { actorUri, objectUri },
+    );
+    return;
+  }
+  if (identity.status === 'author_mismatch') {
+    observeNoteUpdate(
+      { outcome: 'rejected', phase: 'validation', reasonCode: 'stored_author_mismatch' },
+      { actorUri, objectUri },
+    );
+    return;
+  }
+
+  const storedActor = await findStoredRemoteProfileActorByUri(actorUri);
+  if (
+    !storedActor ||
+    storedActor.profile.state !== ProfileState.ACTIVE ||
+    (storedActor.instance.state !== InstanceState.ACTIVE &&
+      storedActor.instance.state !== InstanceState.UNRESPONSIVE)
+  ) {
+    observeNoteUpdate(
+      { outcome: 'noop', phase: 'actor_lookup', reasonCode: 'unusable_author' },
+      { actorUri, objectUri },
+    );
+    return;
+  }
+
+  const result = await handleInboundNoteUpdate({
+    activityId,
+    authorProfileId: storedActor.profile.id,
+    context,
+    note,
+    postId: identity.postId,
+    receivedAt,
+  });
+  if (result.status === 'rejected') {
+    observeNoteUpdate(
+      { outcome: 'rejected', phase: 'projection', reasonCode: result.reason },
+      { actorUri, objectUri },
+    );
+  } else if (result.status === 'stale') {
+    observeNoteUpdate(
+      { outcome: 'noop', phase: 'projection', reasonCode: 'note_update_stale' },
+      { actorUri, objectUri },
+    );
+  } else if (result.status === 'inactive') {
+    observeNoteUpdate(
+      { outcome: 'noop', phase: 'projection', reasonCode: 'note_update_target_inactive' },
+      { actorUri, objectUri },
+    );
+  } else if (result.status === 'unchanged') {
+    observeNoteUpdate(
+      { outcome: 'noop', phase: 'projection', reasonCode: 'note_update_unchanged' },
+      { actorUri, objectUri },
+    );
+  }
+
+  if (!(await hasInboundQuote({ context, note }))) {
+    return;
+  }
+
+  await handleInboundQuote({
+    authorizationUpdate: true,
+    actorUri: actorUri.href,
+    commandId: activityId,
+    context,
+    note,
+    postId: identity.postId,
+    receivedAt,
+  });
 };
 
 export const handleInboundUpdate = async (
@@ -53,53 +169,13 @@ export const handleInboundUpdate = async (
         })
       : null;
 
-  if (object instanceof Note && (await hasInboundQuote({ context, note: object }))) {
-    if (object.id?.href !== objectUri.href || uniqueHref(object.attributionIds) !== actorUri.href) {
-      observeInbound({
-        outcome: 'rejected',
-        activityType: 'Update',
-        actorOrigin: actorUri.origin,
-        handler: 'update',
-        objectOrigin: objectUri.origin,
-        phase: 'protocol',
-        reasonCode: 'quote_update_object_mismatch',
-      });
-      return;
-    }
-
-    const identity = await findRemotePostByActivityPubUri(context, objectUri, actorUri);
-    if (identity.status === 'missing') {
-      observeInbound({
-        outcome: 'noop',
-        activityType: 'Update',
-        actorOrigin: actorUri.origin,
-        handler: 'update',
-        objectOrigin: objectUri.origin,
-        phase: 'projection',
-        reasonCode: 'quote_update_target_missing',
-      });
-      return;
-    }
-    if (identity.status === 'author_mismatch') {
-      observeInbound({
-        outcome: 'rejected',
-        activityType: 'Update',
-        actorOrigin: actorUri.origin,
-        handler: 'update',
-        objectOrigin: objectUri.origin,
-        phase: 'validation',
-        reasonCode: 'stored_author_mismatch',
-      });
-      return;
-    }
-
-    await handleInboundQuote({
-      commandId: update.id?.href,
-      authorizationUpdate: true,
-      actorUri: actorUri.href,
+  if (object instanceof Note) {
+    await handleInboundNoteObjectUpdate({
+      activityId: update.id?.href,
+      actorUri,
       context,
       note: object,
-      postId: identity.postId,
+      objectUri,
       receivedAt,
     });
     return;

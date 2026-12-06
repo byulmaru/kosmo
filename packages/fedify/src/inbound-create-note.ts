@@ -17,7 +17,10 @@ import {
 import { createPost, ProfilePairBlockedError } from '@kosmo/core/services';
 import { runWorkflow } from '@kosmo/core/temporal/client';
 import { postCreateWorkflow } from '@kosmo/core/temporal/post-create';
-import { remoteProfileRefreshWorkflow } from '@kosmo/core/temporal/workflows';
+import {
+  remotePostEditWorkflow,
+  remoteProfileRefreshWorkflow,
+} from '@kosmo/core/temporal/workflows';
 import { findPostByActivityPubUri, findRemotePostByActivityPubUri } from './activitypub-post-uri';
 import { isHttpUri, uniqueHref } from './activitypub-uri';
 import {
@@ -37,6 +40,7 @@ import type {
   PostCreateWorkflowArgs,
   PostCreateWorkflowResult,
 } from '@kosmo/core/temporal/post-create';
+import type { RemotePostEditInput, RemotePostEditResult } from '@kosmo/core/temporal/workflows';
 import type { InboundObservation } from './inbound-observability';
 
 type StoredRemoteProfileActor = NonNullable<
@@ -131,9 +135,10 @@ export const projectRemoteNoteMedia = async (note: Note) => {
 const projectRemoteNote = async (
   context: RemoteNoteMaterializationContext,
   note: Note,
-  activityType: 'Create' | 'Unknown',
+  activityType: 'Create' | 'Unknown' | 'Update',
   requiresActiveLocalMention: boolean,
 ) => {
+  const handler = activityType === 'Update' ? 'update' : 'create';
   const noteContent = {
     content: note.content?.toString() ?? null,
     mediaType: note.mediaType,
@@ -189,7 +194,7 @@ const projectRemoteNote = async (
     const error = result.reason;
     observeInbound({
       activityType,
-      handler: 'create',
+      handler,
       phase: 'actor_lookup',
       outcome:
         isExternalInboundError(error) ||
@@ -746,4 +751,73 @@ export const handleInboundCreateNote = async ({
     });
   }
   return result;
+};
+
+export type InboundNoteUpdateResult =
+  | RemotePostEditResult
+  | {
+      reason:
+        | 'note_content_length_exceeded'
+        | 'note_media_projection_rejected'
+        | 'note_mention_limit_exceeded';
+      status: 'rejected';
+    };
+
+export const handleInboundNoteUpdate = async ({
+  activityId,
+  authorProfileId,
+  context,
+  note,
+  postId,
+  receivedAt,
+}: {
+  activityId?: string;
+  authorProfileId: string;
+  context: RemoteNoteMaterializationContext;
+  note: Note;
+  postId: string;
+  receivedAt: Temporal.Instant;
+}): Promise<InboundNoteUpdateResult> => {
+  let projection;
+  try {
+    projection = await projectRemoteNote(context, note, 'Update', false);
+  } catch (error) {
+    if (error instanceof RemoteNoteContentLengthExceededError) {
+      return { reason: 'note_content_length_exceeded', status: 'rejected' };
+    }
+    if (error instanceof RemoteNoteMentionLimitExceededError) {
+      return { reason: 'note_mention_limit_exceeded', status: 'rejected' };
+    }
+    if (error instanceof TypeError) {
+      return { reason: 'note_media_projection_rejected', status: 'rejected' };
+    }
+    throw error;
+  }
+  // Update는 현재 Local Mention을 요구하지 않으므로 projection이 null이 될 수 없다.
+  if (projection === null) {
+    throw new Error('Remote Note Update projection returned no document');
+  }
+
+  // Update 시각이 받은 시각보다 미래면 원격 서버 시계를 믿지 않고 받은 시각을 쓴다.
+  const editedAt =
+    note.updated && Temporal.Instant.compare(note.updated, receivedAt) <= 0
+      ? note.updated
+      : receivedAt;
+  const input: RemotePostEditInput = {
+    authorProfileId,
+    document: projection.document,
+    editedAt: editedAt.toString(),
+    hashtagNames: projection.hashtagNames,
+    media: projection.media,
+    mentionProfileIds: projection.mentionProfileIds,
+    postId,
+    requestId: activityId ?? randomUUID(),
+  };
+  return runWorkflow(remotePostEditWorkflow, {
+    args: [input],
+    mode: 'execute',
+    returnExistingResult: true,
+    workflowIdConflictPolicy: 'USE_EXISTING',
+    workflowIdReusePolicy: 'REJECT_DUPLICATE',
+  });
 };
