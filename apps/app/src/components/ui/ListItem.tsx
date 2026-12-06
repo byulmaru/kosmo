@@ -98,7 +98,7 @@ function Feedback({
             backgroundColor: animatedBackground,
             borderColor: animatedBorder,
             borderRadius,
-            borderWidth: selected || disabled ? borderWidths[1] : 0,
+            borderWidth: borderInset > 0 || selected || disabled ? borderWidths[1] : 0,
             bottom: -borderInset,
             left: -borderInset,
             right: -borderInset,
