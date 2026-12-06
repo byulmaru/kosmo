@@ -23,7 +23,9 @@ const harness = createRequire(import.meta.url)('../post/PostListItem.native.harn
   viewProps(tag: number): HostProps;
 };
 const mockModule = (specifier: string | URL, exports: object) =>
-  mock.module(specifier, { exports } as unknown as Parameters<typeof mock.module>[1]);
+  mock.module(specifier, {
+    exports,
+  } as unknown as Parameters<typeof mock.module>[1]);
 mockModule('react-native', { ...harness.nativeExports, PanResponder: harness.PanResponder });
 mockModule('react-native-safe-area-context', {
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),

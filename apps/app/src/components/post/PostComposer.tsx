@@ -781,7 +781,7 @@ export function MobileFullscreenComposerShellCandidate({
     }
     const availableHeight = input.clientHeight;
     // Setting the textarea to zero height can clamp the outer scroll position.
-    const scrollNode = scrollRef.current?.getScrollableNode() as HTMLElement | null;
+    const scrollNode = scrollRef.current?.getScrollableNode() as unknown as HTMLElement | null;
     const scrollTop = scrollNode?.scrollTop;
     input.style.height = '0px';
     const height = input.scrollHeight;
@@ -805,7 +805,7 @@ export function MobileFullscreenComposerShellCandidate({
       return;
     }
     if (Platform.OS === 'web') {
-      const scrollNode = scrollRef.current?.getScrollableNode() as HTMLElement | null;
+      const scrollNode = scrollRef.current?.getScrollableNode() as unknown as HTMLElement | null;
       if (!scrollNode || offset > scrollNode.scrollHeight - scrollNode.clientHeight) {
         return;
       }
@@ -896,7 +896,8 @@ export function MobileFullscreenComposerShellCandidate({
                   }
                   const availableHeight = input.clientHeight;
                   // Setting the textarea to zero height can clamp the outer scroll position.
-                  const scrollNode = scrollRef.current?.getScrollableNode() as HTMLElement | null;
+                  const scrollNode =
+                    scrollRef.current?.getScrollableNode() as unknown as HTMLElement | null;
                   const scrollTop = scrollNode?.scrollTop;
                   input.style.height = '0px';
                   const height = input.scrollHeight;

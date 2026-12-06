@@ -52,7 +52,9 @@ const router = { push: (href: string) => navigations.push(href) };
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const mockModule = (specifier: string | URL, exports: object) =>
-  mock.module(specifier, { exports } as unknown as Parameters<typeof mock.module>[1]);
+  mock.module(specifier, {
+    exports,
+  } as unknown as Parameters<typeof mock.module>[1]);
 
 mockModule('react-native', native);
 mockModule('react-native-svg', {

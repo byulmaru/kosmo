@@ -82,7 +82,7 @@ const config: ExpoConfig = {
     favicon: './public/favicon-32x32.png',
     output: 'single',
   },
-  runtimeVersion: '0.4',
+  runtimeVersion: '0.8',
   updates: {
     // E2E must run the PR's embedded bundle against dev servers, not fetch a prod OTA update.
     checkAutomatically: isNativeE2E ? 'NEVER' : 'ON_LOAD',
@@ -96,7 +96,7 @@ const config: ExpoConfig = {
     url: otaBaseUrl,
   },
   plugins: [
-    'expo-router',
+    ['expo-router', { asyncRoutes: { web: false } }],
     [
       'expo-font',
       {
@@ -137,7 +137,8 @@ const config: ExpoConfig = {
       {
         android: {
           enableMinifyInReleaseBuilds: true,
-          enableShrinkResourcesInReleaseBuilds: true,
+          // AGP 9's resource shrinker drops attrs that Material 1.13 XML still references, so repack-app (apktool) cannot relink a cached E2E APK.
+          enableShrinkResourcesInReleaseBuilds: !isNativeE2E,
         },
         ios: {
           useFrameworks: 'static',

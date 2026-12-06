@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 import { UniversalShell } from '@/components/shell/UniversalShell';
 
 export const unstable_settings = {
-  initialRouteName: '(protected)',
+  anchor: '(protected)',
 };
 
 export default function TabsLayout() {

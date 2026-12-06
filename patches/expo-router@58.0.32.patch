@@ -1,0 +1,15 @@
+diff --git a/build/react-navigation/native-stack/views/NativeStackView.js b/build/react-navigation/native-stack/views/NativeStackView.js
+index c4a35a5cf30bf43a879c20478d50463d58e1f917..c38ae46d0e3df9fdcb0d93fe82e921bd64aa3715 100644
+--- a/build/react-navigation/native-stack/views/NativeStackView.js
++++ b/build/react-navigation/native-stack/views/NativeStackView.js
+@@ -135,7 +135,9 @@ function NativeStackView({ state, descriptors, isPreloaded, isRemovalPrevented:
+                     headerTransparent: headerTransparent
+                 }),
+                 style: [
+-                    _reactnative().StyleSheet.absoluteFill,
++                    _reactnative().Platform.OS === 'web' && !TRANSPARENT_PRESENTATIONS.includes(presentation) ? {
++                        position: 'relative'
++                    } : _reactnative().StyleSheet.absoluteFill,
+                     {
+                         display: (isFocused || nextPresentation != null && TRANSPARENT_PRESENTATIONS.includes(nextPresentation)) && !routeIsPreloaded ? 'flex' : 'none'
+                     },
