@@ -24,9 +24,6 @@
       "visual-style": 6,
       "raw-primitive": 2
     },
-    "apps/app/src/app/privacy.tsx": {
-      "visual-style": 7
-    },
     "apps/app/src/components/PageHeader.native.tsx": {
       "visual-style": 1
     },
@@ -275,12 +272,6 @@
     },
     "apps/app/src/components/profile/ProfileTagMuteAction.tsx": {
       "visual-style": 1
-    },
-    "apps/app/src/components/public-policy/ImageUseTermsPage.tsx": {
-      "visual-style": 1
-    },
-    "apps/app/src/components/public-policy/PublicPolicyDocument.tsx": {
-      "visual-style": 5
     },
     "apps/app/src/components/reaction/FullReactionPicker.tsx": {
       "visual-style": 22,

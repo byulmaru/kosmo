@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import {
   PolicyBullet,
@@ -8,8 +9,9 @@ import {
 } from '@/components/public-policy/PublicPolicyDocument';
 import { NavigationLink } from '@/components/shell/NavigationLink';
 import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Separator } from '@/components/ui/Separator';
+import { Surface } from '@/components/ui/Surface';
 import { Text } from '@/components/ui/Text';
-import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
 import type { Href } from 'expo-router';
 import type { ReactNode } from 'react';
@@ -26,18 +28,21 @@ function PolicyTable({
   minWidth: number;
   rows: readonly (readonly string[])[];
 }) {
-  const theme = useTheme();
   return (
     <ScrollView contentContainerStyle={styles.tableContent} horizontal tabIndex={0}>
-      <View
+      <Surface
+        border="default"
         role={Platform.OS === 'web' ? 'table' : undefined}
-        style={[styles.table, { borderColor: theme.borderDefault, minWidth }]}
+        style={{ minWidth }}
       >
         <TableRow cells={headers} header />
         {rows.map((cells, index) => (
-          <TableRow cells={cells} headers={headers} key={index} />
+          <Fragment key={index}>
+            <Separator tone="default" />
+            <TableRow cells={cells} headers={headers} />
+          </Fragment>
         ))}
-      </View>
+      </Surface>
     </ScrollView>
   );
 }
@@ -51,33 +56,34 @@ function TableRow({
   header?: boolean;
   headers?: readonly string[];
 }) {
-  const theme = useTheme();
   return (
-    <View
+    <Surface
       role={Platform.OS === 'web' ? 'row' : undefined}
-      style={[
-        styles.tableRow,
-        { backgroundColor: header ? theme.backgroundSurface : theme.backgroundCanvas },
-      ]}
+      style={styles.tableRow}
+      tone={header ? 'surface' : 'canvas'}
     >
       {cells.map((cell, index) => (
-        <View
-          key={`${index}-${cell}`}
-          role={Platform.OS === 'web' ? (header ? 'columnheader' : 'cell') : undefined}
-          style={[styles.tableCell, { borderColor: theme.borderDefault }]}
-        >
-          <Text
-            accessibilityLabel={
-              Platform.OS !== 'web' && !header && headers ? `${headers[index]}: ${cell}` : undefined
-            }
-            tone={header ? 'default' : 'secondary'}
-            variant={header ? 'labelM' : 'copyM'}
+        <Fragment key={`${index}-${cell}`}>
+          {index > 0 ? <Separator orientation="vertical" tone="default" /> : null}
+          <View
+            role={Platform.OS === 'web' ? (header ? 'columnheader' : 'cell') : undefined}
+            style={styles.tableCell}
           >
-            {cell}
-          </Text>
-        </View>
+            <Text
+              accessibilityLabel={
+                Platform.OS !== 'web' && !header && headers
+                  ? `${headers[index]}: ${cell}`
+                  : undefined
+              }
+              tone={header ? 'default' : 'secondary'}
+              variant={header ? 'labelM' : 'copyM'}
+            >
+              {cell}
+            </Text>
+          </View>
+        </Fragment>
       ))}
-    </View>
+    </Surface>
   );
 }
 
@@ -318,15 +324,8 @@ const styles = StyleSheet.create({
   bulletRow: { alignItems: 'flex-start', flexDirection: 'row', gap: space[8] },
   bulletText: { flex: 1 },
   tableContent: { paddingBottom: space[4] },
-  table: { borderLeftWidth: 1, borderTopWidth: 1 },
   tableRow: { flexDirection: 'row' },
-  tableCell: {
-    borderBottomWidth: 1,
-    borderRightWidth: 1,
-    flex: 1,
-    minWidth: 160,
-    padding: space[12],
-  },
+  tableCell: { flex: 1, minWidth: 160, padding: space[12] },
   previousPolicyLinkControl: {
     alignSelf: 'flex-start',
     justifyContent: 'center',
