@@ -373,7 +373,7 @@ jobs:
 
     name: Build and distribute iOS App Store IPA
     if: github.ref == 'refs/heads/main' && (inputs.platform == 'both' || inputs.platform == 'ios')
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     environment: prod
     env:

@@ -27,7 +27,7 @@ Store rating uses an optional native module; see [OTA compatibility](../../docs/
 
 ### iOS build tools
 
-Use Ruby 3.4 (the CI version) and the CocoaPods 1.17.0 version locked in `Gemfile.lock` via `bundle exec pod install`. macOS's system Ruby is not the CI toolchain. Run `xcodebuild -version` and `swift --version` when reporting a native build failure: the `macos-26` CI runner does not pin an Xcode version.
+Use Ruby 3.4 (the CI version) and the CocoaPods 1.17.0 version locked in `Gemfile.lock` via `bundle exec pod install`. macOS's system Ruby is not the CI toolchain. Run `xcodebuild -version` and `swift --version` when reporting a native build failure: the iOS CI jobs run on the `xcode-27` runner label, which provides the Xcode 27 image but does not pin an exact Xcode 27 version.
 
 Expo SDK 58 locks `expo-modules-jsi` to 58.0.23. SDK 56에서 확인: `expo-modules-jsi` 56.0.14가 관측된 Xcode 27 / Swift 6.4 컴파일 실패에 필요한 [explicit C setter pointer fix](https://github.com/expo/expo/pull/46736)를 포함했다. 58.0.23 잠금에 같은 수정이 들어 있는지는 설치된 소스에서 확인하지 못했다. Install with `pnpm install --frozen-lockfile`; do not patch generated iOS files or `node_modules` to apply that fix.
 

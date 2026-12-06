@@ -254,7 +254,7 @@ jobs:
 
   ios:
     name: iOS smoke
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 75
     env:
       CCACHE_DIR: ${{ github.workspace }}/.ccache
@@ -371,7 +371,7 @@ jobs:
         working-directory: apps/app
         run: bundle exec pnpm exec expo prebuild --clean --platform ios
 
-      # The macos-26 runner is Apple Silicon, so the simulator build only needs arm64.
+      # The xcode-27 runner is Apple Silicon, so the simulator build only needs arm64.
       - name: Build iOS simulator app
         if: steps.binary-cache.outputs.cache-hit != 'true'
         timeout-minutes: 45
@@ -415,7 +415,7 @@ jobs:
         timeout-minutes: 20
         working-directory: apps/app
         shell: bash
-        # repack-app bundles unminified Hermes output with a source map and a cold Metro cache, which exceeds the 4GB default here (macos-26 arm64 has 7GB).
+        # repack-app bundles unminified Hermes output with a source map and a cold Metro cache, which exceeds the 4GB default here (xcode-27 arm64 has 7GB).
         env:
           NODE_OPTIONS: '--max-old-space-size=6144'
         run: |
@@ -452,7 +452,7 @@ jobs:
           cp "${APP_PATH}/main.jsbundle" "${RUNNER_TEMP}/bundle.js"
           grep -a -q "${GITHUB_SHA}" "${RUNNER_TEMP}/bundle.js" || { echo "::error::Installed JS bundle was not built from ${GITHUB_SHA}."; exit 1; }
 
-      # The macos-26 runner has 3 cores and 7GB, and a simulator booting alongside the JS bundling
+      # The xcode-27 runner has 3 cores and 7GB, and a simulator booting alongside the JS bundling
       # likely made it about 3x slower than on Android, so the simulator boots after the app is ready.
       - name: Boot iOS simulator
         id: simulator
