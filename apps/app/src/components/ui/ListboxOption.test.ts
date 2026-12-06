@@ -207,7 +207,8 @@ test('ListboxOption exposes selected option semantics and selects on press', () 
   const root = flattenStyle(option.props.style);
   assert.equal(root.minHeight, 48);
   assert.equal(root.borderWidth, 1);
-  assert.equal(root.padding, 11);
+  assert.equal(root.paddingHorizontal, 11);
+  assert.equal(root.paddingVertical, 11);
   assert.equal(root.borderRadius, 12);
   assert.equal(
     renderer.root.findAllByType(TextHost).some((node) => textOf(node) === '항목'),

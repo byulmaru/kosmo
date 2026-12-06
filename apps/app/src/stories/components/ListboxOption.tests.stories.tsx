@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { expect, userEvent } from 'storybook/test';
+import { expect, userEvent, within } from 'storybook/test';
 import { ListboxOption } from '@/components/ui/ListboxOption';
 import { ThemeProvider, useThemeMode } from '@/theme/ThemeProvider';
 import baseMeta, {
@@ -22,6 +22,20 @@ type Story = StoryObj<typeof meta>;
 export const EnabledSelectionContract: Story = enabledSelectionContract;
 export const DisabledSelectionContract: Story = disabledSelectionContract;
 export const ReducedMotionContract: Story = reducedMotionContract;
+
+// 선택되지 않은 옵션의 루트 테두리는 색이 있으면 안 된다(검은 1px 회귀 방지).
+// 안쪽 여백은 변경 전 ListboxOption 값(space 12 - 테두리 1 = 11px)과 같아야 한다.
+export const IdleOptionBorderIsTransparent: Story = {
+  args: { label: '기본 옵션', selected: false },
+  play: async ({ canvasElement }) => {
+    const option = within(canvasElement).getByRole('option', { name: /^기본 옵션/ });
+    await userEvent.unhover(option);
+    expect(getComputedStyle(option).borderTopWidth).toBe('1px');
+    expect(getComputedStyle(option).borderTopColor).toBe('rgba(0, 0, 0, 0)');
+    expect(getComputedStyle(option).paddingLeft).toBe('11px');
+    expect(getComputedStyle(option).paddingTop).toBe('11px');
+  },
+};
 
 function SelectionMotion() {
   const mode = useThemeMode();

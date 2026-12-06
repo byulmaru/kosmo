@@ -38,9 +38,9 @@ export function Switch({
   }, [isDisabled, onValueChange, registerToggle, value]);
 
   const offTrackColor = isDisabled ? theme.stateDisabledForeground : theme.borderStrong;
-  const onTrackColor = isDisabled ? theme.actionPrimaryDisabled : theme.actionPrimaryBase;
+  const onTrackColor = isDisabled ? theme.actionPrimaryDisabled : theme.actionPrimaryPressed;
   // 웹 RN Switch는 켜진 상태의 thumb 색을 activeThumbColor로 읽는다. RN 타입에는 없어서 spread로 넘긴다.
-  const webOnThumbProps = { activeThumbColor: theme.backgroundElevated };
+  const webOnThumbProps = { activeThumbColor: theme.fixedWhite };
 
   return (
     <NativeSwitch
@@ -51,7 +51,7 @@ export function Switch({
       ios_backgroundColor={offTrackColor}
       onValueChange={onValueChange}
       testID={testID}
-      thumbColor={theme.backgroundElevated}
+      thumbColor={theme.fixedWhite}
       trackColor={{ false: offTrackColor, true: onTrackColor }}
       value={value}
     />

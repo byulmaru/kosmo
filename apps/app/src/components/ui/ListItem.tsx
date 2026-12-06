@@ -305,12 +305,17 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   compact: { minHeight: 40, paddingVertical: space[4] },
+  // listRow가 주는 paddingHorizontal과 paddingVertical이 padding 단축 속성보다 우선하므로 두 축을 직접 준다.
   option: {
+    borderColor: 'transparent',
     borderWidth: borderWidths[1],
+    gap: 0,
     minHeight: 48,
-    padding: space[12] - borderWidths[1],
+    paddingHorizontal: space[12] - borderWidths[1],
+    paddingVertical: space[12] - borderWidths[1],
   },
   link: {
+    borderColor: 'transparent',
     borderWidth: borderWidths[1],
     paddingHorizontal: space[16] - borderWidths[1],
     paddingTop: space[12] - borderWidths[1],
