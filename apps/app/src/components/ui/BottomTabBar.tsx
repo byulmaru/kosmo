@@ -3,6 +3,7 @@ import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { useReducedMotion, useTheme } from '@/theme/ThemeProvider';
 import { borderWidths, motion, radius, space, textStyles } from '@/theme/tokens';
 import { Avatar } from './Avatar';
+import { Badge } from './Badge';
 import { BottomTabBarIcon } from './BottomTabBarIcon';
 import {
   getBottomTabBarContentHeight,
@@ -208,9 +209,11 @@ function BottomTabBarItem({
                   accessibilityElementsHidden
                   aria-hidden
                   importantForAccessibility="no-hide-descendants"
-                  style={[styles.unread, { backgroundColor: theme.accent }]}
+                  style={styles.unread}
                   testID="bottom-tab-unread-indicator"
-                />
+                >
+                  <Badge dot tone="inverse" />
+                </View>
               ) : null}
             </View>
             <Animated.Text
@@ -300,7 +303,6 @@ const styles = StyleSheet.create({
   iconFrame: { height: 24, position: 'relative', width: 24 },
   label: { ...textStyles.uiLabelS, lineHeight: 16 },
   unread: {
-    borderRadius: radius.full,
     height: 8,
     position: 'absolute',
     right: 2,

@@ -1,6 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '@/theme/ThemeProvider';
-import { borderWidths, radius, textStyles } from '@/theme/tokens';
+import { StyleSheet, View } from 'react-native';
+import { Badge } from '@/components/ui/Badge';
 
 type IndicatorProps = Readonly<{
   compact: boolean;
@@ -8,8 +7,6 @@ type IndicatorProps = Readonly<{
 }>;
 
 export function ProfileSwitcherUnreadIndicator({ compact, visible }: IndicatorProps) {
-  const theme = useTheme();
-
   if (!visible) {
     return null;
   }
@@ -20,21 +17,15 @@ export function ProfileSwitcherUnreadIndicator({ compact, visible }: IndicatorPr
       accessibilityElementsHidden
       aria-hidden
       importantForAccessibility="no-hide-descendants"
-      style={[
-        compact ? styles.compactIndicator : styles.wideIndicator,
-        {
-          backgroundColor: theme.actionPrimaryBase,
-          borderColor: compact ? theme.backgroundCanvas : undefined,
-        },
-      ]}
+      style={compact ? styles.compactIndicator : styles.wideIndicator}
       testID="profile-switcher-closed-unread"
-    />
+    >
+      {compact ? <Badge dot size={12} ring tone="primary" /> : <Badge dot tone="primary" />}
+    </View>
   );
 }
 
 export function ProfileSwitcherUnreadBadge({ count }: Readonly<{ count?: number | null }>) {
-  const theme = useTheme();
-
   if (!count || count < 1) {
     return null;
   }
@@ -45,20 +36,15 @@ export function ProfileSwitcherUnreadBadge({ count }: Readonly<{ count?: number 
       accessibilityElementsHidden
       aria-hidden
       importantForAccessibility="no-hide-descendants"
-      style={[styles.badge, { backgroundColor: theme.actionPrimaryBase }]}
       testID="profile-switcher-unread-count"
     >
-      <Text style={[textStyles.uiLabelS, { color: theme.actionPrimaryOnBase }]}>
-        {count > 9 ? '9+' : count}
-      </Text>
+      <Badge count={count} tone="primary" />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   compactIndicator: {
-    borderRadius: radius.full,
-    borderWidth: borderWidths[1],
     height: 12,
     position: 'absolute',
     right: 0,
@@ -66,18 +52,10 @@ const styles = StyleSheet.create({
     width: 12,
   },
   wideIndicator: {
-    borderRadius: radius.full,
     height: 8,
     position: 'absolute',
     right: -9,
     top: -4,
     width: 8,
-  },
-  badge: {
-    alignItems: 'center',
-    borderRadius: radius.full,
-    height: 24,
-    justifyContent: 'center',
-    width: 24,
   },
 });
