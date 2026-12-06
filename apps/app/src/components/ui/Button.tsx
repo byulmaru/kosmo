@@ -5,16 +5,41 @@ import { borderWidths, motion, radius, space, textStyles } from '@/theme/tokens'
 import { LoadingIndicator } from './LoadingIndicator';
 import { useAnimatedColorTransition } from './useAnimatedColorTransition';
 import type { PropsWithChildren, ReactNode, Ref } from 'react';
-import type { PressableProps, ViewStyle } from 'react-native';
+import type {
+  PressableProps,
+  PressableStateCallbackType,
+  StyleProp,
+  ViewStyle,
+} from 'react-native';
+import type { LayoutStyle } from '@/theme/layoutStyle';
+
+type ButtonTone = 'primary' | 'secondary' | 'danger' | 'ghost';
 
 type ButtonProps = PropsWithChildren<
-  PressableProps & {
+  Omit<PressableProps, 'style'> & {
+    /** 같은 행에서 이어 붙는 조각. 이어지는 쪽 모서리는 0, 바깥쪽 모서리는 radius[8]이다. */
+    attached?: 'start' | 'end';
     controlRef?: Ref<View>;
+    /** web 포커스 링 위치. `inset`은 테두리 안쪽에 그린다. */
+    focusRing?: 'default' | 'inset';
     loading?: boolean;
     loadingText?: string;
+    shape?: 'default' | 'pill';
     size?: 'compact' | 'default';
-    tone?: 'primary' | 'secondary' | 'danger';
+    style?:
+      | StyleProp<LayoutStyle>
+      | ((state: PressableStateCallbackType) => StyleProp<LayoutStyle>);
+    tone?: ButtonTone;
   }
+>;
+
+type ButtonRadius = Pick<
+  ViewStyle,
+  | 'borderRadius'
+  | 'borderBottomLeftRadius'
+  | 'borderBottomRightRadius'
+  | 'borderTopLeftRadius'
+  | 'borderTopRightRadius'
 >;
 
 type ButtonVisualProps = {
@@ -25,7 +50,8 @@ type ButtonVisualProps = {
   loading: boolean;
   loadingText?: string;
   pressed: boolean;
-  tone: 'primary' | 'secondary' | 'danger';
+  radius: ButtonRadius;
+  tone: ButtonTone;
 };
 
 function ButtonVisual({
@@ -36,12 +62,15 @@ function ButtonVisual({
   loading,
   loadingText,
   pressed,
+  radius: buttonRadius,
   tone,
 }: ButtonVisualProps) {
   const theme = useTheme();
   const reducedMotion = useReducedMotion();
   const backgroundColor = disabled
-    ? theme.stateDisabledSurface
+    ? tone === 'ghost'
+      ? 'transparent'
+      : theme.stateDisabledSurface
     : tone === 'primary'
       ? pressed
         ? theme.actionPrimaryPressed
@@ -50,11 +79,17 @@ function ButtonVisual({
           : theme.actionPrimaryBase
       : tone === 'danger'
         ? theme.feedbackDangerBase
-        : pressed
-          ? theme.actionSecondaryPressed
-          : hovered
-            ? theme.actionSecondaryHover
-            : theme.actionSecondaryBase;
+        : tone === 'ghost'
+          ? pressed
+            ? theme.actionSecondaryPressed
+            : hovered
+              ? theme.actionSecondaryHover
+              : 'transparent'
+          : pressed
+            ? theme.actionSecondaryPressed
+            : hovered
+              ? theme.actionSecondaryHover
+              : theme.actionSecondaryBase;
   const color = disabled
     ? theme.stateDisabledForeground
     : tone === 'primary'
@@ -99,9 +134,9 @@ function ButtonVisual({
         pointerEvents="none"
         style={[
           StyleSheet.absoluteFill,
+          buttonRadius,
           {
             backgroundColor: animatedBackground,
-            borderRadius: radius[8],
             opacity: animatedOpacity,
           } as unknown as ViewStyle,
         ]}
@@ -123,14 +158,40 @@ function ButtonVisual({
   );
 }
 
+function resolveRadius(shape: 'default' | 'pill', attached: 'start' | 'end' | undefined) {
+  if (shape === 'pill') {
+    return { borderRadius: radius.full };
+  }
+  if (attached === 'start') {
+    return {
+      borderBottomLeftRadius: radius[8],
+      borderTopLeftRadius: radius[8],
+      borderBottomRightRadius: 0,
+      borderTopRightRadius: 0,
+    };
+  }
+  if (attached === 'end') {
+    return {
+      borderBottomLeftRadius: 0,
+      borderTopLeftRadius: 0,
+      borderBottomRightRadius: radius[8],
+      borderTopRightRadius: radius[8],
+    };
+  }
+  return { borderRadius: radius[8] };
+}
+
 export function Button({
   accessibilityLabel,
   accessibilityState,
+  attached,
   children,
   controlRef,
   disabled,
+  focusRing = 'default',
   loading = false,
   loadingText,
+  shape = 'default',
   size = 'default',
   style,
   tone = 'primary',
@@ -143,7 +204,10 @@ export function Button({
     : tone === 'secondary'
       ? theme.actionSecondaryBorder
       : 'transparent';
-  const borderWidth = tone === 'secondary' ? borderWidths[1] : borderWidths[0];
+  // 이어 붙는 조각의 테두리는 바깥 컨테이너가 한 번만 그린다. 그래서 attached는 테두리를 뺀다.
+  const hasBorder = tone === 'secondary' && attached === undefined;
+  const borderWidth = hasBorder ? borderWidths[1] : borderWidths[0];
+  const buttonRadius = resolveRadius(shape, attached);
 
   return (
     <Pressable
@@ -163,6 +227,7 @@ export function Button({
         const minHeight = StyleSheet.flatten(customStyle)?.minHeight;
         return [
           styles.root,
+          buttonRadius,
           size === 'compact' ? styles.compact : styles.default,
           {
             borderColor,
@@ -170,9 +235,9 @@ export function Button({
             ...(focused
               ? ({
                   outlineColor: theme.stateFocusRing,
-                  outlineOffset: 2,
+                  outlineOffset: focusRing === 'inset' ? -borderWidths[1] : 2,
                   outlineStyle: 'solid',
-                  outlineWidth: borderWidths[2],
+                  outlineWidth: focusRing === 'inset' ? borderWidths[1] : borderWidths[2],
                 } as unknown as ViewStyle)
               : undefined),
           },
@@ -197,6 +262,7 @@ export function Button({
           loading={loading}
           loadingText={loadingText}
           pressed={state.pressed}
+          radius={buttonRadius}
           tone={tone}
         >
           {children}
@@ -209,7 +275,6 @@ export function Button({
 const styles = StyleSheet.create({
   root: {
     alignItems: 'center',
-    borderRadius: radius[8],
     justifyContent: 'center',
   },
   visual: {

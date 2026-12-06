@@ -13,10 +13,11 @@ import { useReducedMotion, useTheme, useThemeMode } from '@/theme/ThemeProvider'
 import { motion, radius, space, textStyles } from '@/theme/tokens';
 import { Button } from './Button';
 import type { LayoutChangeEvent, StyleProp, ViewStyle } from 'react-native';
+import type { LayoutStyle } from '@/theme/layoutStyle';
 
 type StateViewProps = {
   actionLabel?: string;
-  actionStyle?: StyleProp<ViewStyle>;
+  actionStyle?: StyleProp<LayoutStyle>;
   alert?: boolean;
   description?: string;
   loading?: boolean;

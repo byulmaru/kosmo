@@ -29,7 +29,6 @@ import { getComposerMediaPreviewUri } from './PostComposerMediaControls';
 import type { MediaPublicationRights } from '@kosmo/core/media-metadata';
 import type { Href } from 'expo-router';
 import type { ReactNode, RefObject } from 'react';
-import type { TextStyle } from 'react-native';
 import type { ComposerMediaItem } from './PostComposerMediaControls';
 
 export type ComposerMediaEditorTool = 'alt' | 'nightshade' | 'rights' | 'sensitive';
@@ -84,10 +83,6 @@ const mediaPublicationRightPurposes = [
   rowLabel: string;
   scope: keyof MediaPublicationRights;
 }[];
-const composerFieldFocusStyle = {
-  borderWidth: borderWidths[1],
-  outlineWidth: 0,
-} as unknown as TextStyle;
 
 export function ComposerMediaEditor(props: ComposerMediaEditorProps) {
   const theme = useTheme();
@@ -633,7 +628,7 @@ function AltToolContent({
         label={compact ? undefined : '이미지 설명'}
         onChangeText={(value) => onAltTextChange([...value].slice(0, altTextLimit).join(''))}
         placeholder="이미지에서 중요한 내용을 설명해 주세요."
-        style={[composerFieldFocusStyle, compact ? styles.mobileTextArea : undefined]}
+        style={compact ? styles.mobileTextArea : undefined}
         value={altText}
       />
       {!compact ? (

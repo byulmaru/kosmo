@@ -883,14 +883,13 @@ export const InteractionContract: Story = {
     const contentWarning = within(dialog).getByRole('textbox', { name: '콘텐츠 경고' });
     await userEvent.type(contentWarning, '스포일러');
     expect(args.onContentWarningChange).toHaveBeenLastCalledWith('스포일러');
-    const focusedContentWarning = getComputedStyle(contentWarning);
-    const contentWarningBorderWidth = focusedContentWarning.borderWidth;
-    expect(contentWarningBorderWidth).toBe('1px');
-    expect(focusedContentWarning.outlineWidth).toBe('0px');
+    const contentWarningFrame = contentWarning.parentElement as HTMLElement;
+    expect(getComputedStyle(contentWarningFrame).borderWidth).toBe('1px');
+    expect(getComputedStyle(contentWarningFrame).outlineStyle).toBe('none');
     await userEvent.click(body);
     await waitFor(() => expect(contentWarning).not.toHaveFocus());
-    expect(getComputedStyle(contentWarning).borderWidth).toBe(contentWarningBorderWidth);
-    expect(getComputedStyle(contentWarning).outlineWidth).toBe('0px');
+    expect(getComputedStyle(contentWarningFrame).borderWidth).toBe('1px');
+    expect(getComputedStyle(contentWarningFrame).outlineStyle).toBe('none');
 
     await userEvent.click(within(dialog).getByRole('button', { name: '첨부 이미지 2 편집' }));
     expect(args.onMediaEdit).toHaveBeenLastCalledWith('ready', 'alt');
@@ -1595,15 +1594,14 @@ export const MobileKeyboardCWEditorGeometryContract: Story = {
     await userEvent.click(contentWarning);
     await waitFor(() => expect(contentWarning).toHaveFocus());
     await userEvent.type(contentWarning, ' 추가');
-    const focusedStyle = getComputedStyle(contentWarning);
-    const borderWidth = focusedStyle.borderWidth;
-    expect(borderWidth).toBe('1px');
-    expect(focusedStyle.outlineWidth).toBe('0px');
+    const contentWarningFrame = contentWarning.parentElement as HTMLElement;
+    expect(getComputedStyle(contentWarningFrame).borderWidth).toBe('1px');
+    expect(getComputedStyle(contentWarningFrame).outlineStyle).toBe('none');
 
     await userEvent.click(canvas.getByRole('textbox', { name: '게시글 본문' }));
     await waitFor(() => expect(contentWarning).not.toHaveFocus());
-    expect(getComputedStyle(contentWarning).borderWidth).toBe(borderWidth);
-    expect(getComputedStyle(contentWarning).outlineWidth).toBe('0px');
+    expect(getComputedStyle(contentWarningFrame).borderWidth).toBe('1px');
+    expect(getComputedStyle(contentWarningFrame).outlineStyle).toBe('none');
     expect(contentWarning).toHaveValue('스포일러가 포함되어 있어요. 추가');
   },
 };

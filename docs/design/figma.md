@@ -603,11 +603,12 @@ documentation·state specimen을 두 번째 행에 둔다.
   범위와 Expand control은 본문 작성 영역의 좌우 기준선에 맞춘다. 현재 Figma Rail variant의 source geometry는
   Production content-flow 결정과 아직 동기화되지 않았다. 이번 변경은 Figma source를 수정하지 않고 runtime·canonical
   문서 정렬만 기록하며, source 수정·readback은 별도 승인 뒤 수행한다.
-- 2026-09-12 작성 화면 검토와 2026-09-16 Rail 정정에 따라 Rail·Overlay·모바일 본문, CW와 Media editor의 ALT 입력은 focus 시
-  입력 자체에 별도 outline이나 두꺼워지는 border를 사용하지 않는다. 입력 caret·selection으로 현재 입력 위치를
-  표시하되, Rail 본문에 focus가 있으면 입력 영역 대신 editor outline 전체를 primary 색으로 표시한다. Overlay·모바일
-  본문과 CW·ALT에는 이 외곽 강조를 적용하지 않는다. 버튼·탭의 keyboard focus와 상위 Overlay의 focus lifecycle은
-  유지하며, 이 예외를 공용 `TextField` 전체나 Reply presentation으로 확대하지 않는다. Figma 원본은 수정하지 않았다.
+- 2026-09-12 작성 화면 검토와 2026-09-16 Rail 정정에 따라 Rail·Overlay·모바일 본문과 CW의 입력은 focus 시 입력 자체에
+  별도 outline이나 두꺼워지는 border를 사용하지 않는다. 입력 caret·selection으로 현재 입력 위치를 표시하되, Rail 본문에
+  focus가 있으면 입력 영역 대신 editor outline 전체를 primary 색으로 표시한다. Overlay·모바일 본문과 CW에는 이 외곽
+  강조를 적용하지 않는다. Media editor ALT 입력은 일반 `TextArea`이므로 기본 focus 표시를 따른다. 버튼·탭의 keyboard
+  focus와 상위 Overlay의 focus lifecycle은 유지하며, 이 예외를 공용 `TextField` 전체나 Reply presentation으로 확대하지
+  않는다. Figma 원본은 수정하지 않았다.
 
 #### DSN-61 모바일 Composer·공용 Confirmation 배치 계약
 

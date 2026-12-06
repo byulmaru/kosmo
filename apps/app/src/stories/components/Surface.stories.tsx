@@ -11,8 +11,15 @@ const tones = [
   'surface',
   'elevated',
   'inverse',
+  'disabled',
 ] as const satisfies readonly SurfaceTone[];
-const borders = ['none', 'subtle', 'default', 'strong'] as const satisfies readonly SurfaceBorder[];
+const borders = [
+  'none',
+  'subtle',
+  'default',
+  'strong',
+  'disabled',
+] as const satisfies readonly SurfaceBorder[];
 const elevations = ['flat', 'raised', 'floating', 'overlay'] as const;
 const paddings = [0, 4, 8, 12, 16, 24, 32, 48] as const;
 const radii = [0, 4, 8, 12, 16, 20, 24, 'full'] as const;

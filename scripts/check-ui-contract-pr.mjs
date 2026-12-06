@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import ts from 'typescript-eslint';
+import { COMPONENTS, RAW_PRIMITIVE_SOURCES } from './eslint-ui-contract.mjs';
 
 const REPOSITORY_ROOT = process.env.UI_CONTRACT_REPOSITORY_ROOT
   ? path.resolve(process.env.UI_CONTRACT_REPOSITORY_ROOT)
@@ -478,6 +479,7 @@ function analyzeSource(baseSource, headSource, filePath) {
       removedVisualFingerprints.push(item.fingerprint);
       removedVisualEntries.push({
         component: item.component,
+        legacyComponent: legacyComponentOf(base, item.component),
         fingerprint: item.fingerprint,
         property: item.property,
       });
@@ -987,10 +989,41 @@ function legacySnapshotChangeKind(baseSource, headSource) {
   }
 }
 
+// legacy 스냅샷은 eslint 규칙이 추적하는 기본 컴포넌트만 기록한다. 원시 RN 요소처럼 추적 대상이
+// 아닌 항목의 정리는 legacy 감소와 짝지을 필요가 없다(그 정리는 primitives baseline이 본다).
+function legacyComponentOf(ast, localName) {
+  const name = localName?.split('.').at(-1);
+  if (!name) {
+    return undefined;
+  }
+  for (const statement of ast?.body ?? []) {
+    if (statement.type !== 'ImportDeclaration') {
+      continue;
+    }
+    for (const specifier of statement.specifiers) {
+      if (specifier.local?.name !== localName) {
+        continue;
+      }
+      if (specifier.type !== 'ImportSpecifier') {
+        break;
+      }
+      const imported = specifier.imported.name ?? specifier.imported.value;
+      if (RAW_PRIMITIVE_SOURCES.get(statement.source.value)?.has(imported)) {
+        return undefined;
+      }
+      return COMPONENTS.has(imported) ? imported : undefined;
+    }
+  }
+  return COMPONENTS.has(name) ? name : undefined;
+}
+
 function legacyCleanupForFile(file, analysis, reductions) {
   const removedCounts = new Map();
   for (const removed of analysis.removedVisualEntries ?? []) {
-    const key = `${removed.component ?? ''}::${removed.property}::${removed.fingerprint}`;
+    if (!removed.legacyComponent) {
+      continue;
+    }
+    const key = `${removed.legacyComponent}::${removed.property}::${removed.fingerprint}`;
     removedCounts.set(key, (removedCounts.get(key) ?? 0) + 1);
   }
   const consumed = new Map();

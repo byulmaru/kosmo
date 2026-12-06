@@ -17,14 +17,14 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   useWindowDimensions,
   View,
 } from 'react-native';
 import { Circle, Svg } from 'react-native-svg';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
-import { TextArea, TextField } from '@/components/ui/TextField';
+import { Surface } from '@/components/ui/Surface';
+import { TextInput as UiTextInput } from '@/components/ui/TextInput';
 import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
 import { useElevation, useTheme } from '@/theme/ThemeProvider';
 import {
@@ -39,7 +39,7 @@ import { PostComposerMediaItemsTarget } from './PostComposerMediaItemsTarget';
 import { PostComposerMentionInput } from './PostComposerMentionInput';
 import { postVisibilityPresentation } from './postVisibilityPresentation';
 import type { ReactNode, RefObject } from 'react';
-import type { TextStyle, ViewStyle } from 'react-native';
+import type { TextInput, ViewStyle } from 'react-native';
 import type { ComposerMediaItem } from './PostComposerMediaControls';
 import type {
   PostComposerMentionCandidate,
@@ -123,15 +123,6 @@ const visibilityOptions = postComposerTargetVisibilityValues.map((value) => ({
   value,
 }));
 
-const composerBodyFocusStyle = {
-  borderWidth: borderWidths[0],
-  outlineStyle: 'solid',
-  outlineWidth: 0,
-} as unknown as TextStyle;
-const composerFieldFocusStyle = {
-  borderWidth: borderWidths[1],
-  outlineWidth: 0,
-} as unknown as TextStyle;
 const railBodyMaxHeight = 300;
 
 function useVisibilityMenu(
@@ -351,52 +342,55 @@ export function PostComposer({
         onRetryMentionSearch={onRetryMentionSearch}
         renderInput={(mentionInput) => {
           return (
-            <TextArea
-              {...mentionInput.webProps}
-              accessibilityLabel={copy.bodyLabel}
-              aria-describedby={Platform.OS === 'web' ? remainingDescriptionId : undefined}
-              editable={!submitting}
-              onBlur={() => setBodyFocused(false)}
-              onChange={(event) => {
-                if (Platform.OS === 'web') {
-                  const input = event.currentTarget as unknown as HTMLTextAreaElement | null;
-                  if (!input) {
-                    return;
+            <Surface radius={12} tone="elevated">
+              <UiTextInput
+                {...mentionInput.webProps}
+                accessibilityLabel={copy.bodyLabel}
+                aria-describedby={Platform.OS === 'web' ? remainingDescriptionId : undefined}
+                aria-invalid={Platform.OS === 'web' ? false : undefined}
+                editable={!submitting}
+                multiline
+                onBlur={() => setBodyFocused(false)}
+                onChange={(event) => {
+                  if (Platform.OS === 'web') {
+                    const input = event.currentTarget as unknown as HTMLTextAreaElement | null;
+                    if (!input) {
+                      return;
+                    }
+                    input.style.height = '0px';
+                    const height = input.scrollHeight;
+                    input.style.height = `${height}px`;
+                    setBodyContentHeight(height);
                   }
-                  input.style.height = '0px';
-                  const height = input.scrollHeight;
-                  input.style.height = `${height}px`;
-                  setBodyContentHeight(height);
+                }}
+                onChangeText={mentionInput.onChangeText}
+                onContentSizeChange={(event) =>
+                  setBodyContentHeight(Math.ceil(event.nativeEvent.contentSize.height))
                 }
-              }}
-              onChangeText={mentionInput.onChangeText}
-              onContentSizeChange={(event) =>
-                setBodyContentHeight(Math.ceil(event.nativeEvent.contentSize.height))
-              }
-              onFocus={() => setBodyFocused(true)}
-              onKeyPress={mentionInput.onKeyPress}
-              onSelectionChange={mentionInput.onSelectionChange}
-              placeholder={composerPlaceholder}
-              ref={bodyRef ?? bodyInputRef}
-              scrollEnabled={surface === 'rail' && bodyContentHeight > railBodyMaxHeight}
-              {...(mentionInput.selection ? { selection: mentionInput.selection } : {})}
-              style={[
-                styles.body,
-                hasTrailingContent
-                  ? styles.trailingContentBody
-                  : items.length > 0
-                    ? styles.mediaBody
-                    : styles.textBody,
-                surface === 'rail' ? styles.railBody : null,
-                surface === 'overlay' && items.length === 0 && !hasTrailingContent
-                  ? styles.overlayTextBody
-                  : null,
-                bodyContentHeight > 0 ? { height: bodyContentHeight } : null,
-                { backgroundColor: theme.backgroundElevated, color: theme.foregroundPrimary },
-                composerBodyFocusStyle,
-              ]}
-              value={body}
-            />
+                onFocus={() => setBodyFocused(true)}
+                onKeyPress={mentionInput.onKeyPress}
+                onSelectionChange={mentionInput.onSelectionChange}
+                placeholder={composerPlaceholder}
+                ref={bodyRef ?? bodyInputRef}
+                scrollEnabled={surface === 'rail' && bodyContentHeight > railBodyMaxHeight}
+                style={[
+                  styles.bodyInput,
+                  hasTrailingContent
+                    ? styles.trailingContentBody
+                    : items.length > 0
+                      ? styles.mediaBody
+                      : styles.textBody,
+                  surface === 'rail' ? styles.railBody : null,
+                  surface === 'overlay' && items.length === 0 && !hasTrailingContent
+                    ? styles.overlayTextBody
+                    : null,
+                  bodyContentHeight > 0 ? { height: bodyContentHeight } : null,
+                ]}
+                {...(mentionInput.selection ? { selection: mentionInput.selection } : {})}
+                value={body}
+                variant="contentM"
+              />
+            </Surface>
           );
         }}
         selection={selection}
@@ -625,12 +619,9 @@ export function PostComposer({
 
       {contentWarningExpanded ? (
         <View style={styles.contentWarning}>
-          <TextField
-            accessibilityLabel="콘텐츠 경고"
-            editable={!submitting}
+          <ContentWarningField
+            disabled={submitting}
             onChangeText={onContentWarningChange}
-            placeholder="경고 문구를 입력하세요"
-            style={[styles.contentWarningField, composerFieldFocusStyle]}
             value={contentWarning}
           />
         </View>
@@ -856,12 +847,9 @@ export function MobileFullscreenComposerShellCandidate({
         <View style={styles.mobileReplyContext}>{replyContext}</View>
       ) : null}
       {contentWarningExpanded ? (
-        <TextField
-          accessibilityLabel="콘텐츠 경고"
-          editable={!submitting}
+        <ContentWarningField
+          disabled={submitting}
           onChangeText={onContentWarningChange}
-          placeholder="경고 문구를 입력하세요"
-          style={[styles.mobileContentWarning, composerFieldFocusStyle]}
           value={contentWarning}
         />
       ) : null}
@@ -880,71 +868,73 @@ export function MobileFullscreenComposerShellCandidate({
         onRetryMentionSearch={onRetryMentionSearch}
         renderInput={(mentionInput) => {
           return (
-            <TextInput
-              {...mentionInput.webProps}
-              accessibilityLabel={copy.bodyLabel}
-              aria-describedby={Platform.OS === 'web' ? remainingDescriptionId : undefined}
-              editable={!submitting}
-              multiline
-              onBlur={() => {
-                setBodyFocused(false);
-              }}
-              onChange={(event) => {
-                if (shouldAutoSizeBody) {
-                  const input = event.currentTarget as unknown as HTMLTextAreaElement | null;
-                  if (!input) {
-                    return;
-                  }
-                  const availableHeight = input.clientHeight;
-                  // Setting the textarea to zero height can clamp the outer scroll position.
-                  const scrollNode =
-                    scrollRef.current?.getScrollableNode() as unknown as HTMLElement | null;
-                  const scrollTop = scrollNode?.scrollTop;
-                  input.style.height = '0px';
-                  const height = input.scrollHeight;
-                  const overflowing = height >= availableHeight;
-                  input.style.height = overflowing ? `${height}px` : 'auto';
-                  if (scrollNode && scrollTop !== undefined) {
-                    scrollNode.scrollTop = scrollTop;
-                  }
-                  setBodyContentHeight(overflowing ? height : 0);
-                }
-              }}
-              onChangeText={mentionInput.onChangeText}
-              onContentSizeChange={(event) =>
-                shouldAutoSizeBody &&
-                setBodyContentHeight(Math.ceil(event.nativeEvent.contentSize.height))
-              }
-              onFocus={() => {
-                setBodyFocused(true);
-                scrollToBody();
-              }}
-              onKeyPress={mentionInput.onKeyPress}
-              onPressIn={scrollToBody}
-              onSelectionChange={mentionInput.onSelectionChange}
-              placeholder={composerPlaceholder}
-              placeholderTextColor={
-                submitting ? theme.stateDisabledForeground : theme.foregroundMuted
-              }
-              ref={bodyRef ?? bodyInputRef}
-              // Let the outer ScrollView keep the caret above the keyboard.
-              scrollEnabled={
-                shouldAutoSizeBody && !bodyUsesTrailingContentLayout ? undefined : false
-              }
-              {...(mentionInput.selection ? { selection: mentionInput.selection } : {})}
+            <Surface
+              radius={12}
+              tone="canvas"
               style={[
                 styles.mobileBody,
                 bodyUsesTrailingContentLayout ? styles.mobileTrailingContentBody : null,
                 shouldAutoSizeBody && bodyContentHeight > 0 ? { height: bodyContentHeight } : null,
-                {
-                  backgroundColor: theme.backgroundCanvas,
-                  color: theme.foregroundPrimary,
-                  ...composerBodyFocusStyle,
-                },
               ]}
-              value={body}
-              {...(Platform.OS === 'web' ? { onPointerDown: scrollToBody } : {})}
-            />
+            >
+              <UiTextInput
+                {...mentionInput.webProps}
+                accessibilityLabel={copy.bodyLabel}
+                aria-describedby={Platform.OS === 'web' ? remainingDescriptionId : undefined}
+                editable={!submitting}
+                multiline
+                onBlur={() => {
+                  setBodyFocused(false);
+                }}
+                onChange={(event) => {
+                  if (shouldAutoSizeBody) {
+                    const input = event.currentTarget as unknown as HTMLTextAreaElement | null;
+                    if (!input) {
+                      return;
+                    }
+                    const availableHeight = input.clientHeight;
+                    // Setting the textarea to zero height can clamp the outer scroll position.
+                    const scrollNode =
+                      scrollRef.current?.getScrollableNode() as unknown as HTMLElement | null;
+                    const scrollTop = scrollNode?.scrollTop;
+                    input.style.height = '0px';
+                    const height = input.scrollHeight;
+                    const overflowing = height >= availableHeight;
+                    input.style.height = overflowing ? `${height}px` : 'auto';
+                    if (scrollNode && scrollTop !== undefined) {
+                      scrollNode.scrollTop = scrollTop;
+                    }
+                    setBodyContentHeight(overflowing ? height : 0);
+                  }
+                }}
+                onChangeText={mentionInput.onChangeText}
+                onContentSizeChange={(event) =>
+                  shouldAutoSizeBody &&
+                  setBodyContentHeight(Math.ceil(event.nativeEvent.contentSize.height))
+                }
+                onFocus={() => {
+                  setBodyFocused(true);
+                  scrollToBody();
+                }}
+                onKeyPress={mentionInput.onKeyPress}
+                onPressIn={scrollToBody}
+                onSelectionChange={mentionInput.onSelectionChange}
+                placeholder={composerPlaceholder}
+                ref={bodyRef ?? bodyInputRef}
+                // Let the outer ScrollView keep the caret above the keyboard.
+                scrollEnabled={
+                  shouldAutoSizeBody && !bodyUsesTrailingContentLayout ? undefined : false
+                }
+                {...(mentionInput.selection ? { selection: mentionInput.selection } : {})}
+                style={[
+                  styles.mobileBodyInput,
+                  bodyUsesTrailingContentLayout ? styles.mobileTrailingContentBody : null,
+                ]}
+                value={body}
+                variant="contentM"
+                {...(Platform.OS === 'web' ? { onPointerDown: scrollToBody } : {})}
+              />
+            </Surface>
           );
         }}
         selection={selection}
@@ -1411,12 +1401,45 @@ export function ComposerTool({
   );
 }
 
+function ContentWarningField({
+  disabled,
+  onChangeText,
+  value,
+}: {
+  disabled: boolean;
+  onChangeText: (value: string) => void;
+  value: string;
+}) {
+  return (
+    <Surface border={disabled ? 'disabled' : 'default'} tone={disabled ? 'disabled' : 'surface'}>
+      <UiTextInput
+        accessibilityLabel="콘텐츠 경고"
+        editable={!disabled}
+        onChangeText={onChangeText}
+        placeholder="경고 문구를 입력하세요"
+        style={styles.contentWarningInput}
+        value={value}
+      />
+    </Surface>
+  );
+}
+
 const styles = StyleSheet.create({
   authorLayer: { position: 'relative', zIndex: 20 },
-  body: { borderWidth: borderWidths[0], padding: space[0] },
+  bodyInput: {
+    paddingHorizontal: space[12],
+    paddingVertical: space[8],
+    textAlignVertical: 'top',
+  },
   content: { gap: space[12], paddingHorizontal: space[12] },
   contentWarning: { paddingBottom: space[12] },
-  contentWarningField: { borderRadius: radius[0] },
+  // 테두리는 Surface가 그리고 입력은 그 바깥 가장자리까지 덮는다. 높이와 글자 위치를 main과 맞추기 위해서다.
+  contentWarningInput: {
+    margin: -borderWidths[1],
+    minHeight: 44,
+    paddingHorizontal: space[12] + borderWidths[1],
+    paddingVertical: space[8] + borderWidths[1],
+  },
   editor: { borderRadius: radius[12], borderWidth: borderWidths[1], overflow: 'visible' },
   overlayAuthor: { flex: 1, minWidth: 0 },
   overlayContent: { minHeight: 0 },
@@ -1445,13 +1468,13 @@ const styles = StyleSheet.create({
   },
   mediaBody: { minHeight: 100 },
   mobileBody: {
-    borderRadius: radius[12],
-    borderWidth: borderWidths[0],
     flex: 1,
     minHeight: 80,
+  },
+  mobileBodyInput: {
+    flex: 1,
     padding: space[0],
     textAlignVertical: 'top',
-    ...textStyles.contentM,
   },
   mobileTrailingContentBody: {
     flexBasis: 'auto',
@@ -1474,7 +1497,6 @@ const styles = StyleSheet.create({
   mobileComposerBodyWithMedia: { flexGrow: 0, minHeight: 0 },
   mobileParentContainer: { flexShrink: 0 },
   mobileReplyContext: { minHeight: 24 },
-  mobileContentWarning: { borderRadius: radius[0], minHeight: 44 },
   mobileScroll: { flex: 1, minHeight: 0 },
   mobileScrollContent: { flexGrow: 1 },
   mobileFooter: {

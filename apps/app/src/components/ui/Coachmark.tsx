@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Platform,
@@ -78,13 +78,6 @@ export function Coachmark({
 }: CoachmarkProps) {
   const theme = useTheme();
   const elevation = useElevation();
-  const actionFocusStyle =
-    Platform.OS === 'web'
-      ? {
-          outlineOffset: -borderWidths[1],
-          outlineWidth: borderWidths[1],
-        }
-      : undefined;
   const { height, width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const dialogRef = useRef<NativeView>(null);
@@ -107,14 +100,12 @@ export function Coachmark({
   const modalVisible = overlayMotion.mounted && targetReady;
   const presentationReady = Boolean(modalVisible && overlayMotion.entered && bubble.height > 0);
   // Web Modal focus trapping can start before measured content mounts; refocus once actions are ready.
-  const focusCoachmarkAction = useCallback(
-    (node: NativeView | null) => {
-      if (Platform.OS === 'web' && presentationReady) {
-        node?.focus();
-      }
-    },
-    [presentationReady],
-  );
+  const focusCoachmarkActionRef = useRef<NativeView>(null);
+  useEffect(() => {
+    if (Platform.OS === 'web' && presentationReady) {
+      focusCoachmarkActionRef.current?.focus();
+    }
+  }, [presentationReady]);
 
   const close = () => {
     if (visible) {
@@ -331,10 +322,11 @@ export function Coachmark({
                     <Button
                       accessibilityLabel="건너뛰기"
                       disabled={!presentationReady}
+                      focusRing="inset"
                       onPress={close}
                       size="compact"
-                      tone="secondary"
-                      style={[styles.skip, actionFocusStyle]}
+                      style={styles.skip}
+                      tone="ghost"
                     >
                       <Text style={styles.footerLabel}>건너뛰기</Text>
                     </Button>
@@ -342,11 +334,13 @@ export function Coachmark({
                       {onNext || onPrevious ? (
                         <Button
                           accessibilityLabel="이전"
+                          attached="start"
                           disabled={!presentationReady || !onPrevious}
+                          focusRing="inset"
                           onPress={onPrevious}
                           size="compact"
+                          style={styles.segment}
                           tone="secondary"
-                          style={[styles.segment, styles.previous, actionFocusStyle]}
                         >
                           <Text style={styles.controlLabel}>이전</Text>
                         </Button>
@@ -359,17 +353,14 @@ export function Coachmark({
                       ) : null}
                       <Button
                         accessibilityLabel={onNext ? '다음' : '완료'}
-                        controlRef={focusCoachmarkAction}
+                        attached={onNext || onPrevious ? 'end' : undefined}
+                        controlRef={focusCoachmarkActionRef}
                         disabled={!presentationReady}
+                        focusRing="inset"
                         onPress={onNext ?? onComplete}
                         size="compact"
+                        style={styles.segment}
                         tone="primary"
-                        style={[
-                          styles.segment,
-                          styles.next,
-                          actionFocusStyle,
-                          !onNext && !onPrevious && styles.single,
-                        ]}
                       >
                         <Text style={styles.controlLabel}>{onNext ? '다음' : '완료'}</Text>
                       </Button>
@@ -436,19 +427,12 @@ const styles = StyleSheet.create({
   divider: { alignSelf: 'stretch', width: borderWidths[1] },
   navigation: { flexDirection: 'row', borderWidth: borderWidths[1], borderRadius: radius[8] },
   segment: {
-    borderWidth: borderWidths[0],
-    borderRadius: radius[0],
     minWidth: Platform.OS === 'web' ? 36 : Platform.OS === 'android' ? 48 : 44,
     minHeight: Platform.OS === 'web' ? 24 : Platform.OS === 'android' ? 48 : 44,
     paddingHorizontal: space[4],
     paddingVertical: space[0],
   },
-  previous: { borderTopLeftRadius: radius[8], borderBottomLeftRadius: radius[8] },
-  next: { borderTopRightRadius: radius[8], borderBottomRightRadius: radius[8] },
-  single: { borderRadius: radius[8] },
   skip: {
-    backgroundColor: 'transparent',
-    borderWidth: borderWidths[0],
     minWidth: 0,
     minHeight: Platform.OS === 'web' ? 24 : Platform.OS === 'android' ? 48 : 44,
     paddingHorizontal: space[4],

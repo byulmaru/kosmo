@@ -7,15 +7,7 @@ import { NavigationLink } from '@/components/shell/NavigationLink';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
 import { useTheme } from '@/theme/ThemeProvider';
-import {
-  borderWidths,
-  breakpoints,
-  fontWeights,
-  radius,
-  space,
-  spacing,
-  textStyles,
-} from '@/theme/tokens';
+import { borderWidths, breakpoints, fontWeights, space, spacing, textStyles } from '@/theme/tokens';
 import { getPublicContentInvitationPlacement } from './publicContentInvitationLayout';
 import type { TextStyle, ViewStyle } from 'react-native';
 
@@ -104,7 +96,7 @@ export function PublicContentInvitation({
         </View>
         <View style={styles.actions}>
           <Link asChild href="/login">
-            <Button onPress={startWebLoginFromPress} style={styles.ctaButton}>
+            <Button onPress={startWebLoginFromPress} shape="pill" style={styles.ctaButton}>
               <Text style={textStyles.uiLabelL}>KOSMO에서 계속하기</Text>
             </Button>
           </Link>
@@ -155,7 +147,7 @@ const styles = StyleSheet.create({
   emphasis: { fontWeight: fontWeights.bold },
   closeButton: { position: 'absolute', right: 0, top: 0 },
   actions: { alignItems: 'stretch', gap: space[8], minWidth: 0 },
-  ctaButton: { borderRadius: radius.full, minHeight: space[48], width: '100%' },
+  ctaButton: { minHeight: space[48], width: '100%' },
   links: {
     alignItems: 'center',
     flexDirection: 'row',

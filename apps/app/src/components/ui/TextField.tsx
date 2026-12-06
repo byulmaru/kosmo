@@ -1,15 +1,17 @@
 import { forwardRef, useId, useState } from 'react';
-import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@/theme/ThemeProvider';
 import { borderWidths, layoutRecipes, radius, space, textStyles } from '@/theme/tokens';
-import type { TextInputProps, TextStyle } from 'react-native';
+import { TextInput } from './TextInput';
+import type { TextInput as NativeTextInput, TextStyle } from 'react-native';
+import type { TextInputProps } from './TextInput';
 
 type TextFieldProps = TextInputProps & {
   error?: string;
   label?: string;
 };
 
-export const TextField = forwardRef<TextInput, TextFieldProps>(function TextField(
+export const TextField = forwardRef<NativeTextInput, TextFieldProps>(function TextField(
   {
     accessibilityHint,
     editable = true,
@@ -19,12 +21,15 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
     onBlur,
     onFocus,
     style,
+    tone,
+    variant,
     ...props
   },
   ref,
 ) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
+  const borderWidth = focused ? borderWidths[2] : borderWidths[1];
   const errorId = useId();
   const webValidationProps =
     Platform.OS === 'web'
@@ -36,24 +41,9 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
       {label ? (
         <Text style={[styles.label, { color: theme.foregroundPrimary }]}>{label}</Text>
       ) : null}
-      <TextInput
-        ref={ref}
-        accessibilityHint={accessibilityHint}
-        accessibilityLabel={props.accessibilityLabel ?? label}
-        editable={editable}
-        multiline={multiline}
-        onBlur={(event) => {
-          setFocused(false);
-          onBlur?.(event);
-        }}
-        onFocus={(event) => {
-          setFocused(true);
-          onFocus?.(event);
-        }}
-        placeholderTextColor={editable ? theme.foregroundMuted : theme.stateDisabledForeground}
+      <View
         style={[
-          styles.input,
-          multiline && styles.multiline,
+          styles.box,
           {
             backgroundColor: editable ? theme.backgroundSurface : theme.stateDisabledSurface,
             borderColor: focused
@@ -63,8 +53,7 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
                 : editable
                   ? theme.borderDefault
                   : theme.borderDisabled,
-            borderWidth: focused ? borderWidths[2] : borderWidths[1],
-            color: editable ? theme.foregroundPrimary : theme.stateDisabledForeground,
+            borderWidth,
             ...(focused
               ? ({
                   outlineColor: error ? theme.feedbackDangerBorder : theme.stateFocusRing,
@@ -74,11 +63,40 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
                 } as unknown as TextStyle)
               : undefined),
           },
-          style,
         ]}
-        {...webValidationProps}
-        {...props}
-      />
+      >
+        <TextInput
+          ref={ref}
+          accessibilityHint={accessibilityHint}
+          accessibilityLabel={props.accessibilityLabel ?? label}
+          editable={editable}
+          multiline={multiline}
+          onBlur={(event) => {
+            setFocused(false);
+            onBlur?.(event);
+          }}
+          onFocus={(event) => {
+            setFocused(true);
+            onFocus?.(event);
+          }}
+          style={[
+            styles.input,
+            {
+              // 테두리는 감싸는 상자가 그린다. 입력을 그 안쪽으로 밀면 높이와 글자 위치가 main과 달라지므로
+              // 입력이 상자 테두리 자리까지 덮고 같은 크기로 안쪽 여백만 테두리 두께만큼 늘린다.
+              margin: -borderWidth,
+              paddingHorizontal: space[12] + borderWidth,
+              paddingVertical: space[8] + borderWidth,
+            },
+            multiline && styles.multilineInput,
+            style,
+          ]}
+          tone={tone}
+          variant={variant ?? (multiline ? 'contentM' : 'copyL')}
+          {...webValidationProps}
+          {...props}
+        />
+      </View>
       {error ? (
         <Text
           accessibilityLiveRegion="polite"
@@ -95,22 +113,20 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
 const styles = StyleSheet.create({
   wrapper: { ...layoutRecipes.labelSupportStack },
   label: textStyles.uiLabelM,
-  input: {
+  box: {
     borderRadius: radius[12],
-    borderWidth: borderWidths[1],
-    minHeight: 44,
-    paddingHorizontal: space[12],
-    paddingVertical: space[8],
-    ...textStyles.uiCopyL,
+    flexDirection: 'column',
   },
-  multiline: {
+  input: {
+    minHeight: 44,
+  },
+  multilineInput: {
     minHeight: 160,
     textAlignVertical: 'top',
-    ...textStyles.contentM,
   },
   error: textStyles.uiCopyS,
 });
 
-export const TextArea = forwardRef<TextInput, TextFieldProps>(function TextArea(props, ref) {
+export const TextArea = forwardRef<NativeTextInput, TextFieldProps>(function TextArea(props, ref) {
   return <TextField {...props} ref={ref} multiline />;
 });

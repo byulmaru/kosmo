@@ -30,7 +30,7 @@ const GESTURE_HANDLER_PRIMITIVES = new Set([
   'TextInput',
 ]);
 
-const RAW_PRIMITIVE_SOURCES = new Map([
+export const RAW_PRIMITIVE_SOURCES = new Map([
   ['react-native', RAW_PRIMITIVES],
   ['react-native-gesture-handler', GESTURE_HANDLER_PRIMITIVES],
 ]);
@@ -41,7 +41,7 @@ const LUCIDE_SOURCE = 'lucide-react-native';
 const VISUAL_STYLE_KEY =
   /^(?:color|background(?:Color|Image)?|border(?:$|[A-Z])|font(?:$|[A-Z])|shadow(?:$|[A-Z])|opacity$|outline(?:$|[A-Z]))/;
 
-const COMPONENTS = new Map([
+export const COMPONENTS = new Map([
   ['Button', { styleProps: ['style'], alternative: 'Button tone/size props' }],
   [
     'IconButton',
@@ -50,8 +50,13 @@ const COMPONENTS = new Map([
       alternative: 'IconButton feedbackTone/visualSize props',
     },
   ],
+  ['Avatar', { styleProps: ['style'], alternative: 'Avatar size/elevation props' }],
   ['TextField', { styleProps: ['style'], alternative: 'TextField contract or a UI-only PR' }],
   ['TextArea', { styleProps: ['style'], alternative: 'TextArea contract or a UI-only PR' }],
+  [
+    'TextInput',
+    { styleProps: ['style'], alternative: 'TextInput variant/tone props or a UI-only PR' },
+  ],
   ['RadioOption', { styleProps: ['style'], alternative: 'RadioOption contract or a UI-only PR' }],
   [
     'StateView',
@@ -66,11 +71,11 @@ function moduleName(source, filename) {
     : normalized;
   const match =
     resolved.match(
-      /(?:^|\/)apps\/app\/src\/components\/ui\/(Button|IconButton|TextField|RadioGroup|StateView)(?:\.[cm]?[jt]sx?)?$/,
+      /(?:^|\/)apps\/app\/src\/components\/ui\/(Avatar|Button|IconButton|TextField|TextInput|RadioGroup|StateView)(?:\.[cm]?[jt]sx?)?$/,
     ) ??
     (normalized.startsWith('@/components/ui/')
       ? normalized.match(
-          /(?:^|\/)components\/ui\/(Button|IconButton|TextField|RadioGroup|StateView)(?:\.[cm]?[jt]sx?)?$/,
+          /(?:^|\/)components\/ui\/(Avatar|Button|IconButton|TextField|TextInput|RadioGroup|StateView)(?:\.[cm]?[jt]sx?)?$/,
         )
       : undefined);
   if (match) {

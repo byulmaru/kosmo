@@ -131,9 +131,6 @@ const webCover = {
     'radial-gradient(circle at 30% 20%, rgba(255,255,255,0.9), transparent 35%), linear-gradient(135deg, rgba(17,17,17,0.14), transparent), linear-gradient(135deg, #e4e4e7, #f4f4f5, #d4d4d8)',
   filter: 'blur(1px)',
 } as unknown as ViewStyle;
-const avatarShadow = {
-  boxShadow: '1px 1px 2px rgba(0, 0, 0, 0.25)',
-} as ViewStyle;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
@@ -666,8 +663,8 @@ export function ProfileSwitcher({
         <Avatar
           imageUri={active?.avatar?.url}
           label={active?.displayName || active?.relativeHandle || '?'}
+          elevation="hero"
           size={96}
-          style={avatarShadow}
         />
       </View>
       <View
