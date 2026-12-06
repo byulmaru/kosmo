@@ -17,6 +17,7 @@ import { Button } from './Button';
 import { getCoachmarkPosition } from './coachmarkPosition';
 import { ModalSheetHost } from './ModalSheetHost';
 import { useOverlayLifecycle } from './Overlay';
+import { Progress } from './Progress';
 import type { RefObject } from 'react';
 import type { View as NativeView } from 'react-native';
 
@@ -41,12 +42,6 @@ export type CoachmarkProps = {
 };
 
 type Layout = Readonly<{ height: number; width: number }>;
-
-type WebProgressProps = {
-  'aria-valuemax': number;
-  'aria-valuemin': number;
-  'aria-valuenow': number;
-};
 
 const MAX_WIDTH = 256;
 const ARROW_SIZE = iconSizes[16];
@@ -304,50 +299,19 @@ export function Coachmark({
               >
                 <View style={styles.copy}>
                   {visibleProgress ? (
-                    <View
-                      accessible
-                      accessibilityLabel="진행률"
-                      accessibilityRole="progressbar"
-                      accessibilityValue={{
-                        max: visibleProgress.total,
-                        min: 1,
-                        now: visibleProgress.current,
-                      }}
-                      style={styles.progressRow}
-                      {...(Platform.OS === 'web'
-                        ? ({
-                            'aria-valuemax': visibleProgress.total,
-                            'aria-valuemin': 1,
-                            'aria-valuenow': visibleProgress.current,
-                          } as WebProgressProps)
-                        : undefined)}
-                    >
+                    <View style={styles.progressRow}>
                       <Text
                         accessible={false}
                         style={[styles.progressLabel, { color: theme.foregroundSecondary }]}
                       >
                         {`${visibleProgress.current}/${visibleProgress.total}`}
                       </Text>
-                      <View accessible={false} style={styles.progressTrack}>
-                        {Array.from({ length: visibleProgress.total }, (_, index) => {
-                          const filled = index < visibleProgress.current;
-                          return (
-                            <View
-                              accessible={false}
-                              key={index}
-                              style={[
-                                styles.progressSegment,
-                                {
-                                  backgroundColor: filled
-                                    ? theme.actionPrimaryBase
-                                    : theme.borderDefault,
-                                },
-                              ]}
-                              testID="coachmark-progress-segment"
-                            />
-                          );
-                        })}
-                      </View>
+                      <Progress
+                        accessibilityLabel="진행률"
+                        style={styles.progressTrack}
+                        total={visibleProgress.total}
+                        value={visibleProgress.current}
+                      />
                     </View>
                   ) : null}
                   {title?.trim() ? (
@@ -466,13 +430,7 @@ const styles = StyleSheet.create({
   },
   progressRow: { alignItems: 'flex-start', flexDirection: 'row', gap: space[8], minWidth: 0 },
   progressLabel: { ...textStyles.uiCopyS },
-  progressTrack: { flexDirection: 'row', flex: 1, gap: space[4], marginTop: space[4], minWidth: 0 },
-  progressSegment: {
-    borderRadius: radius[8],
-    flex: 1,
-    height: space[4],
-    minWidth: 0,
-  },
+  progressTrack: { flex: 1, marginTop: space[4], minWidth: 0 },
   actions: { ...layoutRecipes.dialogActions, alignItems: 'center', marginLeft: 'auto' },
   footerLabel: { ...textStyles.uiCopyS, lineHeight: textStyles.uiCopyM.lineHeight },
   divider: { alignSelf: 'stretch', width: borderWidths[1] },

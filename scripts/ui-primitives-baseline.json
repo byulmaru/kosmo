@@ -122,7 +122,7 @@
     },
     "apps/app/src/components/onboarding/FirstProfileOnboardingScreen.tsx": {
       "raw-primitive": 19,
-      "visual-style": 26
+      "visual-style": 24
     },
     "apps/app/src/components/onboarding/FirstProfileTagDiscoveryRoute.tsx": {
       "visual-style": 2,

@@ -237,7 +237,7 @@ test('renders validated multi-step progress with one accessible progressbar', as
   assert.equal(progressbar.props['aria-valuemax'], 4);
   assert.equal(progressbar.props['aria-valuemin'], 1);
   assert.equal(progressbar.props['aria-valuenow'], 2);
-  let segments = renderer.root.findAllByProps({ testID: 'coachmark-progress-segment' });
+  let segments = renderer.root.findAllByProps({ testID: 'progress-segment' });
   assert.equal(segments.length, 4);
   assert.equal(segments[0]?.props.style[1].backgroundColor, 'primary-base');
   assert.equal(segments[1]?.props.style[1].backgroundColor, 'primary-base');
@@ -248,7 +248,7 @@ test('renders validated multi-step progress with one accessible progressbar', as
   progressbar = renderer.root.findByProps({ accessibilityRole: 'progressbar' });
   assert.deepEqual(progressbar.props.accessibilityValue, { max: 4, min: 1, now: 3 });
   assert.equal(progressbar.props['aria-valuenow'], 3);
-  segments = renderer.root.findAllByProps({ testID: 'coachmark-progress-segment' });
+  segments = renderer.root.findAllByProps({ testID: 'progress-segment' });
   assert.equal(segments[2]?.props.style[1].backgroundColor, 'primary-base');
 
   await act(async () => renderer.update(renderCoachmark({ current: 1, total: 1 })));
