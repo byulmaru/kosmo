@@ -769,4 +769,46 @@ describe('ui-contract/primitives-only', () => {
 
     assert.deepEqual(messages, []);
   });
+  it('reports a lucide icon rendered as JSX beyond the baseline', async () => {
+    const messages = await lintPrimitives(`
+      import { Bell } from 'lucide-react-native';
+      export function Fixture() {
+        return <Bell />;
+      }
+    `);
+
+    assert.equal(messages.length, 1);
+    assert.match(messages[0].message, /raw-icon <Bell>.*현재 1건, baseline 0건/);
+    assert.match(messages[0].message, /아이콘은 components\/ui\/Icon으로 그려라\./);
+    assert.doesNotMatch(messages[0].message, /기본 컴포넌트를 조합하라/);
+  });
+
+  it('does not report a lucide icon passed as a value or imported as a type', async () => {
+    const messages = await lintPrimitives(`
+      import { Icon } from '@/components/ui/Icon';
+      import { Bell } from 'lucide-react-native';
+      import type { LucideIcon } from 'lucide-react-native';
+      const icon: LucideIcon = Bell;
+      export function Fixture() {
+        return <Icon icon={Bell} size={20} />;
+      }
+    `);
+
+    assert.deepEqual(messages, []);
+  });
+
+  it('ignores lucide icons rendered inside components/ui', async () => {
+    const messages = await lintPrimitives(
+      `
+      import { Bell } from 'lucide-react-native';
+      export function Fixture() {
+        return <Bell />;
+      }
+    `,
+      {},
+      'apps/app/src/components/ui/Fixture.tsx',
+    );
+
+    assert.deepEqual(messages, []);
+  });
 });

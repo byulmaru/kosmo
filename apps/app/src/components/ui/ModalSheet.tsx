@@ -1,7 +1,8 @@
 import { XIcon } from 'lucide-react-native';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useElevation, useTheme } from '@/theme/ThemeProvider';
-import { borderWidths, iconSizes, radius, space, textStyles } from '@/theme/tokens';
+import { borderWidths, radius, space, textStyles } from '@/theme/tokens';
+import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { ModalOverlay } from './ModalOverlay';
 import type { PropsWithChildren } from 'react';
@@ -73,7 +74,7 @@ export function ModalSheet({
             targetSize={44}
             visualSize={44}
           >
-            <XIcon color={theme.foregroundPrimary} size={iconSizes[20]} />
+            <Icon icon={XIcon} size={20} />
           </IconButton>
         </View>
         {children}

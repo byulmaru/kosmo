@@ -12,6 +12,7 @@ import {
 import { useElevation, useTheme } from '@/theme/ThemeProvider';
 import { breakpoints, fontFamilies, radii, spacing, typography } from '@/theme/tokens';
 import { ConfirmationContent } from './ConfirmationContent';
+import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { useSafeAreaPadding } from './useSafeAreaPadding';
 import type { ReactNode, RefObject } from 'react';
@@ -329,7 +330,7 @@ export function FormOverlay({
                 style={styles.close}
                 targetSize={36}
               >
-                <XIcon color={theme.foregroundPrimary} size={20} strokeWidth={2} />
+                <Icon icon={XIcon} size={20} />
               </IconButton>
             </View>
             <ScrollView
