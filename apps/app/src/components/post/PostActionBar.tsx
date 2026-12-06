@@ -1,7 +1,6 @@
 import { Bookmark, HeartPlus, MessageCircle, MoreHorizontal } from 'lucide-react-native';
 import { Platform, StyleSheet } from 'react-native';
 import { graphql, useFragment } from 'react-relay';
-import { useFeatureFlag } from '@/components/FeatureFlagsContext';
 import { ActionMenu } from '@/components/ui/ActionMenu';
 import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
@@ -84,7 +83,6 @@ export function PostActionBar({
   repostExecution = execution,
 }: PostActionBarProps) {
   const theme = useTheme();
-  const postEditEnabled = useFeatureFlag('post-edit');
   const data = useFragment(postActionBarPostFragment, post ?? null);
   const bookmarkAction = usePostBookmarkAction(
     data?.bookmark ?? null,
@@ -194,7 +192,7 @@ export function PostActionBar({
               onTriggerReady={onMoreTriggerReady}
               sheetIconSize={moreSheetIconSize}
               onDeleted={onDeleted}
-              onEdit={postEditEnabled ? onEdit : undefined}
+              onEdit={onEdit}
               post={data.deletion}
             />
           ) : moreItems?.length ? (

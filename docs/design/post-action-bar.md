@@ -358,8 +358,8 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
 - 순수 Repost surface의 Action Bar target은 기존 배치 계약대로 direct Repost Source다. 따라서 More의 삭제
   표시 조건과 삭제 대상도 Source를 기준으로 하며, 바깥 Repost의 취소는 Repost action menu가 계속
   소유한다.
-- 작성자 본인의 More menu에는 `수정` 항목을 `삭제` 앞에 둔다. `수정` 항목은 `post-edit` feature flag가 활성화된
-  경우에만 표시하며, 비활성화하면 메뉴는 flag 도입 전과 같이 `삭제`만 남는다.
+- 작성자 본인의 More menu에는 `수정` 항목을 `삭제` 앞에 둔다. `수정` 항목은 Post 삭제 More menu의 `삭제`와 같은 표시 조건에서
+  모든 작성자에게 항상 보인다. feature flag로 가리지 않는다.
 - `링크 복사`와 `삭제`가 함께 제공되면 일반 action인 `링크 복사`를 먼저, destructive action인 `삭제`를
   마지막에 둔다. `삭제` item은 `Trash2` icon, theme `danger` 색과 접근성 이름 `게시글 삭제`로 파괴적 결과를
   label과 색상 모두로 구분한다.
