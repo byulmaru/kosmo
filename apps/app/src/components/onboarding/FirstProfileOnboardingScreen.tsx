@@ -5,7 +5,6 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   View,
 } from 'react-native';
@@ -14,7 +13,9 @@ import { ProfileTagChip } from '@/components/profile/ProfileTagChip';
 import { ProfileTagEditor } from '@/components/profile/ProfileTagEditor';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
+import { Field } from '@/components/ui/Field';
 import { RadioGroup, RadioOption } from '@/components/ui/RadioGroup';
+import { Switch } from '@/components/ui/Switch';
 import { TextArea, TextField } from '@/components/ui/TextField';
 import { useSafeAreaPadding } from '@/components/ui/useSafeAreaPadding';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -344,25 +345,19 @@ export function FirstProfileOnboardingScreen(props: FirstProfileOnboardingScreen
                   <RadioOption key={option.value} option={option} />
                 ))}
               </RadioGroup>
-              <View style={styles.switchRow}>
-                <View style={styles.spacer}>
-                  <Text style={[textStyles.uiLabelL, { color: theme.foregroundPrimary }]}>
-                    팔로우 요청 자동 승인
-                  </Text>
-                  <Text style={[textStyles.uiCopyM, { color: theme.foregroundSecondary }]}>
-                    설정을 끄면 팔로우 요청을 확인하고 원하는 사람만 수락할 수 있어요.
-                  </Text>
-                </View>
+              <Field
+                controlPosition="end"
+                description="설정을 끄면 팔로우 요청을 확인하고 원하는 사람만 수락할 수 있어요."
+                disabled={busy}
+                label="팔로우 요청 자동 승인"
+              >
                 <Switch
-                  accessibilityLabel="팔로우 요청 자동 승인"
-                  accessibilityHint="설정을 끄면 팔로우 요청을 확인하고 원하는 사람만 수락할 수 있어요."
-                  disabled={busy}
                   onValueChange={(enabled) =>
                     onChange({ ...draft, followPolicy: enabled ? 'OPEN' : 'APPROVAL_REQUIRED' })
                   }
                   value={draft.followPolicy === 'OPEN'}
                 />
-              </View>
+              </Field>
             </View>
           ) : null}
           {step === 'review' ? summary : null}
@@ -402,7 +397,6 @@ const styles = StyleSheet.create({
   fields: { gap: space[12] },
   handleField: { alignItems: 'center', flexDirection: 'row', gap: space[8] },
   counter: { alignSelf: 'flex-end', ...textStyles.uiCopyS },
-  switchRow: { alignItems: 'center', flexDirection: 'row', gap: space[16] },
   summary: { borderRadius: radius[16], borderWidth: 1, gap: space[12], padding: space[16] },
   summaryHeader: { aspectRatio: 3, borderRadius: radius[12], width: '100%' },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8] },

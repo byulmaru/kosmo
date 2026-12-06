@@ -1,0 +1,86 @@
+import { createContext, useCallback, useMemo, useRef } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { layoutRecipes, space } from '@/theme/tokens';
+import { Text } from './Text';
+import type { ReactElement } from 'react';
+
+type FieldToggle = () => void;
+
+export type FieldContextValue = {
+  description?: string;
+  disabled: boolean;
+  label: string;
+  registerToggle: (toggle: FieldToggle | null) => void;
+};
+
+// 컨트롤이 라벨과 도움말을 알고 라벨 누르기를 자기 토글에 연결하도록 Field와 Switch가 함께 쓴다.
+export const FieldContext = createContext<FieldContextValue | null>(null);
+
+export type FieldProps = {
+  children: ReactElement;
+  controlPosition?: 'start' | 'end';
+  description?: string;
+  disabled?: boolean;
+  error?: string;
+  label: string;
+};
+
+export function Field({
+  children,
+  controlPosition = 'end',
+  description,
+  disabled = false,
+  error,
+  label,
+}: FieldProps) {
+  const toggleRef = useRef<FieldToggle | null>(null);
+  const registerToggle = useCallback((toggle: FieldToggle | null) => {
+    toggleRef.current = toggle;
+  }, []);
+  const contextValue = useMemo(
+    () => ({ description, disabled, label, registerToggle }),
+    [description, disabled, label, registerToggle],
+  );
+
+  // 라벨은 컨트롤의 접근 이름으로도 읽히므로 보조기술에는 따로 노출하지 않는다.
+  const labelNode = (
+    <Pressable
+      accessible={false}
+      disabled={disabled}
+      onPress={() => toggleRef.current?.()}
+      style={styles.labelPressable}
+    >
+      <Text tone={disabled ? 'disabled' : 'default'} variant="labelM">
+        {label}
+      </Text>
+    </Pressable>
+  );
+
+  return (
+    <FieldContext.Provider value={contextValue}>
+      <View style={styles.row}>
+        {controlPosition === 'start' ? children : null}
+        <View style={styles.copy}>
+          {labelNode}
+          {description ? (
+            <Text tone="secondary" variant="copyS">
+              {description}
+            </Text>
+          ) : null}
+          {error ? (
+            <Text accessibilityRole="alert" tone="danger" variant="copyS">
+              {error}
+            </Text>
+          ) : null}
+        </View>
+        {controlPosition === 'end' ? children : null}
+      </View>
+    </FieldContext.Provider>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { alignItems: 'center', flexDirection: 'row', gap: space[12] },
+  copy: { ...layoutRecipes.labelSupportStack, flex: 1, minWidth: 0 },
+  labelPressable: { alignSelf: 'flex-start' },
+});

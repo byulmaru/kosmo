@@ -111,7 +111,9 @@ mockModule('@/theme/tokens', {
   fontFamilies: { ui: 'ui' },
   layoutRecipes: { labelSupportStack: {} },
   radii: { full: 999, sm: 8 },
+  space: { 12: 12 },
   spacing: { md: 16, xs: 4 },
+  textStyles: {},
   typography: { sm: {}, xsm: {} },
 });
 
