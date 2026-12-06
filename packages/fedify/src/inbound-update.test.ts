@@ -230,7 +230,7 @@ describe('inbound actor Update', () => {
     assert.equal(stored.actor.lastFetchedAt?.toString(), updatedAt.toString());
   });
 
-  test('ignores mismatched, unsupported, unknown, and local actor updates without document loading', async () => {
+  test('ignores mismatched Note and actor updates without document loading', async () => {
     const fixture = await createRemoteActor(ProfileFollowPolicy.OPEN);
     const localProfile = await createLocalActor(firstLocalProfileId, 'update-local-collision');
     const before = await readRemoteActor(fixture.profile.id);
@@ -245,6 +245,17 @@ describe('inbound actor Update', () => {
     const rejected = [
       new Update({ actor: remoteActorUri, object: createActor({ id: otherActorUri }) }),
       new Update({ actor: remoteActorUri, object: new Note({ id: remoteActorUri }) }),
+      new Update({
+        actor: remoteActorUri,
+        object: new Note({ id: new URL('https://remote.example/notes/unattributed') }),
+      }),
+      new Update({
+        actor: remoteActorUri,
+        object: new Note({
+          id: new URL('https://remote.example/notes/mallory'),
+          attribution: otherActorUri,
+        }),
+      }),
       new Update({ actor: unknownActorUri, object: createActor({ id: unknownActorUri }) }),
       new Update({
         actor: localActorUri,

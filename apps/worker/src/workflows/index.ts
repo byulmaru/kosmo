@@ -33,6 +33,7 @@ export { activitypubQuoteResolutionWorkflow } from './quote-resolution';
 export { reactionCreateEffectsWorkflow } from './reaction-create';
 export { reactionDeleteEffectsWorkflow } from './reaction-delete';
 export { remotePostCreateWorkflow } from './remote-post-create';
+export { remotePostEditWorkflow } from './remote-post-edit';
 export { remotePostLookupWorkflow } from './remote-post-lookup';
 export { remoteProfileFeaturedWorkflow } from './remote-profile-featured';
 export { remoteProfileLookupWorkflow } from './remote-profile-lookup';

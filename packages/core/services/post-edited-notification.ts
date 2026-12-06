@@ -75,7 +75,7 @@ const collectCandidateProfileIds = async (
 
 export const createPostEditedNotification = async (
   contentId: string,
-  actorAccountId: string,
+  actorAccountId: string | null,
   handle?: Database,
   eventCollector?: NotificationEventCollector,
 ): Promise<string[]> =>
