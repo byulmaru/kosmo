@@ -14,7 +14,7 @@ type WebTextLinkProps = {
   onPointerEnter: () => void;
   onPointerLeave: () => void;
   onPointerUp: () => void;
-  tabIndex?: 0;
+  tabIndex?: -1 | 0;
 };
 
 // RN Text 기반이라 문단 안에 중첩할 수 있다. 중첩된 Text는 pressed 상태를 Pressable처럼
@@ -37,6 +37,7 @@ export function TextLink({
   const [hovered, setHovered] = useState(false);
   const [pressed, setPressed] = useState(false);
   const web = Platform.OS === 'web';
+  // react-native-web은 role=link에 tabIndex 0을 자동으로 붙이므로 비활성이면 -1로 탭 이동에서 뺀다.
   // href가 없으면 Web에서 div role=link라 키보드가 닿지 않고 Enter도 click이 되지 않는다.
   const keyboardOperable =
     web && !disabled && (props as { href?: unknown }).href == null && onPress !== undefined;
@@ -79,6 +80,7 @@ export function TextLink({
                   tabIndex: 0,
                 }
               : undefined),
+            ...(disabled ? { tabIndex: -1 } : undefined),
             onPointerCancel: () => setPressed(false),
             onPointerDown: () => !disabled && setPressed(true),
             onPointerEnter: () => !disabled && setHovered(true),

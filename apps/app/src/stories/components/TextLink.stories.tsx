@@ -61,7 +61,7 @@ export const DisabledContract: Story = {
     args.onPress?.mockClear();
     const link = within(canvasElement).getByRole('link', { name: '이용 약관 보기' });
     expect(link).toHaveAttribute('aria-disabled', 'true');
-    expect(link).not.toHaveAttribute('tabindex');
+    expect(link).toHaveAttribute('tabindex', '-1');
     await userEvent.tab();
     expect(link).not.toHaveFocus();
     fireEvent.keyDown(link, { key: 'Enter' });
