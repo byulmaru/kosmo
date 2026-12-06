@@ -80,6 +80,36 @@ export const States: Story = {
   ),
 };
 
+export const MenuItems: Story = {
+  args: { title: '메뉴 항목', variant: 'menuitem' },
+  render: () => (
+    <Catalog>
+      <Section title="메뉴 항목">
+        <View role="menu">
+          <ListItem divider dividerEdge="top" title="기본" variant="menuitem" onPress={fn()} />
+          <ListItem
+            divider
+            dividerEdge="top"
+            title="삭제"
+            tone="danger"
+            variant="menuitem"
+            onPress={fn()}
+          />
+          <ListItem
+            divider
+            dividerEdge="top"
+            disabled
+            title="비활성"
+            variant="menuitem"
+            onPress={fn()}
+          />
+          <ListItem busy dividerEdge="top" title="처리 중" variant="menuitem" onPress={fn()} />
+        </View>
+      </Section>
+    </Catalog>
+  ),
+};
+
 export const LongTitle: Story = {
   args: { title: '아주 긴 항목 이름도 줄바꿈되며 행 밖으로 넘치지 않아야 합니다' },
   render: () => (

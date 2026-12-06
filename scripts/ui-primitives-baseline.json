@@ -356,8 +356,8 @@
       "raw-icon": 2
     },
     "apps/app/src/components/settings/AccountDeletionScreen.tsx": {
-      "raw-primitive": 3,
-      "visual-style": 3,
+      "raw-primitive": 2,
+      "visual-style": 2,
       "raw-icon": 1
     },
     "apps/app/src/components/settings/NativeChannelSettings.tsx": {

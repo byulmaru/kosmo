@@ -1,15 +1,17 @@
 import { Check } from 'lucide-react-native';
-import { useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useReducedMotion, useTheme } from '@/theme/ThemeProvider';
 import { borderWidths, iconSizes, radius } from '@/theme/tokens';
+import { FieldContext } from './Field';
 import { useAnimatedColorTransition } from './useAnimatedColorTransition';
 import type { ViewStyle } from 'react-native';
 
 export type CheckboxValue = boolean | 'mixed';
 
 export type CheckboxProps = {
-  accessibilityLabel: string;
+  // Field 안에서는 생략하면 Field 라벨을 접근성 이름으로 쓴다.
+  accessibilityLabel?: string;
   checked: CheckboxValue;
   disabled?: boolean;
   onCheckedChange: (checked: boolean) => void;
@@ -129,18 +131,43 @@ export function Checkbox({
   const [focusVisible, setFocusVisible] = useState(false);
   const web = Platform.OS === 'web';
   const targetSize = web ? 32 : Platform.OS === 'ios' ? 44 : 48;
+  const field = useContext(FieldContext);
+  const isDisabled = disabled || (field?.disabled ?? false);
+  const registerToggle = field?.registerToggle;
   const toggle = () => {
-    if (!disabled) {
+    if (!isDisabled) {
       onCheckedChange(checked !== true);
     }
   };
 
+  // Field 밖의 체크박스는 접근 이름이 없으면 스크린리더가 이름 없이 읽으므로 개발 중에 알린다.
+  useEffect(() => {
+    const isDev = (globalThis as typeof globalThis & { __DEV__?: unknown }).__DEV__ === true;
+    if (isDev && !field && accessibilityLabel === undefined) {
+      console.warn('Checkbox outside Field needs accessibilityLabel.');
+    }
+  }, [accessibilityLabel, field]);
+
+  // Field 라벨을 누르면 이 체크박스를 토글한다. 비활성이면 라벨 누르기도 무시해야 해서 등록 시점에 막는다.
+  useEffect(() => {
+    if (!registerToggle) {
+      return;
+    }
+    registerToggle(() => {
+      if (!isDisabled) {
+        onCheckedChange(checked !== true);
+      }
+    });
+    return () => registerToggle(null);
+  }, [checked, isDisabled, onCheckedChange, registerToggle]);
+
   return (
     <Pressable
-      accessibilityLabel={accessibilityLabel}
+      accessibilityHint={field?.description}
+      accessibilityLabel={accessibilityLabel ?? field?.label}
       accessibilityRole="checkbox"
-      accessibilityState={{ checked, disabled }}
-      disabled={disabled}
+      accessibilityState={{ checked, disabled: isDisabled }}
+      disabled={isDisabled}
       onBlur={() => setFocusVisible(false)}
       onFocus={(event) => {
         const target = event.currentTarget as unknown as {
@@ -153,7 +180,7 @@ export function Checkbox({
       {...(web
         ? ({
             'aria-checked': checked,
-            'aria-disabled': disabled,
+            'aria-disabled': isDisabled,
             onKeyDown: (event) => {
               if (event.key === ' ' || event.key === 'Spacebar') {
                 event.preventDefault();
@@ -172,7 +199,7 @@ export function Checkbox({
         return (
           <CheckboxVisual
             checked={checked}
-            disabled={disabled}
+            disabled={isDisabled}
             focusVisible={focusVisible}
             hovered={hovered}
             pressed={state.pressed}

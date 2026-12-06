@@ -2,6 +2,7 @@ import { Info } from 'lucide-react-native';
 import { StyleSheet, Text, View } from 'react-native';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { ConfirmationContent } from '@/components/ui/ConfirmationContent';
+import { Field } from '@/components/ui/Field';
 import { StateView } from '@/components/ui/StateView';
 import { useTheme } from '@/theme/ThemeProvider';
 import { space, textStyles } from '@/theme/tokens';
@@ -109,17 +110,18 @@ export function AccountDeletionScreen({
             </View>
           ))}
         </View>
-        <View style={styles.acknowledgement}>
+        <Field
+          controlPosition="start"
+          disabled={pending}
+          label={ACKNOWLEDGEMENT_LABEL}
+          labelVariant="body"
+        >
           <Checkbox
-            accessibilityLabel={ACKNOWLEDGEMENT_LABEL}
             checked={acknowledged}
             disabled={pending}
             onCheckedChange={onAcknowledgementChange ?? (() => undefined)}
           />
-          <Text style={[styles.acknowledgementLabel, { color: theme.foregroundSecondary }]}>
-            {ACKNOWLEDGEMENT_LABEL}
-          </Text>
-        </View>
+        </Field>
       </ConfirmationContent>
     </View>
   );
@@ -131,6 +133,4 @@ const styles = StyleSheet.create({
   notices: { gap: space[12] },
   notice: { alignItems: 'flex-start', flexDirection: 'row', gap: space[8] },
   noticeText: { ...textStyles.uiCopyM, flex: 1, minWidth: 0 },
-  acknowledgement: { alignItems: 'center', flexDirection: 'row', gap: space[8], minHeight: 48 },
-  acknowledgementLabel: { ...textStyles.uiCopyM, flex: 1 },
 });

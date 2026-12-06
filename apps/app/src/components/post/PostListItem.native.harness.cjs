@@ -278,8 +278,20 @@ class AnimatedValue {
     return this;
   }
 }
+class AnimatedColor {
+  constructor(value) {
+    this.value = value;
+  }
+  setValue(value) {
+    this.value = value;
+  }
+  stopAnimation(callback) {
+    callback?.();
+  }
+}
 const Animated = {
   View: hostComponent('RCTAnimatedView'),
+  Color: AnimatedColor,
   Value: AnimatedValue,
   timing(value, config) {
     return {
@@ -298,6 +310,7 @@ const nativeExports = {
   findNodeHandle: (ref) => (ref && instanceTags.get(ref)) ?? null,
   PanResponder: { create: () => ({ panHandlers: {} }) },
   Modal,
+  processColor: (color) => color,
   Platform,
   Pressable,
   ScrollView,

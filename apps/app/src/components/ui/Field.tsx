@@ -23,6 +23,8 @@ export type FieldProps = {
   disabled?: boolean;
   error?: string;
   label: string;
+  // body는 체크 문장처럼 본문 크기 글을 컨트롤 옆에 둘 때 쓴다. label은 입력 컨트롤의 이름표 모양이다.
+  labelVariant?: 'label' | 'body';
 };
 
 export function Field({
@@ -32,7 +34,9 @@ export function Field({
   disabled = false,
   error,
   label,
+  labelVariant = 'label',
 }: FieldProps) {
+  const body = labelVariant === 'body';
   const toggleRef = useRef<FieldToggle | null>(null);
   const registerToggle = useCallback((toggle: FieldToggle | null) => {
     toggleRef.current = toggle;
@@ -50,15 +54,21 @@ export function Field({
       onPress={() => toggleRef.current?.()}
       style={styles.labelPressable}
     >
-      <Text tone={disabled ? 'disabled' : 'default'} variant="labelM">
-        {label}
-      </Text>
+      {body ? (
+        <Text tone="secondary" variant="copyM">
+          {label}
+        </Text>
+      ) : (
+        <Text tone={disabled ? 'disabled' : 'default'} variant="labelM">
+          {label}
+        </Text>
+      )}
     </Pressable>
   );
 
   return (
     <FieldContext.Provider value={contextValue}>
-      <View style={styles.row}>
+      <View style={body ? styles.bodyRow : styles.row}>
         {controlPosition === 'start' ? children : null}
         <View style={styles.copy}>
           {labelNode}
@@ -81,6 +91,7 @@ export function Field({
 
 const styles = StyleSheet.create({
   row: { alignItems: 'center', flexDirection: 'row', gap: space[12] },
+  bodyRow: { alignItems: 'center', flexDirection: 'row', gap: space[8], minHeight: 48 },
   copy: { ...layoutRecipes.labelSupportStack, flex: 1, minWidth: 0 },
   labelPressable: { alignSelf: 'flex-start' },
 });
