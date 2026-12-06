@@ -70,12 +70,12 @@ export function PostBody({
       media={
         mediaPresentation === 'hidden'
           ? null
-          : (content.media?.map(({ aiProhibitFilterApplied, altText, id, url }) => ({
+          : content.media.map(({ aiProhibitFilterApplied, altText, id, url }) => ({
               altText: altText ?? null,
               aiProhibitFilterApplied,
               id,
               url: url ?? null,
-            })) ?? null)
+            }))
       }
       mediaPresentation={mediaPresentation}
       mentionedProfiles={content.mentionedProfiles}

@@ -512,15 +512,12 @@ function toPreview(post: {
         bodyText: string;
         contentWarning: string | null | undefined;
         document: unknown;
-        media:
-          | ReadonlyArray<{
-              aiProhibitFilterApplied: boolean | null | undefined;
-              altText: string | null | undefined;
-              id: string;
-              url: string | null | undefined;
-            }>
-          | null
-          | undefined;
+        media: ReadonlyArray<{
+          aiProhibitFilterApplied: boolean | null | undefined;
+          altText: string | null | undefined;
+          id: string;
+          url: string | null | undefined;
+        }>;
       }
     | null
     | undefined;
@@ -535,13 +532,12 @@ function toPreview(post: {
   return {
     bodyText: content.bodyText,
     contentWarning: content.contentWarning ?? null,
-    media:
-      content.media?.map<PostMediaItem>(({ aiProhibitFilterApplied, altText, id, url }) => ({
-        altText: altText ?? null,
-        aiProhibitFilterApplied,
-        id,
-        url: url ?? null,
-      })) ?? null,
+    media: content.media.map<PostMediaItem>(({ aiProhibitFilterApplied, altText, id, url }) => ({
+      altText: altText ?? null,
+      aiProhibitFilterApplied,
+      id,
+      url: url ?? null,
+    })),
     sensitiveMedia: document?.body.attrs?.sensitiveMedia === true,
   };
 }

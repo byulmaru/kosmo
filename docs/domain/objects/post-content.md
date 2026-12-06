@@ -221,8 +221,9 @@ handle snapshot만 저장한다. handle snapshot은 본문 해석 시점에 확�
   권한을 함께 준다. Media의 URL, Media Type과 Alt Text는 이 권한이 있을 때 노출한다.
 - Post Content를 거치지 않고 ID로 직접 조회한 Media가 Referencing Post를 역추적해 권한을 얻는 정책은 후속
   계약으로 보류하며, 현재 Upload Account 직접 조회 정책은 유지한다.
-- 참조 Media, Ready 상태 또는 필요한 표시 metadata가 불완전하면 일부 Media를 제공하지 않고 Referenced Media
-  전체를 제공할 수 없는 것으로 처리한다. 이 결과만으로 Post나 Post Content 자체를 조회할 수 없게 바꾸지 않는다.
+- Referenced Media 목록은 non-null이며 빈 값이나 일부 목록으로 대체하지 않는다. 참조 Media가 없거나, Ready가
+  아니거나, URL이 없으면 해당 Post Content 조회를 오류로 처리하고 그 Post의 content만 비운다. 목록 전체나 다른
+  Post의 조회는 실패시키지 않으며, Post 자체의 조회 가능 여부는 이 규칙으로 바뀌지 않는다.
 - 과거 revision 조회와 복원 UI는 현재 범위에서 제공하지 않는다.
 - Local ActivityPub Note 역참조는 현재 Post Content를 사용한다. Post Content 수정 후 `Update(Note)` 전달은 [ADR 0033](../decisions/0033-author-post-content-edit-update-note.md)를 따른다.
 

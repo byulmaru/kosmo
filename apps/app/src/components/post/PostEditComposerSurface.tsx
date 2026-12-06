@@ -19,7 +19,7 @@ const postEditComposerSurfacePostFragment = graphql`
       bodyText
       contentWarning
       document
-      media @required(action: NONE) {
+      media {
         altText
         id
         thumbhash

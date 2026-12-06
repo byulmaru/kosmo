@@ -80,8 +80,10 @@ PostContent.implement({
     }),
     media: t.field({
       type: [Media],
-      nullable: true,
       grantScopes: ['readMedia'],
+      // 본문에 붙은 Media는 Ready이고 URL이 있어야 한다. 위반을 null로 숨기면 클라이언트가
+      // 빈 목록으로 오인해 첨부가 빠진 revision을 저장할 수 있으므로, 해당 Post의 content만
+      // 오류로 비운다.
       resolve: async (content, _, ctx) => {
         const mediaIds = getPostContentMediaIds(content.document);
         if (mediaIds.length === 0) {
@@ -89,17 +91,20 @@ PostContent.implement({
         }
 
         const mediaRows = await Promise.all(mediaIds.map((id) => mediaByIdLoader(ctx).load(id)));
-        const result: NonNullable<(typeof mediaRows)[number]>[] = [];
 
-        for (const media of mediaRows) {
-          if (!media || media.state !== MediaState.READY || !media.url) {
-            return null;
+        return mediaRows.map((media, index) => {
+          const mediaId = mediaIds[index];
+          if (!media) {
+            throw new Error(`PostContent ${content.id} references missing Media ${mediaId}`);
+          }
+          if (media.state !== MediaState.READY || !media.url) {
+            throw new Error(
+              `PostContent ${content.id} references Media ${media.id} that is not ready or has no url`,
+            );
           }
 
-          result.push(media);
-        }
-
-        return result;
+          return media;
+        });
       },
     }),
     createdAt: t.expose('createdAt', { type: 'DateTime' }),

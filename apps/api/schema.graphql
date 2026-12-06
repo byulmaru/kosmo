@@ -565,7 +565,7 @@ type PostContent implements Node {
   document: PostContentDocument!
   id: ID!
   linkPreview: PostContentLinkPreview
-  media: [Media!]
+  media: [Media!]!
   mentionedProfiles: [Profile!]!
 }
 
