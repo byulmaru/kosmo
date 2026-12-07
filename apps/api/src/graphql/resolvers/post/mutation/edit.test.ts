@@ -19,6 +19,7 @@ import type {
 } from '@kosmo/core/temporal/media-upload';
 import type { PostEditInput } from '@kosmo/core/temporal/post';
 import type { SQL } from 'drizzle-orm';
+import type { ExecutionResult } from 'graphql';
 
 const accountId = '00000000-0000-4000-8000-000000000001';
 const profileId = '00000000-0000-4000-8000-000000000002';
@@ -218,6 +219,12 @@ const setupWorkflowUpdates = (
   return { editInputs, executeUpdateWithStart, publishInputs, publishWorkflowInputs };
 };
 
+type EditPostResult = {
+  editPost: {
+    post: { id: string } | null;
+  };
+};
+
 const editPost = (input: Record<string, unknown>) =>
   graphql({
     schema,
@@ -237,7 +244,7 @@ const editPost = (input: Record<string, unknown>) =>
         profile: { id: profileId, role: 'MEMBER' },
       },
     },
-  });
+  }) as Promise<ExecutionResult<EditPostResult>>;
 
 test('editPost rejects a newMedia ID that is not listed in media', async (t) => {
   const select = t.mock.method(db, 'select', () => {
@@ -345,7 +352,7 @@ test('editPost publishes new Media without the AI prohibit filter and passes it 
   });
 
   assert.deepEqual(result.errors, undefined);
-  assert.deepEqual(result.data, { editPost: { post: { id: encodeGlobalId('Post', postId) } } });
+  assert.equal(result.data?.editPost.post?.id, encodeGlobalId('Post', postId));
   assert.deepEqual(publishInputs, [{ applyAiProhibitFilter: false }]);
   assert.equal(publishWorkflowInputs[0]?.mediaId, newMediaId);
   assert.equal(publishWorkflowInputs[0]?.applyAiProhibitFilter, false);
