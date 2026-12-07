@@ -3,8 +3,9 @@ import { createRequire } from 'node:module';
 import { afterEach, before, mock, test } from 'node:test';
 import { createElement } from 'react';
 import { act, create } from 'react-test-renderer';
+import { colors, elevations } from '@/theme/tokens';
 import type { ComponentType, PropsWithChildren, ReactNode } from 'react';
-import type { ReactTestRenderer } from 'react-test-renderer';
+import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const require = createRequire(import.meta.url);
@@ -90,11 +91,14 @@ mockModule('@/components/shell/ShellChromeContext', {
   useShellChrome: () => ({ navigationDrawerOpen: false, openNavigationDrawer }),
 });
 mockModule('@/session/SessionProvider', { useSession: () => ({ status }) });
-mockModule('@/components/ui/Text', { Text: 'Text' });
 mockModule('@/theme/ThemeProvider', {
-  useElevation: () => ({}),
-  useTheme: () => ({ text: '#111' }),
+  useElevation: () => elevations.light,
+  useTheme: () => colors.light,
+  useThemeMode: () => 'light',
 });
+
+const textContent = (node: ReactTestInstance | string): string =>
+  typeof node === 'string' ? node : node.children.map(textContent).join('');
 
 let Screen: ComponentType;
 before(async () => {
@@ -118,7 +122,7 @@ for (const session of ['valid', 'guest']) {
         renderer!.root
           .findAll((node) => (node.type as unknown) === 'Text')
           .filter(
-            (node) => node.props.accessibilityRole === 'header' && node.props.children === '게시글',
+            (node) => node.props.accessibilityRole === 'header' && textContent(node) === '게시글',
           ).length,
         1,
       );

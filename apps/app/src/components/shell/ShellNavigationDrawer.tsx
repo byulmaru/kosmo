@@ -1,8 +1,10 @@
 import { useRef } from 'react';
-import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Drawer } from 'react-native-drawer-layout';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { DrawerLayout } from '@/components/ui/DrawerLayout';
+import { ModalSheetHost } from '@/components/ui/ModalSheetHost';
+import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Surface } from '@/components/ui/Surface';
 import { useSafeAreaPadding } from '@/components/ui/useSafeAreaPadding';
-import { useElevation, useTheme } from '@/theme/ThemeProvider';
 import { SidebarNavigation } from './SidebarNavigation';
 import type { ReactNode } from 'react';
 import type { SidebarNavigation_query$key } from './__generated__/SidebarNavigation_query.graphql';
@@ -40,9 +42,7 @@ export function WebNavigationDrawer({
   query,
   switcherOpen,
 }: WebProps) {
-  const elevation = useElevation();
   const drawerSafeAreaStyle = useSafeAreaPadding();
-  const theme = useTheme();
   // The drawer owns this ref so nested picker dismissal can restore trigger focus.
   const profileTriggerRef = useRef<View>(null);
   const handleRequestClose = () => {
@@ -55,9 +55,10 @@ export function WebNavigationDrawer({
   };
 
   return (
-    <Modal
+    <ModalSheetHost
       accessibilityLabel="메뉴"
       animationType="none"
+      interactionDisabled={false}
       navigationBarTranslucent
       onRequestClose={handleRequestClose}
       role="dialog"
@@ -65,16 +66,14 @@ export function WebNavigationDrawer({
       transparent
       visible={drawerOpen}
     >
-      <View
-        style={[
-          styles.drawerBackdrop,
-          drawerSafeAreaStyle,
-          { backgroundColor: theme.overlayScrim },
-        ]}
-      >
-        <View
+      <Surface style={[styles.drawerBackdrop, drawerSafeAreaStyle]} tone="scrim">
+        <Surface
+          corners="right"
+          elevation="overlay"
           nativeID="mobile-sidebar"
-          style={[styles.drawer, elevation.overlay, { backgroundColor: theme.backgroundElevated }]}
+          radius={16}
+          style={styles.drawer}
+          tone="elevated"
         >
           <SidebarNavigation
             guestPublicContent={guestPublicContent}
@@ -87,15 +86,16 @@ export function WebNavigationDrawer({
             surface="drawer"
             switcherOpen={switcherOpen}
           />
-        </View>
-        <Pressable
+        </Surface>
+        <PressableSurface
           accessibilityLabel="사이드바 닫기"
           accessibilityRole="button"
+          feedback="none"
           onPress={onClose}
           style={styles.drawerClose}
         />
-      </View>
-    </Modal>
+      </Surface>
+    </ModalSheetHost>
   );
 }
 
@@ -113,23 +113,16 @@ export function NativeNavigationDrawer({
   const { width } = useWindowDimensions();
   const drawerWidth = Math.min(MOBILE_DRAWER_WIDTH, width * MOBILE_DRAWER_MAX_WIDTH_RATIO);
   const drawerSafeAreaStyle = useSafeAreaPadding();
-  const elevation = useElevation();
-  const theme = useTheme();
 
   return (
-    <Drawer
+    <DrawerLayout
       drawerPosition="left"
-      drawerStyle={[
-        styles.drawer,
-        elevation.overlay,
-        { backgroundColor: theme.backgroundElevated, width: drawerWidth },
-      ]}
       drawerType="front"
       onClose={onClose}
+      drawerWidth={drawerWidth}
       onOpen={onOpen}
       open={drawerOpen}
       overlayAccessibilityLabel="사이드바 닫기"
-      overlayStyle={{ backgroundColor: theme.overlayScrim }}
       swipeEnabled={swipeEnabled}
       renderDrawerContent={() => (
         <View
@@ -149,7 +142,7 @@ export function NativeNavigationDrawer({
       )}
     >
       {children}
-    </Drawer>
+    </DrawerLayout>
   );
 }
 
@@ -160,8 +153,6 @@ const styles = StyleSheet.create({
     minHeight: 0,
   },
   drawer: {
-    borderBottomRightRadius: 16,
-    borderTopRightRadius: 16,
     height: '100%',
     maxWidth: `${MOBILE_DRAWER_MAX_WIDTH_RATIO * 100}%`,
     minHeight: 0,

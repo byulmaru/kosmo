@@ -5,6 +5,7 @@ import { createElement } from 'react';
 import * as ReactRelay from 'react-relay';
 import { act, create } from 'react-test-renderer';
 import { Environment, Network, Observable, RecordSource, Store } from 'relay-runtime';
+import { colors, elevations } from '@/theme/tokens';
 import type { ComponentType, ReactNode } from 'react';
 import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import type { GraphQLResponse, Variables } from 'relay-runtime';
@@ -77,9 +78,10 @@ mockModule('@/observability/UnexpectedErrorContext', {
   useUnexpectedErrorReporter: () => undefined,
 });
 mockModule('@/theme/ThemeProvider', {
-  useTheme: () => ({ foregroundPrimary: '#111111' }),
+  useElevation: () => elevations.light,
+  useTheme: () => colors.light,
+  useThemeMode: () => 'light',
 });
-mockModule('@/theme/tokens', { spacing: { sm: 8 }, breakpoints: { compact: 768, full: 1280 } });
 
 before(async () => {
   ({ default: HashtagPostsScreen } =

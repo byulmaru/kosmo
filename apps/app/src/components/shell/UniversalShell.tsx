@@ -25,13 +25,14 @@ import { NotificationReadAllProvider } from '@/components/notification/Notificat
 import { NotificationStreamUpdates } from '@/components/notification/NotificationStreamUpdates';
 import { PostMediaViewerScreenFallbackProvider } from '@/components/post/PostMediaViewerHost';
 import { getBottomTabBarContentHeight } from '@/components/ui/navigationChrome';
+import { Separator } from '@/components/ui/Separator';
+import { Surface } from '@/components/ui/Surface';
 import {
   RelayActorBoundary,
   useRelayActorLifecycleKey,
   useRelayAuthLifecycleKey,
 } from '@/relay/RelayActorProvider';
 import { useActorSettled, useSession } from '@/session/SessionProvider';
-import { useTheme } from '@/theme/ThemeProvider';
 import { breakpoints, spacing } from '@/theme/tokens';
 import { BottomTabBar } from './BottomTabBar';
 import { NavigationGuardProvider } from './NavigationGuardContext';
@@ -144,7 +145,6 @@ export function UniversalShell({ children }: { children?: ReactNode }) {
 }
 
 function UniversalShellContent({ children }: { children?: ReactNode }) {
-  const theme = useTheme();
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const routeSegments = useSegments();
@@ -396,7 +396,7 @@ function UniversalShellContent({ children }: { children?: ReactNode }) {
     setFeedbackOpen(true);
   };
   const shellContent = (
-    <View
+    <Surface
       ref={screenFallbackRef}
       {...(web ? swipeToOpenDrawer.panHandlers : {})}
       accessibilityElementsHidden={feedbackOverlayVisible}
@@ -407,10 +407,10 @@ function UniversalShellContent({ children }: { children?: ReactNode }) {
         web ? styles.webRoot : styles.nativeRoot,
         rootSafeAreaStyle,
         feedbackOverlayVisible ? styles.backgroundBlocked : null,
-        { backgroundColor: theme.backgroundCanvas },
       ]}
       {...screenFallbackFocusProps}
       testID="universal-shell-root"
+      tone="canvas"
     >
       {!mobile ? (
         <View
@@ -419,9 +419,10 @@ function UniversalShellContent({ children }: { children?: ReactNode }) {
             styles.sidebar,
             web && getWebStickyRailStyle(insets),
             switcherOpen && styles.sidebarWithOverlay,
-            { borderColor: theme.borderSubtle, width: full ? 320 : 80 },
+            { width: full ? 320 : 80 },
           ]}
         >
+          <Separator orientation="vertical" style={styles.rightSeparator} />
           <SidebarNavigation
             compact={compact}
             composeDisabled={!data}
@@ -445,9 +446,9 @@ function UniversalShellContent({ children }: { children?: ReactNode }) {
           centerSafeAreaStyle,
           settingsWorkspace && styles.settingsCenter,
           showRightRail && styles.centerWithRightRail,
-          { borderColor: theme.borderSubtle },
         ]}
       >
+        {showRightRail ? <Separator orientation="vertical" style={styles.rightSeparator} /> : null}
         {profile ? (
           // Kept beside the route so tab navigation does not tear down the notification stream.
           <RelayActorBoundary>
@@ -508,7 +509,6 @@ function UniversalShellContent({ children }: { children?: ReactNode }) {
             web && getWebStickyRailStyle(insets),
             web && webRightRailOverflow,
             !showRightRail ? styles.composerHostSlot : null,
-            { borderColor: theme.borderSubtle },
           ]}
         >
           {data && profile ? (
@@ -544,7 +544,7 @@ function UniversalShellContent({ children }: { children?: ReactNode }) {
           guestPublicContent={guestPublicContent}
         />
       ) : null}
-    </View>
+    </Surface>
   );
 
   const nativeDrawer =
@@ -600,15 +600,17 @@ const styles = StyleSheet.create({
   backgroundBlocked: { pointerEvents: 'none' },
   nativeRoot: { flex: 1 },
   webRoot: { flexGrow: 1 },
-  sidebar: { borderRightWidth: 1, minHeight: '100%' },
+  // 오른쪽 구분선은 흐름 밖에 두므로 1px 오른쪽 여백으로 안쪽 내용 폭을 그대로 둔다.
+  sidebar: { minHeight: '100%', paddingRight: 1 },
+  rightSeparator: { bottom: 0, position: 'absolute', right: 0, top: 0 },
   sidebarWithOverlay: { zIndex: 30 },
   center: { flex: 1, maxWidth: 600, minHeight: '100%', minWidth: 0 },
   settingsCenter: { maxWidth: 950 },
   centerWithRightRail: {
-    borderRightWidth: 1,
     flexBasis: 600,
     flexGrow: 0,
     flexShrink: 0,
+    paddingRight: 1,
   },
   route: { minHeight: 0 },
   nativeRoute: { flex: 1 },

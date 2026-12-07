@@ -209,6 +209,12 @@ mockModule('@/components/ui/IconButton', {
   IconButton: ({ children, ...props }: { children?: ReactNode; [key: string]: unknown }) =>
     createElement('Pressable', props, children),
 });
+mockModule('@/components/ui/DrawerLayout', { DrawerLayout: 'Drawer' });
+mockModule('@/components/ui/Icon', { Icon: 'Icon' });
+mockModule('@/components/ui/ModalSheetHost', { ModalSheetHost: 'Modal' });
+mockModule('@/components/ui/PressableSurface', { PressableSurface: 'Pressable' });
+mockModule('@/components/ui/Separator', { Separator: 'Separator' });
+mockModule('@/components/ui/Surface', { Surface: 'Surface' });
 mockModule('@/components/ui/useSafeAreaPadding', {
   useSafeAreaPadding: () => ({}),
 });

@@ -1,12 +1,13 @@
 import { Link, usePathname } from 'expo-router';
 import { cloneElement } from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet } from 'react-native';
 import { graphql, useFragment } from 'react-relay';
 import { startWebLoginFromPress } from '@/auth/webLogin';
+import { Separator } from '@/components/ui/Separator';
 import { SidebarNavigation as SidebarNavigationPresentation } from '@/components/ui/SidebarNavigation';
+import { Surface } from '@/components/ui/Surface';
 import { useLogout } from '@/session/logout';
-import { useTheme } from '@/theme/ThemeProvider';
-import { borderWidths, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 import { isBottomTabDestination } from './BottomTabBar';
 import { useNavigationGuard } from './NavigationGuardContext';
 import { NavigationLink } from './NavigationLink';
@@ -14,6 +15,7 @@ import { ProfileSwitcher } from './ProfileSwitcher';
 import { isSettingsRoute, isTimelineRoute } from './shellLayout';
 import type { Href, LinkProps } from 'expo-router';
 import type { ReactElement, RefObject } from 'react';
+import type { View } from 'react-native';
 import type { NavigationDestination } from '@/components/ui/navigationChrome';
 import type {
   SidebarGuestActionRenderProps,
@@ -81,7 +83,6 @@ export function SidebarNavigation({
   surface = 'desktop',
   switcherOpen,
 }: Props) {
-  const theme = useTheme();
   const pathname = usePathname();
   const { request: requestNavigation } = useNavigationGuard();
   const { error: logoutError, logout, pending: logoutPending } = useLogout();
@@ -183,7 +184,7 @@ export function SidebarNavigation({
   const nativeDrawerSurface = Platform.OS !== 'web' && surface === 'drawer';
 
   return (
-    <View
+    <Surface
       style={[
         styles.root,
         compact
@@ -191,10 +192,8 @@ export function SidebarNavigation({
           : nativeDrawerSurface
             ? styles.nativeDrawerRoot
             : styles.fullRoot,
-        {
-          backgroundColor: surface === 'drawer' ? theme.backgroundElevated : theme.backgroundCanvas,
-        },
       ]}
+      tone={surface === 'drawer' ? 'elevated' : 'canvas'}
     >
       {!guestPublicContent ? (
         <ProfileSwitcher
@@ -206,13 +205,10 @@ export function SidebarNavigation({
           triggerRef={profileTriggerRef}
         />
       ) : null}
+      {!compact ? <Separator /> : null}
       <ScrollView
         contentContainerStyle={styles.navigationContent}
-        style={[
-          styles.navigationArea,
-          compact ? styles.compactNavigationArea : styles.wideNavigationArea,
-          !compact ? { borderColor: theme.borderSubtle } : undefined,
-        ]}
+        style={[styles.navigationArea, compact ? styles.compactNavigationArea : undefined]}
         testID={surface === 'drawer' ? 'mobile-sidebar-scroll' : undefined}
       >
         <SidebarNavigationPresentation
@@ -239,7 +235,7 @@ export function SidebarNavigation({
           unreadNotificationCount={unreadNotificationCount}
         />
       </ScrollView>
-    </View>
+    </Surface>
   );
 }
 
@@ -281,6 +277,5 @@ const styles = StyleSheet.create({
   nativeDrawerRoot: { width: '100%' },
   navigationArea: { flex: 1, minHeight: 0 },
   compactNavigationArea: { marginTop: space[8], width: '100%' },
-  wideNavigationArea: { borderTopWidth: borderWidths[1] },
   navigationContent: { flexGrow: 1, width: '100%' },
 });

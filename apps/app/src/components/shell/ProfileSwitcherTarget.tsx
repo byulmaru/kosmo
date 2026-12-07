@@ -1,19 +1,22 @@
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from 'lucide-react-native';
 import { useEffect, useRef } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import {
   ProfileSwitcherUnreadBadge,
   ProfileSwitcherUnreadIndicator,
 } from '@/components/profile/ProfileSwitcherUnread';
 import { Avatar } from '@/components/ui/Avatar';
+import { Icon } from '@/components/ui/Icon';
 import { INTERACTION_TARGET_SIZE } from '@/components/ui/interactionTarget';
-import { useElevation, useTheme } from '@/theme/ThemeProvider';
-import { borderWidths, iconSizes, radius, space, textStyles } from '@/theme/tokens';
-import type { ViewStyle } from 'react-native';
+import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Surface } from '@/components/ui/Surface';
+import { Text } from '@/components/ui/Text';
+import { iconSizes, space } from '@/theme/tokens';
 import type {
   ProfilePickerProfile,
   ProfilePickerSurface,
 } from '@/components/profile/ProfilePicker';
+import type { LayoutStyle } from '@/theme/layoutStyle';
 
 export type ProfileSwitcherTargetProps = Readonly<{
   disabled?: boolean;
@@ -34,8 +37,6 @@ export function ProfileSwitcherTarget({
   selectedProfileId,
   surface,
 }: ProfileSwitcherTargetProps) {
-  const theme = useTheme();
-  const elevation = useElevation();
   const menuRef = useRef<View>(null);
   const triggerRef = useRef<View>(null);
   const compact = surface === 'compact';
@@ -49,7 +50,7 @@ export function ProfileSwitcherTarget({
     Platform.OS === 'web'
       ? ({
           maxHeight: `min(430px, calc(100vh - ${compact ? 32 : surface === 'drawer' ? 206 : 276}px))`,
-        } as unknown as ViewStyle)
+        } as unknown as LayoutStyle)
       : undefined;
   const ProfileList = Platform.OS === 'web' ? ScrollView : View;
 
@@ -102,19 +103,21 @@ export function ProfileSwitcherTarget({
         compact ? { height: triggerTargetSize, width: triggerTargetSize } : undefined,
       ]}
     >
-      <Pressable
+      <PressableSurface
         ref={triggerRef}
         aria-expanded={open}
         accessibilityLabel={triggerLabel}
         accessibilityRole="button"
         accessibilityState={{ disabled, expanded: open }}
         disabled={disabled}
+        disabledAppearance="dim"
+        focusIndicator="background"
         onPress={() => onOpenChange(!open)}
-        style={({ pressed }) => [
+        radius={compact ? 'full' : 8}
+        style={[
           styles.trigger,
           compact ? styles.compactTrigger : styles.wideTrigger,
           { height: triggerTargetSize },
-          { opacity: disabled ? 0.5 : pressed ? 0.65 : 1 },
         ]}
       >
         {compact ? (
@@ -130,10 +133,9 @@ export function ProfileSwitcherTarget({
           <>
             <Text
               numberOfLines={1}
-              style={[
-                styles.triggerName,
-                { color: disabled ? theme.stateDisabledForeground : theme.foregroundPrimary },
-              ]}
+              style={styles.triggerName}
+              tone={disabled ? 'disabled' : 'default'}
+              variant="labelL"
             >
               {selectedProfile?.displayName ??
                 selectedProfile?.relativeHandle ??
@@ -141,27 +143,26 @@ export function ProfileSwitcherTarget({
             </Text>
             <View style={styles.chevron}>
               <ProfileSwitcherUnreadIndicator compact={false} visible={!open && otherHasUnread} />
-              {open ? (
-                <ChevronUpIcon color={theme.foregroundSecondary} size={iconSizes[20]} />
-              ) : (
-                <ChevronDownIcon color={theme.foregroundSecondary} size={iconSizes[20]} />
-              )}
+              <Icon icon={open ? ChevronUpIcon : ChevronDownIcon} size={20} tone="secondary" />
             </View>
           </>
         )}
-      </Pressable>
+      </PressableSurface>
 
       {open ? (
-        <View
+        <Surface
+          border="default"
+          elevation="floating"
+          padding={8}
+          radius={16}
           ref={menuRef}
           style={[
             styles.menu,
             compact ? styles.compactMenu : styles.wideMenu,
             Platform.OS === 'web' ? styles.webMenu : undefined,
             webMenuBounds,
-            elevation.floating,
-            { backgroundColor: theme.backgroundElevated, borderColor: theme.borderDefault },
           ]}
+          tone="elevated"
         >
           <ProfileList
             accessibilityLabel="프로필 전환"
@@ -169,7 +170,7 @@ export function ProfileSwitcherTarget({
             style={Platform.OS === 'web' ? styles.profileList : undefined}
           >
             {profiles.length === 0 ? (
-              <Text style={[styles.empty, { color: theme.foregroundSecondary }]}>
+              <Text style={styles.empty} tone="secondary" variant="copyM">
                 프로필이 없습니다.
               </Text>
             ) : (
@@ -179,27 +180,20 @@ export function ProfileSwitcherTarget({
                 const displayName = profile.displayName ?? profile.relativeHandle;
 
                 return (
-                  <Pressable
+                  <PressableSurface
                     aria-pressed={selected}
                     accessibilityLabel={`${displayName}, ${profile.relativeHandle}${hasUnread ? ', 읽지 않은 알림 있음' : ''}`}
                     accessibilityRole="button"
                     accessibilityState={
                       Platform.OS === 'web' ? { disabled } : { disabled, selected }
                     }
+                    background={selected ? 'selected' : undefined}
                     disabled={disabled}
+                    disabledAppearance="dim"
                     key={profile.id}
                     onPress={() => onSelectProfile(profile.id)}
-                    style={({ pressed }) => [
-                      styles.option,
-                      {
-                        backgroundColor: selected
-                          ? theme.stateSelectedSurface
-                          : pressed
-                            ? theme.statePressed
-                            : 'transparent',
-                        opacity: disabled ? 0.5 : 1,
-                      },
-                    ]}
+                    radius={12}
+                    style={styles.option}
                   >
                     <View
                       accessible={false}
@@ -210,32 +204,26 @@ export function ProfileSwitcherTarget({
                       <Avatar imageUri={profile.avatar?.url} label={displayName} size={40} />
                     </View>
                     <View style={styles.optionCopy}>
-                      <Text
-                        numberOfLines={1}
-                        style={[textStyles.uiLabelM, { color: theme.foregroundPrimary }]}
-                      >
+                      <Text numberOfLines={1} variant="labelM">
                         {displayName}
                       </Text>
-                      <Text
-                        numberOfLines={1}
-                        style={[textStyles.uiCopyS, { color: theme.foregroundSecondary }]}
-                      >
+                      <Text numberOfLines={1} tone="secondary" variant="copyS">
                         {profile.relativeHandle}
                       </Text>
                     </View>
                     <View style={styles.trailing}>
                       {selected ? (
-                        <CheckIcon color={theme.foregroundPrimary} size={iconSizes[20]} />
+                        <Icon icon={CheckIcon} size={20} />
                       ) : (
                         <ProfileSwitcherUnreadBadge count={profile.unreadNotificationCount} />
                       )}
                     </View>
-                  </Pressable>
+                  </PressableSurface>
                 );
               })
             )}
           </ProfileList>
-        </View>
+        </Surface>
       ) : null}
     </View>
   );
@@ -249,23 +237,15 @@ const styles = StyleSheet.create({
   compactTrigger: { justifyContent: 'center', width: '100%' },
   wideTrigger: { gap: space[8], position: 'relative', width: 240 },
   compactAvatar: { position: 'relative' },
-  triggerName: { flex: 1, minWidth: 0, ...textStyles.uiLabelL },
+  triggerName: { flex: 1, minWidth: 0 },
   chevron: { position: 'relative', height: iconSizes[20], width: iconSizes[20] },
-  menu: {
-    borderRadius: radius[16],
-    borderWidth: borderWidths[1],
-    padding: space[8],
-    position: 'absolute',
-    width: 280,
-    zIndex: 30,
-  },
+  menu: { position: 'absolute', width: 280, zIndex: 30 },
   webMenu: { overflow: 'hidden' },
   profileList: { flexShrink: 1, minHeight: 0 },
   compactMenu: { left: 56, top: 0 },
   wideMenu: { left: 0, top: 40 },
   option: {
     alignItems: 'center',
-    borderRadius: radius[12],
     flexDirection: 'row',
     gap: space[12],
     minHeight: 60,
@@ -274,5 +254,5 @@ const styles = StyleSheet.create({
   },
   optionCopy: { flex: 1, minWidth: 0 },
   trailing: { alignItems: 'center', height: 24, justifyContent: 'center', width: 24 },
-  empty: { ...textStyles.uiCopyM, padding: space[16], textAlign: 'center' },
+  empty: { padding: space[16], textAlign: 'center' },
 });

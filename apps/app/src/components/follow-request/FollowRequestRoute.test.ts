@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { afterEach, before, describe, it, mock } from 'node:test';
 import { createElement } from 'react';
 import { act, create } from 'react-test-renderer';
+import { colors, elevations } from '@/theme/tokens';
 import type { ComponentType, PropsWithChildren } from 'react';
 import type { ReactTestRenderer } from 'react-test-renderer';
 
@@ -56,7 +57,11 @@ mockModule('@/components/ui/IconButton', {
 mockModule('@/components/shell/ShellChromeContext', {
   useShellChrome: () => ({ openNavigationDrawer, navigationDrawerOpen: false }),
 });
-mockModule('@/theme/ThemeProvider', { useTheme: () => ({ backgroundCanvas: '#fff' }) });
+mockModule('@/theme/ThemeProvider', {
+  useElevation: () => elevations.light,
+  useTheme: () => colors.light,
+  useThemeMode: () => 'light',
+});
 
 mockModule('react-relay', {
   graphql: (parts: TemplateStringsArray) => {

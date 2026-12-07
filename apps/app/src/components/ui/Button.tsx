@@ -25,7 +25,7 @@ type ButtonProps = PropsWithChildren<
     loading?: boolean;
     loadingText?: string;
     shape?: 'default' | 'pill';
-    size?: 'compact' | 'default';
+    size?: 'compact' | 'default' | 'large';
     style?:
       | StyleProp<LayoutStyle>
       | ((state: PressableStateCallbackType) => StyleProp<LayoutStyle>);
@@ -51,6 +51,7 @@ type ButtonVisualProps = {
   loadingText?: string;
   pressed: boolean;
   radius: ButtonRadius;
+  size: 'compact' | 'default' | 'large';
   tone: ButtonTone;
 };
 
@@ -82,6 +83,7 @@ function ButtonVisual({
   loadingText,
   pressed,
   radius: buttonRadius,
+  size,
   tone,
 }: ButtonVisualProps) {
   const theme = useTheme();
@@ -116,6 +118,7 @@ function ButtonVisual({
       : tone === 'danger'
         ? theme.feedbackDangerOnBase
         : theme.actionSecondaryOnBase;
+  const labelStyle = size === 'large' ? styles.largeLabel : styles.label;
   const animatedBackground = useAnimatedColorTransition({
     color: backgroundColor,
     instantKey: theme,
@@ -167,10 +170,10 @@ function ButtonVisual({
               accessibilityLabel={`${accessibilityLabel ?? (typeof children === 'string' ? children : '요청')} 처리 중`}
               color={color}
             />
-            {loadingText ? <Text style={[styles.label, { color }]}>{loadingText}</Text> : null}
+            {loadingText ? <Text style={[labelStyle, { color }]}>{loadingText}</Text> : null}
           </View>
         ) : isTextContent(children) ? (
-          <Text style={[styles.label, { color }]}>{children}</Text>
+          <Text style={[labelStyle, { color }]}>{children}</Text>
         ) : (
           // 아이콘 요소를 Text로 감싸면 줄 높이 때문에 세로 중앙이 어긋나서 visual 컨테이너에 직접 둔다.
           children
@@ -249,7 +252,7 @@ export function Button({
         return [
           styles.root,
           buttonRadius,
-          size === 'compact' ? styles.compact : styles.default,
+          size === 'compact' ? styles.compact : size === 'large' ? styles.large : styles.default,
           {
             borderColor,
             borderWidth,
@@ -276,6 +279,7 @@ export function Button({
           loadingText={loadingText}
           pressed={state.pressed}
           radius={buttonRadius}
+          size={size}
           tone={tone}
         >
           {children}
@@ -308,6 +312,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[16],
     paddingVertical: space[8],
   },
+  large: {
+    minHeight: 48,
+    minWidth: 120,
+    paddingHorizontal: space[16],
+    paddingVertical: space[8],
+  },
   label: textStyles.uiLabelM,
+  largeLabel: textStyles.uiLabelL,
   loadingContent: { alignItems: 'center', flexDirection: 'row', gap: space[8] },
 });

@@ -24,6 +24,8 @@ export type PressableSurfaceProps = Omit<PressableProps, 'children' | 'ref' | 's
   disabledAppearance?: 'overlay' | 'dim' | 'none';
   // 영역 전체가 눌리는 헤더처럼 hover·pressed 배경이 어색한 곳은 none으로 피드백 층을 뺀다.
   feedback?: 'default' | 'none';
+  // 프로필 전환 트리거처럼 테두리 링이 어색한 자리에서 키보드 포커스를 배경으로 보인다.
+  focusIndicator?: 'ring' | 'background';
   radius?: keyof typeof radiusTokens;
   ref?: Ref<View>;
   style?: StyleProp<LayoutStyle>;
@@ -34,12 +36,13 @@ type WebPressableProps = { onPointerDown: () => void };
 type FeedbackProps = {
   dim: boolean;
   disabled: boolean;
+  focused: boolean;
   hovered: boolean;
   pressed: boolean;
   radius: number;
 };
 
-function Feedback({ dim, disabled, hovered, pressed, radius }: FeedbackProps) {
+function Feedback({ dim, disabled, focused, hovered, pressed, radius }: FeedbackProps) {
   const theme = useTheme();
   const reducedMotion = useReducedMotion();
   const color = dim
@@ -48,7 +51,7 @@ function Feedback({ dim, disabled, hovered, pressed, radius }: FeedbackProps) {
       ? theme.stateDisabledSurface
       : pressed
         ? theme.statePressed
-        : hovered
+        : hovered || focused
           ? theme.stateHover
           : 'transparent';
   const animatedColor = useAnimatedColorTransition({
@@ -79,6 +82,7 @@ export function PressableSurface({
   disabled,
   disabledAppearance = 'overlay',
   feedback = 'default',
+  focusIndicator = 'ring',
   onBlur,
   onFocus,
   radius = 0,
@@ -90,6 +94,9 @@ export function PressableSurface({
   const web = Platform.OS === 'web';
   const [focusVisible, setFocusVisible] = useState(false);
   const surfaceDisabled = disabled === true;
+  // feedback이 none이면 배경 강조를 그릴 층이 없으므로 background여도 링으로 대신한다.
+  const ringVisible = focusVisible && (focusIndicator === 'ring' || feedback === 'none');
+  const backgroundFocused = focusVisible && focusIndicator === 'background' && feedback !== 'none';
 
   return (
     <Pressable
@@ -123,13 +130,17 @@ export function PressableSurface({
           : { borderColor: theme[surfaceBorderColorKeys[border]], borderWidth: borderWidths[1] },
         surfaceDisabled && disabledAppearance === 'dim' ? { opacity: 0.6 } : undefined,
         style as StyleProp<ViewStyle>,
-        focusVisible
+        ringVisible
           ? ({
               outlineColor: theme.stateFocusRing,
               outlineOffset: 2,
               outlineStyle: 'solid',
               outlineWidth: borderWidths[2],
             } as unknown as ViewStyle)
+          : undefined,
+        // 배경으로 포커스를 보일 때는 브라우저 기본 포커스 테두리를 끈다.
+        backgroundFocused
+          ? ({ outlineStyle: 'none', outlineWidth: 0 } as unknown as ViewStyle)
           : undefined,
       ]}
       {...(web
@@ -144,6 +155,7 @@ export function PressableSurface({
               <Feedback
                 dim={surfaceDisabled && disabledAppearance !== 'overlay'}
                 disabled={surfaceDisabled}
+                focused={backgroundFocused}
                 hovered={hovered}
                 pressed={state.pressed}
                 radius={radiusTokens[radius]}

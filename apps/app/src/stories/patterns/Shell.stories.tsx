@@ -452,11 +452,12 @@ export const SharedNavigation: Story = {
     const followingCount = within(activeProfile).getByRole('link', { name: /팔로잉/ });
     const navigation = canvas.getByRole('navigation', { name: '주요 메뉴' });
     const navigationArea = navigation.parentElement?.parentElement;
+    const navigationSeparator = navigationArea?.previousElementSibling as HTMLElement | null;
     const bookmarks = canvas.getByRole('link', { name: '북마크' });
     const search = canvas.getByRole('link', { name: '검색' });
     const profile = canvas.getByRole('link', { name: '프로필' });
     const profileEdit = within(activeProfile).getByRole('link', { name: '프로필 편집' });
-    const profileEditVisual = within(profileEdit).getByTestId('profile-edit-action-visual');
+    const profileEditLabel = within(profileEdit).getByText('편집');
     const followRequests = canvas.getByRole('link', { name: '팔로워 요청' });
     const searchVisual = within(search).getByTestId('sidebar-control-feedback');
     const utility = canvas.getByRole('button', { name: '설정 및 기타' });
@@ -476,14 +477,18 @@ export const SharedNavigation: Story = {
     );
     expect(navigationArea).not.toBeNull();
     expect(getComputedStyle(sidebarBoundary).borderRightWidth).toBe('1px');
+    expect(navigationSeparator).not.toBeNull();
     expect(getComputedStyle(sidebarBoundary).borderRightColor).toBe(
-      getComputedStyle(navigationArea!).borderTopColor,
+      getComputedStyle(navigationSeparator!).backgroundColor,
     );
     expect(getComputedStyle(navigation).borderRightWidth).toBe('0px');
     expect(sidebarBoundaryRect.top).toBe(activeProfileRect.top);
     expect(sidebarBoundaryRect.right - activeProfileRect.right).toBe(1);
     expect(navigationArea!.getBoundingClientRect().right).toBe(activeProfileRect.right);
-    expect(getComputedStyle(navigationArea!).borderTopWidth).toBe('1px');
+    expect(navigationSeparator!.getBoundingClientRect().height).toBe(1);
+    expect(navigationSeparator!.getBoundingClientRect().bottom).toBe(
+      navigationArea!.getBoundingClientRect().top,
+    );
     expect(bookmarks).toHaveAttribute('href', '/bookmarks');
     expect(window.getComputedStyle(searchVisual).backgroundColor).toBe('rgb(255, 249, 230)');
     expect(profile).toHaveAttribute('href', '/@selected');
@@ -503,11 +508,9 @@ export const SharedNavigation: Story = {
     }
     expect(profileEditRect.top - activeProfileRect.top).toBe(158);
     expect(activeProfileRect.right - profileEditRect.right).toBe(20);
-    expect(profileEditVisual).toHaveStyle({
+    expect(profileEditLabel).toHaveStyle({ color: semanticColors.light.actionPrimaryOnBase });
+    expect(profileEdit.firstElementChild).toHaveStyle({
       backgroundColor: semanticColors.light.actionPrimaryBase,
-      borderRadius: '8px',
-      height: '32px',
-      width: '72px',
     });
     expect(followRequests).toHaveAttribute('href', '/follow-requests');
     expect(utility).toHaveAttribute('aria-expanded', 'false');
@@ -656,7 +659,6 @@ export const CompactSidebar: Story = {
     ).toBe(1);
     expect(triggerRect.top - sidebarRoot!.getBoundingClientRect().top).toBe(24);
     expect(navigationArea!.getBoundingClientRect().top - triggerRect.bottom).toBe(8);
-    expect(getComputedStyle(navigationArea!).borderTopWidth).toBe('0px');
 
     expect(settings).toBeInTheDocument();
     expect(settings).toHaveAttribute('href', '/settings');
@@ -738,7 +740,7 @@ export const ProfileEditNavigationCurrentState: Story = {
     const link = within(activeProfile).getByRole('link', { name: '프로필 편집' });
     expect(link).toHaveAttribute('href', '/profile-edit');
     expect(link).toHaveAttribute('aria-current', 'page');
-    expect(within(link).getByTestId('profile-edit-action-visual')).toHaveStyle({
+    expect(link.firstElementChild).toHaveStyle({
       backgroundColor: semanticColors.light.actionPrimaryBase,
     });
   },
@@ -1425,7 +1427,7 @@ export const ProfileSwitcherImagePresentation: Story = {
     const cover = activeSurface.firstElementChild as HTMLElement;
     expect(cover.contains(headerImage)).toBe(true);
     expect(cover).toHaveStyle({ backgroundColor: semanticColors.light.actionPrimaryBase });
-    expect(getComputedStyle(cover).filter).toBe('none');
+    expect(cover.querySelector('img[src$="profile-cover-fallback.png"]')).toBeNull();
 
     await userEvent.click(canvas.getByRole('button', { name: '프로필 목록' }));
     const list = await canvas.findByLabelText('전환할 프로필 목록');
@@ -1455,8 +1457,9 @@ export const ProfileSwitcherHeaderFallbackPresentation: Story = {
     const cover = activeSurface.firstElementChild as HTMLElement;
 
     expect(canvasElement.querySelector(`img[src="${selectedHeaderUrl}"]`)).not.toBeInTheDocument();
-    expect(getComputedStyle(cover).backgroundImage).toContain('linear-gradient');
-    expect(getComputedStyle(cover).filter).toBe('blur(1px)');
+    expect(cover.querySelector('img')?.getAttribute('src')).toMatch(
+      /\/assets\/profile\/profile-cover-fallback\.png$/,
+    );
   },
   render: () => <ProfileSwitcherStory />,
 };
@@ -2327,8 +2330,9 @@ export const UniversalMobileLongProfilePickerScroll: Story = {
     const profileTrigger = page.getByRole('button', { name: '프로필 목록' });
 
     expect(drawer).toBeVisible();
-    expect(getComputedStyle(drawerScroll).borderTopWidth).toBe('1px');
-    expect(getComputedStyle(drawerScroll).borderTopColor).toBe('rgb(236, 236, 240)');
+    const drawerSeparator = drawerScroll.previousElementSibling as HTMLElement;
+    expect(drawerSeparator.getBoundingClientRect().height).toBe(1);
+    expect(getComputedStyle(drawerSeparator).backgroundColor).toBe('rgb(236, 236, 240)');
     expect(getComputedStyle(drawerScroll).overflowY).toBe('auto');
     expect(drawerScroll.scrollHeight).toBeGreaterThan(drawerScroll.clientHeight);
     expect(ownerDocument.body.style.overflow).toBe('hidden');

@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { afterEach, before, describe, it, mock } from 'node:test';
 import { createElement, useEffect } from 'react';
 import { act, create } from 'react-test-renderer';
+import { colors, elevations } from '@/theme/tokens';
 import type { ComponentType, ReactNode } from 'react';
 import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import type { RouteScrollContainerProps } from '../ui/RouteScrollContainer';
@@ -250,7 +251,9 @@ mock.module(new URL('../shell/ShellChromeContext.tsx', import.meta.url), {
 mock.module(new URL('../../theme/ThemeProvider.tsx', import.meta.url), {
   exports: {
     useReducedMotion: () => false,
-    useTheme: () => ({ border: '#333333', text: '#111111' }),
+    useElevation: () => elevations.light,
+    useTheme: () => colors.light,
+    useThemeMode: () => 'light',
   },
 } as unknown as Parameters<typeof mock.module>[1]);
 mock.module(new URL('../ui/useAnimatedColorTransition', import.meta.url), {

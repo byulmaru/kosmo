@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { afterEach, before, describe, it, mock } from 'node:test';
 import { createElement, useState } from 'react';
 import { act, create } from 'react-test-renderer';
@@ -31,7 +32,6 @@ type MutationOptions = {
   onCompleted?: (response: unknown, errors?: ReadonlyArray<unknown>) => void;
   onError?: (cause: Error) => void;
 };
-type PressableChildren = ReactNode | ((state: { pressed: boolean }) => ReactNode);
 
 const platform: { OS: PlatformName } = { OS: 'ios' };
 const resetActorCalls: Array<string | null | undefined> = [];
@@ -100,17 +100,6 @@ function MockNavigationLink({
   return createElement('NavigationLink', props, children);
 }
 
-function MockPressable({
-  children,
-  ...props
-}: {
-  children?: PressableChildren;
-  [key: string]: unknown;
-}) {
-  const renderedChildren = typeof children === 'function' ? children({ pressed: false }) : children;
-  return createElement('Pressable', props, renderedChildren);
-}
-
 function MockModal({ children, ...props }: { children?: ReactNode; [key: string]: unknown }) {
   return createElement('Modal', props, children);
 }
@@ -161,18 +150,20 @@ function useMockMutation(mutation: unknown) {
   return [commit, inFlight] as const;
 }
 
+const require = createRequire(import.meta.url);
+require.extensions['.png'] = (module, filename) => {
+  module.exports = filename;
+};
+
 mockModule('expo-router', { usePathname: () => '/home' });
 mockModule('react-native', {
   Image: 'Image',
   KeyboardAvoidingView: 'KeyboardAvoidingView',
-  Modal: MockModal,
   Platform: platform,
-  Pressable: MockPressable,
   StyleSheet: {
     create: <T>(styles: T) => styles,
     flatten: (style: unknown) => style,
   },
-  Text: 'Text',
   View: 'View',
 });
 mockModule('react-relay', {
@@ -206,6 +197,11 @@ mockModule('@/components/ui/Avatar', { Avatar: 'Avatar' });
 mockModule('@/components/ui/Button', {
   Button: MockButton,
 });
+mockModule('@/components/ui/Icon', { Icon: 'Icon' });
+mockModule('@/components/ui/ModalSheetHost', { ModalSheetHost: MockModal });
+mockModule('@/components/ui/PressableSurface', { PressableSurface: 'PressableSurface' });
+mockModule('@/components/ui/Surface', { Surface: 'Surface' });
+mockModule('@/components/ui/Text', { Text: 'Text' });
 mockModule('@/components/ui/TextField', {
   TextField: MockTextField,
 });
@@ -221,18 +217,6 @@ mockModule('@/relay/RelayActorProvider', {
 mockModule('@/session/SessionProvider', {
   useSession: () => ({ accountId: 'account-1', sessionId: 'session-1' }),
 });
-mockModule('@/theme/ThemeProvider', {
-  useTheme: () => ({
-    actionPrimaryBase: '#ffe597',
-    actionPrimaryOnBase: '#1a1a1a',
-    backgroundSurface: '#fafafb',
-    feedbackDangerOnSubtle: '#7a271a',
-    feedbackDangerText: '#7a271a',
-    foregroundPrimary: '#1a1a1a',
-    foregroundSecondary: '#64646f',
-    overlayScrim: '#00000088',
-  }),
-});
 mockModule('./NavigationGuardContext', { useNavigationGuard: () => ({ request: () => false }) });
 mockModule('./NavigationLink', { NavigationLink: MockNavigationLink });
 mockModule('./shellLayout', {
@@ -240,7 +224,6 @@ mockModule('./shellLayout', {
     accessibilityState: undefined,
     ariaCurrent: undefined,
   }),
-  getProfileEditActionTargetMetrics: () => undefined,
 });
 
 before(async () => {
@@ -334,7 +317,11 @@ describe('ProfileSwitcher profile creation errors', () => {
     let textField = renderer?.root.findByType(MockTextField);
     assert.ok(textField);
     await act(async () => textField?.props.onChangeText('newprofile'));
-    await act(async () => renderer?.root.findByType(MockButton).props.onPress());
+    const createButton = renderer?.root
+      .findAllByType(MockButton)
+      .find((button) => button.props.children === '만들기');
+    assert.ok(createButton);
+    await act(async () => createButton.props.onPress());
     assert.ok(pendingCreateMutation);
 
     await act(async () =>
@@ -358,6 +345,21 @@ describe('ProfileSwitcher profile creation errors', () => {
       renderer?.root.findAllByProps({ accessibilityLabel: '새 프로필 만들기' }).length,
       1,
     );
+  });
+});
+
+describe('ProfileSwitcher edit action', () => {
+  it('shows the local owner edit action as a compact primary link', async () => {
+    await renderProfileSwitcher({ surface: 'drawer' });
+
+    const action = renderer?.root
+      .findAllByType(MockButton)
+      .find((button) => button.props.accessibilityLabel === '프로필 편집');
+    assert.ok(action);
+    assert.equal(action.props.accessibilityRole, 'link');
+    assert.equal(action.props.tone, 'primary');
+    assert.equal(action.props.size, 'compact');
+    assert.equal(action.props.children, '편집');
   });
 });
 
