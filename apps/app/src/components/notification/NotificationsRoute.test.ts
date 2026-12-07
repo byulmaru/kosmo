@@ -3,8 +3,9 @@ import { createRequire } from 'node:module';
 import { afterEach, before, mock, test } from 'node:test';
 import { createElement, useCallback, useEffect, useState } from 'react';
 import { act, create } from 'react-test-renderer';
+import { colors, elevations } from '@/theme/tokens';
 import type { ComponentType, PropsWithChildren } from 'react';
-import type { ReactTestRenderer } from 'react-test-renderer';
+import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import type { useNotificationReadAll as ReadAllHook } from './NotificationReadAllContext';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -120,10 +121,10 @@ mockModule('@/components/shell/ShellChromeContext', {
   useShellChrome: () => ({ navigationDrawerOpen: false, openNavigationDrawer }),
 });
 mockModule('@/relay/RelayActorProvider', { useRelayActorLifecycleKey: () => 'actor-a' });
-mockModule('@/components/ui/Text', { Text: 'Text' });
 mockModule('@/theme/ThemeProvider', {
-  useElevation: () => ({}),
-  useTheme: () => ({ text: '#111' }),
+  useElevation: () => elevations.light,
+  useTheme: () => colors.light,
+  useThemeMode: () => 'light',
 });
 mockModule(new URL('../ui/StateView.tsx', import.meta.url), {
   StateView: (props: object) => createElement('StateView', props),
@@ -149,6 +150,8 @@ afterEach(async () => {
   queryFetchPolicies.length = 0;
   openNavigationDrawer.mock.resetCalls();
 });
+const textContent = (node: ReactTestInstance | string): string =>
+  typeof node === 'string' ? node : node.children.map(textContent).join('');
 const tree = () => createElement(Provider, null, createElement(Screen));
 const readAllButton = () =>
   renderer!.root
@@ -158,7 +161,7 @@ const assertHeaderAndMenu = () => {
   assert.equal(
     renderer!.root
       .findAll((node) => (node.type as unknown) === 'Text')
-      .filter((node) => node.props.accessibilityRole === 'header' && node.props.children === '알림')
+      .filter((node) => node.props.accessibilityRole === 'header' && textContent(node) === '알림')
       .length,
     1,
   );
@@ -172,7 +175,7 @@ const assertHeaderAndMenu = () => {
 const assertProfile = (profileId: string) => {
   assert.ok(
     renderer!.root.findAll(
-      (node) => (node.type as unknown) === 'Text' && node.props.children === profileId,
+      (node) => (node.type as unknown) === 'Text' && textContent(node) === profileId,
     ).length,
   );
 };
@@ -189,7 +192,7 @@ test('알림 route는 로딩 및 프로필 상태에서도 헤더를 유지하�
   assertHeaderAndMenu();
   assert.ok(
     renderer!.root.findAll(
-      (node) => (node.type as unknown) === 'Text' && node.props.children === 'loading',
+      (node) => (node.type as unknown) === 'Text' && textContent(node) === 'loading',
     ).length,
   );
   assert.equal(readAllButton().props.disabled, true);
@@ -213,7 +216,7 @@ test('알림 route는 로딩 및 프로필 상태에서도 헤더를 유지하�
   assertHeaderAndMenu();
   assert.ok(
     renderer!.root.findAll(
-      (node) => (node.type as unknown) === 'Text' && node.props.children === 'profileRequired',
+      (node) => (node.type as unknown) === 'Text' && textContent(node) === 'profileRequired',
     ).length,
   );
   assert.equal(readAllButton().props.disabled, true);

@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { afterEach, before, describe, it, mock } from 'node:test';
 import { createElement } from 'react';
 import { act, create } from 'react-test-renderer';
+import { colors, elevations } from '@/theme/tokens';
 import type { ComponentType } from 'react';
 import type { ReactTestRenderer } from 'react-test-renderer';
 
@@ -124,7 +125,11 @@ mock.module(new URL('../../session/logout.tsx', import.meta.url), {
   },
 } as unknown as Parameters<typeof mock.module>[1]);
 mock.module(new URL('../../theme/ThemeProvider.tsx', import.meta.url), {
-  exports: { useTheme: () => ({ text: '#111111' }) },
+  exports: {
+    useElevation: () => elevations.light,
+    useTheme: () => colors.light,
+    useThemeMode: () => 'light',
+  },
 } as unknown as Parameters<typeof mock.module>[1]);
 mock.module(require.resolve('lucide-react-native'), {
   exports: { ChevronLeftIcon: 'ChevronLeftIcon' },

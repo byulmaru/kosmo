@@ -16,7 +16,7 @@ import {
   Store,
 } from 'relay-runtime';
 import { WebPushPermissionContext } from '@/components/native-push/webPushPermissionContext';
-import { colors } from '@/theme/tokens';
+import { colors, elevations } from '@/theme/tokens';
 import deletePostMutation from '../post/__generated__/PostDeletionActionDeletePostMutation.graphql';
 import { createTabReselectionRegistry } from '../shell/tabReselection';
 import type { ComponentType, ReactNode } from 'react';
@@ -312,7 +312,9 @@ mockModule('@/components/ui/ToastProvider', {
   useToast: () => ({ showToast }),
 });
 mockModule('@/theme/ThemeProvider', {
+  useElevation: () => elevations.light,
   useTheme: () => colors.light,
+  useThemeMode: () => 'light',
   useReducedMotion: () => true,
 });
 

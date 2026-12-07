@@ -5,6 +5,7 @@ import { createElement } from 'react';
 import { act, create } from 'react-test-renderer';
 import { ConnectionHandler, ROOT_ID } from 'relay-runtime';
 import { WebPushPermissionContext } from '@/components/native-push/webPushPermissionContext';
+import { colors, elevations } from '@/theme/tokens';
 import type { ComponentType, ReactNode } from 'react';
 import type { ReactTestRenderer } from 'react-test-renderer';
 import type { WebPushSupport } from '@/components/native-push/webPushPermissionContext';
@@ -181,20 +182,15 @@ mockModule('@/components/shell/shellLayout', {
 mockModule('@/components/TimelineTabs', { TimelineTabs: () => null });
 mockModule('@/components/ui/Button', { Button: () => null });
 mockModule('@/components/ui/Icon', { Icon: () => null });
-mockModule('@/components/ui/Text', { Text: 'Text' });
 mockModule('@/components/ui/StateView', { Skeleton: () => null, StateView: () => null });
 mockModule('@/components/ui/ToastProvider', {
   useToast: () => ({ showToast }),
 });
 mockModule('@/session/SessionProvider', { useSession: () => ({ status: 'valid' }) });
 mockModule('@/theme/ThemeProvider', {
-  useTheme: () => ({ text: '#111', textSecondary: '#777' }),
-});
-mockModule('@/theme/tokens', {
-  fontFamilies: { ui: 'ui' },
-  space: { 8: 8, 16: 16 },
-  spacing: { lg: 16, sm: 8, xl: 24 },
-  typography: { md: {}, sm: {} },
+  useElevation: () => elevations.light,
+  useTheme: () => colors.light,
+  useThemeMode: () => 'light',
 });
 
 before(async () => {
