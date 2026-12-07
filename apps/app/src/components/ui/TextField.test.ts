@@ -45,6 +45,7 @@ mockModule('@/theme/ThemeProvider', {
     borderFocus: 'focus-border',
     feedbackDangerBorder: 'danger-border',
     feedbackDangerOnSubtle: 'danger-on-subtle',
+    feedbackDangerText: 'danger-text',
     foregroundPrimary: 'foreground',
     foregroundMuted: 'muted',
     stateFocusRing: 'focus-ring',
@@ -91,7 +92,7 @@ test('error TextField exposes and associates its validation message', async () =
   assert.equal(input?.props.accessibilityHint, undefined);
   assert.equal(input?.props.placeholderTextColor, 'muted');
   assert.equal(error?.props.accessibilityLiveRegion, 'polite');
-  assert.equal(error?.props.style[1].color, 'danger-on-subtle');
+  assert.equal(error?.props.style[1].color, 'danger-text');
   await act(async () => renderer?.unmount());
 });
 

@@ -85,6 +85,7 @@ const theme = {
   borderStrong: 'border-strong',
   danger: 'danger',
   feedbackDangerOnSubtle: 'danger-on-subtle',
+  feedbackDangerText: 'danger-text',
   foregroundPrimary: 'foreground-primary',
   overlayScrim: 'scrim',
   stateHover: 'hover',

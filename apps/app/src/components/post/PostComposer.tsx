@@ -546,7 +546,7 @@ export function PostComposer({
           style={[
             styles.remaining,
             {
-              color: remaining < 0 ? theme.feedbackDangerOnSubtle : theme.foregroundSecondary,
+              color: remaining < 0 ? theme.feedbackDangerText : theme.foregroundSecondary,
             },
           ]}
         >
@@ -1151,7 +1151,7 @@ export function MobileFullscreenComposerShellCandidate({
             accessibilityLiveRegion="polite"
             style={[
               styles.remaining,
-              { color: remaining < 0 ? theme.feedbackDangerOnSubtle : theme.foregroundSecondary },
+              { color: remaining < 0 ? theme.feedbackDangerText : theme.foregroundSecondary },
             ]}
           >
             {remaining.toLocaleString('ko-KR')}

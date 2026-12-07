@@ -45,7 +45,7 @@ const toneColorKeys = {
   muted: 'foregroundMuted',
   disabled: 'foregroundDisabled',
   inverse: 'foregroundInverse',
-  danger: 'feedbackDangerOnSubtle',
+  danger: 'feedbackDangerText',
   link: 'actionLinkBase',
 } as const satisfies Record<TextTone, keyof ThemeColors>;
 

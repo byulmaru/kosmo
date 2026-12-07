@@ -50,6 +50,7 @@ mockModule('react-native-safe-area-context', {
 const theme = {
   backgroundCanvas: '#fff',
   feedbackDangerOnSubtle: '#c00',
+  feedbackDangerText: '#c00',
   foregroundPrimary: '#111',
 };
 const tokens = {

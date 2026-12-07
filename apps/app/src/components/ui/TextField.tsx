@@ -101,7 +101,7 @@ export const TextField = forwardRef<NativeTextInput, TextFieldProps>(function Te
         <Text
           accessibilityLiveRegion="polite"
           nativeID={errorId}
-          style={[styles.error, { color: theme.feedbackDangerOnSubtle }]}
+          style={[styles.error, { color: theme.feedbackDangerText }]}
         >
           {error}
         </Text>

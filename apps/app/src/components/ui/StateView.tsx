@@ -60,7 +60,7 @@ export function StateView({
       <Text
         style={[
           styles.title,
-          { color: alert ? theme.feedbackDangerOnSubtle : theme.foregroundPrimary },
+          { color: alert ? theme.feedbackDangerText : theme.foregroundPrimary },
         ]}
       >
         {title}
@@ -69,7 +69,7 @@ export function StateView({
         <Text
           style={[
             styles.description,
-            { color: alert ? theme.feedbackDangerOnSubtle : theme.foregroundSecondary },
+            { color: alert ? theme.feedbackDangerText : theme.foregroundSecondary },
           ]}
         >
           {description}

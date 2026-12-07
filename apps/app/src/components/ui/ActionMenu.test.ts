@@ -62,6 +62,7 @@ const testTheme = {
   danger: 'danger',
   feedbackDangerBase: 'danger',
   feedbackDangerOnSubtle: 'danger-on-subtle',
+  feedbackDangerText: 'danger-text',
   foregroundDisabled: 'disabled',
   foregroundPrimary: 'foreground',
   overlayScrim: 'scrim',
@@ -765,9 +766,9 @@ test('danger menu items use a readable semantic foreground in both themes', asyn
   await act(async () => renderer?.root.findByProps({ testID: 'trigger' }).props.onPress());
 
   const label = renderer?.root.findByType(TextHost);
-  assert.equal(label?.props.style[1].color, 'danger-on-subtle');
+  assert.equal(label?.props.style[1].color, 'danger-text');
   for (const theme of [semanticColors.light, semanticColors.dark]) {
-    assert.ok(contrastRatio(theme.feedbackDangerOnSubtle, theme.backgroundElevated) >= 4.5);
+    assert.ok(contrastRatio(theme.feedbackDangerText, theme.backgroundElevated) >= 4.5);
   }
   await act(async () => renderer?.unmount());
 });

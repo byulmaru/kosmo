@@ -42,6 +42,7 @@ mockModule('@/theme/ThemeProvider', {
     feedbackDangerBase: 'danger-base',
     feedbackDangerBorder: 'danger-border',
     feedbackDangerOnSubtle: 'danger-on-subtle',
+    feedbackDangerText: 'danger-text',
     feedbackDangerSubtle: 'danger-subtle',
     feedbackInfoBase: 'info-base',
     feedbackInfoBorder: 'info-border',

@@ -143,6 +143,7 @@ mockModule('@/theme/ThemeProvider', {
     ...mockTheme,
     feedbackDangerBase: 'danger',
     feedbackDangerOnSubtle: 'danger',
+    feedbackDangerText: 'danger',
   }),
 });
 mockModule('@/theme/tokens', mockTokens);

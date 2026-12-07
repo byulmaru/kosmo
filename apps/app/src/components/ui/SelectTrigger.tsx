@@ -184,7 +184,7 @@ export function SelectTrigger({
         <Text
           nativeID={errorId}
           accessibilityLiveRegion="polite"
-          style={[styles.error, { color: theme.feedbackDangerOnSubtle }]}
+          style={[styles.error, { color: theme.feedbackDangerText }]}
         >
           {error}
         </Text>

@@ -37,7 +37,7 @@ function FieldError({ message }: { message?: string }) {
   }
 
   return (
-    <Text accessibilityRole="alert" style={[styles.error, { color: theme.feedbackDangerOnSubtle }]}>
+    <Text accessibilityRole="alert" style={[styles.error, { color: theme.feedbackDangerText }]}>
       {message}
     </Text>
   );

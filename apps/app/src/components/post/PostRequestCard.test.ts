@@ -114,6 +114,7 @@ mockModule('@/theme/ThemeProvider', {
     backgroundSurface: '#eee',
     borderSubtle: '#ddd',
     feedbackDangerOnSubtle: '#900',
+    feedbackDangerText: '#900',
     foregroundPrimary: '#111',
     foregroundSecondary: '#555',
   }),

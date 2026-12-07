@@ -227,6 +227,7 @@ mockModule('@/theme/ThemeProvider', {
     actionPrimaryOnBase: '#1a1a1a',
     backgroundSurface: '#fafafb',
     feedbackDangerOnSubtle: '#7a271a',
+    feedbackDangerText: '#7a271a',
     foregroundPrimary: '#1a1a1a',
     foregroundSecondary: '#64646f',
     overlayScrim: '#00000088',

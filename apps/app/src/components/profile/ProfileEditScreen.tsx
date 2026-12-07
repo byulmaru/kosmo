@@ -44,7 +44,7 @@ function SubmitStatus({ state }: { state: ProfileEditSubmitState }) {
   return (
     <Text
       accessibilityRole="alert"
-      style={[styles.submitStatus, { color: theme.feedbackDangerOnSubtle }]}
+      style={[styles.submitStatus, { color: theme.feedbackDangerText }]}
     >
       {state.message}
     </Text>

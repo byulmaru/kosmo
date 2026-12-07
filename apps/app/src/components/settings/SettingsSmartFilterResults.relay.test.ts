@@ -85,6 +85,7 @@ mockModule('@/theme/ThemeProvider', {
     backgroundCanvas: 'canvas',
     feedbackDangerBase: 'danger',
     feedbackDangerOnSubtle: 'danger-subtle',
+    feedbackDangerText: 'danger-subtle',
     foregroundSecondary: 'secondary',
   }),
 });

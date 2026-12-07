@@ -134,19 +134,21 @@ React Native 앱 `apps/app`의 UI 구성 규칙 정본이다. 토큰 값은 `app
 
 `tone` (light/dark 공통 토큰 키)
 
-| tone        | 토큰 키                  |
-| ----------- | ------------------------ |
-| `default`   | `foregroundPrimary`      |
-| `secondary` | `foregroundSecondary`    |
-| `muted`     | `foregroundMuted`        |
-| `disabled`  | `foregroundDisabled`     |
-| `inverse`   | `foregroundInverse`      |
-| `danger`    | `feedbackDangerOnSubtle` |
-| `link`      | `actionLinkBase`         |
+| tone        | 토큰 키               |
+| ----------- | --------------------- |
+| `default`   | `foregroundPrimary`   |
+| `secondary` | `foregroundSecondary` |
+| `muted`     | `foregroundMuted`     |
+| `disabled`  | `foregroundDisabled`  |
+| `inverse`   | `foregroundInverse`   |
+| `danger`    | `feedbackDangerText`  |
+| `link`      | `actionLinkBase`      |
 
 `Button`의 `tone="primary"`와 뜻이 겹치지 않도록 기본 글자색은 `default`라고 부른다.
 
 `link` tone은 밑줄을 함께 표시한다.
+
+위험 글자색은 배경에 따라 토큰을 나눈다. 캔버스나 일반 표면 위의 오류 글자와 아이콘은 `feedbackDangerText`(light `#B42318`, dark `#F04438`)를 쓰고, `feedbackDangerSubtle` 배경 위의 글자와 아이콘(Badge, Toast 등)은 `feedbackDangerOnSubtle`을 쓴다. 레거시 별칭 `theme.danger`는 `feedbackDangerText`를 가리킨다.
 
 ## 4. 조합 계층
 

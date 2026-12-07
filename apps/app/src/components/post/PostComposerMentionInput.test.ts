@@ -66,6 +66,7 @@ mockModule('@/theme/ThemeProvider', {
     foregroundSecondary: '#666',
     foregroundMuted: '#666',
     feedbackDangerOnSubtle: '#900',
+    feedbackDangerText: '#900',
     primary: '#00f',
     stateDisabledForeground: '#999',
     stateHover: '#eee',

@@ -66,6 +66,7 @@ mockModule('@/theme/ThemeProvider', {
   useTheme: () => ({
     feedbackDangerBase: 'danger',
     feedbackDangerOnSubtle: 'danger-subtle',
+    feedbackDangerText: 'danger-subtle',
     foregroundSecondary: 'secondary',
   }),
 });

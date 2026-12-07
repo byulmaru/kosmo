@@ -343,7 +343,7 @@ export function ActionMenu({
                     const itemColor = item.disabled
                       ? theme.foregroundDisabled
                       : item.tone === 'danger'
-                        ? theme.feedbackDangerOnSubtle
+                        ? theme.feedbackDangerText
                         : theme.foregroundPrimary;
                     const control = (
                       <ListItem
@@ -436,7 +436,7 @@ export function ActionMenu({
               const itemColor = item.disabled
                 ? theme.foregroundDisabled
                 : item.tone === 'danger'
-                  ? theme.feedbackDangerOnSubtle
+                  ? theme.feedbackDangerText
                   : theme.foregroundPrimary;
               const control = (
                 <ListItem
