@@ -148,7 +148,7 @@ React Native 앱 `apps/app`의 UI 구성 규칙 정본이다. 토큰 값은 `app
 
 `link` tone은 밑줄을 함께 표시한다.
 
-위험 글자색은 배경에 따라 토큰을 나눈다. 캔버스나 일반 표면 위의 오류 글자와 아이콘은 `feedbackDangerText`(light `#B42318`, dark `#F04438`)를 쓰고, `feedbackDangerSubtle` 배경 위의 글자와 아이콘(Badge, Toast 등)은 `feedbackDangerOnSubtle`을 쓴다. 레거시 별칭 `theme.danger`는 `feedbackDangerText`를 가리킨다.
+위험 글자색은 배경에 따라 토큰을 나눈다. 캔버스나 일반 표면 위의 오류 글자와 아이콘은 `feedbackDangerText`(light `#B42318`, dark `#F04438`)를 쓰고, 일반 표면의 입력 필드와 글쓰기 화면의 오류 테두리와 포커스 링도 같은 `feedbackDangerText`를 쓴다. `feedbackDangerBorder`는 `feedbackDangerSubtle` 배경 위의 danger Badge 테두리에만 쓴다. `feedbackDangerSubtle` 배경 위의 글자와 아이콘(Badge, Toast 등)은 `feedbackDangerOnSubtle`을 쓴다. 레거시 별칭 `theme.danger`는 `feedbackDangerText`를 가리킨다.
 
 ## 4. 조합 계층
 

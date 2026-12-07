@@ -49,14 +49,14 @@ export const TextField = forwardRef<NativeTextInput, TextFieldProps>(function Te
             borderColor: focused
               ? theme.borderDefault
               : error
-                ? theme.feedbackDangerBorder
+                ? theme.feedbackDangerText
                 : editable
                   ? theme.borderDefault
                   : theme.borderDisabled,
             borderWidth,
             ...(focused
               ? ({
-                  outlineColor: error ? theme.feedbackDangerBorder : theme.stateFocusRing,
+                  outlineColor: error ? theme.feedbackDangerText : theme.stateFocusRing,
                   outlineOffset: 2,
                   outlineStyle: 'solid',
                   outlineWidth: borderWidths[2],

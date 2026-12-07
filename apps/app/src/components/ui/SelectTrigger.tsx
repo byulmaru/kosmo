@@ -59,7 +59,7 @@ function SelectTriggerVisual({
           pointerEvents="none"
           style={[
             styles.focusRing,
-            { borderColor: error ? theme.feedbackDangerBorder : theme.stateFocusRing },
+            { borderColor: error ? theme.feedbackDangerText : theme.stateFocusRing },
           ]}
         />
       ) : null}
@@ -71,7 +71,7 @@ function SelectTriggerVisual({
             borderColor: disabled
               ? theme.borderDisabled
               : error
-                ? theme.feedbackDangerBorder
+                ? theme.feedbackDangerText
                 : theme.borderDefault,
           },
         ]}

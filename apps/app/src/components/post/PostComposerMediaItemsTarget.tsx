@@ -138,7 +138,7 @@ export function PostComposerMediaItemsTarget({
                 { height: resolvedItemSize, width: resolvedItemSize },
                 {
                   backgroundColor: failed ? theme.feedbackDangerSubtle : theme.backgroundElevated,
-                  borderColor: failed ? theme.feedbackDangerBorder : theme.borderSubtle,
+                  borderColor: failed ? theme.feedbackDangerText : theme.borderSubtle,
                 },
               ]}
             >

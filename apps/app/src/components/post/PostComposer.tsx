@@ -1174,7 +1174,7 @@ function ProgressRing({ remaining }: { remaining: number }) {
   const circumference = 2 * Math.PI * radius;
   const color =
     remaining <= 0
-      ? theme.feedbackDangerBorder
+      ? theme.feedbackDangerText
       : remaining <= 100
         ? theme.feedbackWarningBorder
         : theme.stateSelectedBorder;

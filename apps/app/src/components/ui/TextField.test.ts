@@ -43,7 +43,6 @@ mockModule('@/theme/ThemeProvider', {
     backgroundSurface: 'surface',
     borderDefault: 'border',
     borderFocus: 'focus-border',
-    feedbackDangerBorder: 'danger-border',
     feedbackDangerOnSubtle: 'danger-on-subtle',
     feedbackDangerText: 'danger-text',
     foregroundPrimary: 'foreground',
@@ -143,7 +142,7 @@ test('focused error TextField uses a danger ring without changing the inner bord
     const style = boxStyleOf(focusedInput);
     assert.equal(style.borderColor, 'border', platform);
     assert.equal(style.borderWidth, 2, platform);
-    assert.equal(style.outlineColor, 'danger-border', platform);
+    assert.equal(style.outlineColor, 'danger-text', platform);
     assert.notEqual(style.outlineColor, 'focus-ring', platform);
     assert.equal(style.outlineOffset, 2, platform);
     assert.equal(style.outlineStyle, 'solid', platform);

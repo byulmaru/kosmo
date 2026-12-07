@@ -164,7 +164,7 @@ export const InteractionContract: Story = {
     await user.tab();
     expect(button).toHaveFocus();
     expect(button.firstElementChild).toHaveStyle({
-      borderColor: colors[globals.theme === 'dark' ? 'dark' : 'light'].feedbackDangerBorder,
+      borderColor: colors[globals.theme === 'dark' ? 'dark' : 'light'].feedbackDangerText,
     });
     await user.keyboard('{Enter}');
     expect(args.onPress).toHaveBeenCalledOnce();
