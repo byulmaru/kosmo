@@ -523,6 +523,7 @@ export function ProfileSwitcher({
       accessibilityState={{ expanded: open }}
       disabled={loading}
       disabledAppearance="none"
+      focusIndicator="background"
       onPress={() => (open ? dismissPicker() : setOpen(true))}
       radius={compact ? 'full' : 8}
       style={[
