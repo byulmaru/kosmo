@@ -20,6 +20,7 @@ import { Text } from '@/components/ui/Text';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useSession } from '@/session/SessionProvider';
 import { space, spacing } from '@/theme/tokens';
+import { useTimelineScrollToTop } from './useTimelineScrollToTop';
 import type { MutableRefObject } from 'react';
 import type { ViewStyle } from 'react-native';
 import type { RouteBoundaryHandle } from '@/components/RouteBoundary';
@@ -147,20 +148,15 @@ export default function LocalTimelineScreen({ publicEntry = false }: { publicEnt
 }
 
 function LocalHeader({ width }: { width: number }) {
-  const shellChrome = useShellChrome();
+  const scrollToTop = useTimelineScrollToTop();
   const mobileWeb = Platform.OS === 'web' && getShellLayout(true, width) === 'mobile';
 
   return (
     <MobileWebRouteChrome>
       <PageHeader
         accessibilityLabel="로컬"
-        brandAccessibilityLabel="홈"
-        brandCurrent
-        brandHref={Platform.OS === 'web' && !mobileWeb ? '/home' : undefined}
         leading={mobileWeb ? <NavigationDrawerTrigger /> : undefined}
-        onBrandCurrentNavigate={
-          Platform.OS === 'web' && !mobileWeb ? shellChrome?.reselectHome : undefined
-        }
+        onScrollToTop={scrollToTop}
         variant="brand"
       />
       <View

@@ -6,8 +6,6 @@ import { Text } from '@/components/ui/Text';
 import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
 import { spacing } from '../theme/tokens';
 import { BrandLogo } from './BrandLogo';
-import { NavigationLink } from './shell/NavigationLink';
-import type { Href } from 'expo-router';
 import type { ReactNode, Ref } from 'react';
 import type { Text as NativeText } from 'react-native';
 
@@ -22,11 +20,8 @@ export type PageHeaderProps =
     }
   | {
       accessibilityLabel: string;
-      brandAccessibilityLabel?: string;
-      brandCurrent?: boolean;
-      brandHref?: Href;
       leading?: ReactNode;
-      onBrandCurrentNavigate?: () => void;
+      onScrollToTop?: () => void;
       trailing?: ReactNode;
       variant: 'brand';
     }
@@ -54,25 +49,19 @@ export function PageHeaderView(props: PageHeaderProps) {
       ) : props.variant === 'brand' ? (
         <>
           <View style={styles.brandActionSlot}>{props.leading}</View>
-          <View style={[styles.brand, props.brandHref ? null : styles.staticBrand]}>
-            {props.brandHref ? (
-              <NavigationLink
-                current={props.brandCurrent}
-                href={props.brandHref}
-                onCurrentNavigate={props.onBrandCurrentNavigate}
-              >
-                <PressableSurface
-                  accessibilityLabel={props.brandAccessibilityLabel ?? props.accessibilityLabel}
-                  accessibilityRole="link"
-                  style={styles.brandControl}
-                >
-                  {mark}
-                </PressableSurface>
-              </NavigationLink>
-            ) : (
-              mark
-            )}
+          <View style={styles.brand}>
+            {mark}
             <VisuallyHidden accessibilityRole="header">{props.accessibilityLabel}</VisuallyHidden>
+            {props.onScrollToTop ? (
+              // 제목 heading이 버튼 이름에 가려지지 않도록 눌림 영역은 형제 레이어로 덮는다.
+              <PressableSurface
+                accessibilityLabel="맨 위로 이동"
+                accessibilityRole="button"
+                feedback="none"
+                onPress={props.onScrollToTop}
+                style={styles.brandPressRegion}
+              />
+            ) : null}
           </View>
           <View style={styles.brandActionSlot} testID="page-header-trailing-slot">
             {props.trailing}
@@ -131,18 +120,17 @@ const styles = StyleSheet.create({
   },
   brand: {
     alignItems: 'center',
+    alignSelf: 'stretch',
     flex: 1,
     justifyContent: 'center',
     minWidth: 0,
   },
-  brandControl: {
-    alignItems: 'center',
-    height: 44,
-    justifyContent: 'center',
-    width: 44,
-  },
-  staticBrand: {
-    pointerEvents: 'none',
+  brandPressRegion: {
+    bottom: 0,
+    left: 0,
+    position: 'absolute',
+    right: 0,
+    top: 0,
   },
   title: {
     flexShrink: 1,

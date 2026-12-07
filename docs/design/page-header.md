@@ -11,7 +11,7 @@
 - 동적 Profile 표시 이름처럼 화면 chrome 높이를 한 줄로 유지해야 하는 소비처는 Figma `TextEllipsis`와 같은
   one-line tail ellipsis 정책을 명시적으로 선택한다. 이 예외는 전체 접근성 제목을 바꾸지 않으며 일반 `text`
   제목의 기본 여러 줄 reflow를 바꾸지 않는다.
-- `brand`: Home/Local 타임라인에서 투명 브랜드 마크를 너비 `38px`로 가로 중앙에 표시한다. 좌우에 같은 `44×44px` action slot을 두는 대칭 Auto Layout을 사용해 한쪽 action만 있어도 마크의 중심이 헤더 전체 중심과 일치하게 한다. 비어 있는 우측 slot은 향후 타임라인 action 위치로 유지한다. 마크 이미지는 접근성 트리에서 숨기고 현재 타임라인 heading 하나만 노출한다.
+- `brand`: Home/Local 타임라인에서 투명 브랜드 마크를 너비 `38px`로 가로 중앙에 표시한다. 좌우에 같은 `44×44px` action slot을 두는 대칭 Auto Layout을 사용해 한쪽 action만 있어도 마크의 중심이 헤더 전체 중심과 일치하게 한다. 비어 있는 우측 slot은 향후 타임라인 action 위치로 유지한다. 마크 이미지는 접근성 트리에서 숨기고 현재 타임라인 heading 하나만 노출한다. `onScrollToTop`을 받으면 마크 주변 빈 영역 전체가 hover·pressed 배경 없는 `맨 위로 이동` button이 된다.
 
 ## Action slot
 
@@ -80,7 +80,7 @@ Web에서는 `SearchToolbar`를 화면 본문에, Android/iOS에서는 `PageHead
   더보기는 모든 레이아웃에서 Hero의 Follow 왼쪽 `16px` 간격에 `40×40` 원형 버튼으로 배치한다. 자세한 메뉴
   배치는 `profile-hero.md`를 따른다.
 
-- 모바일 Web `/home`·`/local`: 각 route가 메뉴 버튼과 비상호작용 브랜드 마크를 소유하며 헤더와 탭을 하나의 sticky 영역에 배치한다. Android/iOS에서는 같은 `PageHeader`가 Native Stack header에 메뉴 버튼과 브랜드 마크를 표시한다.
+- 모바일 Web `/home`·`/local`: 각 route가 메뉴 버튼과 브랜드 마크를 소유하며 헤더와 탭을 하나의 sticky 영역에 배치한다. Android/iOS에서는 같은 `PageHeader`가 Native Stack header에 메뉴 버튼과 브랜드 마크를 표시한다.
 - Web `/search`: 검색 route가 모든 breakpoint의 `64px` 검색 도구막대와 검색 상태를 소유한다. 모바일 Web
   `< compact`에서 앱 셸은 기본 메뉴 전용 헤더 대신 drawer action과 가장자리 스와이프만 제공한다.
 - `<768px` 모바일 Web `/notifications`와 `/settings` root: 각 route가 메뉴 버튼과 텍스트 제목을 표시한다. 알림 route는 `모두 읽음` trailing action도 소유한다. Settings category·detail route는 기존 부모 경로로 돌아가는 action과 현재 제목을 표시한다. 로딩·오류·빈 결과 전환 중에도 헤더를 유지한다.
@@ -96,8 +96,7 @@ Web에서는 `SearchToolbar`를 화면 본문에, Android/iOS에서는 `PageHead
 - 북마크·팔로워 요청·피드백·해시태그 화면 등 기존 메뉴 전용 bar가 있던 화면은 route가 그 메뉴 진입점을 유지한다. 기존 본문 제목과 뒤로가기 action은 유지한다.
 - 앱 셸은 drawer 상태·focus 복귀·배경 scroll 잠금·하단 탭과 모바일 Web top safe-area inset을 제공하며 화면별 헤더를 선택하거나 표시하지 않는다. route의 sticky chrome은 해당 inset 아래에 배치한다.
 - compact/full Web `/home`·`/local`: 모바일 셸 헤더가 없으므로 각 route가 브랜드 헤더를 소유한다. 브랜드
-  control을 현재 문서에서 실행하면 document top으로 이동하고 현재 선택된 타임라인을 다시 요청한다. 실제
-  link 대상은 `/home`으로 유지해 새 탭·modifier 활성화의 홈 진입 의미를 보존한다.
+  마크는 link가 아니며, 좌우 action slot 사이의 빈 영역을 누르면 새로고침 없이 현재 화면을 맨 위로 스크롤한다.
 
 공용 `PageHeader`는 safe-area, sticky 위치, scroll 영역이나 화면 상태를 소유하지 않는다. Web에서는 각 화면이 올바른 scroll·sticky 위치에 배치하고, Native에서는 현재 Stack header에 연결한다. 화면 상태별로 별도 헤더를 복제하지 않는다.
 

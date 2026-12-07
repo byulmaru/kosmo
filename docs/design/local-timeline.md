@@ -54,9 +54,10 @@ PROD-1199의 비로그인 Web 첫 화면(`/`)은 공통 공개 화면의 중앙 
   위로 돌아오면 대기 중인 최신 Home 확인을 실행해 그 결과를 반영한다.
 - Web의 sidebar·mobile drawer·하단 탭 바에서 `/local` 또는 `/federated`의 active 홈 항목을 다시 실행하면 `/home`으로 이동하지
   않고 document scroll을 최상단으로 이동한 뒤 현재 타임라인의 새로고침 경로를 실행한다.
-- compact·full Web의 Local·Federated 헤더 브랜드 마크도 현재 타임라인을 재선택한다. 실제 link 대상은 `/home`으로
-  유지해 새 탭·modifier 활성화는 홈 진입으로 처리한다. 모바일 Web과 Android/iOS 헤더의 브랜드 마크는
-  비상호작용 요소로 유지하며 Android/iOS bottom navigation의 재선택·scroll 정책은 변경하지 않는다.
+- 모든 Web layout과 Android/iOS의 Home·Local·Federated 헤더에서 브랜드 마크는 link나 button이 아니다. 좌우 action
+  slot 사이의 빈 헤더 영역을 누르면 새로고침 없이 현재 화면을 맨 위로 스크롤한다. 이 영역은 hover·pressed 배경을
+  두지 않고 접근성 이름 `맨 위로 이동`의 button으로 노출한다. Android/iOS bottom navigation의 재선택·scroll 정책은
+  변경하지 않는다.
 - 키보드에서는 기존 `TabList`의 방향키, `Home`, `End`, `Enter`, `Space` 동작과 focus-visible 표현을 유지한다.
 - 선택된 Profile이 바뀌면 Local 목록은 이전 Profile에서 불러온 목록과 페이지 위치를 재사용하지
   않는다.
