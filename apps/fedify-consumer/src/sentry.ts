@@ -1,3 +1,4 @@
+import { trackDatabaseSpan } from '@kosmo/core/db/span-diagnostics';
 import { scrubTransaction } from '@kosmo/core/sentry-trace';
 import * as Sentry from '@sentry/node';
 import { nodeProfilingIntegration } from '@sentry/profiling-node';
@@ -18,6 +19,7 @@ if (dsn && environment && release) {
     integrations: [
       // The consumer only serves health checks and metrics scrapes over HTTP.
       Sentry.httpIntegration({ disableIncomingRequestSpans: true }),
+      Sentry.postgresJsIntegration({ requestHook: trackDatabaseSpan }),
       nodeProfilingIntegration(),
     ],
     profilesSampleRate: sampleRate,

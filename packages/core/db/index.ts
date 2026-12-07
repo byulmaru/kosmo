@@ -3,6 +3,7 @@ import { withReplicas } from 'drizzle-orm/pg-core';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import * as enums from './enums';
+import { createDatabaseDispatchDebug } from './span-diagnostics';
 import * as tables from './tables';
 
 export * from './tables';
@@ -14,6 +15,7 @@ const postgresOptions = {
   max_lifetime: 3600,
   max: 20,
   prepare: false,
+  debug: createDatabaseDispatchDebug(),
 };
 
 export const pg = postgres(postgresOptions);

@@ -1,3 +1,4 @@
+import { trackDatabaseSpan } from '@kosmo/core/db/span-diagnostics';
 import { scrubTransaction } from '@kosmo/core/sentry-trace';
 import * as Sentry from '@sentry/node';
 import { nodeProfilingIntegration } from '@sentry/profiling-node';
@@ -25,7 +26,7 @@ if (dsn && environment && release) {
         trackIncomingRequestsAsSessions: false,
       }),
       Sentry.nativeNodeFetchIntegration(),
-      Sentry.postgresJsIntegration(),
+      Sentry.postgresJsIntegration({ requestHook: trackDatabaseSpan }),
       Sentry.redisIntegration(),
       nodeProfilingIntegration(),
     ],
