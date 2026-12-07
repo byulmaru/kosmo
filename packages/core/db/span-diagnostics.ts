@@ -1,9 +1,13 @@
 import { performance } from 'node:perf_hooks';
 import * as Sentry from '@sentry/node';
-import { maxEventLoopDelaySince, startEventLoopDelayMonitor } from '../event-loop-delay';
+import { watchEventLoopDelay } from '../event-loop-delay';
 import type { Span } from '@sentry/node';
 
-type DatabaseSpanState = { startedAt: number; dispatchedAt?: number };
+type DatabaseSpanState = {
+  startedAt: number;
+  dispatchedAt?: number;
+  stopWatching: () => number;
+};
 type PoolContext = { ATTR_SERVER_ADDRESS?: string; ATTR_SERVER_PORT?: string | number };
 
 const states = new WeakMap<Span, DatabaseSpanState>();
@@ -31,10 +35,9 @@ export const trackDatabaseSpan = (span: Span, _query?: string, context?: PoolCon
   inFlightByPool.set(key, inFlightAtStart + 1);
 
   const state: DatabaseSpanState | undefined = span.isRecording()
-    ? { startedAt: performance.now() }
+    ? { startedAt: performance.now(), stopWatching: watchEventLoopDelay() }
     : undefined;
   if (state) {
-    startEventLoopDelayMonitor();
     states.set(span, state);
   }
 
@@ -46,7 +49,7 @@ export const trackDatabaseSpan = (span: Span, _query?: string, context?: PoolCon
       releaseInFlight(key);
       if (state && states.delete(span)) {
         span.setAttributes({
-          'kosmo.event_loop.max_delay_ms': roundMs(maxEventLoopDelaySince(state.startedAt)),
+          'kosmo.event_loop.max_delay_ms': roundMs(state.stopWatching()),
           'kosmo.db.in_flight_at_start': inFlightAtStart,
           ...(state.dispatchedAt === undefined
             ? { 'kosmo.db.queued': true }

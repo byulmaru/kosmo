@@ -1,45 +1,42 @@
-import { monitorEventLoopDelay, performance } from 'node:perf_hooks';
+import { monitorEventLoopDelay } from 'node:perf_hooks';
 
 // monitorEventLoopDelay records the whole timer interval, so the resolution is the idle baseline.
 const resolutionMs = 10;
 const sliceMs = 50;
-const retainMs = 60_000;
 
-type Slice = { endedAt: number; maxMs: number };
+type Watcher = { maxMs: number };
 
 const histogram = monitorEventLoopDelay({ resolution: resolutionMs });
-const slices: Slice[] = [];
+const watchers = new Set<Watcher>();
 let timer: NodeJS.Timeout | undefined;
 
 const lagMs = (nanoseconds: number): number => Math.max(0, nanoseconds / 1e6 - resolutionMs);
 
+// Each watcher keeps its own running maximum instead of reading a shared retention window, so a query that runs longer than any window still keeps the stalls from its first seconds.
 const rotate = (): void => {
-  const now = performance.now();
-  slices.push({ endedAt: now, maxMs: lagMs(histogram.max) });
-  histogram.reset();
-  while (slices.length > 0 && now - slices[0]!.endedAt > retainMs) {
-    slices.shift();
+  const sliceMax = lagMs(histogram.max);
+  for (const watcher of watchers) {
+    watcher.maxMs = Math.max(watcher.maxMs, sliceMax);
   }
+  histogram.reset();
 };
 
-export const startEventLoopDelayMonitor = (): void => {
+const startEventLoopDelayMonitor = (): void => {
   if (timer) {
     return;
   }
   histogram.enable();
-  // The slices let a span ask for the worst stall inside its own window, which a cumulative histogram cannot answer.
   timer = setInterval(rotate, sliceMs);
   timer.unref();
 };
 
-export const maxEventLoopDelaySince = (since: number): number => {
-  let max = lagMs(histogram.max);
-  for (let index = slices.length - 1; index >= 0; index -= 1) {
-    const slice = slices[index]!;
-    if (slice.endedAt <= since) {
-      break;
-    }
-    max = Math.max(max, slice.maxMs);
-  }
-  return max;
+// The returned function is meant to be called once at span end ("stop and read"). A span that never ends keeps its watcher, which is the same limit as the in-flight count.
+export const watchEventLoopDelay = (): (() => number) => {
+  startEventLoopDelayMonitor();
+  const watcher: Watcher = { maxMs: 0 };
+  watchers.add(watcher);
+  return () => {
+    watchers.delete(watcher);
+    return Math.max(watcher.maxMs, lagMs(histogram.max));
+  };
 };
