@@ -1,21 +1,24 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { db, Instances, Media, Profiles } from '@kosmo/core/db';
+import { db, Instances, Media, Posts, Profiles } from '@kosmo/core/db';
 import { InstanceKind, InstanceState, MediaSource, MediaState } from '@kosmo/core/enums';
 import { MediaProcessingError, ValidationError } from '@kosmo/core/error';
 import { encodeGlobalId } from '@kosmo/core/global-id';
 import { temporalClient } from '@kosmo/core/temporal/client';
 import { MEDIA_UPLOAD_METADATA_PUBLISH_UPDATE_NAME } from '@kosmo/core/temporal/media-upload';
 import { postEditWorkflow } from '@kosmo/core/temporal/post';
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { graphql } from 'graphql';
 import { schema } from '@/graphql/schema';
 import type { TestContext } from 'node:test';
+import type { MediaPublicationMetadata } from '@kosmo/core/media-metadata';
 import type {
   MediaUploadPublishInput,
   MediaUploadPublishResult,
   MediaUploadWithMetadataWorkflowInput,
 } from '@kosmo/core/temporal/media-upload';
 import type { PostEditInput } from '@kosmo/core/temporal/post';
+import type { SQL } from 'drizzle-orm';
 
 const accountId = '00000000-0000-4000-8000-000000000001';
 const profileId = '00000000-0000-4000-8000-000000000002';
@@ -77,11 +80,19 @@ const setupMediaStorageHead = (t: TestContext) => {
   );
 };
 
-// Publication lookups only: Media rows, the author Profile, and the local Instance.
+// Publication lookups only: Media rows, the author Profile, the local Instance, and the response Post.
+// The workflow persists publication metadata, which the stored-rights re-check reads back.
+const postLoaderQuery = () => ({
+  innerJoin: () => ({
+    innerJoin: () => ({ where: async () => [{ id: postId }] }),
+  }),
+});
+
 const setupPublicationLookups = (
   t: TestContext,
   rows: { id: string; source: MediaSource; state: MediaState; storageReference: string | null }[],
 ) => {
+  const publicationMetadataByMediaId = new Map<string, MediaPublicationMetadata>();
   const previousOrigin = process.env.PUBLIC_ORIGIN;
   process.env.PUBLIC_ORIGIN = 'https://kosmo.example';
   t.after(() => {
@@ -108,7 +119,7 @@ const setupPublicationLookups = (
     state: InstanceState.ACTIVE,
     updatedAt: new Date('2026-01-01T00:00:00.000Z'),
   };
-  return t.mock.method(
+  t.mock.method(
     db,
     'select',
     () =>
@@ -116,15 +127,26 @@ const setupPublicationLookups = (
         from: (table: unknown) => {
           if (table === Media) {
             return {
-              where: () =>
-                Promise.resolve(
-                  rows.map((row) => ({
+              where: (condition: unknown) => {
+                const params = new PgDialect().sqlToQuery(condition as SQL).params;
+                const matchingRows = rows
+                  .filter(({ id }) => params.includes(id))
+                  .map((row) => ({
                     ...row,
-                    publicationMetadata: null,
+                    publicationMetadata: publicationMetadataByMediaId.get(row.id) ?? null,
                     url: null,
-                  })),
-                ),
+                  }));
+                return Object.assign(Promise.resolve(matchingRows), {
+                  limit: async (limit: number) => {
+                    assert.equal(limit, 1);
+                    return matchingRows.slice(0, 1);
+                  },
+                });
+              },
             };
+          }
+          if (table === Posts) {
+            return postLoaderQuery();
           }
           if (table === Profiles) {
             return {
@@ -138,11 +160,23 @@ const setupPublicationLookups = (
         },
       }) as never,
   );
+  return {
+    persistPublicationMetadata: (
+      mediaId: string,
+      publicationMetadata: MediaPublicationMetadata,
+    ) => {
+      publicationMetadataByMediaId.set(mediaId, publicationMetadata);
+    },
+  };
 };
 
 const setupWorkflowUpdates = (
   t: TestContext,
   publications: ReadonlyMap<string, MediaUploadPublishResult>,
+  persistPublicationMetadata?: (
+    mediaId: string,
+    publicationMetadata: MediaPublicationMetadata,
+  ) => void,
 ) => {
   const publishInputs: MediaUploadPublishInput[] = [];
   const publishWorkflowInputs: MediaUploadWithMetadataWorkflowInput[] = [];
@@ -160,6 +194,7 @@ const setupWorkflowUpdates = (
           .args[0] as MediaUploadWithMetadataWorkflowInput;
         publishInputs.push(request.args[0] as MediaUploadPublishInput);
         publishWorkflowInputs.push(workflowInput);
+        persistPublicationMetadata?.(workflowInput.mediaId, workflowInput.publicationMetadata);
         const result = publications.get(workflowInput.mediaId);
         assert.ok(result);
         return result as never;
@@ -232,7 +267,7 @@ test('editPost rejects duplicate newMedia IDs', async (t) => {
 
 test('editPost rejects with MEDIA_PROCESSING and skips the edit workflow while new Media is processing', async (t) => {
   setupMediaStorageHead(t);
-  setupPublicationLookups(t, [
+  const { persistPublicationMetadata } = setupPublicationLookups(t, [
     {
       id: newMediaId,
       source: MediaSource.LOCAL,
@@ -245,6 +280,7 @@ test('editPost rejects with MEDIA_PROCESSING and skips the edit workflow while n
     new Map<string, MediaUploadPublishResult>([
       [newMediaId, { status: 'processing', id: newMediaId }],
     ]),
+    persistPublicationMetadata,
   );
   const execute = t.mock.method(temporalClient.workflow, 'execute');
   const start = t.mock.method(temporalClient.workflow, 'start');
@@ -266,7 +302,7 @@ test('editPost rejects with MEDIA_PROCESSING and skips the edit workflow while n
 
 test('editPost publishes new Media without the AI prohibit filter and passes it to the edit workflow', async (t) => {
   setupMediaStorageHead(t);
-  setupPublicationLookups(t, [
+  const { persistPublicationMetadata } = setupPublicationLookups(t, [
     {
       id: newMediaId,
       source: MediaSource.LOCAL,
@@ -288,6 +324,7 @@ test('editPost publishes new Media without the AI prohibit filter and passes it 
           },
         ],
       ]),
+      persistPublicationMetadata,
     );
   mockTemporalDeadline(t);
 
@@ -309,9 +346,18 @@ test('editPost publishes new Media without the AI prohibit filter and passes it 
 });
 
 test('editPost without newMedia omits the newMedia workflow argument and skips media publication', async (t) => {
-  const select = t.mock.method(db, 'select', () => {
-    throw new Error('Unexpected Media lookup');
-  });
+  // Only the response Post loader may query the DB; any Media lookup is a failure.
+  const select = t.mock.method(
+    db,
+    'select',
+    () =>
+      ({
+        from: (table: unknown) => {
+          assert.equal(table, Posts, 'Only the response Post may be read');
+          return postLoaderQuery();
+        },
+      }) as never,
+  );
   const { editInputs, executeUpdateWithStart, publishInputs } = setupWorkflowUpdates(t, new Map());
   mockTemporalDeadline(t);
 
@@ -327,6 +373,6 @@ test('editPost without newMedia omits the newMedia workflow argument and skips m
   assert.equal(Object.hasOwn(args, 'newMedia'), false);
   assert.deepEqual(args.mediaIds, [existingMediaId]);
   assert.equal(publishInputs.length, 0);
-  assert.equal(select.mock.callCount(), 0);
+  assert.equal(select.mock.callCount(), 1);
   assert.equal(executeUpdateWithStart.mock.callCount(), 1);
 });
