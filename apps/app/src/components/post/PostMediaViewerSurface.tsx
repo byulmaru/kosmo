@@ -239,10 +239,8 @@ export function PostMediaViewerSurface({
                 <IconButton
                   accessibilityLabel="이용 조건"
                   accessibilityRole="link"
-                  feedbackTone="inverse"
-                  targetSize={48}
-                  visualSize={48}
-                  visualStyle={controlVisualStyle()}
+                  size={48}
+                  tone="overlay"
                 >
                   <CopyrightIcon color={theme.fixedWhite} size={20} strokeWidth={2} />
                 </IconButton>
@@ -327,15 +325,13 @@ export function PostMediaViewerSurface({
           {showCloseControl ? (
             <IconButton
               accessibilityLabel="이미지 뷰어 닫기"
-              feedbackTone="inverse"
               onPress={() => onClose()}
+              size={48}
               style={[
                 styles.closeButton,
                 presentation === 'compact' ? styles.compactCloseButton : styles.wideCloseButton,
               ]}
-              targetSize={48}
-              visualSize={48}
-              visualStyle={controlVisualStyle()}
+              tone="overlay"
             >
               <XIcon color="#ffffff" size={30} strokeWidth={2.5} />
             </IconButton>
@@ -347,16 +343,14 @@ export function PostMediaViewerSurface({
                 accessibilityLabel="이전 이미지"
                 accessibilityState={{ disabled: previousDisabled }}
                 disabled={previousDisabled}
-                feedbackTone="inverse"
                 onPress={() => {
                   if (!previousDisabled) {
                     onPrevious();
                   }
                 }}
+                size={48}
                 style={[styles.navigationButton, styles.previousButton]}
-                targetSize={48}
-                visualSize={48}
-                visualStyle={controlVisualStyle(false)}
+                tone="inverse"
               >
                 <ChevronLeftIcon color="#ffffff" size={30} strokeWidth={2.5} />
               </IconButton>
@@ -364,16 +358,14 @@ export function PostMediaViewerSurface({
                 accessibilityLabel="다음 이미지"
                 accessibilityState={{ disabled: nextDisabled }}
                 disabled={nextDisabled}
-                feedbackTone="inverse"
                 onPress={() => {
                   if (!nextDisabled) {
                     onNext();
                   }
                 }}
+                size={48}
                 style={[styles.navigationButton, styles.nextButton]}
-                targetSize={48}
-                visualSize={48}
-                visualStyle={controlVisualStyle(false)}
+                tone="inverse"
               >
                 <ChevronRightIcon color="#ffffff" size={30} strokeWidth={2.5} />
               </IconButton>
@@ -631,31 +623,6 @@ function StatusAction({
   );
 }
 
-function controlVisualStyle(showDecoration = true) {
-  return (state: PressableStateCallbackType): ViewStyle[] => {
-    const webState = state as PressableStateCallbackType & {
-      focused?: boolean;
-    };
-
-    return [
-      styles.controlVisual,
-      {
-        ...(showDecoration && Platform.OS === 'web'
-          ? ({ filter: 'drop-shadow(0 1px 2px rgba(0, 0, 0, 0.9))' } as unknown as ViewStyle)
-          : undefined),
-        ...(Platform.OS === 'web' && webState.focused
-          ? ({
-              outlineColor: '#ffffff',
-              outlineOffset: -2,
-              outlineStyle: 'solid',
-              outlineWidth: borderWidths[2],
-            } as unknown as ViewStyle)
-          : undefined),
-      },
-    ];
-  };
-}
-
 const styles = StyleSheet.create({
   errorToast: {
     alignItems: 'center',
@@ -707,9 +674,6 @@ const styles = StyleSheet.create({
   navigationButton: { marginTop: -24, position: 'absolute', top: '50%', zIndex: 2 },
   previousButton: { left: space[8] },
   nextButton: { right: space[8] },
-  controlVisual: {
-    borderRadius: radius.full,
-  },
   counterPosition: {
     alignItems: 'center',
     left: 0,

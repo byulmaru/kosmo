@@ -1846,14 +1846,14 @@ describe('PostMediaViewerSurface', () => {
         const control = findByLabel(label);
         return {
           label,
-          targetSize: control.props.targetSize,
-          visualSize: control.props.visualSize,
+          size: control.props.size,
+          target: control.props.target,
         };
       }),
       [
-        { label: '이미지 뷰어 닫기', targetSize: 48, visualSize: 48 },
-        { label: '이전 이미지', targetSize: 48, visualSize: 48 },
-        { label: '다음 이미지', targetSize: 48, visualSize: 48 },
+        { label: '이미지 뷰어 닫기', size: 48, target: undefined },
+        { label: '이전 이미지', size: 48, target: undefined },
+        { label: '다음 이미지', size: 48, target: undefined },
       ],
     );
 
@@ -1873,59 +1873,26 @@ describe('PostMediaViewerSurface', () => {
       ],
     );
 
-    assert.equal(findByLabel('이미지 뷰어 닫기').props.feedbackTone, 'inverse');
-    assert.equal(findByLabel('이전 이미지').props.feedbackTone, 'inverse');
-    assert.equal(findByLabel('다음 이미지').props.feedbackTone, 'inverse');
+    assert.equal(findByLabel('이미지 뷰어 닫기').props.tone, 'overlay');
+    assert.equal(findByLabel('이전 이미지').props.tone, 'inverse');
+    assert.equal(findByLabel('다음 이미지').props.tone, 'inverse');
 
-    const closeVisual = findByLabel('이미지 뷰어 닫기').props.visualStyle;
-    assert.equal(resolveStyle(closeVisual, { hovered: true }).backgroundColor, undefined);
-    assert.equal(resolveStyle(closeVisual, { pressed: true }).backgroundColor, undefined);
-    assert.deepEqual(
-      pick(resolveStyle(closeVisual, { focused: true }), [
-        'outlineColor',
-        'outlineOffset',
-        'outlineStyle',
-        'outlineWidth',
-      ]),
-      { outlineColor: '#ffffff', outlineOffset: -2, outlineStyle: 'solid', outlineWidth: 2 },
-    );
-    const disabledNavigationVisual = findByLabel('이전 이미지').props.visualStyle;
+    for (const label of ['이미지 뷰어 닫기', '이전 이미지', '다음 이미지']) {
+      assert.equal(findByLabel(label).props.size, 48);
+      assert.equal(findByLabel(label).props.target, undefined);
+    }
     assert.equal(findByLabel('이전 이미지').props.disabled, true);
-    assert.equal(resolveStyle(disabledNavigationVisual).opacity, undefined);
-
-    const navigationVisual = findByLabel('다음 이미지').props.visualStyle;
-    assert.equal(resolveStyle(navigationVisual, { hovered: true }).backgroundColor, undefined);
-    assert.equal(resolveStyle(navigationVisual, { pressed: true }).backgroundColor, undefined);
-    assert.equal(resolveStyle(navigationVisual).opacity, undefined);
-    assert.equal(resolveStyle(navigationVisual).boxShadow, undefined);
-    assert.equal(resolveStyle(navigationVisual).filter, undefined);
-    assert.deepEqual(
-      pick(resolveStyle(navigationVisual, { focused: true }), [
-        'outlineColor',
-        'outlineOffset',
-        'outlineStyle',
-        'outlineWidth',
-      ]),
-      { outlineColor: '#ffffff', outlineOffset: -2, outlineStyle: 'solid', outlineWidth: 2 },
-    );
+    assert.equal(findByLabel('다음 이미지').props.disabled, false);
   });
 
-  it('닫기 버튼은 Native 그림자 없이 Web 아이콘 그림자를 유지한다', async () => {
+  it('사진 위 컨트롤은 플랫폼과 무관하게 overlay 또는 inverse tone을 받는다', async () => {
     for (const platform of ['web', 'ios', 'android'] as const) {
       mockPlatform.OS = platform;
       await render({ currentIndex: 0 });
 
-      const closeStyle = resolveStyle(findByLabel('이미지 뷰어 닫기').props.visualStyle);
-      assert.equal(closeStyle.boxShadow, undefined);
-      assert.equal(
-        closeStyle.filter,
-        platform === 'web' ? 'drop-shadow(0 1px 2px rgba(0, 0, 0, 0.9))' : undefined,
-      );
-
+      assert.equal(findByLabel('이미지 뷰어 닫기').props.tone, 'overlay');
       for (const label of ['이전 이미지', '다음 이미지']) {
-        const visualStyle = resolveStyle(findByLabel(label).props.visualStyle);
-        assert.equal(visualStyle.boxShadow, undefined);
-        assert.equal(visualStyle.filter, undefined);
+        assert.equal(findByLabel(label).props.tone, 'inverse');
       }
     }
   });

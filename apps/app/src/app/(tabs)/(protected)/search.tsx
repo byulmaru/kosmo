@@ -495,8 +495,7 @@ function SearchScreen() {
                     }}
                     onPressIn={keepSearchFocused}
                     style={styles.deleteButton}
-                    targetSize={44}
-                    visualSize={44}
+                    size={44}
                   >
                     <X color={theme.textSecondary} size={16} strokeWidth={2} />
                   </IconButton>

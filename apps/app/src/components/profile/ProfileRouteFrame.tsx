@@ -91,8 +91,7 @@ export function ProfileRouteFrame({
       accessibilityLabel="뒤로 가기"
       onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
       style={styles.back}
-      targetSize={44}
-      visualSize={44}
+      size={44}
     >
       <ChevronLeftIcon color={theme.foregroundPrimary} size={20} />
     </IconButton>
@@ -303,8 +302,7 @@ function ProfileConnectionChrome({
           <IconButton
             accessibilityLabel="프로필로 돌아가기"
             onPress={() => router.replace(profileHref)}
-            targetSize={44}
-            visualSize={44}
+            size={44}
           >
             <ArrowLeft color={theme.foregroundPrimary} size={iconSizes[24]} strokeWidth={2} />
           </IconButton>

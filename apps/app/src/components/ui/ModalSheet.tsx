@@ -71,8 +71,7 @@ export function ModalSheet({
             disabled={!visible || dismissDisabled}
             onPress={close}
             style={styles.close}
-            targetSize={44}
-            visualSize={44}
+            size={44}
           >
             <Icon icon={XIcon} size={20} />
           </IconButton>

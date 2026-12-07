@@ -52,6 +52,7 @@ mockModule('@/components/ui/IconButton', { IconButton: 'IconButton' });
 mockModule('@/components/ui/interactionTarget', { getInteractionTargetSize: () => 44 });
 mockModule('@/components/ui/StateView', { StateView: () => null });
 mockModule('@/theme/ThemeProvider', {
+  useElevation: () => ({ overlay: {} }),
   useTheme: () => ({
     border: '#000',
     card: '#fff',
@@ -61,8 +62,10 @@ mockModule('@/theme/ThemeProvider', {
   }),
 });
 mockModule('@/theme/tokens', {
+  borderWidths: { 1: 1, 2: 2 },
   fontFamilies: { ui: 'SUIT' },
   radii: { md: 8 },
+  radius: { 12: 12, md: 8 },
   spacing: { sm: 8, xs: 4 },
 });
 

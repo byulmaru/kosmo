@@ -113,8 +113,7 @@ function PostDetailHeader() {
             accessibilityLabel="뒤로 가기"
             onPress={() => router.back()}
             style={mobileWeb ? undefined : styles.back}
-            targetSize={44}
-            visualSize={44}
+            size={44}
           >
             <ChevronLeftIcon color={theme.text} size={20} />
           </IconButton>

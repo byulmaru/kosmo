@@ -131,10 +131,11 @@ export const InteractionContract: Story = {
     const disabled = canvas.getByRole('button', { name: '비활성 색상: #347AC2' });
     expect(button.getBoundingClientRect().width).toBe(48);
     expect(button.getBoundingClientRect().height).toBe(48);
-    const surface = button.firstElementChild as HTMLElement;
-    const feedback = surface.firstElementChild as HTMLElement;
-    const swatch = surface.lastElementChild as HTMLElement;
-    expect(surface.getBoundingClientRect().width).toBe(40);
+    // 포커스 테두리와 비활성 배경은 40px frame이 그리고, 피드백과 견본은 그 안에 있다.
+    const frame = button.firstElementChild as HTMLElement;
+    const feedback = frame.firstElementChild as HTMLElement;
+    const swatch = frame.lastElementChild as HTMLElement;
+    expect(frame.getBoundingClientRect().width).toBe(40);
     expect(swatch.getBoundingClientRect().width).toBe(32);
     expect(swatch).toHaveStyle({ backgroundColor: '#347AC2' });
     const theme = colors[globals.theme === 'dark' ? 'dark' : 'light'];
@@ -142,10 +143,10 @@ export const InteractionContract: Story = {
     expect(button).not.toHaveAttribute('aria-selected');
     await user.tab();
     expect(button).toHaveFocus();
-    expect(surface).toHaveStyle({ borderColor: theme.stateFocusRing });
+    expect(frame).toHaveStyle({ borderColor: theme.stateFocusRing });
     await user.keyboard('{Enter}');
     expect(args.onPress).toHaveBeenCalledOnce();
-    expect(surface).toHaveStyle({ borderColor: theme.stateFocusRing });
+    expect(frame).toHaveStyle({ borderColor: theme.stateFocusRing });
     await user.unhover(button);
     await user.hover(button);
     await user.pointer({ target: button, keys: '[MouseLeft>]' });

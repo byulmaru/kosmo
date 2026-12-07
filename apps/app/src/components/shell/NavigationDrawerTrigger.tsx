@@ -16,8 +16,7 @@ export function NavigationDrawerTrigger() {
       controlRef={shellChrome?.navigationDrawerTriggerRef}
       onPress={shellChrome?.openNavigationDrawer}
       style={styles.button}
-      targetSize={44}
-      visualSize={44}
+      size={44}
     >
       <Menu color={theme.foregroundPrimary} size={24} strokeWidth={2} />
     </IconButton>

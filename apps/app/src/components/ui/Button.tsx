@@ -54,6 +54,11 @@ type ButtonVisualProps = {
   tone: ButtonTone;
 };
 
+function isTextContent(children: ReactNode): boolean {
+  const isText = (node: ReactNode) => typeof node === 'string' || typeof node === 'number';
+  return Array.isArray(children) ? children.every(isText) : isText(children);
+}
+
 function ButtonVisual({
   accessibilityLabel,
   children,
@@ -150,8 +155,11 @@ function ButtonVisual({
             />
             {loadingText ? <Text style={[styles.label, { color }]}>{loadingText}</Text> : null}
           </View>
-        ) : (
+        ) : isTextContent(children) ? (
           <Text style={[styles.label, { color }]}>{children}</Text>
+        ) : (
+          // 아이콘 요소를 Text로 감싸면 줄 높이 때문에 세로 중앙이 어긋나서 visual 컨테이너에 직접 둔다.
+          children
         )}
       </Animated.View>
     </>

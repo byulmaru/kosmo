@@ -57,8 +57,7 @@ function HashtagPostsScreenContent({ active }: { active: boolean }) {
       accessibilityLabel="뒤로 가기"
       onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
       style={styles.back}
-      targetSize={44}
-      visualSize={44}
+      size={44}
     >
       <ArrowLeftIcon color={theme.foregroundPrimary} size={20} />
     </IconButton>

@@ -26,7 +26,7 @@ function SettingsThemeRoute() {
         accessibilityLabel="설정으로 돌아가기"
         onPress={() => returnToSettingsParent('/settings/theme', router)}
         style={styles.backButton}
-        targetSize={44}
+        size={44}
       >
         <ArrowLeftIcon color={theme.foregroundPrimary} size={20} strokeWidth={2} />
       </IconButton>

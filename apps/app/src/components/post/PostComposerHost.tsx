@@ -114,8 +114,8 @@ export function PostComposerHost({
           accessibilityLabel="글쓰기 닫기"
           disabled={submitting}
           onPress={() => requestClose()}
+          size={40}
           style={styles.closeButton}
-          targetSize={40}
         >
           <XIcon color={theme.foregroundPrimary} size={20} strokeWidth={2} />
         </IconButton>

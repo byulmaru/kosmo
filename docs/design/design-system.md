@@ -23,7 +23,7 @@ React Native 앱 `apps/app`의 UI 구성 규칙 정본이다. 토큰 값은 `app
 | 텍스트   | `VisuallyHidden`                                                                           | 있음                | Text 계열 props를 받고 `style`, `tone`, `variant`는 받지 않는다. 화면에서는 1x1 영역에 숨기고 접근성 트리와 live region에는 남긴다.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | 상호작용 | `PressableSurface`                                                                         | 있음                | 모든 누르는 요소의 바탕. hover(`stateHover`), pressed(`statePressed`), focus ring(`stateFocusRing`), disabled(`stateDisabledSurface`, `stateDisabledForeground`)를 소유. `radius` enum                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | 상호작용 | `Button`                                                                                   | 있음, API 닫기 필요 | `tone`(`ghost` 추가: 테두리와 배경 없는 저강조), `size`, `shape`(`pill`), `attached`(`start`/`end`, 같은 행에서 이어 붙는 조각), `focusRing`(`default`/`inset`), `loading`(크기를 유지하고 보조기술에 진행 상태를 알린다). `style`은 레이아웃 속성만 받는다. 색, 테두리, 배경, 그림자는 enum으로만 정한다. `tone`의 context로 자식 `Text`와 `Icon`의 tone을 정한다(자식이 tone을 따로 지정하지 않으면 따른다)                                                                                                                                                                                                                                                                                                 |
-| 상호작용 | `IconButton`                                                                               | 있음, API 닫기 필요 | `accessibilityLabel` 필수(타입 수준). `size` enum(`iconSizes` 대응). `visualStyle`, 숫자 `targetSize`, `visualSize`, `feedbackRadius` 제거                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| 상호작용 | `IconButton`                                                                               | 있음, API 닫기 필요 | `accessibilityLabel` 필수(타입 수준). `size`(`platform`, `32`, `36`, `40`, `44`, `48`: 보이는 원의 지름), `touchTarget`(레이아웃 한 변, 생략하면 `size`와 같고 실제 레이아웃은 `max(size, touchTarget)`). 모양 prop은 없고 항상 원형이다(시각 요소, 바탕, 피드백, 포커스 링, web의 Pressable 자체와 브라우저 기본 포커스 링이 모두 원이다). 둥근 사각형 컨트롤은 `Button`을 쓴다. `tone`(`default`, `scrim`, `inverse`, `overlay`), `background`와 `border`(`Surface`의 `tone`, `border` 값, 2.1 표), `focusRing`(`browser`, `outset`, `none`, web 전용). 사진 위 컨트롤은 `inverse`나 `overlay`를 쓴다.                                                                                                      |
 | 아이콘   | `Icon`                                                                                     | 있음                | `icon`(LucideIcon), `size`(16, 18, 20, 24, 48, 64: `iconSizes` 값과 같다), `tone`(선택, 기본 `default`, 3절 표)만 받는다. 획 굵기는 48과 64에서 1.5, 나머지는 2로 정해지고 호출부가 고르지 않는다. 장식이므로 접근성 트리에서 숨긴다. `Button`, `Badge`가 자식 `Icon`의 tone을 정하는 context는 각 컴포넌트 작업에서 추가한다                                                                                                                                                                                                                                                                                                                                                                                 |
 | 입력     | `TextField`, `TextArea`                                                                    | 있음, API 닫기 필요 | `label`, `error`, `variant`, `tone`(`default`/`muted`)과 `TextInput` props를 받는다. 라벨, 오류, 테두리 상자, focus ring을 그린다. `style`은 레이아웃 속성만 받는다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | 입력     | `TextInput`                                                                                | 있음                | 글자 입력 필드 본체. 글꼴은 `variant`, 글자색은 `tone`(`default`/`muted`), 흐린 placeholder 색으로 정한다. `style`은 레이아웃 속성만 받으며 색과 시각 속성은 막는다. 테두리, 라벨, focus 표시는 감싸는 컴포넌트가 소유한다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -46,13 +46,13 @@ React Native 앱 `apps/app`의 UI 구성 규칙 정본이다. 토큰 값은 `app
 
 값 목록은 컴포넌트 작업에서 정한다.
 
-| 컴포넌트     | 값 목록을 정하는 prop           |
-| ------------ | ------------------------------- |
-| `Button`     | `tone`, `size`                  |
-| `IconButton` | `size` (`iconSizes`에서 고른다) |
-| `Avatar`     | `size`, `elevation`             |
-| `Icon`       | `size`, `tone`                  |
-| `Badge`      | `tone`                          |
+| 컴포넌트     | 값 목록을 정하는 prop                                                   |
+| ------------ | ----------------------------------------------------------------------- |
+| `Button`     | `tone`, `size`                                                          |
+| `IconButton` | `size`, `tone`, `background`, `border`, `focusRing` (2.1 표에서 고른다) |
+| `Avatar`     | `size`, `elevation`                                                     |
+| `Icon`       | `size`, `tone`                                                          |
+| `Badge`      | `tone`                                                                  |
 
 ### 2.1 enum과 토큰 대응
 
@@ -91,11 +91,26 @@ React Native 앱 `apps/app`의 UI 구성 규칙 정본이다. 토큰 값은 `app
 | `tone` | `inverse` | 배경과 테두리 `backgroundInverse`, 글자 `foregroundInverse`                               |
 | `tone` | `danger`  | 배경 `feedbackDangerSubtle`, 테두리 `feedbackDangerBorder`, 글자 `feedbackDangerOnSubtle` |
 
-`Icon`, `IconButton`의 `size`
+`Icon`의 `size`
 
 | 값                                 | 토큰                  |
 | ---------------------------------- | --------------------- |
 | `16`, `18`, `20`, `24`, `48`, `64` | `iconSizes` 키 그대로 |
+
+`IconButton`
+
+| prop          | 값                                       | 뜻                                                                                                                                    |
+| ------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `size`        | `platform`                               | `getInteractionTargetSize`로 정한 플랫폼 최소 크기                                                                                    |
+| `size`        | `32`, `36`, `40`, `44`, `48`             | 보이는 원의 지름(px)                                                                                                                  |
+| `touchTarget` | `platform`, `32`, `36`, `40`, `44`, `48` | 레이아웃이 차지하는 한 변 길이. 생략하면 `size`와 같다. web은 플랫폼 최소 크기 이상, native는 모자란 터치 영역을 `hitSlop`으로 채운다 |
+| `tone`        | `default`                                | 배경 없음. hover와 pressed는 `stateHover`, `statePressed`                                                                             |
+| `background`  | `Surface`의 `tone` 값                    | 시각 요소 바탕. 생략하면 칠하지 않는다. hover와 pressed는 `stateHover`, `statePressed`                                                |
+| `border`      | `Surface`의 `border` 값                  | 시각 요소 안쪽에 1px로 그려 크기와 아이콘 위치를 바꾸지 않는다. 생략하거나 `none`이면 그리지 않는다. `Surface`로 감싸지 않는다        |
+| `tone`        | `scrim`                                  | `fixedBlack` 바탕. hover와 pressed는 흰색 반투명                                                                                      |
+| `tone`        | `inverse`                                | 사진 위 컨트롤. hover와 pressed는 흰색 반투명, 포커스 링은 흰색 고정                                                                  |
+| `tone`        | `overlay`                                | `inverse`와 같고, web에서는 아이콘에 그림자(drop-shadow)를 준다                                                                       |
+| `focusRing`   | `browser`, `outset`, `none`              | web 전용. `inverse`와 `overlay`에서는 무시한다. `outset`과 `none`은 브라우저 기본 outline을 `outline-style: none`으로 끈다            |
 
 ### 2.2 패턴 컴포넌트
 

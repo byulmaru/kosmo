@@ -281,8 +281,8 @@ describe('PostMediaViewer', () => {
     await render({ selectedIndex: 0 });
 
     const closeControl = renderer?.root.findAllByType(IconButton)[0];
-    assert.equal(closeControl?.props.feedbackTone, 'inverse');
-    assert.equal(typeof closeControl?.props.visualStyle, 'function');
+    assert.equal(closeControl?.props.tone, 'overlay');
+    assert.equal(closeControl?.props.size, 48);
 
     assert.deepEqual(
       renderer?.root.findAllByType(IconButton).map(({ props }) => ({
@@ -290,8 +290,8 @@ describe('PostMediaViewer', () => {
         accessibilityState: props.accessibilityState,
         controlRef: props.controlRef != null,
         disabled: props.disabled,
-        targetSize: props.targetSize,
-        visualSize: props.visualSize,
+        size: props.size,
+        target: props.target,
       })),
       [
         {
@@ -299,24 +299,24 @@ describe('PostMediaViewer', () => {
           accessibilityState: undefined,
           controlRef: true,
           disabled: undefined,
-          targetSize: 48,
-          visualSize: 48,
+          size: 48,
+          target: undefined,
         },
         {
           accessibilityLabel: '이전 이미지',
           accessibilityState: { disabled: true },
           controlRef: false,
           disabled: true,
-          targetSize: 48,
-          visualSize: 48,
+          size: 48,
+          target: undefined,
         },
         {
           accessibilityLabel: '다음 이미지',
           accessibilityState: { disabled: false },
           controlRef: false,
           disabled: false,
-          targetSize: 48,
-          visualSize: 48,
+          size: 48,
+          target: undefined,
         },
       ],
     );
@@ -453,7 +453,7 @@ describe('PostMediaViewer', () => {
     assert.equal(
       renderer?.root
         .findAllByType(IconButton)
-        .find(({ props }) => props.accessibilityLabel === '이용 조건')?.props.targetSize,
+        .find(({ props }) => props.accessibilityLabel === '이용 조건')?.props.size,
       48,
     );
     assert.ok(pressable('이미지 뷰어 닫기'));

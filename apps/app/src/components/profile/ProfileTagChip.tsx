@@ -66,9 +66,9 @@ export function ProfileTagChip(props: ProfileTagChipProps) {
         disabled={disabled}
         onPress={onRemove}
         style={styles.removeTarget}
-        targetSize={ICON_BUTTON_TARGET_SIZE}
+        size={PROFILE_TAG_CHIP_VISUAL_SIZE}
+        touchTarget="platform"
         testID="profile-tag-remove-button"
-        visualSize={PROFILE_TAG_CHIP_VISUAL_SIZE}
       >
         <XIcon color={theme.foregroundPrimary} size={iconSizes[20]} strokeWidth={2} />
       </IconButton>

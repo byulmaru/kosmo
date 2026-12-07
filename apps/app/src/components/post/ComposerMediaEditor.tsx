@@ -151,33 +151,27 @@ export function ComposerMediaEditor(props: ComposerMediaEditorProps) {
               style={[styles.mobileActions, { borderColor: theme.borderSubtle }]}
             >
               <MobileToolButton
-                icon={
-                  <Text style={[styles.altToolLabel, { color: theme.foregroundPrimary }]}>ALT</Text>
-                }
+                icon={(color) => <Text style={[styles.altToolLabel, { color }]}>ALT</Text>}
                 label="대체 텍스트 편집"
                 onPress={() => props.onToolChange('alt')}
                 selected={mobileTool === 'alt'}
               />
               <MobileToolButton
-                icon={<FlagIcon color={theme.foregroundPrimary} size={iconSizes[20]} />}
+                icon={(color) => <FlagIcon color={color} size={iconSizes[20]} />}
                 label="민감도 편집"
                 onPress={() => props.onToolChange('sensitive')}
                 selected={mobileTool === 'sensitive'}
               />
               {nightshadeEnabled ? (
                 <MobileToolButton
-                  icon={
-                    <Text style={[styles.altToolLabel, { color: theme.foregroundPrimary }]}>
-                      AI
-                    </Text>
-                  }
+                  icon={(color) => <Text style={[styles.altToolLabel, { color }]}>AI</Text>}
                   label="AI 학습 방지 필터(베타)"
                   onPress={() => props.onToolChange('nightshade')}
                   selected={mobileTool === 'nightshade'}
                 />
               ) : null}
               <MobileToolButton
-                icon={<CopyrightIcon color={theme.foregroundPrimary} size={iconSizes[20]} />}
+                icon={(color) => <CopyrightIcon color={color} size={iconSizes[20]} />}
                 label="이용조건"
                 onPress={() => props.onToolChange('rights')}
                 selected={mobileTool === 'rights'}
@@ -255,8 +249,8 @@ function EditorHeader({
         accessibilityLabel="미디어 편집에서 뒤로"
         controlRef={backRef}
         onPress={onBack}
-        targetSize={44}
-        visualSize={32}
+        size={32}
+        touchTarget={44}
       >
         <ArrowLeftIcon color={theme.foregroundPrimary} size={iconSizes[20]} />
       </IconButton>
@@ -277,8 +271,8 @@ function EditorHeader({
         <IconButton
           accessibilityLabel="미디어 편집 닫기"
           onPress={onClose}
-          targetSize={44}
-          visualSize={32}
+          size={32}
+          touchTarget={44}
         >
           <XIcon color={theme.foregroundPrimary} size={iconSizes[20]} />
         </IconButton>
@@ -887,7 +881,7 @@ function MobileToolButton({
   onPress,
   selected,
 }: {
-  readonly icon: ReactNode;
+  readonly icon: (color: string) => ReactNode;
   readonly label: string;
   readonly onPress: () => void;
   readonly selected: boolean;
@@ -895,21 +889,15 @@ function MobileToolButton({
   const theme = useTheme();
 
   return (
-    <IconButton
+    <Button
       accessibilityLabel={label}
       accessibilityState={{ selected }}
       onPress={onPress}
-      targetSize={44}
-      visualSize={44}
-      visualStyle={{
-        backgroundColor: selected ? theme.actionPrimaryBase : theme.backgroundElevated,
-        borderColor: selected ? theme.actionPrimaryBase : theme.borderDefault,
-        borderRadius: radius[12],
-        borderWidth: borderWidths[1],
-      }}
+      style={styles.mobileToolButton}
+      tone={selected ? 'primary' : 'secondary'}
     >
-      {icon}
-    </IconButton>
+      {icon(selected ? theme.actionPrimaryOnBase : theme.actionSecondaryOnBase)}
+    </Button>
   );
 }
 
@@ -1048,6 +1036,7 @@ const styles = StyleSheet.create({
     height: 66,
     justifyContent: 'center',
   },
+  mobileToolButton: { height: 44, minHeight: 44, minWidth: 44, padding: 0, width: 44 },
   mobileAltSheet: { minHeight: 176 },
   mobileSensitiveSheet: { minHeight: 184 },
   mobileToolSheet: {

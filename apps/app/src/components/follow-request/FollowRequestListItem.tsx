@@ -1,11 +1,10 @@
 import { CheckIcon, XIcon } from 'lucide-react-native';
 import { useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { graphql, useFragment, useMutation } from 'react-relay';
 import { ProfileListItemContent } from '@/components/profile/ProfileListItemContent';
 import { ProfileListItemRow } from '@/components/profile/ProfileListItemRow';
 import { IconButton } from '@/components/ui/IconButton';
-import { getInteractionTargetSize } from '@/components/ui/interactionTarget';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -178,7 +177,6 @@ function FollowRequestActionButton({
   const theme = useTheme();
   const label = action === 'approve' ? '승인' : '거절';
   const iconColor = busy ? theme.stateDisabledForeground : theme.foregroundPrimary;
-  const targetSize = getInteractionTargetSize(Platform.OS);
 
   return (
     <IconButton
@@ -186,7 +184,6 @@ function FollowRequestActionButton({
       accessibilityState={{ busy: pending, disabled: busy }}
       disabled={busy}
       onPress={onPress}
-      targetSize={targetSize}
     >
       {pending ? (
         <LoadingIndicator

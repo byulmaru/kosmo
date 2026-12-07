@@ -5,7 +5,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { borderWidths, fontSizes, iconSizes, radius, space, textStyles } from '@/theme/tokens';
 import { IconButton } from './IconButton';
 import type { ReactElement, RefObject } from 'react';
-import type { TextInput as NativeTextInput, View as NativeView, ViewStyle } from 'react-native';
+import type { TextInput as NativeTextInput, View as NativeView } from 'react-native';
 
 export type SearchToolbarLeadingAction = 'back' | 'menu' | 'none';
 
@@ -58,7 +58,6 @@ export function SearchToolbar({
   // Keep the draft beside TextInput; Stack options otherwise replay the route's previous value.
   const [draft, setDraft] = useState({ focused, query, text: query });
   const [inputFocused, setInputFocused] = useState(false);
-  const [focusVisibleControl, setFocusVisibleControl] = useState<'leading' | 'clear' | null>(null);
 
   if (draft.query !== query || draft.focused !== focused) {
     setDraft({ focused, query, text: focused ? draft.text : query });
@@ -71,47 +70,27 @@ export function SearchToolbar({
     disabled || (showMenu && onMenuPress === undefined) || (showBack && onBackPress === undefined);
   const iconColor = disabled ? theme.stateDisabledForeground : theme.foregroundSecondary;
   const leadingIconColor = leadingDisabled ? theme.stateDisabledForeground : iconColor;
-  const controlStyle = [
-    styles.control,
-    {
-      height: 44,
-      width: 44,
-    },
-    Platform.OS === 'web'
-      ? ({
-          outlineColor: focusVisibleControl === 'leading' ? theme.stateFocusRing : undefined,
-          outlineOffset: -2,
-          outlineStyle: focusVisibleControl === 'leading' ? 'solid' : 'none',
-          outlineWidth: focusVisibleControl === 'leading' ? borderWidths[2] : borderWidths[0],
-        } as ViewStyle)
-      : undefined,
-  ];
   const backControl = showBack ? (
     <IconButton
       accessibilityLabel="뒤로"
       disabled={leadingDisabled}
-      onBlur={() => setFocusVisibleControl((current) => (current === 'leading' ? null : current))}
-      onFocus={(event) => {
-        const target = event.currentTarget as unknown as {
-          matches?: (selector: string) => boolean;
-        };
-        setFocusVisibleControl(
-          Platform.OS === 'web' && target.matches?.(':focus-visible') === true ? 'leading' : null,
-        );
-      }}
       onPress={() => {
         setDraft((current) => ({ ...current, text: '' }));
         onBackPress?.();
       }}
       onPressIn={onFocus}
-      style={controlStyle}
-      targetSize={44}
-      visualSize={44}
-      visualStyle={styles.controlVisual}
+      size={44}
     >
       <ArrowLeft color={leadingIconColor} size={iconSizes[20]} strokeWidth={2} />
     </IconButton>
   ) : null;
+  const backLeadingControl = backControl
+    ? (renderLeadingControl?.({
+        action: 'back',
+        children: backControl,
+        disabled: leadingDisabled,
+      }) ?? backControl)
+    : null;
   const rootStyle =
     Platform.OS === 'web'
       ? [
@@ -134,36 +113,14 @@ export function SearchToolbar({
           accessibilityState={{ expanded: leadingControlExpanded }}
           controlRef={leadingControlRef}
           disabled={leadingDisabled}
-          onBlur={() =>
-            setFocusVisibleControl((current) => (current === 'leading' ? null : current))
-          }
-          onFocus={(event) => {
-            event.stopPropagation();
-            const target = event.currentTarget as unknown as {
-              matches?: (selector: string) => boolean;
-            };
-            setFocusVisibleControl(
-              Platform.OS === 'web' && target.matches?.(':focus-visible') === true
-                ? 'leading'
-                : null,
-            );
-          }}
+          onFocus={(event) => event.stopPropagation()}
           onPress={onMenuPress}
-          style={controlStyle}
-          targetSize={44}
-          visualSize={44}
-          visualStyle={styles.controlVisual}
+          size={44}
         >
           <Menu color={leadingIconColor} size={iconSizes[24]} strokeWidth={2} />
         </IconButton>
       ) : null}
-      {backControl
-        ? (renderLeadingControl?.({
-            action: 'back',
-            children: backControl,
-            disabled: leadingDisabled,
-          }) ?? backControl)
-        : null}
+      {backLeadingControl}
 
       <View
         testID="search-input-shell"
@@ -211,41 +168,13 @@ export function SearchToolbar({
           <IconButton
             accessibilityLabel="검색 지우기"
             disabled={disabled}
-            onBlur={() =>
-              setFocusVisibleControl((current) => (current === 'clear' ? null : current))
-            }
-            onFocus={(event) => {
-              const target = event.currentTarget as unknown as {
-                matches?: (selector: string) => boolean;
-              };
-              setFocusVisibleControl(
-                Platform.OS === 'web' && target.matches?.(':focus-visible') === true
-                  ? 'clear'
-                  : null,
-              );
-            }}
             onPress={() => {
               setDraft((current) => ({ ...current, text: '' }));
               onClear();
               resolvedInputRef.current?.focus();
             }}
             onPressIn={onFocus}
-            style={[
-              styles.control,
-              Platform.OS === 'web'
-                ? ({
-                    outlineColor:
-                      focusVisibleControl === 'clear' ? theme.stateFocusRing : undefined,
-                    outlineOffset: -2,
-                    outlineStyle: focusVisibleControl === 'clear' ? 'solid' : 'none',
-                    outlineWidth:
-                      focusVisibleControl === 'clear' ? borderWidths[2] : borderWidths[0],
-                  } as ViewStyle)
-                : undefined,
-            ]}
-            targetSize={44}
-            visualSize={44}
-            visualStyle={styles.controlVisual}
+            size={44}
           >
             <X color={iconColor} size={iconSizes[18]} strokeWidth={2} />
           </IconButton>
@@ -283,15 +212,5 @@ const styles = StyleSheet.create({
     minWidth: 0,
     paddingHorizontal: space[8],
     paddingVertical: space[0],
-  },
-  control: {
-    alignItems: 'center',
-    borderRadius: radius[8],
-    justifyContent: 'center',
-  },
-  controlVisual: {
-    alignItems: 'center',
-    borderRadius: radius[8],
-    justifyContent: 'center',
   },
 });

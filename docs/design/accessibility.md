@@ -100,7 +100,7 @@ library에 종속하지 않고 icon, glyph, 짧은 기호 문자 또는 loading 
   표시하고, disabled에서는 surface를 숨기며 공통 disabled opacity를 사용한다. 기존 selected·base background,
   border·shadow·focus 표시와 target geometry는 보존한다.
 - Outer `style`이 press state를 받는 함수라면 Native layout과 `hitSlop` 계산에 사용할 안정적인 크기로
-  `targetSize` 또는 `visualSize`를 반드시 제공한다. 정적 square `style`은 width·height가 같을 때만 layout 크기를
+  `IconButton`의 `touchTarget`(레이아웃 크기)과 `size`(시각 크기)를 반드시 제공한다. 정적 square `style`은 width·height가 같을 때만 layout 크기를
   추론할 수 있으며, 함수형 style callback을 미리 실행해 크기를 추측하지 않는다.
 - Web의 확장된 실제 target은 인접한 서로 다른 action과 겹치거나 부모의 clipping으로 잘리지 않아야 한다.
   Native `hitSlop` source mapping은 출시 전 실제 기기에서 parent bounds, sibling 우선순위와 focus boundary를

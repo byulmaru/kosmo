@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { PostDetailBackground } from '@/components/post/PostDetailBackground';
 import { NavigationLink } from '@/components/shell/NavigationLink';
-import { IconButton } from '@/components/ui/IconButton';
 import { getInteractionTargetSize } from '@/components/ui/interactionTarget';
 import { StateView } from '@/components/ui/StateView';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -135,7 +134,7 @@ export function ReactionSummary({
     const accessibilityLabel = overflow
       ? `숨겨진 반응 유형 ${hiddenCount}개, 반응한 프로필 보기`
       : '반응한 프로필 보기';
-    const control = overflow ? (
+    const control = (
       <Pressable
         accessibilityLabel={accessibilityLabel}
         accessibilityRole={peopleHref ? 'link' : 'button'}
@@ -144,6 +143,7 @@ export function ReactionSummary({
         ref={peopleControlRef}
         style={({ pressed }) => [
           styles.moreControl,
+          overflow ? undefined : styles.ellipsisControl,
           {
             backgroundColor: theme.card,
             borderColor: theme.border,
@@ -151,29 +151,12 @@ export function ReactionSummary({
           },
         ]}
       >
-        <Text style={[styles.moreLabel, { color: theme.text }]}>+{hiddenCount}</Text>
+        {overflow ? (
+          <Text style={[styles.moreLabel, { color: theme.text }]}>+{hiddenCount}</Text>
+        ) : (
+          <Ellipsis color={theme.text} size={20} strokeWidth={2} />
+        )}
       </Pressable>
-    ) : (
-      <IconButton
-        accessibilityLabel={accessibilityLabel}
-        accessibilityRole={peopleHref ? 'link' : 'button'}
-        controlRef={peopleControlRef}
-        feedbackRadius={radii.md}
-        nativeID={peopleControlId}
-        onPress={peopleHref ? undefined : onMore}
-        targetSize={summaryControlSize}
-        visualSize={summaryControlSize}
-        visualStyle={[
-          styles.moreControl,
-          styles.ellipsisControl,
-          {
-            backgroundColor: theme.card,
-            borderColor: theme.border,
-          },
-        ]}
-      >
-        <Ellipsis color={theme.text} size={20} strokeWidth={2} />
-      </IconButton>
     );
 
     if (!peopleHref) {

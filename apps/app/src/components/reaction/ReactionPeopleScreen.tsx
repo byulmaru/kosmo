@@ -94,13 +94,7 @@ export function ReactionPeopleHeader({ onBack }: { onBack: () => void }): ReactE
     <View style={styles.header}>
       <PageHeader
         leading={
-          <IconButton
-            accessibilityLabel="뒤로 가기"
-            onPress={onBack}
-            style={styles.back}
-            targetSize={44}
-            visualSize={44}
-          >
+          <IconButton accessibilityLabel="뒤로 가기" onPress={onBack} style={styles.back} size={44}>
             <ChevronLeftIcon color={theme.foregroundPrimary} size={20} />
           </IconButton>
         }

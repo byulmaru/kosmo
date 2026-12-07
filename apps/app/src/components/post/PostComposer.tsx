@@ -609,8 +609,7 @@ export function PostComposer({
             controlRef={expandControlRef}
             disabled={submitting}
             onPress={onExpand}
-            targetSize={40}
-            visualSize={40}
+            size={40}
           >
             <ExpandIcon color={theme.foregroundPrimary} size={iconSizes[20]} strokeWidth={2} />
           </IconButton>
@@ -1027,7 +1026,7 @@ export function MobileFullscreenComposerShellCandidate({
             accessibilityLabel={`${copy.title} 닫기`}
             disabled={submitting}
             onPress={() => onOverlayClose()}
-            targetSize={44}
+            size={44}
           >
             <XIcon color={theme.foregroundPrimary} size={iconSizes[24]} strokeWidth={2} />
           </IconButton>
@@ -1382,19 +1381,15 @@ export function ComposerTool({
   onPress: () => void;
   selected?: boolean;
 }) {
-  const theme = useTheme();
   return (
     <IconButton
       accessibilityLabel={accessibilityLabel}
       accessibilityState={selected === undefined ? undefined : { selected }}
       aria-pressed={selected}
+      background={selected ? 'selected' : undefined}
       disabled={disabled}
       onPress={onPress}
-      visualSize={32}
-      visualStyle={[
-        styles.toolVisual,
-        { backgroundColor: selected ? theme.stateSelectedSurface : 'transparent' },
-      ]}
+      size={32}
     >
       {children}
     </IconButton>
@@ -1558,7 +1553,6 @@ const styles = StyleSheet.create({
   textContent: { minHeight: 184 },
   trailingContentBody: { minHeight: 44 },
   tools: { alignItems: 'center', flexDirection: 'row', gap: space[4] },
-  toolVisual: { borderRadius: radius[8] },
   visibilityControl: { position: 'relative', zIndex: 12 },
   visibilityDescription: textStyles.uiCopyS,
   visibilityLabel: textStyles.uiLabelM,

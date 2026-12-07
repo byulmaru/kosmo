@@ -9,7 +9,10 @@ import type { ReplyComposerSurface as ReplyComposerSurfaceComponent } from './Re
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const platform = { OS: 'android' };
+const platform = {
+  OS: 'android',
+  select: (spec: { android?: unknown; default?: unknown }) => spec.android ?? spec.default,
+};
 const safeAreaInsets = { bottom: 0, left: 0, right: 0, top: 0 };
 let composerProps:
   | {

@@ -6,8 +6,15 @@ import type { StyleProp, ViewProps } from 'react-native';
 import type { LayoutStyle } from '@/theme/layoutStyle';
 import type { elevations as elevationTokens, ThemeColors } from '@/theme/tokens';
 
-export type SurfaceTone = 'canvas' | 'surface' | 'elevated' | 'inverse' | 'disabled';
-export type SurfaceBorder = 'none' | 'subtle' | 'default' | 'strong' | 'disabled';
+export type SurfaceTone =
+  | 'canvas'
+  | 'surface'
+  | 'elevated'
+  | 'inverse'
+  | 'disabled'
+  | 'selected'
+  | 'primary';
+export type SurfaceBorder = 'none' | 'subtle' | 'default' | 'strong' | 'disabled' | 'primary';
 
 export type SurfaceProps = Omit<ViewProps, 'children' | 'style'> & {
   border?: SurfaceBorder;
@@ -19,19 +26,22 @@ export type SurfaceProps = Omit<ViewProps, 'children' | 'style'> & {
   tone?: SurfaceTone;
 };
 
-const toneColorKeys = {
+export const surfaceToneColorKeys = {
   canvas: 'backgroundCanvas',
   surface: 'backgroundSurface',
   elevated: 'backgroundElevated',
   inverse: 'backgroundInverse',
   disabled: 'stateDisabledSurface',
+  selected: 'stateSelectedSurface',
+  primary: 'actionPrimaryBase',
 } as const satisfies Record<SurfaceTone, keyof ThemeColors>;
 
-const borderColorKeys = {
+export const surfaceBorderColorKeys = {
   subtle: 'borderSubtle',
   default: 'borderDefault',
   strong: 'borderStrong',
   disabled: 'borderDisabled',
+  primary: 'actionPrimaryBase',
 } as const satisfies Record<Exclude<SurfaceBorder, 'none'>, keyof ThemeColors>;
 
 export function Surface({
@@ -51,10 +61,10 @@ export function Surface({
     <View
       {...props}
       style={[
-        tone === undefined ? undefined : { backgroundColor: theme[toneColorKeys[tone]] },
+        tone === undefined ? undefined : { backgroundColor: theme[surfaceToneColorKeys[tone]] },
         border === undefined || border === 'none'
           ? undefined
-          : { borderColor: theme[borderColorKeys[border]], borderWidth: borderWidths[1] },
+          : { borderColor: theme[surfaceBorderColorKeys[border]], borderWidth: borderWidths[1] },
         padding === undefined ? undefined : { padding: space[padding] },
         radius === undefined ? undefined : { borderRadius: radiusTokens[radius] },
         elevation === undefined ? undefined : elevations[elevation],

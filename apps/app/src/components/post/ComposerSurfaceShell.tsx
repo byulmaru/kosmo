@@ -304,7 +304,7 @@ function ComposerSurfaceContents({
     </View>
   ) : null;
 
-  const closeControlSize = Platform.OS === 'ios' ? 44 : Platform.OS === 'android' ? 48 : 36;
+  const closeControlSize = Platform.select({ android: 48, default: 36, ios: 44 } as const);
 
   const renderSurface: ComposerRenderSurface = ({ form, mediaEditorOpen }) => (
     <View
@@ -355,9 +355,7 @@ function ComposerSurfaceContents({
                     width: closeControlSize,
                   },
                 ]}
-                targetSize={closeControlSize}
-                visualSize={closeControlSize}
-                visualStyle={styles.close}
+                size={closeControlSize}
               >
                 <XIcon color={theme.foregroundPrimary} size={20} strokeWidth={2} />
               </IconButton>
@@ -502,7 +500,6 @@ const styles = StyleSheet.create({
   },
   title: { fontFamily: fontFamilies.ui, fontWeight: '800', ...typography.lg },
   closeButton: { position: 'absolute', right: spacing.lg, top: '50%' },
-  close: { alignItems: 'center', justifyContent: 'center' },
   confirmBackdrop: {
     bottom: 0,
     left: 0,

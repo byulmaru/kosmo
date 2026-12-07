@@ -40,6 +40,7 @@ export function ProfileEditHeader({
               accessibilityLabel="프로필 편집 닫기"
               disabled={saving}
               onPress={onBack}
+              size={44}
               style={styles.backAction}
             >
               <ArrowLeft color={theme.foregroundPrimary} size={iconSizes[24]} strokeWidth={2} />

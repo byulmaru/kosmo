@@ -136,12 +136,9 @@ export const ConsumerWidthsKeepOneCompleteRow: Story = {
     const getStyle = canvasElement.ownerDocument.defaultView!.getComputedStyle.bind(
       canvasElement.ownerDocument.defaultView,
     );
-    const feedbackSurface = [...peopleLink.querySelectorAll<HTMLElement>('*')].find(
-      (element) => getStyle(element).position === 'absolute',
-    );
-    expect(feedbackSurface).toBeDefined();
-    expect(getStyle(feedbackSurface!).borderRadius).toBe('12px');
-
+    // 말줄임 컨트롤은 옆의 반응 칩과 같은 12px 모서리와 32px 높이를 쓴다.
+    expect(getStyle(peopleLink).borderRadius).toBe('12px');
+    expect(peopleLink.getBoundingClientRect().height).toBe(32);
     const documentElement = canvasElement.ownerDocument.documentElement;
     expect(documentElement.scrollWidth).toBeLessThanOrEqual(documentElement.clientWidth);
   },
