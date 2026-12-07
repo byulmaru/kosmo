@@ -1,9 +1,10 @@
 import { Ellipsis } from 'lucide-react-native';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { PostDetailBackground } from '@/components/post/PostDetailBackground';
 import { NavigationLink } from '@/components/shell/NavigationLink';
 import { getInteractionTargetSize } from '@/components/ui/interactionTarget';
+import { PressableSurface } from '@/components/ui/PressableSurface';
 import { StateView } from '@/components/ui/StateView';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fontFamilies, radii, spacing } from '@/theme/tokens';
@@ -135,28 +136,23 @@ export function ReactionSummary({
       ? `숨겨진 반응 유형 ${hiddenCount}개, 반응한 프로필 보기`
       : '반응한 프로필 보기';
     const control = (
-      <Pressable
+      <PressableSurface
         accessibilityLabel={accessibilityLabel}
         accessibilityRole={peopleHref ? 'link' : 'button'}
+        background="surface"
+        border="default"
         nativeID={peopleControlId}
         onPress={peopleHref ? undefined : onMore}
+        radius={12}
         ref={peopleControlRef}
-        style={({ pressed }) => [
-          styles.moreControl,
-          overflow ? undefined : styles.ellipsisControl,
-          {
-            backgroundColor: theme.card,
-            borderColor: theme.border,
-            opacity: pressed ? 0.85 : 1,
-          },
-        ]}
+        style={[styles.moreControl, overflow ? undefined : styles.ellipsisControl]}
       >
         {overflow ? (
           <Text style={[styles.moreLabel, { color: theme.text }]}>+{hiddenCount}</Text>
         ) : (
           <Ellipsis color={theme.text} size={20} strokeWidth={2} />
         )}
-      </Pressable>
+      </PressableSurface>
     );
 
     if (!peopleHref) {
@@ -192,32 +188,30 @@ export function ReactionSummary({
                 : `${entry.type} 반응 ${entry.count}개`;
 
             return (
-              <Pressable
+              <PressableSurface
                 accessibilityLabel={accessibilityLabel}
                 accessibilityRole="button"
                 accessibilityState={{ busy: pending, disabled: entryDisabled, selected }}
                 aria-busy={pending}
                 aria-pressed={selected}
+                background="surface"
+                border="default"
                 disabled={entryDisabled}
+                disabledAppearance={selected ? 'none' : 'dim'}
                 key={`${entry.type}-${index}`}
                 onPress={() => onToggle?.({ nextSelected: !selected, optionId: entry.type })}
-                style={({ pressed }) => [
-                  styles.entry,
-                  {
-                    backgroundColor: theme.card,
-                    borderColor: theme.border,
-                    opacity: selected ? 1 : entryDisabled ? 0.6 : pressed ? 0.85 : 1,
-                  },
-                ]}
+                radius={12}
+                style={styles.entry}
               >
-                {({ pressed }) => (
+                {({ hovered, pressed }) => (
                   <>
                     {selected ? (
                       <View
                         style={[
                           styles.entrySelectedBackground,
                           {
-                            backgroundColor: pressed ? theme.primaryHover : theme.primary,
+                            backgroundColor:
+                              pressed || hovered ? theme.primaryHover : theme.primary,
                             opacity: 0.7,
                           },
                         ]}
@@ -228,7 +222,7 @@ export function ReactionSummary({
                     <Text style={[styles.entryCount, { color: theme.text }]}>{entry.count}</Text>
                   </>
                 )}
-              </Pressable>
+              </PressableSurface>
             );
           })}
           {peopleEnabled ? renderPeopleControl(layout?.hiddenCount ?? 0) : null}
@@ -255,7 +249,7 @@ export function ReactionSummary({
             <View
               key={`measure-${entry.type}-${index}`}
               onLayout={onEntryLayout(entryKeys[index]!)}
-              style={styles.entry}
+              style={[styles.entry, styles.chipChrome]}
             >
               <Text style={[styles.entryEmoji, { color: theme.text }]}>{entry.type}</Text>
               <Text style={[styles.entryCount, { color: theme.text }]}>{entry.count}</Text>
@@ -263,7 +257,7 @@ export function ReactionSummary({
           ))}
           <View
             onLayout={(event) => recordWidth(event.nativeEvent.layout.width, setEllipsisWidth)}
-            style={[styles.moreControl, styles.ellipsisControl]}
+            style={[styles.moreControl, styles.chipChrome, styles.ellipsisControl]}
           >
             <Ellipsis color={theme.text} size={20} strokeWidth={2} />
           </View>
@@ -271,7 +265,7 @@ export function ReactionSummary({
             <View
               key={`measure-overflow-${index + 1}`}
               onLayout={onOverflowLayout(index + 1)}
-              style={styles.moreControl}
+              style={[styles.moreControl, styles.chipChrome]}
             >
               <Text style={[styles.moreLabel, { color: theme.text }]}>+{index + 1}</Text>
             </View>
@@ -293,10 +287,10 @@ const styles = StyleSheet.create({
   // Clip the gap when the controls leave less than 4px; never reserve width from them.
   trailingSpace: { alignSelf: 'stretch', flex: 1, minWidth: 0, overflow: 'hidden' },
   detailBackground: { flex: 1, marginLeft: spacing.xs },
+  // 측정용 View에만 쓴다. 실제 칩의 테두리와 모서리는 PressableSurface가 같은 값으로 그린다.
+  chipChrome: { borderRadius: radii.md, borderWidth: 1 },
   entry: {
     alignItems: 'center',
-    borderRadius: radii.md,
-    borderWidth: 1,
     flexDirection: 'row',
     flexShrink: 0,
     gap: spacing.xs,
@@ -334,8 +328,6 @@ const styles = StyleSheet.create({
   },
   moreControl: {
     alignItems: 'center',
-    borderRadius: radii.md,
-    borderWidth: 1,
     flexDirection: 'row',
     flexShrink: 0,
     height: summaryControlSize,

@@ -350,8 +350,8 @@
     },
     "apps/app/src/components/reaction/ReactionSummary.tsx": {
       "raw-icon": 2,
-      "raw-primitive": 8,
-      "visual-style": 27
+      "raw-primitive": 6,
+      "visual-style": 19
     },
     "apps/app/src/components/settings/AccountDeletionScreen.tsx": {
       "raw-primitive": 2,
