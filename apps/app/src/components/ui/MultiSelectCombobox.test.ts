@@ -79,7 +79,7 @@ mockModule('@/components/profile/ProfileTagChip', {
   ProfileTagChip: ProfileTagChipHost,
 });
 mockModule('@/components/ui/IconButton', {
-  ICON_BUTTON_TARGET_SIZE: 48,
+  ICON_BUTTON_TARGET_SIZE: 32,
   IconButton: IconButtonHost,
 });
 mockModule('@/components/ui/ListboxOption', {
@@ -214,7 +214,7 @@ test('clears the query, removes a selected chip, and ignores editing while disab
   });
 
   const clearButton = renderer.root.findByType(IconButtonHost);
-  assert.equal(clearButton.props.style.top, -2);
+  assert.equal(clearButton.props.style.top, 6);
 
   act(() => renderer.root.findByType(IconButtonHost).props.onPress());
   assert.equal(clearedQuery, '');

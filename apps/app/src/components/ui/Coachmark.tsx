@@ -427,14 +427,14 @@ const styles = StyleSheet.create({
   divider: { alignSelf: 'stretch', width: borderWidths[1] },
   navigation: { flexDirection: 'row', borderWidth: borderWidths[1], borderRadius: radius[8] },
   segment: {
-    minWidth: Platform.OS === 'web' ? 36 : Platform.OS === 'android' ? 48 : 44,
-    minHeight: Platform.OS === 'web' ? 24 : Platform.OS === 'android' ? 48 : 44,
+    minWidth: 36,
+    minHeight: 24,
     paddingHorizontal: space[4],
     paddingVertical: space[0],
   },
   skip: {
     minWidth: 0,
-    minHeight: Platform.OS === 'web' ? 24 : Platform.OS === 'android' ? 48 : 44,
+    minHeight: 24,
     paddingHorizontal: space[4],
     paddingVertical: space[0],
   },

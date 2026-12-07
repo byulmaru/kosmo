@@ -25,8 +25,6 @@ import { useReducedMotion, useTheme } from '@/theme/ThemeProvider';
 import { borderWidths, iconSizes, motion, radius, space, textStyles } from '@/theme/tokens';
 import { ActionMenu } from './ActionMenu';
 import { Avatar } from './Avatar';
-import { getIconButtonHitSlop } from './IconButton';
-import { getInteractionTargetSize } from './interactionTarget';
 import { getUnreadNotificationAccessibilityLabel } from './navigationChrome';
 import { Text } from './Text';
 import { useAnimatedColorTransition } from './useAnimatedColorTransition';
@@ -76,8 +74,6 @@ const primaryItems = [
   ['followRequests', '팔로워 요청', UserRoundPlus],
   ['bookmarks', '북마크', Bookmark],
 ] as const satisfies readonly (readonly [NavigationDestination, string, LucideIcon])[];
-
-const compactHitSlop = getIconButtonHitSlop(44, getInteractionTargetSize(Platform.OS));
 
 type SidebarControlProps = {
   accessibilityLabel?: string;
@@ -381,7 +377,6 @@ function SidebarControl({
         selected: active,
       }}
       disabled={controlDisabled}
-      hitSlop={compact && compactHitSlop > 0 && !busy ? compactHitSlop : undefined}
       onBlur={() => setFocusVisible(false)}
       onFocus={(event) => {
         if (Platform.OS !== 'web') {

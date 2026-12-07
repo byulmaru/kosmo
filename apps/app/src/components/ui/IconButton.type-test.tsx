@@ -21,7 +21,7 @@ export function EveryToneAndFocusRingIsAccepted() {
       <IconButton accessibilityLabel="닫기" tone="overlay" focusRing="browser">
         ×
       </IconButton>
-      <IconButton accessibilityLabel="닫기" focusRing="outset" size={48} touchTarget="platform">
+      <IconButton accessibilityLabel="닫기" focusRing="outset" size={32} touchTarget={48}>
         ×
       </IconButton>
     </>

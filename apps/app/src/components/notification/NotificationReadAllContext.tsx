@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Platform } from 'react-native';
 import { graphql, useMutation } from 'react-relay';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/ToastProvider';
@@ -154,7 +153,6 @@ export function NotificationReadAllAction() {
       }}
       aria-busy={isMarkAllReadInFlight || undefined}
       disabled={isMarkAllReadInFlight || unreadIds.length === 0}
-      hitSlop={Platform.OS === 'web' ? undefined : 4}
       onPress={markAllRead}
       tone="secondary"
     >

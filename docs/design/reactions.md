@@ -19,7 +19,7 @@ Reaction Quick Picker는 현재 제공된 Reaction option을 빠르게 선택하
 ### 형태
 
 - Web option은 Figma Post Action Bar의 28px 밀도와 함께 사용할 수 있도록 32×32 CSS px의 둥근 사각형으로 정규화하며 radius는 12px이다. emoji는 20px, option 사이 gap과 panel padding은 각각 4px이다. border를 포함한 panel의 전체 높이는 약 42px이다.
-- Native Quick Picker selector는 현재 iOS·Android 모두 44 logical unit을 유지하므로 Android 48×48dp baseline을 아직 충족하지 않는다. 반면 Figma `__ReactionSummaryItem`과 PROD-752의 공용 `Tab` 기반 Profile filter는 iOS 44pt·Android 48dp layout box를 표현한다. 이 Figma source만으로 production runtime이 변경됐다고 보지 않으며, Native 출시 전 Quick Picker를 포함한 실제 target과 assistive technology·touch 동작을 별도로 검증한다.
+- Native Quick Picker selector도 Web과 같은 32×32 logical unit을 사용한다. Figma `__ReactionSummaryItem`의 iOS와 Android 변형은 이전 플랫폼별 높이를 표현하므로 production runtime의 기준이 아니며, Native 출시 전 Quick Picker를 포함한 실제 target과 assistive technology·touch 동작을 별도로 검증한다.
 - 바깥 컨테이너는 border가 있는 둥근 직사각형이며 radius는 16px이다.
 - option 자체에는 border를 표시하지 않는다.
 - 선택 여부는 border가 아니라 option 아래에 분리한 배경 layer로만 구분한다.
@@ -82,7 +82,7 @@ Full Reaction Picker는 게시글 반응 버튼에서 바로 열리며, Emoji 16
 - Post에 하나 이상의 Reaction이 있을 때만 요약 row를 표시한다. Reaction이 없으면 별도 빈 영역이나 zero-count Type을 표시하지 않는다.
 - standalone `반응` 제목은 표시하지 않는다.
 - count는 서버가 확정한 양수 값을 기준으로 표시하고 조회된 Profile 수로 다시 계산하지 않는다. 요청이 끝나기 전에는 사용자의 즉시 선택과 실패 시 복구를 보여 주기 위한 임시 count를 표시할 수 있으며, 요청이 끝나면 서버 count와 순서로 수렴한다. 표시 순서는 Product가 정한 Type 순서를 그대로 사용하며, Design System이나 `ReactionSummary`가 서버 순서와 count 내림차순과 선택 여부 중 하나를 임의로 적용하지 않는다.
-- Figma private source `__ReactionSummaryItem`은 `Platform=Web | iOS | Android`, `Item=Reaction | Selected | Overflow`를 제공한다. Web은 32px, iOS는 44pt, Android는 48dp 높이이며 모두 radius 12, emoji 20px, count 14px, 내부 gap 4px, 좌우 padding 8px을 사용한다. 현재 production runtime 반영은 연결된 Product 이슈가 별도로 소유한다.
+- Figma private source `__ReactionSummaryItem`은 `Platform=Web | iOS | Android`, `Item=Reaction | Selected | Overflow`를 제공한다. Figma 변형별 높이는 Web 32px, iOS 44pt, Android 48dp이며 production은 모든 플랫폼에서 32px을 쓴다. 모두 radius 12, emoji 20px, count 14px, 내부 gap 4px, 좌우 padding 8px을 사용한다. 현재 production runtime 반영은 연결된 Product 이슈가 별도로 소유한다.
 - 요약 row의 token은 Profile 목록을 여는 control이 아니라 해당 Type의 Reaction을 추가·삭제하는 toggle이다. 선택 상태, pending, error와 disabled 상태는 Quick Picker와 같은 기준으로 표시한다.
 - 선택된 token은 Quick Picker와 동일하게 이모지·count와 분리한 `primary` 배경 layer를 70% opacity로 표시하고, pressed 상태에서는 `primaryHover`를 사용한다. 이모지와 count는 100% opacity를 유지한다.
 - 이미 다른 사용자가 남겨 둔 token도 선택한 Profile의 Reaction이 없으면 추가하고, 있으면 삭제한다. 조작 직후 선택 상태와 count를 반영하고, 해당 조작이 실패하면 그 조작만 복구한다.
@@ -136,7 +136,7 @@ Full Reaction Picker는 게시글 반응 버튼에서 바로 열리며, Emoji 16
 
 - `ReactionSelector`는 Quick Picker의 플랫폼별 시각 표현만 담당한다.
 - `FullReactionPicker`는 Unicode 검색·category 탐색과 Web dialog·Mobile sheet 표현을 담당한다. Web에서 Full Picker를 여는 쪽이 trigger와 열림 상태를 가지고, 같은 trigger와 `Escape`와 바깥 클릭으로 닫기와 trigger focus 복원을 연결한다. custom reaction의 asset·데이터와 그 조회는 담당하지 않는다.
-- Figma private source `__ReactionSummaryItem`은 Web 32px·iOS 44pt·Android 48dp의 reaction, selected, `+N` item 표현을 담당한다.
+- Figma private source `__ReactionSummaryItem`은 reaction, selected, `+N` item 표현을 담당하며 production 높이는 모든 플랫폼에서 32px이다.
 - `ReactionSummary`는 Product가 정한 순서의 입력을 한 줄 width-fit으로 조합하고, `Ellipsis` 또는 `+N`의 항상 도달 가능한 People 진입점을 표시한다. 표시 상한과 정렬 정책은 담당하지 않는다.
 - Reaction People route는 pill filter, Profile row의 reaction emoji, 기존 `ProfileListItem`·`FollowButton`을 쓴 Profile 목록, 추가 page 조회와 조회 오류를 담당한다. 별도 범용 modal shell이나 Reaction 전용 Profile identity row는 만들지 않는다.
 - `PostListItem`과 `PostLayout`은 일반·Quote·순수 Repost의 Reaction 대상 Post를 한 번 결정해 목록과 상세에 전달한다.
@@ -146,7 +146,7 @@ Full Reaction Picker는 게시글 반응 버튼에서 바로 열리며, Emoji 16
 
 - Storybook interaction에서 Web option의 exact 32×32px, 20px emoji, 16×16px spinner와 2px stroke, 70% selected 배경, 오류 재시도와 disabled 시 미렌더링을 검증한다.
 - Full Picker는 8 source variants, Web dialog와 Mobile 480·720 sheet geometry, 검색 결과 없음과 spinner-only Loading, reduced-motion 정적 대체를 검증한다. 실제 focus·dismiss·safe area·keyboard·screen reader 동작은 Figma 완료와 분리해 runtime에서 검증한다.
-- Reaction 요약은 Web 32px·iOS 44pt·Android 48dp item geometry, standalone 제목 제거, Quick Picker와 공유하는 selected·pending·error 상태를 검증한다.
+- Reaction 요약은 모든 플랫폼에서 같은 32px item geometry, standalone 제목 제거, Quick Picker와 공유하는 selected·pending·error 상태를 검증한다.
 - 타임라인 `PostListItem`의 실제 content column인 Mobile 298px과 Center Web 524px에서 모든 Type과 `Ellipsis`가 들어가면 전체 token과 `Ellipsis`를 표시하는지, 그렇지 않으면 `+N` 폭을 먼저 예약한 뒤 완전히 들어가는 token만 Product 순서로 표시하는지 검증한다. `N`이 숨겨진 Type 수인지, wrap·horizontal scroll·부분 clipping이 없는지도 함께 확인한다. detail `PostLayout`의 390px·600px full-width row는 별도 화면으로 확인한다. viewer-selected 저빈도 Type 표본은 후보 표시일 뿐 정렬 규칙이나 표시 상한으로 해석하지 않는다.
 - 요청 처리 중 선택·count의 즉시 반영, 0→1·1→0 전이와 zero-count row 제거, 성공 뒤 서버가 확정한 선택·count·순서로의 수렴, 실패한 조작만 복구, Type별 동시 조작·재시도, 선택 Profile 전환 시 이전 결과 격리를 검증한다.
 - 일반·Quote는 own Post ID, 순수 Repost는 source Post ID를 목록과 상세 각각에서 사용하는지 검증한다.
@@ -154,4 +154,4 @@ Full Reaction Picker는 게시글 반응 버튼에서 바로 열리며, Emoji 16
 - Reaction People route의 Back header, 양수 count pill 순서, 기본 선택, collapsed `앞 6개 + +N`, selected-outside-top-six 보존, expanded 전체 Type, item emoji, `ProfileListItem`의 팔로우·팔로잉·요청됨 상태, Profile 사이 separator, pagination·최초/추가 조회 재시도와 Profile별 목록 격리를 검증한다.
 - 390px Mobile, 1024px Compact Web, 1440px Full Web에서 전용 route가 기존 shell 계약을 유지하는지 검증한다. Full Web은 `RightRail`, Mobile은 `BottomTabBar`를 보존하고 route 안에는 modal chrome이 없어야 한다.
 - 320px, 390px, 600px Web viewport에서 Full Picker가 trigger에 붙고 viewport 안에 머물며 빠른 반응과 전체 목록에 접근 가능한지 실제 관찰한다. 요약 row는 같은 viewport에서 scroll 대신 한 줄 width-fit과 항상 도달 가능한 trailing People control을 유지하고, overflow가 있을 때만 이를 `+N`으로 표시해야 한다.
-- 자동 검증과 Web runtime 관찰을 분리해 기록한다. iOS·Android runtime은 이번 Web 우선 범위의 완료 증거가 아니며 Native 출시 전 44pt·48dp target과 assistive technology 동작을 별도로 관찰한다.
+- 자동 검증과 Web runtime 관찰을 분리해 기록한다. iOS와 Android runtime은 이번 Web 우선 범위의 완료 증거가 아니며 Native 출시 전 target과 assistive technology 동작을 별도로 관찰한다.

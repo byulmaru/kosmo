@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useReducedMotion, useTheme } from '@/theme/ThemeProvider';
 import { borderWidths, colors, radius } from '@/theme/tokens';
-import { getInteractionTargetSize } from './interactionTarget';
+import { INTERACTION_TARGET_SIZE } from './interactionTarget';
 import { surfaceBorderColorKeys, surfaceToneColorKeys } from './Surface';
 import { useAnimatedColorTransition } from './useAnimatedColorTransition';
 import type { ReactNode, Ref } from 'react';
@@ -11,8 +11,8 @@ import type { LayoutStyle } from '@/theme/layoutStyle';
 import type { SurfaceBorder, SurfaceTone } from './Surface';
 
 export type IconButtonPixelSize = 32 | 36 | 40 | 44 | 48;
-export type IconButtonSize = 'platform' | IconButtonPixelSize;
-export type IconButtonTarget = IconButtonSize;
+export type IconButtonSize = IconButtonPixelSize;
+export type IconButtonTarget = IconButtonPixelSize;
 export type IconButtonTone = 'default' | 'scrim' | 'inverse' | 'overlay';
 export type IconButtonFocusRing = 'browser' | 'outset' | 'none';
 
@@ -23,71 +23,9 @@ export function getIconButtonHitSlop(
   return Math.max(0, (effectiveTargetSize - renderedTargetSize) / 2);
 }
 
-// 웹은 시각 크기와 무관하게 플랫폼 최소 크기를 레이아웃으로 잡고, 네이티브는 레이아웃을
-// 시각 크기 이상으로만 두고 부족한 터치 영역은 hitSlop으로 채운다. 웹 hitSlop은 겹치는 영역을
-// 다른 컨트롤과 나누므로 쓰지 않는다.
-export function getIconButtonGeometry(
-  platform: string,
-  size: number,
-  target: number | undefined,
-): { layoutSize: number; minimumHitSlop: number } {
-  const platformTargetSize = getInteractionTargetSize(platform);
-  const layoutSize = Math.max(size, target ?? size);
-
-  if (platform === 'web') {
-    return { layoutSize: Math.max(platformTargetSize, layoutSize), minimumHitSlop: 0 };
-  }
-
-  return {
-    layoutSize,
-    minimumHitSlop: Math.max(0, (platformTargetSize - layoutSize) / 2),
-  };
-}
-
-// 시각 요소를 터치 영역 가장자리에서 inset만큼 띄울 때, 터치 영역이 플랫폼 최소 크기보다
-// 작아지지 않도록 시각 요소의 inset을 줄인다.
-export function getIconButtonOverlayGeometry(
-  platform: string,
-  visualSize: number,
-  visualInset: number,
-): { targetInset: number; targetSize: number; visualInset: number } {
-  const targetSize = Math.max(getInteractionTargetSize(platform), visualSize);
-  const targetInset = Math.max(0, visualInset - (targetSize - visualSize) / 2);
-
-  return {
-    targetInset,
-    targetSize,
-    visualInset: visualInset - targetInset,
-  };
-}
-
-export const ICON_BUTTON_TARGET_SIZE = getInteractionTargetSize(Platform.OS);
+export const ICON_BUTTON_TARGET_SIZE = INTERACTION_TARGET_SIZE;
 
 const DROP_SHADOW = 'drop-shadow(0 1px 2px rgba(0, 0, 0, 0.9))';
-
-function resolveSize(platform: string, size: IconButtonSize): number {
-  return size === 'platform' ? getInteractionTargetSize(platform) : size;
-}
-
-function mergeHitSlop(
-  hitSlop: PressableProps['hitSlop'],
-  minimumHitSlop: number,
-): PressableProps['hitSlop'] {
-  if (hitSlop == null && minimumHitSlop === 0) {
-    return hitSlop;
-  }
-
-  if (typeof hitSlop === 'number') {
-    return Math.max(hitSlop, minimumHitSlop);
-  }
-
-  return {
-    bottom: Math.max(hitSlop?.bottom ?? 0, minimumHitSlop),
-    left: Math.max(hitSlop?.left ?? 0, minimumHitSlop),
-    right: Math.max(hitSlop?.right ?? 0, minimumHitSlop),
-    top: Math.max(hitSlop?.top ?? 0, minimumHitSlop),
-  };
-}
 
 export type IconButtonProps = Omit<
   PressableProps,
@@ -218,7 +156,7 @@ export function IconButton({
   hitSlop,
   onBlur,
   onFocus,
-  size = 'platform',
+  size = INTERACTION_TARGET_SIZE,
   style,
   touchTarget,
   tone = 'default',
@@ -234,9 +172,7 @@ export function IconButton({
   }, [buttonDisabled]);
 
   const onMedia = tone === 'inverse' || tone === 'overlay';
-  const visualSize = resolveSize(Platform.OS, size);
-  const targetSize = touchTarget === undefined ? undefined : resolveSize(Platform.OS, touchTarget);
-  const { layoutSize, minimumHitSlop } = getIconButtonGeometry(Platform.OS, visualSize, targetSize);
+  const layoutSize = Math.max(size, touchTarget ?? size);
   const webFocusRing = Platform.OS === 'web' && !onMedia ? focusRing : 'browser';
   // outset 링을 시각 요소에 그리므로 Pressable 기본 outline은 겹치지 않게 끈다.
   const suppressPressableOutline = webFocusRing !== 'browser';
@@ -261,7 +197,7 @@ export function IconButton({
       accessibilityRole={accessibilityRole}
       accessibilityState={{ ...accessibilityState, disabled: buttonDisabled }}
       disabled={buttonDisabled}
-      hitSlop={mergeHitSlop(hitSlop, minimumHitSlop)}
+      hitSlop={hitSlop}
       onBlur={handleBlur}
       onFocus={handleFocus}
       ref={controlRef}
@@ -300,7 +236,7 @@ export function IconButton({
             hovered={hovered}
             pressed={state.pressed}
             ring={ring}
-            size={visualSize}
+            size={size}
             tone={tone}
           >
             {content}

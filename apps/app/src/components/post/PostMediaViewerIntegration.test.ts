@@ -713,16 +713,13 @@ describe('Post Media Viewer Host production wiring', () => {
     assert.deepEqual(pressable('원문 더 보기').props.accessibilityState, { expanded: false });
   });
 
-  it('Compact 원문 토글은 Native 플랫폼 최소 target을 유지한다', async () => {
+  it('Compact 원문 토글은 모든 플랫폼에서 같은 target을 쓴다', async () => {
     const post = storyPost('compact-toggle-target', 'compact-toggle-target-content');
     post.content!.bodyText = Array.from({ length: 4 }, (_, index) => `${index + 1}번째 줄`).join(
       '\n',
     );
 
-    for (const [os, targetSize] of [
-      ['ios', 44],
-      ['android', 48],
-    ] as const) {
+    for (const os of ['web', 'ios', 'android'] as const) {
       platform.OS = os;
       await renderHost(
         createElement(PostLayout, {
@@ -742,8 +739,8 @@ describe('Post Media Viewer Host production wiring', () => {
           {},
           ...(Array.isArray(toggle.props.style) ? toggle.props.style : [toggle.props.style]),
         );
-        assert.equal(style.minHeight, targetSize);
-        assert.equal(style.minWidth, targetSize);
+        assert.equal(style.minHeight, 44);
+        assert.equal(style.minWidth, undefined);
         await act(async () => toggle.props.onPress());
       }
 

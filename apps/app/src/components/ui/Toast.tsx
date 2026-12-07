@@ -1,4 +1,4 @@
-import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useElevation, useTheme } from '@/theme/ThemeProvider';
 import { breakpoints, radius, space, textStyles } from '@/theme/tokens';
 
@@ -31,7 +31,6 @@ export function Toast({ message, action, tone }: ToastProps) {
       {action ? (
         <Pressable
           accessibilityRole="button"
-          hitSlop={Platform.OS === 'android' ? 2 : undefined}
           onPress={() => action.onPress()}
           style={styles.action}
         >

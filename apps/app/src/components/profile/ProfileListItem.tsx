@@ -1,4 +1,3 @@
-import { Platform } from 'react-native';
 import { graphql, useFragment } from 'react-relay';
 import { FollowButton } from './FollowButton';
 import { ProfileListItemRow } from './ProfileListItemRow';
@@ -41,13 +40,7 @@ export function ProfileListItem({
       showBio={showBio}
       style={style}
     >
-      <FollowButton
-        profile={data}
-        style={{
-          flexShrink: 0,
-          marginVertical: Platform.OS === 'android' ? -4 : Platform.OS === 'ios' ? -2 : 0,
-        }}
-      />
+      <FollowButton profile={data} style={{ flexShrink: 0 }} />
     </ProfileListItemRow>
   );
 }

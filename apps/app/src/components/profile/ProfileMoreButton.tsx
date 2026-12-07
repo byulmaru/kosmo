@@ -28,7 +28,6 @@ export function ProfileMoreButton({ controlRef, disabled, expanded, onPress }: P
       focusRing="outset"
       onPress={onPress}
       size={40}
-      touchTarget="platform"
     >
       <MoreHorizontal
         color={disabled ? theme.stateDisabledForeground : theme.foregroundPrimary}

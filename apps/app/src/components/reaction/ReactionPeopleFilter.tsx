@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { getInteractionTargetSize } from '@/components/ui/interactionTarget';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { INTERACTION_TARGET_SIZE } from '@/components/ui/interactionTarget';
 import { Tab, TabList } from '@/components/ui/Tabs';
 import { useTheme } from '@/theme/ThemeProvider';
 import { borderWidths, fontFamilies, radius, space, textStyles } from '@/theme/tokens';
@@ -14,7 +14,6 @@ export type ReactionPeopleFilterProps = {
 };
 
 const collapsedEntryCount = 6;
-const toggleSize = getInteractionTargetSize(Platform.OS);
 
 export function ReactionPeopleFilter({
   entries,
@@ -98,9 +97,9 @@ const styles = StyleSheet.create({
     borderRadius: radius[8],
     borderWidth: borderWidths[1],
     flexShrink: 0,
-    height: toggleSize,
+    height: INTERACTION_TARGET_SIZE,
     justifyContent: 'center',
-    minWidth: toggleSize,
+    minWidth: INTERACTION_TARGET_SIZE,
     paddingHorizontal: space[8],
   },
   toggleLabel: {

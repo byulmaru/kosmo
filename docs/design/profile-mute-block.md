@@ -21,7 +21,7 @@ Profile에서 Mute·Block·해제를 실행하고 관리 목록과 제한된 Pro
   pending을 소유한 메뉴 항목으로 참여하며 더보기 메뉴와 trigger 전체를 소유하지 않는다. 승인된 Figma Target은 모든
   레이아웃에서 FollowButton 왼쪽 `16px` 간격의 `40×40` 원형 테두리 버튼이다. 메뉴 오른쪽 위를 trigger
   오른쪽 위에 맞춰 겹치게 두고 왼쪽·아래로 펼친다. viewport 경계에서는 위치·방향을 보정한다.
-  Native 입력 target은 iOS 최소 `44pt`, Android 최소 `48dp`를 확보한다. Native 실기기 검증은 별도다.
+  Native 입력 target도 Web과 같은 크기를 쓴다. Native 실기기 검증은 별도다.
   게시글은 기존 더보기 메뉴의 링크 복사·작성자 뮤트·작성자 차단을 이 순서로 합성하고 메뉴 배치를 유지한다.
   차단 항목의 패턴 합성은 2026-09-08 사용자 검토에 따른다.
   Profile/Post 합성 메뉴는 기존 차단·뮤트 메뉴와 같은 ActionMenu·ProfileMoreButton 및 Web 최소 폭 160px을 사용한다.
@@ -175,8 +175,8 @@ viewer 방향별 콘텐츠 정책은 위 계약을 따르며, 실제 화면에�
   Profile shell의 기존 공용 컴포넌트를 재사용한다. 이 흐름만을 위한 새 Toast나 범용 safety component를
   만들지 않는다.
 - Muted·Blocked 관리 목록의 loaded action은 `64px` ProfileListItem 안에서 공용 Default Secondary button을
-  `96×40px` Web visual로 사용한다. 별도 wrapper나 hitSlop을 추가하지 않으며 Native는 공용 Button의
-  iOS `44pt`·Android `48dp` 최소 높이를 그대로 사용한다.
+  `96×40px` Web visual로 사용한다. 별도 wrapper나 hitSlop을 추가하지 않으며 Native도 공용 Button의
+  Web과 같은 높이를 그대로 사용한다.
 - 확인은 공용 [`ConfirmationContent`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=5103-15173)를
   사용한다. Mute는 `Tone=Primary`, Block·Unblock은 `Tone=Danger`이며 각 action의 `Idle|Pending`에서 같은 제목·설명·action
   label을 유지한다.
@@ -196,8 +196,8 @@ viewer 방향별 콘텐츠 정책은 위 계약을 따르며, 실제 화면에�
 - `VolumeOff`는 보이는 Mute 상태 문장을 보조하는 장식 아이콘이다. production runtime은 같은 Mute 상태를
   보조 기술에 프로그램적으로 전달하고 아이콘에 중복 이름을 부여하지 않는다. `뮤트 해제`는 navigation
   Link가 아닌 local button action으로 구현하고 그 이름을 그대로 제공한다. Web 시각 target은 내용 너비와
-  높이 `32`를 사용하며, Native 실제 입력 target은 시각 geometry를 바꾸지 않고 iOS `44×44 pt`, Android
-  `48×48 dp`를 충족하되 인접한 Connections action과 겹치지 않게 한다.
+  높이 `32`를 사용하며, Native 실제 입력 target도 같은 크기를 쓰며
+  인접한 Connections action과 겹치지 않게 한다.
 - 확인 UI는 제목, 결과 설명, `취소`와 확정 action, 안전한 초기 focus, modal 의미와 Web `Escape`·Native back
   동작을 제공한다.
 - Toast는 기존 공용 host의 체류시간·교체·safe area·보조 기술 announcement 계약을 그대로 사용한다.
@@ -286,7 +286,7 @@ Mute 관리 목록과 동일하게 `Profile.relativeHandle`을 사용한다. Mut
   [Compact 1024](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6316-25102),
   [Full 1440](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6316-25582)을 참고한다.
   행은 64px, 표시 이름은 `UI/Label/M`, 핸들은 `UI/Copy/S`이며 해제 버튼은 모든 Web viewport에서 `96×40`이다.
-  Native는 폭 96과 공용 Button 자체의 최소 높이 iOS 44pt·Android 48dp를 사용한다.
+  Native도 폭 96과 공용 Button 자체의 Web과 같은 높이를 사용한다.
   별도 wrapper·hitSlop 보정은 두지 않는다. Figma 정렬은 리뷰어가 후속으로 진행한다.
 - 실제 action을 전제로 하는 확인·성공·실패·pending·focus 수명 검증은 PROD-823의 action 구현과 함께 완료한다.
   Profile·Settings 신규 UI 조립과 교체 회귀는 PROD-917이 소유한다.

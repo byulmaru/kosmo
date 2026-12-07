@@ -1,9 +1,9 @@
 import { Ellipsis } from 'lucide-react-native';
 import { useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { PostDetailBackground } from '@/components/post/PostDetailBackground';
 import { NavigationLink } from '@/components/shell/NavigationLink';
-import { getInteractionTargetSize } from '@/components/ui/interactionTarget';
+import { INTERACTION_TARGET_SIZE } from '@/components/ui/interactionTarget';
 import { PressableSurface } from '@/components/ui/PressableSurface';
 import { StateView } from '@/components/ui/StateView';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -39,8 +39,6 @@ const copy = {
   errorTitle: '반응을 불러오지 못했어요',
   loadingTitle: '반응 요약을 불러오는 중입니다.',
 } as const;
-
-const summaryControlSize = getInteractionTargetSize(Platform.OS);
 
 export function ReactionSummary({
   disabled = false,
@@ -294,7 +292,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexShrink: 0,
     gap: spacing.xs,
-    height: summaryControlSize,
+    height: INTERACTION_TARGET_SIZE,
     justifyContent: 'center',
     paddingHorizontal: spacing.sm,
     position: 'relative',
@@ -315,7 +313,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   entryEmoji: { fontSize: 20, lineHeight: 24 },
-  ellipsisControl: { width: summaryControlSize },
+  ellipsisControl: { width: INTERACTION_TARGET_SIZE },
   measurementLayer: {
     flexDirection: 'row',
     left: 0,
@@ -330,9 +328,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     flexShrink: 0,
-    height: summaryControlSize,
+    height: INTERACTION_TARGET_SIZE,
     justifyContent: 'center',
-    minWidth: summaryControlSize,
+    minWidth: INTERACTION_TARGET_SIZE,
     paddingHorizontal: spacing.sm,
   },
   moreLabel: {

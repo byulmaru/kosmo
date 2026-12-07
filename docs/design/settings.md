@@ -435,8 +435,8 @@ border의 네 변을 구분선에 가리지 않고 표시한다. 기존 색상 �
   전달한다. 확인·download 중에는 selector를 중복 실행할 수 없고, 취소·현재 channel 재선택은 별도
   announcement나 상태 변경을 만들지 않는다. Web `/settings/info`는 세 policy link 다음에 `오픈소스 라이선스`,
   `개발 정보` entrypoint 순서를 유지한다. Native `/settings/developer`의 optional 오류 행은 오류가 있을 때만 읽힌다.
-- Web target은 [accessibility.md](./accessibility.md)의 24×24 CSS px minimum과 공식 예외를 따르고, iOS는
-  기본 44×44pt, Android는 48×48dp touch target을 사용한다.
+- Web target은 [accessibility.md](./accessibility.md)의 24×24 CSS px minimum과 공식 예외를 따르고, Native도
+  Web과 같은 크기의 target을 사용한다.
 - Web 자동화 결과를 Android·iOS screen reader, font scaling과 touch target 검증의 대체 증거로 사용하지
   않는다.
 
@@ -509,8 +509,8 @@ SearchField는 공용 `TextField`와 `IconButton`을 합성한다. Playground는
 - SearchField는 TextField의 44px 높이·테마·focus ring을 재사용하며 Empty/Filled와
   Default/Focused/Disabled를 표현한다. Filled라도 disabled이면 clear를 숨긴다. Focused는 실제 입력
   focus로만 도달하며 테스트 전용 상태 값을 추가하지 않는다. Web 입력은 `searchbox`, Native 입력은
-  `search` 접근성 역할을 사용한다. clear는 선택 상태가 없는 버튼이며 기존 IconButton의 플랫폼 target
-  보정을 사용한다. 입력과 clear 동작은 Storybook Actions로 각각 관찰한다.
+  `search` 접근성 역할을 사용한다. clear는 선택 상태가 없는 버튼이며 기존 IconButton의 target을 모든
+  플랫폼에서 같게 사용한다. 입력과 clear 동작은 Storybook Actions로 각각 관찰한다.
 - `SearchToolbar`는 별도의 toolbar다. 기존 48px 입력·Filled+Disabled의 비활성 clear 표시와
   leading action·route focus lifecycle을 유지한다. SearchField로 rename하거나 치환하지 않는다.
 - Light/Dark는 공용 toolbar로 전환한다. 대표 상태는 disabled Off/On, Empty/Filled, 긴 label/value를
@@ -534,7 +534,7 @@ Checkbox와 SegmentedControl은 실제 Settings route나 저장 정책에 연결
 
 - Checkbox는 `false`·`true`·`mixed` checked 상태와 필수 accessible name을 제공한다. `mixed`는
   indeterminate/group summary 전용이며 activation은 `true`를 요청한다. 32×32 root와 20×20 indicator를
-  유지하고 Native host 자체는 iOS 44×44pt·Android 48×48dp target을 제공한다.
+  유지하고 Native host도 같은 32×32 target을 사용한다.
 - SegmentedControl은 2–4개 option만 받고, 유효하지 않은 선택값도 첫 option으로
   정규화해 정확히 하나의 radio를 선택한다. Web은 선택 항목 하나만 Tab stop으로 두고 방향키가 focus와
   선택을 함께 순환 이동한다. 320px × 48px root 안에서 option은 같은 폭을 나누고 긴 label은 줄인다.

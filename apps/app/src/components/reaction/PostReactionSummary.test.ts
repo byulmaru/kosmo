@@ -49,7 +49,7 @@ mockModule('@/components/shell/NavigationLink', {
     ),
 });
 mockModule('@/components/ui/IconButton', { IconButton: 'IconButton' });
-mockModule('@/components/ui/interactionTarget', { getInteractionTargetSize: () => 44 });
+mockModule('@/components/ui/interactionTarget', { INTERACTION_TARGET_SIZE: 32 });
 mockModule('@/components/ui/StateView', { StateView: () => null });
 mockModule('@/theme/ThemeProvider', {
   useElevation: () => ({ overlay: {} }),

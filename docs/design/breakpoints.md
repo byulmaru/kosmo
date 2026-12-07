@@ -138,8 +138,8 @@ rail의 `44×44px` icon-only target과 `Ellipsis` utility 표현은 이 행 geom
   시각 영역은 `72x32`, `primary` 배경, `radius.sm`, SUIT 14px bold의 `편집` label을 사용한다. 현재 production
   Profile 요약에는 그 thumbnail visual이 없으므로 PROD-660은 action만 예약 좌표에 복원하며 thumbnail
   visual·data·전환 interaction은 추가하지 않는다.
-- Web pointer target은 시각 영역과 같은 `72x32 CSS px`로 유지한다. iOS와 Android에서는 시각 영역을 키우지
-  않고 각각 최소 `44pt`, `48dp` 높이의 투명 입력 slot 중앙에 배치한다.
+- target은 시각 영역과 같은 `72x32`로 모든 플랫폼에서 유지한다. iOS와 Android에서도 시각 영역을 키우지
+  않고 투명 입력 slot을 두지 않는다.
 - action은 canonical `/profile-edit` route를 열고 accessible name `프로필 편집`을 제공한다. `/profile-edit`가
   현재 route이면 page-current semantics를 노출하되 노란 button의 시각 geometry는 바꾸지 않는다.
 - mobile drawer에서 실행하면 기존 guarded forward navigation을 거쳐 drawer를 닫는다. 별도 modal이나 주요

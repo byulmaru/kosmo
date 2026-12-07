@@ -1653,13 +1653,9 @@ describe('PostMediaViewerSurface', () => {
     );
   });
 
-  it('상태 action은 104x40 visual을 플랫폼별 accessible target 안에 둔다', async () => {
+  it('상태 action은 104x40 visual을 모든 플랫폼에서 같은 target으로 둔다', async () => {
     try {
-      for (const [platform, targetHeight] of [
-        ['web', 40],
-        ['ios', 44],
-        ['android', 48],
-      ] as const) {
+      for (const platform of ['web', 'ios', 'android'] as const) {
         mockPlatform.OS = platform;
 
         await render({ viewState: 'error' });
@@ -1667,7 +1663,7 @@ describe('PostMediaViewerSurface', () => {
 
         assert.equal(action.props.hitSlop, undefined);
         assert.deepEqual(pick(resolveStyle(action.props.style), ['height', 'width']), {
-          height: targetHeight,
+          height: 40,
           width: 104,
         });
         assert.deepEqual(

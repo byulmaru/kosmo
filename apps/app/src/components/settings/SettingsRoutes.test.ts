@@ -785,7 +785,7 @@ describe('Settings routes', () => {
     assert.deepEqual(dismissedToPaths, ['/settings']);
   });
 
-  it('Android detail back action은 44dp layout과 hit slop으로 48dp target을 제공한다', async () => {
+  it('Android detail back action은 44dp target을 추가 hit slop 없이 제공한다', async () => {
     platform = 'android';
     await renderRoute('/settings/profile', SettingsProfileRoute);
 
@@ -802,7 +802,7 @@ describe('Settings routes', () => {
     assert.equal(style.minHeight, 44);
     assert.equal(style.minWidth, 44);
     assert.equal(style.width, 44);
-    assert.deepEqual(back.props.hitSlop, { bottom: 2, left: 2, right: 2, top: 2 });
+    assert.equal(back.props.hitSlop, undefined);
     await act(async () => back.props.onPress());
     assert.deepEqual(dismissedToPaths, ['/settings']);
   });

@@ -49,7 +49,6 @@ export type PostComposerMediaItemsTargetProps =
 const itemSize = 156;
 const actionVisualSize = 32;
 const statusVisualHeight = 28;
-const statusTargetHeight = Platform.select({ android: 48, ios: 44, default: statusVisualHeight });
 
 export function PostComposerMediaItemsTarget({
   compact = false,
@@ -407,7 +406,7 @@ const styles = StyleSheet.create({
   },
   statusTarget: {
     alignItems: 'center',
-    height: statusTargetHeight,
+    height: statusVisualHeight,
     justifyContent: 'center',
   },
   statusVisual: {

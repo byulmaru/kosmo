@@ -90,11 +90,6 @@ mockModule('react-relay', {
 });
 mockModule('@/components/ui/IconButton', {
   getIconButtonHitSlop: () => 0,
-  getIconButtonOverlayGeometry: () => ({
-    targetInset: 0,
-    targetSize: 48,
-    visualInset: 0,
-  }),
   IconButton: 'IconButton',
 });
 mockModule('@/components/ui/TextField', { TextField: 'TextField' });

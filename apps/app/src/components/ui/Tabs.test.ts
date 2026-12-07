@@ -289,21 +289,7 @@ test('Underline Tabs use the canvas background across platforms', () => {
     platformOS = platform;
     const renderer = renderTab('underline');
     const list = renderer.root.findByProps({ accessibilityRole: 'tablist' });
-    assert.equal(
-      flattenStyle(list.props.style).backgroundColor,
-      platform === 'android' ? 'transparent' : 'canvas',
-    );
-    if (platform === 'android') {
-      assert.equal(
-        renderer.root
-          .findAllByType(ViewHost)
-          .map(({ props }) => flattenStyle(props.style))
-          .find(
-            ({ height, position, top }) => height === 44 && position === 'absolute' && top === 0,
-          )?.backgroundColor,
-        'canvas',
-      );
-    }
+    assert.equal(flattenStyle(list.props.style).backgroundColor, 'canvas');
   }
 });
 

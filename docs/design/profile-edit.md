@@ -191,8 +191,7 @@ DSN-45 Figma Candidate는 프로필 태그 다음에 `프로필 추가 정보`�
   header를 화면 전환 header로 사용하고 `PageHeader`가 safe-area inset을 적용한다. Native header는 viewport 전체 폭을 사용하며 편집 surface는
   최대 `600px`를 유지한다. 뒤로가기 action은 `44×44` layout target 안의 canonical `ArrowLeft` `24px`를 사용하고
   제목은 `UI/Heading/M`(`24/27.6/700`)으로 좌우 `80px` side slot 안에서 정중앙에 두며, Web 저장 action은
-  `64×40`으로 같은 행 안에서 정렬한다. iOS·Android의 실제 입력 target은 공용 `IconButton`·`Button`의
-  `44pt`·`48dp` 보정을 유지한다. navigation divider는 공용 `PageHeader`의 `border/subtle` `1px`을 사용한다.
+  `64×40`으로 같은 행 안에서 정렬한다. iOS와 Android의 실제 입력 target도 Web과 같은 공용 `IconButton`·`Button` 크기를 사용한다. navigation divider는 공용 `PageHeader`의 `border/subtle` `1px`을 사용한다.
 - navigation header와 screen fill은 `background/canvas`, title과 back icon은 `foreground/primary`를 사용한다.
 - header 이미지 변경 영역은 surface 폭을 기준으로 `aspect-ratio: 3 / 1`을 적용한다. 따라서 `600px`
   중앙 surface에서는 `600×200`, `390px` mobile에서는 `390×130`이며 임의 폭 `W`에서는 높이가
@@ -215,9 +214,8 @@ DSN-45 Figma Candidate는 프로필 태그 다음에 `프로필 추가 정보`�
 
 ## 접근성과 상태 표현
 
-- Profile Tag 제거 action은 시각 크기 `32×32`를 유지하면서 실제 입력 target을 Web `32×32 CSS px`, iOS
-  `44×44 pt`, Android `48×48 dp`로 제공한다. 공용 component가 시각 geometry와 platform별 입력 target을
-  분리해 compact rhythm과 각 플랫폼 접근성 기준을 함께 지킨다.
+- Profile Tag 제거 action은 시각 크기 `32×32`를 유지하면서 실제 입력 target도 모든 플랫폼에서
+  `32×32`로 같다. 공용 component가 같은 크기를 쓰므로 compact rhythm과 WCAG 2.2 AA 24px 기준을 함께 지킨다.
 - text action은 최소 높이 `36`을 기준으로 한다.
 - 저장, 태그 제거와 header·avatar 각각의 이미지 전체 button은 대상과 상태를 포함한 accessibility label/state를
   제공한다. camera icon은 접근성 tree에서 숨기고 preview button 하나만 focus target으로 노출한다.

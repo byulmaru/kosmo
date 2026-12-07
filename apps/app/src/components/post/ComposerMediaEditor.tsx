@@ -14,7 +14,7 @@ import {
   XIcon,
 } from 'lucide-react-native';
 import { useEffect, useRef } from 'react';
-import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFeatureFlag } from '@/components/FeatureFlagsContext';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
@@ -261,7 +261,6 @@ function EditorHeader({
         <Pressable
           accessibilityLabel="완료"
           accessibilityRole="button"
-          hitSlop={Platform.OS === 'android' ? 2 : undefined}
           onPress={onDone}
           style={({ pressed }) => [styles.mobileDone, pressed && styles.pressed]}
         >

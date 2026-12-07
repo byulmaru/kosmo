@@ -15,7 +15,7 @@ Banner는 시간이 지나면 사라지는 Toast나 의미가 정해진 Info·Su
 - 메시지는 `foreground/primary`의 `UI/Copy/L` 본문이다. 한 줄 제목으로 승격하지 않고, 가용 폭에서 자연스럽게 줄바꿈해 전체 내용을 표시한다.
 - 선택적 장식 icon은 `20px`, stroke `2`, `foreground/secondary`를 사용한다. 배경·badge나 고정된 icon slot을 추가하지 않는다.
 - 선택적 action은 소비처가 제공한다. Primary action의 색과 interaction은 Banner가 아니라 사용된 action control이 소유한다.
-- 선택적 닫기 control은 공용 `IconButton`의 색상, focus, interaction과 platform target 계약을 따른다.
+- 선택적 닫기 control은 공용 `IconButton`의 색상, focus, interaction과 target 계약을 따른다.
 
 ## Storybook 예시
 

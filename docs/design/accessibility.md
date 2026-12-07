@@ -28,12 +28,12 @@ Android·iOS 같은 Native App에는 WCAG를 Web과 같은 방식으로 직접 �
 
 WCAG2ICT는 비규범적 W3C Group Note이며 개별 성공 기준의 Native 적용 여부를 대신 결정하지 않는다. Native App의 접근성을 전부 보장하거나 별도의 플랫폼 요구사항을 대체하는 기준으로 사용하지 않는다.
 
-| Surface    | 해석·플랫폼 기준                         | 단위와 target 계약                                                                                                                                       |
-| ---------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| iOS·iPadOS | WCAG2ICT A·AA 매핑과 Apple HIG           | 보이는 glyph와 무관하게 기본 hit region은 44×44 pt를 사용한다. 더 작은 control은 Apple 지침과 컴포넌트별 근거·간격·runtime 검증이 있을 때만 예외로 둔다. |
-| Android    | WCAG2ICT A·AA 매핑과 Android 접근성 지침 | 보이는 glyph와 무관하게 touch target은 48×48 dp 이상을 기본으로 한다.                                                                                    |
+| Surface    | 해석·플랫폼 기준   | 단위와 target 계약                                                                                                                                           |
+| ---------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| iOS·iPadOS | WCAG2ICT A·AA 매핑 | Web과 같은 target 크기를 사용한다. 최소는 WCAG 2.2 AA SC 2.5.8의 24×24이고 디자인 시스템 최소 interaction target은 32다. Apple HIG의 44pt는 강제하지 않는다. |
+| Android    | WCAG2ICT A·AA 매핑 | Web과 같은 target 크기를 사용한다. 최소는 WCAG 2.2 AA SC 2.5.8의 24×24이고 디자인 시스템 최소 interaction target은 32다. Android의 48dp는 강제하지 않는다.   |
 
-CSS px, pt, dp는 서로 다른 플랫폼 단위다. 저장소의 공통 목표가 A·AA라는 이유로 Web과 Native App의 target 숫자를 하나로 통일하지 않는다. 실제 Android·iOS binary는 각 Native 기준으로 평가한다.
+2026-12-07 결정에 따라 interactive 크기는 모든 플랫폼에서 같고 Web 값을 기준으로 한다. 플랫폼별 최소 target(iOS 44pt, Android 48dp)은 강제하지 않으며, 컴포넌트 크기는 플랫폼 분기 없이 하나의 값만 둔다.
 
 ## 디자인·구현 점검 순서
 
@@ -74,7 +74,7 @@ PROD-1043의 loading consumer는 정상 모드에서 플랫폼 indicator의 acce
 - 16·20·24 크기의 glyph를 더 큰 target 안에 배치할 수 있다. target을 키운다는 이유로 glyph나 배경을 같은 크기로 확대하지 않는다.
 - hit slop이나 별도 interaction layer로 target을 확장할 때 인접한 서로 다른 action target과 겹치지 않게 한다. 서로 다른 target이 겹치면 겹친 영역은 각 target의 유효 크기로 계산하지 않는다.
 - 시각적으로 조밀한 row를 만들 때도 focus indicator, pressed·selected·disabled·busy 상태와 accessible name을 보존한다.
-- Native에서 visual control을 작게 유지하더라도 iOS·Android의 실제 hit/touch target과 assistive technology focus 경계는 플랫폼 기준을 충족해야 한다.
+- Native에서 visual control을 작게 유지하더라도 iOS와 Android의 실제 hit/touch target은 Web과 같은 크기이며 WCAG 2.2 AA 24px 이상이어야 하고, assistive technology focus 경계도 확인한다.
 
 ## 컴포넌트별 계약과 예외
 
@@ -86,10 +86,9 @@ PROD-1043의 loading consumer는 정상 모드에서 플랫폼 indicator의 acce
 library에 종속하지 않고 icon, glyph, 짧은 기호 문자 또는 loading indicator를 content로 받을 수 있으며,
 실제 interactive element가 button role, 필수 accessible name과 현재 상태를 소유한다.
 
-- 최소 interaction target은 Web `32×32 CSS px`, iOS `44×44 pt`, Android `48×48 dp`다. 컴포넌트별로
-  더 큰 target을 사용할 수 있지만 public target override, caller style 또는 `hitSlop`으로 이 floor를
-  낮출 수 없다. Web은 실제 interactive element가 floor를 소유하고, Native는 기존 layout box를 유지해야 할 때
-  부족분을 공용 `hitSlop`으로 보충할 수 있다.
+- 최소 interaction target은 모든 플랫폼에서 `32×32`다. 컴포넌트별로
+  더 큰 target을 사용할 수 있지만 public target override나 caller style로 이 floor를
+  낮출 수 없다. 실제 interactive element가 floor를 소유하며 Native도 `hitSlop`으로 floor를 채우지 않는다.
 - 보이는 glyph·background·control geometry와 interaction target은 분리한다. target을 확대해도 기존 surface의
   glyph 크기, visual box, 배치, 색상, focus 표시와 pressed·disabled feedback을 바꾸지 않는다.
 - Web target은 렌더된 interactive element에서 pointer와 keyboard focus로 검증할 수 있어야 하며, React Native
@@ -133,10 +132,10 @@ library에 종속하지 않고 icon, glyph, 짧은 기호 문자 또는 loading 
 
 ### Post Action Bar의 플랫폼별 target
 
-Post Action Bar는 모든 플랫폼에서 28 logical unit visual row를 공유한다. Web actual target은 visual row를 위아래 4px씩 확장한다. PROD-936의 Native 적용은 이전 28pt·28dp 임시 target을 iOS 44pt·Android 48dp로 대체한다. exact geometry는 [post-action-bar.md](./post-action-bar.md)가 소유한다.
+Post Action Bar는 모든 플랫폼에서 28 logical unit visual row를 공유한다. Web actual target은 visual row를 위아래 4px씩 확장한다. Native는 Web과 같은 28 logical unit Bar 높이를 사용하고 iOS 44pt나 Android 48dp target을 별도로 만들지 않는다. exact geometry는 [post-action-bar.md](./post-action-bar.md)가 소유한다.
 
 - Web은 count가 있으면 숫자 `0`을 포함해 `왼쪽 6px + glyph 16px + gap 4px + 렌더된 count + 오른쪽 6px`을 HUG하고, count가 없으면 28×36px target을 사용한다. Reply·Repost·Reaction·Bookmark의 layout slot은 최소 50px이며 target이 더 넓을 때만 함께 확장하고, More slot은 28px이다. 각 target은 24×24 CSS px 자체를 포함하고 인접 action이나 action 사이 분배 여백을 덮지 않아야 한다.
-- Native social target은 너비 50, 높이 iOS 44pt·Android 48dp이고 More는 각각 44×44pt·48×48dp다. Bar가 target 높이를 layout에 포함하고 Bookmark·More의 target은 gap이나 overlap 없이 맞닿는다. 28px visual은 세로 중앙에 둔다.
+- Native social target은 너비 50, 높이 28이고 More는 28×28이다. Bar가 target 높이를 layout에 포함하고 Bookmark·More의 target은 gap이나 overlap 없이 맞닿는다. 두 값 모두 SC 2.5.8의 24×24를 충족한다.
 - Native 출시 전에는 실제 parent clipping·target 비중첩·touch와 각 플랫폼 assistive technology의 focus boundary를 검증한다. platform style·접근성 prop 렌더 테스트는 Native runtime 완료 증거로 사용하지 않는다.
 
 ### Reaction/Repost notification links
@@ -154,10 +153,10 @@ Reaction/Repost notification links use compact Web-sized geometry on iOS and And
 - `FollowButton`의 소비처별 geometry와 이관 상태는 [profile-hero.md](./profile-hero.md)가 소유한다.
   Web 목록·Web Profile Hero·Mobile 소비처는 모두 Default `96×40`을 사용한다. 이 기준을 Profile Hero와
   Profile 목록·Post Activity·Reaction People의 consumer에 적용할 때 iOS·Android의 실제 target은 visual 높이 `40`과
-  별개로 각각 최소 `44pt`, `48dp`를 충족하고 인접 action과 겹치지 않아야 한다.
+  별개로 모든 플랫폼에서 Web과 같은 target을 사용하며 인접 action과 겹치지 않아야 한다.
 - Reaction Quick Picker와 Reaction 요약 token은 [reactions.md](./reactions.md)의 Web 32×32 CSS px geometry를 사용한다. 이 값은 SC 2.5.8의 24×24 CSS px minimum을 자체 크기로 충족하며, Web 자동 검증의 exact-size 확인도 32×32로 맞춘다.
-- Reaction selector와 icon+count summary token은 Native에서 기존 44 logical unit을 유지하므로 Android 48×48dp baseline을 충족하지 않는다. 공통 `IconButton` 대상인 More만 visual 44를 유지한 채 Android 부족분을 공용 `hitSlop` mapping으로 보충한다. Native 출시 전 selector·summary token과 Profile tab을 포함한 모든 target을 실제 iOS 44pt·Android 48dp touch/focus boundary와 assistive technology에서 검증한다. Web 검증은 이 출시 gate를 대체하지 않는다.
-- 순수 Repost의 `{displayName}님이 재게시함` Profile link는 독립 icon button이 아니라 attribution 문장 전체에 적용된 text link다. Web에서는 SC 2.5.8의 inline target 예외를 사용해 14/20 line box를 유지하며 role, accessible name, keyboard focus와 navigation을 보존한다. Native 출시 전에는 이 링크의 44pt·48dp target, focus boundary와 바로 아래 Source Author link 비중첩을 runtime에서 다시 검증한다.
+- Reaction summary token과 Profile reaction filter는 Native에서도 Web과 같은 32 logical unit을 사용한다. Native 출시 전 selector, summary token과 Profile tab을 포함한 모든 target의 touch/focus boundary와 assistive technology 동작을 실제 기기에서 검증한다. Web 검증은 이 출시 gate를 대체하지 않는다.
+- 순수 Repost의 `{displayName}님이 재게시함` Profile link는 독립 icon button이 아니라 attribution 문장 전체에 적용된 text link다. Web에서는 SC 2.5.8의 inline target 예외를 사용해 14/20 line box를 유지하며 role, accessible name, keyboard focus와 navigation을 보존한다. Native 출시 전에는 이 링크의 target, focus boundary와 바로 아래 Source Author link 비중첩을 runtime에서 다시 검증한다.
 - 기존 컴포넌트별 강화 계약은 이 전역 문서만으로 축소하거나 폐기하지 않는다. exact contract를 바꾸려면 해당 컴포넌트의 canonical 디자인 문서와 Linear·OpenSpec·검증을 먼저 정렬한다.
 
 ## 검증과 보고
@@ -190,9 +189,9 @@ PR과 이슈에는 실행한 자동화, 실제 관찰한 platform·viewport·입
 
 ## 공용 텍스트 Button · 2026-09-09
 
-- 공용 `Button`은 Web에서 compact 32px·default 40px 최소 높이를 유지한다. Native는 두 size 모두
-  iOS 44pt·Android 48dp 최소 높이의 버튼 자체를 제공한다. 투명 wrapper와 개별 hitSlop 대신 이 크기를 사용한다.
+- 공용 `Button`은 Web에서 compact 32px·default 40px 최소 높이를 유지한다. Native도 같은 크기를 사용한다.
+  플랫폼 최소 높이를 위한 투명 wrapper나 개별 hitSlop은 두지 않는다.
 - FollowButton·뮤트/차단 해제 행 action·ConfirmationContent는 공용 높이를 사용한다. 관계 및 관리 행 action은
   `96px` 폭으로 통일한다.
-  좁은 해제 버튼은 문구가 줄바꿈되지 않게 수평 padding을 제거한다. 공용 Button은 consumer의 더 작은 숫자 minHeight를 플랫폼 최소값으로 올리고 더 큰 값은 유지한다.
+  좁은 해제 버튼은 문구가 줄바꿈되지 않게 수평 padding을 제거한다. 공용 Button은 모든 플랫폼에서 size별 최소 높이를 같게 두며 consumer의 더 큰 minHeight는 유지한다.
 - Figma 원본은 변경하지 않았으며 Native의 실제 parent clipping·VoiceOver·TalkBack 검증은 별도다.

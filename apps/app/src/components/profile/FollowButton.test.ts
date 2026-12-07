@@ -309,11 +309,7 @@ for (const os of ['ios', 'android'] as const) {
   });
 }
 
-for (const [os, marginVertical] of [
-  ['web', 0],
-  ['ios', -2],
-  ['android', -4],
-] as const) {
+for (const os of ['web', 'ios', 'android'] as const) {
   test(`${os} ProfileListItem uses the 96×40 relation action without increasing row height`, async () => {
     platform.OS = os;
     await act(async () => {
@@ -324,6 +320,6 @@ for (const [os, marginVertical] of [
     assert.equal(button.props.size, undefined);
     assert.equal(button.props.style.width, 96);
     const parentStyle = Object.assign({}, ...button.parent!.props.style.flat());
-    assert.equal(parentStyle.marginVertical, marginVertical);
+    assert.equal(parentStyle.marginVertical, undefined);
   });
 }

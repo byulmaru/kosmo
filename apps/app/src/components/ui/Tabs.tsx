@@ -204,21 +204,12 @@ export function TabList<Value extends string>({
         style={[
           styles.underlineList,
           {
-            backgroundColor: Platform.OS === 'android' ? 'transparent' : theme.backgroundCanvas,
+            backgroundColor: theme.backgroundCanvas,
             borderColor: theme.borderSubtle,
           },
         ]}
         {...(web ? ({ role: 'tablist' } as WebTabListProps) : undefined)}
       >
-        {Platform.OS === 'android' ? (
-          <View
-            pointerEvents="none"
-            style={[
-              styles.underlineVisualBackdrop,
-              { backgroundColor: theme.backgroundCanvas, borderColor: theme.borderSubtle },
-            ]}
-          />
-        ) : null}
         {children}
         {selectedFrame ? (
           <Animated.View
@@ -415,33 +406,24 @@ const styles = StyleSheet.create({
   feedbackSurface: { bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 },
   pillFeedback: { borderRadius: radius[8] },
   underlineList: {
-    borderBottomWidth: Platform.OS === 'android' ? 0 : borderWidths[1],
+    borderBottomWidth: borderWidths[1],
     flexDirection: 'row',
-    height: Platform.OS === 'android' ? 48 : 44,
+    height: 44,
     position: 'relative',
   },
   underlineTab: {
     alignItems: 'center',
     flex: 1,
     justifyContent: 'center',
-    minHeight: Platform.OS === 'android' ? 48 : 44,
-    paddingBottom: Platform.OS === 'android' ? space[4] : 0,
+    minHeight: 44,
     paddingHorizontal: space[8],
   },
   underlineLabel: textStyles.uiLabelM,
   tabIndicator: {
     borderRadius: radius.full,
-    bottom: Platform.OS === 'android' ? space[4] : 0,
+    bottom: 0,
     height: space[4],
     position: 'absolute',
-  },
-  underlineVisualBackdrop: {
-    borderBottomWidth: borderWidths[1],
-    height: 44,
-    left: 0,
-    position: 'absolute',
-    right: 0,
-    top: 0,
   },
   pillScroll: { flexGrow: 0, maxWidth: '100%' },
   pillList: {
@@ -449,22 +431,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: space[4],
     paddingHorizontal: space[16],
-    paddingTop:
-      Platform.OS === 'web'
-        ? space[16]
-        : Platform.OS === 'android'
-          ? space[8]
-          : space[8] + borderWidths[2],
+    paddingTop: space[16],
   },
   pillFlush: { paddingHorizontal: 0, paddingTop: 0 },
   pillWrap: { flexWrap: 'wrap' },
   pillTab: {
     alignItems: 'center',
-    borderRadius: Platform.OS === 'web' ? radius[8] : 0,
+    borderRadius: radius[8],
     flexShrink: 0,
-    height: Platform.OS === 'web' ? 32 : Platform.OS === 'android' ? 48 : 44,
+    height: 32,
     justifyContent: 'center',
-    minWidth: Platform.OS === 'web' ? undefined : Platform.OS === 'android' ? 48 : 44,
     paddingHorizontal: 0,
   },
   pillSurface: {

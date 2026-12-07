@@ -422,7 +422,7 @@ const styles = StyleSheet.create({
   postLink: {
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: Platform.OS === 'ios' ? 44 : 48,
+    minHeight: 48,
     paddingHorizontal: space[12],
   },
   postLinkText: textStyles.uiLabelM,

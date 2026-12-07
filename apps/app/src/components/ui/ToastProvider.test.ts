@@ -468,7 +468,7 @@ test('action toast invokes once and its stale callbacks do not dismiss a replace
   await act(async () => renderer?.unmount());
 });
 
-test('action toast keeps a 44px target and adds only Android 2px hitSlop', async () => {
+test('action toast keeps the same 44px target on every platform without hitSlop', async () => {
   assert.ok(toastProviderModule);
   const { ToastProvider, useToast } = toastProviderModule;
   let api: ReturnType<typeof useToast> | undefined;
@@ -491,11 +491,7 @@ test('action toast keeps a 44px target and adds only Android 2px hitSlop', async
     });
   };
 
-  for (const [nextPlatform, expectedHitSlop] of [
-    ['web', undefined],
-    ['ios', undefined],
-    ['android', 2],
-  ] as const) {
+  for (const nextPlatform of ['web', 'ios', 'android'] as const) {
     platformOS = nextPlatform;
     await showActionToast();
     const surface = renderer?.root.findByType(ViewHost);
@@ -509,7 +505,7 @@ test('action toast keeps a 44px target and adds only Android 2px hitSlop', async
     assert.equal(actionStyle.justifyContent, 'center');
     assert.equal(actionStyle.minHeight, 44);
     assert.equal(actionStyle.minWidth, 44);
-    assert.equal(action.props.hitSlop, expectedHitSlop);
+    assert.equal(action.props.hitSlop, undefined);
   }
   await act(async () => renderer?.unmount());
   platformOS = 'web';
