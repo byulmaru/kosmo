@@ -321,6 +321,28 @@ test('Button renders non-text children outside the label Text so they stay centr
   act(() => renderer.unmount());
 });
 
+test('Button keeps Text element children inside the label Text so they inherit its colour', () => {
+  assert.ok(Button);
+  for (const disabled of [false, true]) {
+    let renderer!: ReactTestRenderer;
+    act(() => {
+      renderer = create(
+        createElement(Button!, {
+          children: createElement(TextHost, null, '건너뛰기'),
+          disabled,
+        }),
+      );
+    });
+    const [label] = renderer.root.findAllByType(TextHost);
+    assert.ok(label);
+    assert.equal(
+      flattenStyle(label.props.style).color,
+      disabled ? 'disabled-foreground' : 'primary-on-base',
+    );
+    act(() => renderer.unmount());
+  }
+});
+
 test('Button keeps string children inside the label Text', () => {
   assert.ok(Button);
   let renderer!: ReactTestRenderer;

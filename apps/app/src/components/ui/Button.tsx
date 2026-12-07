@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { Fragment, isValidElement, useEffect, useRef } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useReducedMotion, useTheme } from '@/theme/ThemeProvider';
 import { borderWidths, motion, radius, space, textStyles } from '@/theme/tokens';
@@ -55,8 +55,22 @@ type ButtonVisualProps = {
 };
 
 function isTextContent(children: ReactNode): boolean {
-  const isText = (node: ReactNode) => typeof node === 'string' || typeof node === 'number';
-  return Array.isArray(children) ? children.every(isText) : isText(children);
+  if (children === null || children === undefined || typeof children === 'boolean') {
+    return true;
+  }
+  if (typeof children === 'string' || typeof children === 'number') {
+    return true;
+  }
+  if (Array.isArray(children)) {
+    return children.every(isTextContent);
+  }
+  if (isValidElement<{ children?: ReactNode }>(children)) {
+    return (
+      children.type === Text ||
+      (children.type === Fragment && isTextContent(children.props.children))
+    );
+  }
+  return false;
 }
 
 function ButtonVisual({
