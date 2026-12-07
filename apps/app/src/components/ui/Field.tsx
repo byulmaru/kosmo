@@ -1,4 +1,4 @@
-import { createContext, useCallback, useMemo, useRef } from 'react';
+import { createContext, useCallback, useId, useMemo, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { layoutRecipes, space } from '@/theme/tokens';
 import { Text } from './Text';
@@ -8,7 +8,12 @@ type FieldToggle = () => void;
 
 export type FieldContextValue = {
   description?: string;
+  // 웹 컨트롤의 aria-describedby 값이다. 있는 도움말과 오류 id만 공백으로 잇는다.
+  describedBy?: string;
   disabled: boolean;
+  // 네이티브 accessibilityHint 값이다. 도움말에 오류가 있으면 이어 붙인다.
+  hint?: string;
+  invalid: boolean;
   label: string;
   registerToggle: (toggle: FieldToggle | null) => void;
 };
@@ -41,9 +46,16 @@ export function Field({
   const registerToggle = useCallback((toggle: FieldToggle | null) => {
     toggleRef.current = toggle;
   }, []);
+  const descriptionId = useId();
+  const errorId = useId();
+  const describedBy =
+    [description ? descriptionId : null, error ? errorId : null].filter(Boolean).join(' ') ||
+    undefined;
+  const hint = [description, error].filter(Boolean).join(' ') || undefined;
+  const invalid = Boolean(error);
   const contextValue = useMemo(
-    () => ({ description, disabled, label, registerToggle }),
-    [description, disabled, label, registerToggle],
+    () => ({ description, describedBy, disabled, hint, invalid, label, registerToggle }),
+    [description, describedBy, disabled, hint, invalid, label, registerToggle],
   );
 
   // 라벨은 컨트롤의 접근 이름으로도 읽히므로 보조기술에는 따로 노출하지 않는다.
@@ -73,12 +85,12 @@ export function Field({
         <View style={styles.copy}>
           {labelNode}
           {description ? (
-            <Text tone="secondary" variant="copyS">
+            <Text nativeID={descriptionId} tone="secondary" variant="copyS">
               {description}
             </Text>
           ) : null}
           {error ? (
-            <Text accessibilityRole="alert" tone="danger" variant="copyS">
+            <Text accessibilityRole="alert" nativeID={errorId} tone="danger" variant="copyS">
               {error}
             </Text>
           ) : null}
