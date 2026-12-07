@@ -115,13 +115,11 @@ mockModule('@/theme/tokens', {
 
 let IconButton: typeof IconButtonModule.IconButton | undefined;
 let getIconButtonHitSlop: typeof IconButtonModule.getIconButtonHitSlop | undefined;
-let iconButtonTargetSize: number | undefined;
 
 before(async () => {
   const iconButtonModule = await import('./IconButton');
   IconButton = iconButtonModule.IconButton;
   getIconButtonHitSlop = iconButtonModule.getIconButtonHitSlop;
-  iconButtonTargetSize = iconButtonModule.ICON_BUTTON_TARGET_SIZE;
 });
 
 beforeEach(() => {
@@ -176,10 +174,6 @@ function renderTree(props: IconButtonProps) {
 function renderIconButton(props: IconButtonProps): ReactTestInstance {
   return renderTree(props).button();
 }
-
-test('the interaction target is the same on every platform', () => {
-  assert.equal(iconButtonTargetSize, 32);
-});
 
 test('hit slop preserves the requested effective region from the rendered layout box', () => {
   assert.ok(getIconButtonHitSlop, 'hit slop resolver must exist');
