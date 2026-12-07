@@ -13,6 +13,7 @@ export type SelectTriggerProps = {
   error?: string;
   onPress: () => void;
   placeholder?: string;
+  popup?: 'listbox' | 'dialog';
   value?: string;
 } & (
   | { controls: string; disabled?: false; open: true }
@@ -123,6 +124,7 @@ export function SelectTrigger({
   onPress,
   open = false,
   placeholder = '선택하세요',
+  popup = 'listbox',
   value,
 }: SelectTriggerProps) {
   const theme = useTheme();
@@ -156,7 +158,7 @@ export function SelectTrigger({
         {...(Platform.OS === 'web'
           ? {
               onPointerDown: () => setFocusVisible(false),
-              'aria-haspopup': 'listbox' as const,
+              'aria-haspopup': popup,
               'aria-expanded': expanded,
               'aria-controls': expanded ? controls : undefined,
               'aria-describedby': error ? errorId : undefined,

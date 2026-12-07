@@ -198,9 +198,9 @@ export const SettingsContract: Story = {
   args: { deletionEnabled: false },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole('combobox', { name: '게시물 기본 공개 범위' })).toHaveValue(
-      'PUBLIC',
-    );
+    await expect(
+      canvas.getByRole('button', { name: '게시물 기본 공개 범위: 전체 공개' }),
+    ).toBeVisible();
     await expect(canvas.getByRole('switch', { name: '팔로우 요청 자동 승인' })).not.toBeChecked();
     await expect(canvas.queryByRole('button', { name: '프로필 삭제' })).not.toBeInTheDocument();
   },
@@ -211,11 +211,12 @@ export const DeleteFlowContract: Story = {
   globals: { viewport: { value: 'kosmoMobile', isRotated: false } },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    const visibility = canvas.getByRole('combobox', { name: '게시물 기본 공개 범위' });
+    const visibility = canvas.getByRole('button', { name: /^게시물 기본 공개 범위: / });
     const followApproval = canvas.getByRole('switch', { name: '팔로우 요청 자동 승인' });
-    await userEvent.selectOptions(visibility, 'FOLLOWERS');
+    await userEvent.click(visibility);
+    await userEvent.click(await within(document.body).findByRole('radio', { name: '팔로워만' }));
     await userEvent.click(followApproval);
-    await expect(visibility).toHaveValue('FOLLOWERS');
+    await expect(visibility).toHaveAccessibleName('게시물 기본 공개 범위: 팔로워만');
     await expect(followApproval).toBeChecked();
 
     await userEvent.click(canvas.getByRole('button', { name: '프로필 삭제' }));
@@ -223,9 +224,9 @@ export const DeleteFlowContract: Story = {
     await waitFor(() => expect(heading.closest('[tabindex="-1"]')).toHaveFocus());
     await expect(args.onStart).toHaveBeenCalledTimes(1);
     await userEvent.click(canvas.getByRole('button', { name: '취소' }));
-    await expect(canvas.getByRole('combobox', { name: '게시물 기본 공개 범위' })).toHaveValue(
-      'FOLLOWERS',
-    );
+    await expect(
+      canvas.getByRole('button', { name: '게시물 기본 공개 범위: 팔로워만' }),
+    ).toBeVisible();
     await expect(canvas.getByRole('switch', { name: '팔로우 요청 자동 승인' })).toBeChecked();
     await expect(args.onSettingsChange).toHaveBeenLastCalledWith({
       defaultPostVisibility: 'FOLLOWERS',
@@ -256,7 +257,9 @@ export const DeleteFlowContract: Story = {
     );
     await fireEvent.click(canvas.getByRole('button', { name: '취소' }));
     await expect(args.onCancel).toHaveBeenCalledTimes(1);
-    await expect(canvas.queryByRole('combobox')).not.toBeInTheDocument();
+    await expect(
+      canvas.queryByRole('button', { name: /^게시물 기본 공개 범위: / }),
+    ).not.toBeInTheDocument();
 
     await waitFor(() =>
       expect(canvas.getByRole('alert')).toHaveTextContent(

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import { postVisibilityPresentation } from '@/components/post/postVisibilityPresentation';
 import { ModalSheet } from '@/components/ui/ModalSheet';
@@ -23,6 +23,7 @@ export function ProfileVisibilitySelect({
   onChange: (value: ProfilePostingSettingsValue['defaultPostVisibility']) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const sheetId = useId();
   const triggerRef = useRef<View>(null);
   const summaryRef = useRef<View>(null);
   const valueLabel = visibilityLabel(value);
@@ -32,7 +33,8 @@ export function ProfileVisibilitySelect({
         <SelectTrigger
           accessibilityLabel="게시물 기본 공개 범위"
           controlRef={triggerRef}
-          disabled={disabled}
+          popup="dialog"
+          {...(open ? { open: true, controls: sheetId } : { open: false, disabled })}
           onPress={() => setOpen(true)}
           value={valueLabel}
         />
@@ -40,6 +42,7 @@ export function ProfileVisibilitySelect({
       <ModalSheet
         title="게시물 기본 공개 범위"
         visible={open}
+        nativeID={sheetId}
         dismissDisabled={!open}
         onClose={() => setOpen(false)}
         // 웹 Overlay가 포커스를 직접 옮기고 복원하므로 네이티브에서만 수동으로 보낸다.

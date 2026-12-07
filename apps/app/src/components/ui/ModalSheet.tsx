@@ -10,6 +10,7 @@ import type { PropsWithChildren } from 'react';
 type Props = PropsWithChildren<{
   onClose: () => void;
   dismissDisabled?: boolean;
+  nativeID?: string;
   onShow?: () => void;
   onDismiss?: () => void;
   role?: 'dialog' | 'alertdialog';
@@ -20,6 +21,7 @@ type Props = PropsWithChildren<{
 export function ModalSheet({
   children,
   dismissDisabled = false,
+  nativeID,
   onClose,
   onShow,
   onDismiss,
@@ -49,6 +51,7 @@ export function ModalSheet({
     >
       <Pressable
         accessibilityLabel={title}
+        nativeID={nativeID}
         accessibilityViewIsModal={Platform.OS !== 'web'}
         onAccessibilityEscape={close}
         onPress={(event) => event.stopPropagation()}
