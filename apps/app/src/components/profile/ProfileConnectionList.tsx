@@ -257,6 +257,8 @@ const styles = StyleSheet.create({
   skeletonItem: {
     ...layoutRecipes.listRow,
     position: 'relative',
+    // 아래 구분선이 절대 위치라 행 높이에서 빠지므로 1px을 더해 원래 높이를 지킨다.
+    paddingBottom: (layoutRecipes.listRow.paddingVertical ?? 0) + 1,
   },
   skeletonDivider: { bottom: 0, left: 0, position: 'absolute', right: 0 },
   avatarSkeleton: { height: 40, overflow: 'hidden', width: 40 },
