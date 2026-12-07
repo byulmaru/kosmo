@@ -88,6 +88,14 @@ const postLoaderQuery = () => ({
   }),
 });
 
+// Visibility predicates embed subqueries built as db.select(fields).from(alias). Those are never
+// executed, so they come from the real builder. Mocked reads cover only the direct loader tables.
+const realDbSelect = db.select.bind(db) as unknown as (...args: unknown[]) => {
+  from: (table: unknown) => unknown;
+};
+const isDirectReadTable = (table: unknown) =>
+  [Media, Posts, Profiles, Instances].some((directTable) => directTable === table);
+
 const setupPublicationLookups = (
   t: TestContext,
   rows: { id: string; source: MediaSource; state: MediaState; storageReference: string | null }[],
@@ -122,9 +130,12 @@ const setupPublicationLookups = (
   t.mock.method(
     db,
     'select',
-    () =>
+    (...args: unknown[]) =>
       ({
         from: (table: unknown) => {
+          if (!isDirectReadTable(table)) {
+            return realDbSelect(...args).from(table);
+          }
           if (table === Media) {
             return {
               where: (condition: unknown) => {
@@ -346,14 +357,19 @@ test('editPost publishes new Media without the AI prohibit filter and passes it 
 });
 
 test('editPost without newMedia omits the newMedia workflow argument and skips media publication', async (t) => {
-  // Only the response Post loader may query the DB; any Media lookup is a failure.
-  const select = t.mock.method(
+  // Only the response Post loader may read a direct table; visibility subqueries stay unexecuted SQL.
+  const postReads: unknown[] = [];
+  t.mock.method(
     db,
     'select',
-    () =>
+    (...args: unknown[]) =>
       ({
         from: (table: unknown) => {
+          if (!isDirectReadTable(table)) {
+            return realDbSelect(...args).from(table);
+          }
           assert.equal(table, Posts, 'Only the response Post may be read');
+          postReads.push(table);
           return postLoaderQuery();
         },
       }) as never,
@@ -373,6 +389,6 @@ test('editPost without newMedia omits the newMedia workflow argument and skips m
   assert.equal(Object.hasOwn(args, 'newMedia'), false);
   assert.deepEqual(args.mediaIds, [existingMediaId]);
   assert.equal(publishInputs.length, 0);
-  assert.equal(select.mock.callCount(), 1);
+  assert.deepEqual(postReads, [Posts]);
   assert.equal(executeUpdateWithStart.mock.callCount(), 1);
 });
