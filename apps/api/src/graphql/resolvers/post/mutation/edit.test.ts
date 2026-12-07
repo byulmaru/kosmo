@@ -199,7 +199,7 @@ test('editPost rejects a newMedia ID that is not listed in media', async (t) => 
   });
   const { editInputs, executeUpdateWithStart } = setupWorkflowUpdates(t, new Map());
   const result = await editPost({
-    media: [{ id: encodeGlobalId('Media', existingMediaId) }],
+    media: [encodeGlobalId('Media', existingMediaId)],
     newMedia: [{ mediaId: encodeGlobalId('Media', newMediaId) }],
   });
 
@@ -218,7 +218,7 @@ test('editPost rejects duplicate newMedia IDs', async (t) => {
   const { editInputs, executeUpdateWithStart } = setupWorkflowUpdates(t, new Map());
   const newMediaGlobalId = encodeGlobalId('Media', newMediaId);
   const result = await editPost({
-    media: [{ id: newMediaGlobalId }],
+    media: [newMediaGlobalId],
     newMedia: [{ mediaId: newMediaGlobalId }, { mediaId: newMediaGlobalId }],
   });
 
@@ -251,7 +251,7 @@ test('editPost rejects with MEDIA_PROCESSING and skips the edit workflow while n
   mockTemporalDeadline(t);
 
   const result = await editPost({
-    media: [{ id: encodeGlobalId('Media', newMediaId) }],
+    media: [encodeGlobalId('Media', newMediaId)],
     newMedia: [{ mediaId: encodeGlobalId('Media', newMediaId) }],
   });
 
@@ -292,7 +292,7 @@ test('editPost publishes new Media without the AI prohibit filter and passes it 
   mockTemporalDeadline(t);
 
   const result = await editPost({
-    media: [{ id: encodeGlobalId('Media', newMediaId) }],
+    media: [encodeGlobalId('Media', newMediaId)],
     newMedia: [{ altText: 'new alt', mediaId: encodeGlobalId('Media', newMediaId) }],
   });
 
@@ -317,7 +317,7 @@ test('editPost without newMedia omits the newMedia workflow argument and skips m
 
   const result = await editPost({
     bodyText: 'text only edit',
-    media: [{ id: encodeGlobalId('Media', existingMediaId) }],
+    media: [encodeGlobalId('Media', existingMediaId)],
   });
 
   assert.deepEqual(result.errors, undefined);

@@ -507,11 +507,18 @@ test('Post edit는 다른 Account가 올린 Media를 새로 붙이면 VALIDATION
 
 test('Post edit는 아직 업로드 중인 Media를 새로 붙이면 VALIDATION으로 거부한다', async () => {
   const author = await createAuthor('edit-new-media-uploading');
-  const uploading = await createReadyMedia(author.account.id, author.profile.id);
-  await db
-    .update(Media)
-    .set({ readyAt: null, state: MediaState.UPLOADING })
-    .where(eq(Media.id, uploading.id));
+  const uploading = await db
+    .insert(Media)
+    .values({
+      accountId: author.account.id,
+      profileId: author.profile.id,
+      source: MediaSource.LOCAL,
+      state: MediaState.UPLOADING,
+      storageReference: `nexus:v1:${crypto.randomUUID()}`,
+      uploadExpiresAt: Temporal.Now.instant().add({ minutes: 10 }),
+    })
+    .returning({ id: Media.id })
+    .then(firstOrThrow);
   const { postId } = await createEditablePost(author, 'no media');
 
   const result = await editPostTransitionActivity(
