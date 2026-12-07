@@ -66,5 +66,5 @@ Accepted
 ## 문서 반영
 
 - [Post](../objects/post.md)는 마지막 수정 시각, `Post Content 수정` 행동의 조건·결과와 Local Note 수정 전달을 정의한다.
-- 첫 전달의 수정 UI는 기존 Media를 읽기 전용으로 보여 주며, 제거와 순서 변경 UI는 [GitHub #1587](https://github.com/byulmaru/kosmo/issues/1587)에서 다룬다. 이 UI 제한은 위 도메인 규칙을 바꾸지 않는다.
+- 첫 전달의 수정 UI는 기존 Media를 읽기 전용으로 보여 주었다. 기존 Media 제거와 새 Media 첨부 UI는 [GitHub #1587](https://github.com/byulmaru/kosmo/issues/1587)에서 추가되었고([ADR 0035](./0035-post-edit-new-media.md)), 순서 변경 UI는 아직 제공하지 않는다(2026-12-08 결정). 이 UI 제한은 위 도메인 규칙을 바꾸지 않는다.
 - [Post Content](../objects/post-content.md)는 수정 전달과 이번 전달 범위를 반영한다.
