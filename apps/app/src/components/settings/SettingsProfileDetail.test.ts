@@ -152,6 +152,12 @@ mock.module(new URL('../../relay/RelayActorProvider.tsx', import.meta.url), {
     useRelayActorLifecycleKey: () => relayActorLifecycleKey,
   },
 } as unknown as Parameters<typeof mock.module>[1]);
+mock.module(new URL('../ui/Text.tsx', import.meta.url), {
+  exports: {
+    Text: ({ children, ...props }: Record<string, unknown>) =>
+      createElement('Text', props, children as ReactNode),
+  },
+} as unknown as Parameters<typeof mock.module>[1]);
 mock.module(new URL('../../theme/ThemeProvider.tsx', import.meta.url), {
   exports: {
     useTheme: () => ({ feedbackDangerBase: '#b3261e', foregroundSecondary: '#666666' }),
@@ -298,7 +304,9 @@ describe('SettingsProfileDetail', () => {
     });
     assert.equal(
       rendered('Text').some(
-        (node) => node.props.children === '설정을 저장하지 못했어요. 다시 변경해주세요.',
+        (node) =>
+          node.props.tone === 'danger' &&
+          node.props.children === '설정을 저장하지 못했어요. 다시 변경해주세요.',
       ),
       true,
     );
@@ -318,7 +326,9 @@ describe('SettingsProfileDetail', () => {
     ]);
     assert.equal(
       rendered('Text').some(
-        (node) => node.props.children === '설정을 저장하지 못했어요. 다시 변경해주세요.',
+        (node) =>
+          node.props.tone === 'danger' &&
+          node.props.children === '설정을 저장하지 못했어요. 다시 변경해주세요.',
       ),
       false,
     );

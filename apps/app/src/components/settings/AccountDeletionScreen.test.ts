@@ -40,6 +40,17 @@ mock.module(new URL('../ui/Field.tsx', import.meta.url), {
       createElement('Field', props, children as ReactNode),
   },
 } as unknown as Parameters<typeof mock.module>[1]);
+mock.module(new URL('../ui/Text.tsx', import.meta.url), {
+  exports: {
+    Text: ({ children, ...props }: Record<string, unknown>) =>
+      createElement('Text', props, children as ReactNode),
+  },
+} as unknown as Parameters<typeof mock.module>[1]);
+mock.module(new URL('../ui/Icon.tsx', import.meta.url), {
+  exports: {
+    Icon: (props: Record<string, unknown>) => createElement('Icon', props),
+  },
+} as unknown as Parameters<typeof mock.module>[1]);
 mock.module(new URL('../ui/StateView.tsx', import.meta.url), {
   exports: {
     StateView: (props: Record<string, unknown>) => createElement('StateView', props),
@@ -144,16 +155,10 @@ describe('AccountDeletionScreen', () => {
         '별마루 ID는 유지돼요. 별마루 ID 탈퇴는 따로 신청해야 해요.',
       ],
     );
-    const infoIcons = rendered('Info');
+    const infoIcons = rendered('Icon');
     assert.equal(infoIcons.length, 4);
     for (const icon of infoIcons) {
-      assert.deepEqual(icon.props, { color: '#64646f', size: 20, strokeWidth: 2 });
-      const iconWrapper = icon.parent;
-      assert.ok(iconWrapper);
-      assert.equal(iconWrapper.props.accessible, false);
-      assert.equal(iconWrapper.props.accessibilityElementsHidden, true);
-      assert.equal(iconWrapper.props['aria-hidden'], true);
-      assert.equal(iconWrapper.props.importantForAccessibility, 'no-hide-descendants');
+      assert.deepEqual(icon.props, { icon: 'Info', size: 20, tone: 'secondary' });
     }
     assert.equal(confirmation.props.confirmDisabled, true);
     const field = rendered('Field')[0];
@@ -201,6 +206,7 @@ describe('AccountDeletionScreen', () => {
       rendered('Text').some(
         (node) =>
           node.props.accessibilityRole === 'alert' &&
+          node.props.tone === 'danger' &&
           node.props.children === '코스모 탈퇴를 완료하지 못했어요. 다시 시도해주세요.',
       ),
       true,

@@ -89,8 +89,15 @@ mock.module(new URL('../ui/Button.tsx', import.meta.url), {
 mock.module(new URL('../ui/StateView.tsx', import.meta.url), {
   exports: { StateView: (props: Record<string, unknown>) => createElement('StateView', props) },
 } as unknown as Parameters<typeof mock.module>[1]);
+mock.module(new URL('../ui/Text.tsx', import.meta.url), {
+  exports: {
+    Text: ({ children, ...props }: Record<string, unknown>) =>
+      createElement('Text', props, children as ReactNode),
+  },
+} as unknown as Parameters<typeof mock.module>[1]);
 mock.module(new URL('../../theme/ThemeProvider.tsx', import.meta.url), {
   exports: {
+    useElevation: () => ({}),
     useTheme: () => ({
       border: '#333333',
       card: '#eeeeee',

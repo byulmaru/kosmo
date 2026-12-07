@@ -44,7 +44,8 @@ mockModule(new URL('../ui/RadioGroup.tsx', import.meta.url), {
   RadioGroup: RadioGroupHost,
   RadioOption: 'RadioOption',
 });
-mockModule(new URL('./SettingsItem.tsx', import.meta.url), { SettingsItem: 'SettingsItem' });
+mockModule(new URL('../ui/ListItem.tsx', import.meta.url), { ListItem: 'ListItem' });
+mockModule(new URL('../ui/Text.tsx', import.meta.url), { Text: TextHost });
 
 let NativeChannelSettings: ComponentType;
 
@@ -76,7 +77,7 @@ describe('NativeChannelSettings', () => {
     const renderer = render();
     const row = renderer.root.findByProps({ testID: 'native-channel-settings' });
     assert.equal(row.props.accessibilityLabel, '채널: prod');
-    assert.deepEqual(row.props.accessibilityState, { expanded: false });
+    assert.equal(row.props.expanded, false);
 
     act(() => row.props.onPress());
     const modal = renderer.root.findByType(ModalSheetHost);
@@ -100,7 +101,7 @@ describe('NativeChannelSettings', () => {
     act(() => {
       void button(renderer, '저장')?.props.onPress();
     });
-    assert.equal(row.props.disabled, true);
+    assert.equal(row.props.busy, true);
     assert.equal(modal.props.dismissDisabled, true);
     assert.equal(button(renderer, '저장')?.props.loading, true);
     assert.equal(button(renderer, '취소')?.props.disabled, true);
@@ -112,14 +113,16 @@ describe('NativeChannelSettings', () => {
     await act(async () => {
       await result;
     });
-    assert.equal(row.props.disabled, false);
+    assert.equal(row.props.busy, false);
     assert.equal(modal.props.dismissDisabled, false);
     assert.equal(renderer.root.findByType(RadioGroupHost).props.value, 'prod');
     assert.ok(
       renderer.root
         .findAllByType(TextHost)
         .some(
-          (item) => item.props.children === '채널을 변경하지 못했어요. 잠시 후 다시 시도해 주세요.',
+          (item) =>
+            item.props.tone === 'danger' &&
+            item.props.children === '채널을 변경하지 못했어요. 잠시 후 다시 시도해 주세요.',
         ),
     );
   });
