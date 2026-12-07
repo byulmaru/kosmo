@@ -1,12 +1,14 @@
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Fragment } from 'react';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { graphql, usePaginationFragment } from 'react-relay';
 import { ConnectionHandler } from 'relay-runtime';
 import { PageHeader } from '@/components/PageHeader';
 import { useAutomaticPagination } from '@/components/pagination/useAutomaticPagination';
+import { Separator } from '@/components/ui/Separator';
 import { Skeleton, StateView } from '@/components/ui/StateView';
+import { Text } from '@/components/ui/Text';
 import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
-import { useTheme } from '@/theme/ThemeProvider';
-import { fontFamilies, spacing, typography } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import { FollowRequestListItem } from './FollowRequestListItem';
 import type { FollowRequestList_profile$key } from './__generated__/FollowRequestList_profile.graphql';
 import type { FollowRequestListNextPageQuery } from './__generated__/FollowRequestListNextPageQuery.graphql';
@@ -35,7 +37,6 @@ const followRequestListFragment = graphql`
 `;
 
 export function FollowRequestList({ active = true, profile }: FollowRequestListProps) {
-  const theme = useTheme();
   const pagination = usePaginationFragment<
     FollowRequestListNextPageQuery,
     FollowRequestList_profile$key
@@ -77,23 +78,31 @@ export function FollowRequestList({ active = true, profile }: FollowRequestListP
         />
       )}
       {pagination.isLoadingNext ? (
-        <View style={[styles.pagination, { borderColor: theme.border }]}>
-          <Text
-            accessibilityLiveRegion="polite"
-            style={[styles.stateDescription, { color: theme.textSecondary }]}
-          >
-            팔로워 요청을 더 불러오는 중입니다.
-          </Text>
-        </View>
+        <>
+          <Separator tone="default" />
+          <View style={styles.pagination}>
+            <Text
+              accessibilityLiveRegion="polite"
+              style={styles.stateDescription}
+              tone="secondary"
+              variant="copyM"
+            >
+              팔로워 요청을 더 불러오는 중입니다.
+            </Text>
+          </View>
+        </>
       ) : loadError ? (
-        <StateView
-          actionLabel="다시 시도"
-          alert
-          description="이미 불러온 요청은 그대로 유지돼요."
-          onAction={loadNextPage}
-          style={[styles.pagination, { borderColor: theme.border }]}
-          title="팔로워 요청을 더 불러오지 못했어요"
-        />
+        <>
+          <Separator tone="default" />
+          <StateView
+            actionLabel="다시 시도"
+            alert
+            description="이미 불러온 요청은 그대로 유지돼요."
+            onAction={loadNextPage}
+            style={styles.pagination}
+            title="팔로워 요청을 더 불러오지 못했어요"
+          />
+        </>
       ) : null}
     </ScrollView>
   );
@@ -106,8 +115,6 @@ export function FollowRequestListState({
   loadingAnnouncement?: boolean;
   state: 'loading' | 'profileRequired';
 }) {
-  const theme = useTheme();
-
   return (
     <ScrollView contentContainerStyle={styles.root}>
       <PageHeader title="팔로워 요청" />
@@ -115,18 +122,16 @@ export function FollowRequestListState({
         <>
           <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             {[0, 1, 2].map((item) => (
-              <View key={item} style={[styles.skeletonItem, { borderColor: theme.border }]}>
-                <Skeleton
-                  circular
-                  height={40}
-                  style={[styles.avatarSkeleton, { borderColor: theme.border }]}
-                  width={40}
-                />
-                <View style={styles.skeletonCopy}>
-                  <Skeleton height={12} width={160} />
-                  <Skeleton height={12} width={80} />
+              <Fragment key={item}>
+                <View style={styles.skeletonItem}>
+                  <Skeleton circular height={40} width={40} />
+                  <View style={styles.skeletonCopy}>
+                    <Skeleton height={12} width={160} />
+                    <Skeleton height={12} width={80} />
+                  </View>
                 </View>
-              </View>
+                <Separator tone="default" />
+              </Fragment>
             ))}
           </View>
           {loadingAnnouncement ? (
@@ -154,21 +159,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.xxxl,
   },
-  stateDescription: { fontFamily: fontFamilies.ui, textAlign: 'center', ...typography.sm },
+  stateDescription: { textAlign: 'center' },
   pagination: {
     alignItems: 'center',
-    borderTopWidth: 1,
     gap: spacing.sm,
     padding: spacing.lg,
   },
   skeletonItem: {
     alignItems: 'center',
-    borderBottomWidth: 1,
     flexDirection: 'row',
     gap: spacing.md,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
-  avatarSkeleton: { borderWidth: 1 },
   skeletonCopy: { flex: 1, gap: spacing.sm, minWidth: 0 },
 });

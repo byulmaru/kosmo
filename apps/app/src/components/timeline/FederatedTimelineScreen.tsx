@@ -2,7 +2,7 @@ import { useIsFocused } from 'expo-router';
 import { UserRoundPlus } from 'lucide-react-native';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useErrorBoundary } from 'react-error-boundary';
-import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { graphql, useFragment, useLazyLoadQuery, useRefetchableFragment } from 'react-relay';
 import { PageHeader } from '@/components/PageHeader';
 import { PostList } from '@/components/post/PostList';
@@ -14,10 +14,11 @@ import { useShellChrome } from '@/components/shell/ShellChromeContext';
 import { getShellLayout } from '@/components/shell/shellLayout';
 import { TimelineTabs } from '@/components/TimelineTabs';
 import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 import { Skeleton, StateView } from '@/components/ui/StateView';
+import { Text } from '@/components/ui/Text';
 import { useToast } from '@/components/ui/ToastProvider';
-import { useTheme } from '@/theme/ThemeProvider';
-import { fontFamilies, space, spacing, typography } from '@/theme/tokens';
+import { space, spacing } from '@/theme/tokens';
 import type { MutableRefObject } from 'react';
 import type { ViewStyle } from 'react-native';
 import type { RouteBoundaryHandle } from '@/components/RouteBoundary';
@@ -275,7 +276,6 @@ function FederatedContentView({
   onRefresh: () => void;
   refreshing: boolean;
 }) {
-  const theme = useTheme();
   const shellChrome = useShellChrome();
   const selectedProfile = data.currentSession?.selectedProfile ?? null;
   const hasProfiles = (data.me?.profiles?.length ?? 0) > 0;
@@ -284,8 +284,8 @@ function FederatedContentView({
     return (
       <View style={styles.onboardingRoot}>
         <View style={styles.onboarding}>
-          <UserRoundPlus color={theme.textSecondary} size={48} strokeWidth={1.5} />
-          <Text accessibilityRole="header" style={[styles.onboardingTitle, { color: theme.text }]}>
+          <Icon icon={UserRoundPlus} size={48} tone="secondary" />
+          <Text accessibilityRole="header" style={styles.onboardingTitle} variant="labelL">
             {hasProfiles ? '사용할 프로필을 선택해주세요' : '프로필을 만들어 시작하세요'}
           </Text>
           <Button onPress={() => shellChrome?.openProfileSwitcher()} style={styles.action}>
@@ -361,12 +361,6 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
   },
   onboarding: { alignItems: 'center', maxWidth: 448, width: '100%' },
-  onboardingTitle: {
-    fontFamily: fontFamilies.ui,
-    fontWeight: '600',
-    marginTop: spacing.lg,
-    textAlign: 'center',
-    ...typography.md,
-  },
+  onboardingTitle: { marginTop: spacing.lg, textAlign: 'center' },
   action: { marginTop: spacing.xl },
 });

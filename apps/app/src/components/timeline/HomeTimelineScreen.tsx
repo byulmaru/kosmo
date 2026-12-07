@@ -10,7 +10,7 @@ import {
   useState,
 } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
-import { AppState, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { AppState, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { graphql, useLazyLoadQuery, useRelayEnvironment, useSubscription } from 'react-relay';
 import {
   ConnectionHandler,
@@ -30,10 +30,11 @@ import { getShellLayout } from '@/components/shell/shellLayout';
 import { HomePushPermissionBanner } from '@/components/timeline/HomePushPermissionBanner';
 import { TimelineTabs } from '@/components/TimelineTabs';
 import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 import { StateView } from '@/components/ui/StateView';
+import { Text } from '@/components/ui/Text';
 import { useToast } from '@/components/ui/ToastProvider';
-import { useTheme } from '@/theme/ThemeProvider';
-import { fontFamilies, spacing, typography } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import type { PropsWithChildren } from 'react';
 import type { ViewStyle } from 'react-native';
 import type { RouteBoundaryHandle } from '@/components/RouteBoundary';
@@ -486,7 +487,6 @@ function HomeContentView({
   postRequestRefreshKey: number;
   refreshing: boolean;
 }) {
-  const theme = useTheme();
   const shellChrome = useShellChrome();
   const selectedProfile = data.currentSession?.selectedProfile ?? null;
   const accountId = data.me?.id ?? null;
@@ -525,11 +525,11 @@ function HomeContentView({
     return (
       <View style={styles.onboardingRoot}>
         <View style={styles.onboarding}>
-          <UserRoundPlus color={theme.textSecondary} size={48} strokeWidth={1.5} />
-          <Text accessibilityRole="header" style={[styles.onboardingTitle, { color: theme.text }]}>
+          <Icon icon={UserRoundPlus} size={48} tone="secondary" />
+          <Text accessibilityRole="header" style={styles.onboardingTitle} variant="labelL">
             {hasProfiles ? '사용할 프로필을 선택해주세요' : '프로필을 만들어 시작하세요'}
           </Text>
-          <Text style={[styles.description, { color: theme.textSecondary }]}>
+          <Text style={styles.description} tone="secondary" variant="copyM">
             {hasProfiles
               ? '홈을 보려면 사용할 프로필을 먼저 선택해야 해요.'
               : '프로필을 만들면 글을 쓰고 피드를 볼 수 있어요.'}
@@ -574,18 +574,7 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
   },
   onboarding: { alignItems: 'center', maxWidth: 448, width: '100%' },
-  onboardingTitle: {
-    fontFamily: fontFamilies.ui,
-    fontWeight: '600',
-    marginTop: spacing.lg,
-    textAlign: 'center',
-    ...typography.md,
-  },
-  description: {
-    fontFamily: fontFamilies.ui,
-    marginTop: spacing.sm,
-    textAlign: 'center',
-    ...typography.sm,
-  },
+  onboardingTitle: { marginTop: spacing.lg, textAlign: 'center' },
+  description: { marginTop: spacing.sm, textAlign: 'center' },
   action: { marginTop: spacing.xl },
 });

@@ -24,16 +24,12 @@ mockModule(new URL('./ui/VisuallyHidden.tsx', import.meta.url), {
 mockModule(new URL('./shell/NavigationLink.tsx', import.meta.url), {
   NavigationLink: 'NavigationLink',
 });
-mockModule(new URL('../theme/ThemeProvider.tsx', import.meta.url), {
-  useTheme: () => ({
-    background: '#ffffff',
-    backgroundCanvas: '#f7f7f8',
-    border: '#dddddd',
-    borderSubtle: '#ececf0',
-    foregroundPrimary: '#1a1a1a',
-    text: '#111111',
-  }),
+mockModule(new URL('./ui/PressableSurface.tsx', import.meta.url), {
+  PressableSurface: 'PressableSurface',
 });
+mockModule(new URL('./ui/Separator.tsx', import.meta.url), { Separator: 'Separator' });
+mockModule(new URL('./ui/Surface.tsx', import.meta.url), { Surface: 'Surface' });
+mockModule(new URL('./ui/Text.tsx', import.meta.url), { Text: 'Text' });
 
 type TestElementProps = {
   'aria-hidden'?: boolean;
@@ -48,6 +44,7 @@ type TestElementProps = {
   onCurrentNavigate?: () => void;
   style?: unknown;
   ellipsizeMode?: string;
+  tone?: string;
   variant?: string;
   width?: number;
   ref?: unknown;
@@ -89,7 +86,7 @@ test('text variant exposes one visible heading in the page bar', () => {
 
   assert.equal(headings.length, 1);
   assert.equal(headings[0]?.props.children, '알림');
-  assert.equal((headings[0]?.props.style as Array<Record<string, unknown>>)[1]?.color, '#1a1a1a');
+  assert.equal(headings[0]?.props.variant, 'headingM');
 });
 
 test('empty text variant keeps page bar chrome without an empty semantic heading', () => {
@@ -114,24 +111,20 @@ test('all PageHeader variants share the same frame', () => {
 
   for (const props of variants) {
     const header = renderHeader(props);
-    const [frameStyle, themeStyle] = header.props.style as Array<Record<string, unknown>>;
+    const frameStyle = header.props.style as Record<string, unknown>;
 
-    assert.equal(header.type, 'View');
+    assert.equal(header.type, 'Surface');
+    assert.equal(header.props.tone, 'canvas');
     assert.deepEqual(
       {
         minHeight: frameStyle?.minHeight,
-        borderBottomWidth: frameStyle?.borderBottomWidth,
+        paddingBottom: frameStyle?.paddingBottom,
         paddingHorizontal: frameStyle?.paddingHorizontal,
       },
-      { minHeight: 64, borderBottomWidth: 1, paddingHorizontal: 16 },
+      { minHeight: 64, paddingBottom: 1, paddingHorizontal: 16 },
     );
-    assert.deepEqual(
-      {
-        backgroundColor: themeStyle?.backgroundColor,
-        borderColor: themeStyle?.borderColor,
-      },
-      { backgroundColor: '#f7f7f8', borderColor: '#ececf0' },
-    );
+    // 구분선은 박스 안쪽에 겹쳐 그려 헤더 높이 64를 유지한다.
+    assert.equal(findElements(header, 'Separator').length, 1);
   }
 });
 
@@ -143,7 +136,7 @@ test('text title shrinks and wraps within the available width beside a leading a
   );
 
   assert.ok(heading);
-  const titleStyle = (heading.props.style as Array<Record<string, unknown>>)[0];
+  const titleStyle = heading.props.style as Record<string, unknown>;
   assert.equal(titleStyle?.flexShrink, 1);
   assert.equal(titleStyle?.minWidth, 0);
   assert.equal(heading.props.numberOfLines, undefined);
@@ -213,7 +206,7 @@ test('brand variant renders the approved mark as a Home navigation link', () => 
     variant: 'brand',
   });
   const navigationLink = findElements(header, 'NavigationLink')[0];
-  const brandAction = findElements(header, 'Pressable').find(
+  const brandAction = findElements(header, 'PressableSurface').find(
     (element) => element.props.accessibilityLabel === '홈',
   );
   const logo = findElements(header, 'BrandLogo')[0];
@@ -236,7 +229,7 @@ test('brand variant keeps the route heading while naming its Home navigation lin
   const heading = findElements(header, 'VisuallyHidden').find(
     (element) => element.props.accessibilityRole === 'header',
   );
-  const brandAction = findElements(header, 'Pressable').find(
+  const brandAction = findElements(header, 'PressableSurface').find(
     (element) => element.props.accessibilityLabel === '홈',
   );
 

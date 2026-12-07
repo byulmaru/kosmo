@@ -90,7 +90,11 @@ mockModule('@/components/shell/ShellChromeContext', {
   useShellChrome: () => ({ navigationDrawerOpen: false, openNavigationDrawer }),
 });
 mockModule('@/session/SessionProvider', { useSession: () => ({ status }) });
-mockModule('@/theme/ThemeProvider', { useTheme: () => ({ text: '#111' }) });
+mockModule('@/components/ui/Text', { Text: 'Text' });
+mockModule('@/theme/ThemeProvider', {
+  useElevation: () => ({}),
+  useTheme: () => ({ text: '#111' }),
+});
 
 let Screen: ComponentType;
 before(async () => {

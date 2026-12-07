@@ -27,6 +27,7 @@ mockModule('react-native-safe-area-context', {
   useSafeAreaInsets: () => ({ bottom: 0, left: 0, right: 0, top: 54 }),
 });
 mockModule(new URL('../theme/ThemeProvider.tsx', import.meta.url), {
+  useElevation: () => ({}),
   useTheme: () => ({ backgroundCanvas: '#fff' }),
 });
 mockModule(new URL('./PageHeaderView.tsx', import.meta.url), {
@@ -117,10 +118,11 @@ test('Native PageHeader는 현재 Stack의 shell header로 렌더링된다', asy
 
   assert.equal(headerTitle(shellHeader), '알림');
   assert.equal(hasAccessibleElement(shellHeader, 'button', '메뉴 열기'), true);
-  const headerStyle = shellHeader.root.findByType('View' as never).props.style as Record<
-    string,
-    unknown
-  >;
+  // Surface가 배경색 층과 사용처 style을 배열로 합쳐 내려준다.
+  const headerStyle = Object.assign(
+    {},
+    ...(shellHeader.root.findByType('View' as never).props.style as object[]).filter(Boolean),
+  ) as Record<string, unknown>;
   assert.equal(headerStyle.backgroundColor, '#fff');
   assert.equal(headerStyle.paddingTop, 54);
   await unmountShellHeader(shellHeader);

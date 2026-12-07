@@ -1,8 +1,7 @@
 import { useNavigation } from 'expo-router';
 import { useLayoutEffect } from 'react';
-import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTheme } from '@/theme/ThemeProvider';
+import { Surface } from '@/components/ui/Surface';
 import { PageHeaderView } from './PageHeaderView';
 import { NavigationDrawerTrigger } from './shell/NavigationDrawerTrigger';
 import type { PageHeaderProps } from './PageHeaderView';
@@ -31,11 +30,10 @@ export function PageHeader(props: PageHeaderProps) {
 
 function NativePageHeader(props: PageHeaderProps) {
   const insets = useSafeAreaInsets();
-  const theme = useTheme();
 
   return (
-    <View style={{ backgroundColor: theme.backgroundCanvas, paddingTop: insets.top }}>
+    <Surface style={{ paddingTop: insets.top }} tone="canvas">
       <PageHeaderView {...props} />
-    </View>
+    </Surface>
   );
 }

@@ -180,6 +180,8 @@ mockModule('@/components/shell/shellLayout', {
 });
 mockModule('@/components/TimelineTabs', { TimelineTabs: () => null });
 mockModule('@/components/ui/Button', { Button: () => null });
+mockModule('@/components/ui/Icon', { Icon: () => null });
+mockModule('@/components/ui/Text', { Text: 'Text' });
 mockModule('@/components/ui/StateView', { Skeleton: () => null, StateView: () => null });
 mockModule('@/components/ui/ToastProvider', {
   useToast: () => ({ showToast }),

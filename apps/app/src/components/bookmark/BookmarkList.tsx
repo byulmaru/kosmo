@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { PageHeader } from '@/components/PageHeader';
 import { PaginationSurface } from '@/components/pagination/PaginationSurface';
@@ -6,9 +7,9 @@ import { PostComposerCoordinatorProvider } from '@/components/post/PostComposerC
 import { PostListItem } from '@/components/post/PostListItem';
 import { PostMediaViewerHostProvider } from '@/components/post/PostMediaViewerHost';
 import { getShellLayout } from '@/components/shell/shellLayout';
+import { Separator } from '@/components/ui/Separator';
 import { Skeleton, StateView } from '@/components/ui/StateView';
 import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
-import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
 import type { ReactNode } from 'react';
 import type { UseAutomaticPaginationResult } from '@/components/pagination/useAutomaticPagination';
@@ -114,30 +115,27 @@ export function BookmarkList({
 }
 
 function BookmarkListSkeleton() {
-  const theme = useTheme();
   return (
     <View>
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {[0, 1, 2].map((item) => (
-          <View key={item} style={[styles.skeletonItem, { borderColor: theme.border }]}>
-            <Skeleton
-              circular
-              height={48}
-              style={[styles.avatarSkeleton, { borderColor: theme.border }]}
-              width={48}
-            />
-            <View style={styles.skeletonCopy}>
-              <View style={styles.skeletonHeader}>
-                <Skeleton height={12} width={160} />
-                <Skeleton height={12} width={80} />
-              </View>
-              <View style={styles.skeletonBody}>
-                <Skeleton height={12} />
-                <Skeleton height={12} />
-                <Skeleton height={12} width="70%" />
+          <Fragment key={item}>
+            <View style={styles.skeletonItem}>
+              <Skeleton circular height={48} width={48} />
+              <View style={styles.skeletonCopy}>
+                <View style={styles.skeletonHeader}>
+                  <Skeleton height={12} width={160} />
+                  <Skeleton height={12} width={80} />
+                </View>
+                <View style={styles.skeletonBody}>
+                  <Skeleton height={12} />
+                  <Skeleton height={12} />
+                  <Skeleton height={12} width="70%" />
+                </View>
               </View>
             </View>
-          </View>
+            <Separator tone="default" />
+          </Fragment>
         ))}
       </View>
       <VisuallyHidden accessibilityLiveRegion="polite">
@@ -175,14 +173,12 @@ const styles = StyleSheet.create({
   root: { flexGrow: 1, width: '100%' },
   skeletonItem: {
     alignItems: 'flex-start',
-    borderBottomWidth: 1,
     flexDirection: 'row',
     gap: spacing.md,
     paddingBottom: spacing.lg,
     paddingHorizontal: spacing.sm,
     paddingTop: spacing.sm,
   },
-  avatarSkeleton: { borderWidth: 1 },
   skeletonCopy: { flex: 1, minWidth: 0 },
   skeletonHeader: { gap: spacing.sm },
   skeletonBody: { gap: 10, marginTop: spacing.md },

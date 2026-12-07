@@ -1,18 +1,22 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { BrandLogo } from '@/components/BrandLogo';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
+import { Surface } from '@/components/ui/Surface';
+import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fontFamilies, spacing, typography } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 
 export function Splash({ label = 'Kosmo를 불러오는 중입니다.' }: { label?: string }) {
   const theme = useTheme();
 
   return (
-    <View style={[styles.root, { backgroundColor: theme.background }]}>
+    <Surface style={styles.root} tone="canvas">
       <BrandLogo width={56} />
       <LoadingIndicator accessibilityLabel={label} color={theme.text} />
-      <Text style={[styles.label, { color: theme.textSecondary }]}>{label}</Text>
-    </View>
+      <Text tone="secondary" variant="copyM">
+        {label}
+      </Text>
+    </Surface>
   );
 }
 
@@ -24,5 +28,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     minHeight: '100%',
   },
-  label: { fontFamily: fontFamilies.ui, ...typography.sm },
 });
