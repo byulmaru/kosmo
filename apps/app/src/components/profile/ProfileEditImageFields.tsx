@@ -110,6 +110,7 @@ function ImageStatus({
 
 // 눌림 피드백은 PressableSurface가 사진 위에 겹쳐 그려야 보인다. 그래서 사진은 눌리는 영역 뒤에
 // 깔고, 눌리는 영역(absoluteFill)이 카메라 표식과 안쪽 테두리를 안에 담는다.
+// 포커스 링은 바깥으로 그려지므로 눌리는 영역은 overflow hidden 조상 밖에 두고, 사진만 잘라 낸다.
 function ImageEditControl({
   accessibilityLabel,
   disabled,
@@ -141,23 +142,25 @@ function ImageEditControl({
     onPress: () => void;
     ref: Ref<View>;
   }) => (
-    <Surface
-      radius={circular ? 'full' : undefined}
-      style={[frameStyle, styles.frame]}
-      tone={frameTone}
-    >
-      {draft.previewUri ? (
-        <Image
-          accessibilityIgnoresInvertColors
-          fadeDuration={0}
-          resizeMode="cover"
-          source={{ uri: draft.previewUri }}
-          style={styles.fill}
-          testID={`${testID}-content`}
-        />
-      ) : (
-        <Surface style={styles.fill} testID={`${testID}-content`} tone="selected" />
-      )}
+    <View style={[frameStyle, styles.frame]}>
+      <Surface
+        radius={circular ? 'full' : undefined}
+        style={[styles.fill, styles.clip]}
+        tone={frameTone}
+      >
+        {draft.previewUri ? (
+          <Image
+            accessibilityIgnoresInvertColors
+            fadeDuration={0}
+            resizeMode="cover"
+            source={{ uri: draft.previewUri }}
+            style={styles.fill}
+            testID={`${testID}-content`}
+          />
+        ) : (
+          <Surface style={styles.fill} testID={`${testID}-content`} tone="selected" />
+        )}
+      </Surface>
       <PressableSurface
         accessibilityLabel={accessibilityLabel}
         accessibilityRole="button"
@@ -190,7 +193,7 @@ function ImageEditControl({
         />
       </PressableSurface>
       {circular ? null : <Separator style={styles.headerDivider} tone="default" />}
-    </Surface>
+    </View>
   );
 
   if (!draft.previewUri || !onRemove) {
@@ -281,7 +284,8 @@ export function ProfileEditImageFields({
 const styles = StyleSheet.create({
   root: { width: '100%' },
   fill: { bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 },
-  frame: { overflow: 'hidden', position: 'relative' },
+  frame: { position: 'relative' },
+  clip: { overflow: 'hidden' },
   headerPreview: { aspectRatio: 3, width: '100%' },
   headerDivider: { bottom: 0, left: 0, position: 'absolute', right: 0 },
   cameraAffordance: {
