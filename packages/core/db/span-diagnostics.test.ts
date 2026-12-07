@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict';
-import { performance } from 'node:perf_hooks';
+import { once } from 'node:events';
+import net from 'node:net';
 import { describe, it } from 'node:test';
-import {
-  createDatabaseDispatchDebug,
-  recordDatabaseDispatch,
-  trackDatabaseSpan,
-} from './span-diagnostics';
+import { trackDatabaseSpan } from './span-diagnostics';
+import type { AddressInfo } from 'node:net';
 import type { Span } from '@sentry/node';
 
 type FakeSpan = {
@@ -36,73 +34,27 @@ const makeSpan = (recording = true) => {
 
 const poolContext = (address: string) => ({ ATTR_SERVER_ADDRESS: address, ATTR_SERVER_PORT: 5432 });
 
+const listen = async (): Promise<{ server: net.Server; port: number }> => {
+  const server = net.createServer();
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  return { server, port: (server.address() as AddressInfo).port };
+};
+
+const closeServer = (server: net.Server): Promise<void> =>
+  new Promise((resolve, reject) => {
+    server.close((error) => (error ? reject(error) : resolve()));
+  });
+
+// Keeps every socket a test opens so it can be destroyed before its server closes.
+const connectTo = async (port: number, sockets: net.Socket[]): Promise<void> => {
+  const socket = net.connect(port, '127.0.0.1');
+  sockets.push(socket);
+  await once(socket, 'connect');
+};
+
 describe('trackDatabaseSpan', () => {
-  it('stamps dispatch delay and event loop delay when the query was dispatched', () => {
-    const { fake, span, attributeCalls, endCalls } = makeSpan();
-
-    trackDatabaseSpan(span);
-    recordDatabaseDispatch(span, performance.now());
-    fake.end(42);
-
-    assert.equal(attributeCalls.length, 1);
-    const [attributes] = attributeCalls;
-    assert.equal(typeof attributes?.['kosmo.db.dispatch_delay_ms'], 'number');
-    assert.ok((attributes?.['kosmo.db.dispatch_delay_ms'] as number) >= 0);
-    assert.equal(typeof attributes?.['kosmo.event_loop.max_delay_ms'], 'number');
-    assert.equal(attributes && 'kosmo.db.queued' in attributes, false);
-    assert.deepEqual(endCalls, [42]);
-  });
-
-  it('marks the span as queued when the query was never dispatched', () => {
-    const { fake, span, attributeCalls, endCalls } = makeSpan();
-
-    trackDatabaseSpan(span);
-    fake.end();
-
-    assert.equal(attributeCalls.length, 1);
-    const [attributes] = attributeCalls;
-    assert.equal(attributes?.['kosmo.db.queued'], true);
-    assert.equal(attributes && 'kosmo.db.dispatch_delay_ms' in attributes, false);
-    assert.equal(endCalls.length, 1);
-  });
-
-  it('keeps only the first dispatch time', () => {
-    const { fake, span, attributeCalls } = makeSpan();
-
-    trackDatabaseSpan(span);
-    recordDatabaseDispatch(span, performance.now());
-    recordDatabaseDispatch(span, performance.now() + 1_000_000);
-    fake.end();
-
-    const delay = attributeCalls[0]?.['kosmo.db.dispatch_delay_ms'];
-    assert.equal(typeof delay, 'number');
-    assert.ok((delay as number) < 1_000);
-  });
-
-  it('ignores dispatch records and repeated ends after the span has ended', () => {
-    const { fake, span, attributeCalls, endCalls } = makeSpan();
-
-    trackDatabaseSpan(span);
-    fake.end();
-    recordDatabaseDispatch(span, performance.now());
-    fake.end();
-
-    assert.equal(attributeCalls.length, 1);
-    assert.equal(attributeCalls[0]?.['kosmo.db.queued'], true);
-    assert.equal(endCalls.length, 2);
-  });
-
-  it('sets no attributes on non-recording spans', () => {
-    const { fake, span, attributeCalls, endCalls } = makeSpan(false);
-
-    trackDatabaseSpan(span);
-    fake.end(7);
-
-    assert.equal(attributeCalls.length, 0);
-    assert.deepEqual(endCalls, [7]);
-  });
-
-  it('records the in-flight count at start for a sampled query behind another one', () => {
+  it('records in-flight count at start for a sampled query behind another one', () => {
     const pool = poolContext('pool-behind');
     const first = makeSpan();
     const second = makeSpan();
@@ -170,16 +122,144 @@ describe('trackDatabaseSpan', () => {
 
     assert.equal(later.attributeCalls[0]?.['kosmo.db.in_flight_at_start'], 1);
   });
-});
 
-describe('recordDatabaseDispatch', () => {
-  it('does not throw without a span', () => {
-    assert.doesNotThrow(() => recordDatabaseDispatch(undefined));
+  it('counts a connection opened to the span port during the span', async () => {
+    const { server, port } = await listen();
+    const sockets: net.Socket[] = [];
+    try {
+      const { fake, span, attributeCalls } = makeSpan();
+      trackDatabaseSpan(span, 'SELECT 1', {
+        ATTR_SERVER_ADDRESS: '127.0.0.1',
+        ATTR_SERVER_PORT: port,
+      });
+
+      await connectTo(port, sockets);
+      fake.end();
+
+      const [attributes] = attributeCalls;
+      assert.equal(attributes?.['kosmo.db.connections_opened'], 1);
+      assert.equal(typeof attributes?.['kosmo.db.connect_ms_max'], 'number');
+    } finally {
+      sockets.forEach((socket) => socket.destroy());
+      await closeServer(server);
+    }
   });
-});
 
-describe('createDatabaseDispatchDebug', () => {
-  it('returns undefined when no Sentry client exists in the test process', () => {
-    assert.equal(createDatabaseDispatchDebug(), undefined);
+  it('does not count a connection opened before the span started', async () => {
+    const { server, port } = await listen();
+    const sockets: net.Socket[] = [];
+    try {
+      await connectTo(port, sockets);
+
+      const { fake, span, attributeCalls } = makeSpan();
+      trackDatabaseSpan(span, 'SELECT 1', {
+        ATTR_SERVER_ADDRESS: '127.0.0.1',
+        ATTR_SERVER_PORT: port,
+      });
+      fake.end();
+
+      assert.equal(attributeCalls[0]?.['kosmo.db.connections_opened'], 0);
+    } finally {
+      sockets.forEach((socket) => socket.destroy());
+      await closeServer(server);
+    }
+  });
+
+  it('does not count a connection to a different server port', async () => {
+    const target = await listen();
+    const other = await listen();
+    const sockets: net.Socket[] = [];
+    try {
+      const { fake, span, attributeCalls } = makeSpan();
+      trackDatabaseSpan(span, 'SELECT 1', {
+        ATTR_SERVER_ADDRESS: '127.0.0.1',
+        ATTR_SERVER_PORT: other.port,
+      });
+
+      await connectTo(target.port, sockets);
+      fake.end();
+
+      assert.equal(attributeCalls[0]?.['kosmo.db.connections_opened'], 0);
+      assert.equal(attributeCalls[0] && 'kosmo.db.connect_ms_max' in attributeCalls[0], false);
+    } finally {
+      sockets.forEach((socket) => socket.destroy());
+      await closeServer(target.server);
+      await closeServer(other.server);
+    }
+  });
+
+  it('does not count a connection when the span port matches no listening server', async () => {
+    const target = await listen();
+    const closed = await listen();
+    await closeServer(closed.server);
+    const sockets: net.Socket[] = [];
+    try {
+      const { fake, span, attributeCalls } = makeSpan();
+      trackDatabaseSpan(span, 'SELECT 1', {
+        ATTR_SERVER_ADDRESS: '127.0.0.1',
+        ATTR_SERVER_PORT: String(closed.port),
+      });
+
+      await connectTo(target.port, sockets);
+      fake.end();
+
+      assert.equal(attributeCalls[0]?.['kosmo.db.connections_opened'], 0);
+    } finally {
+      sockets.forEach((socket) => socket.destroy());
+      await closeServer(target.server);
+    }
+  });
+
+  it('reports zero connections and no connect time when nothing connected', () => {
+    const { fake, span, attributeCalls } = makeSpan();
+    trackDatabaseSpan(span, 'SELECT 1', {
+      ATTR_SERVER_ADDRESS: '127.0.0.1',
+      ATTR_SERVER_PORT: 5432,
+    });
+    fake.end();
+
+    const [attributes] = attributeCalls;
+    assert.equal(attributes?.['kosmo.db.connections_opened'], 0);
+    assert.equal(attributes && 'kosmo.db.connect_ms_max' in attributes, false);
+  });
+
+  it('sets neither connection attribute when the span has no server port', async () => {
+    const { server, port } = await listen();
+    const sockets: net.Socket[] = [];
+    try {
+      const { fake, span, attributeCalls } = makeSpan();
+      trackDatabaseSpan(span, 'SELECT 1');
+
+      await connectTo(port, sockets);
+      fake.end();
+
+      const [attributes] = attributeCalls;
+      assert.equal(attributes && 'kosmo.db.connections_opened' in attributes, false);
+      assert.equal(attributes && 'kosmo.db.connect_ms_max' in attributes, false);
+    } finally {
+      sockets.forEach((socket) => socket.destroy());
+      await closeServer(server);
+    }
+  });
+
+  it('sets no attributes on non-recording spans, even with a connection to the port', async () => {
+    const { server, port } = await listen();
+    const sockets: net.Socket[] = [];
+    try {
+      const { fake, span, attributeCalls, endCalls } = makeSpan(false);
+      trackDatabaseSpan(span, 'SELECT 1', {
+        ATTR_SERVER_ADDRESS: '127.0.0.1',
+        ATTR_SERVER_PORT: port,
+      });
+
+      await connectTo(port, sockets);
+      fake.end(7);
+
+      assert.equal(attributeCalls.length, 0);
+      assert.deepEqual(endCalls, [7]);
+    } finally {
+      sockets.forEach((socket) => socket.destroy());
+      await closeServer(server);
+    }
   });
 });

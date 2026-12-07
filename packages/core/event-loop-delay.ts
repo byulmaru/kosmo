@@ -1,42 +1,42 @@
-import { monitorEventLoopDelay } from 'node:perf_hooks';
+import { performance } from 'node:perf_hooks';
 
-// monitorEventLoopDelay records the whole timer interval, so the resolution is the idle baseline.
-const resolutionMs = 10;
-const sliceMs = 50;
+const intervalMs = 10;
 
-type Watcher = { maxMs: number };
+type Watcher = { startedAt: number; maxMs: number };
 
-const histogram = monitorEventLoopDelay({ resolution: resolutionMs });
 const watchers = new Set<Watcher>();
 let timer: NodeJS.Timeout | undefined;
+let lastBeatAt = 0;
 
-const lagMs = (nanoseconds: number): number => Math.max(0, nanoseconds / 1e6 - resolutionMs);
+// A stall occupies the time between the moment the next beat was due and the moment it actually ran. Only the part inside the watcher's own window counts, so a stall that ended just before a span started is not blamed on it.
+const stallInWindow = (watcher: Watcher, now: number): number =>
+  Math.max(0, now - Math.max(lastBeatAt + intervalMs, watcher.startedAt));
 
-// Each watcher keeps its own running maximum instead of reading a shared retention window, so a query that runs longer than any window still keeps the stalls from its first seconds.
-const rotate = (): void => {
-  const sliceMax = lagMs(histogram.max);
+const beat = (): void => {
+  const now = performance.now();
   for (const watcher of watchers) {
-    watcher.maxMs = Math.max(watcher.maxMs, sliceMax);
+    watcher.maxMs = Math.max(watcher.maxMs, stallInWindow(watcher, now));
   }
-  histogram.reset();
+  lastBeatAt = now;
 };
 
-const startEventLoopDelayMonitor = (): void => {
+const startMonitor = (): void => {
   if (timer) {
     return;
   }
-  histogram.enable();
-  timer = setInterval(rotate, sliceMs);
+  lastBeatAt = performance.now();
+  timer = setInterval(beat, intervalMs);
   timer.unref();
 };
 
 // The returned function is meant to be called once at span end ("stop and read"). A span that never ends keeps its watcher, which is the same limit as the in-flight count.
 export const watchEventLoopDelay = (): (() => number) => {
-  startEventLoopDelayMonitor();
-  const watcher: Watcher = { maxMs: 0 };
+  startMonitor();
+  const watcher: Watcher = { startedAt: performance.now(), maxMs: 0 };
   watchers.add(watcher);
   return () => {
     watchers.delete(watcher);
-    return Math.max(watcher.maxMs, lagMs(histogram.max));
+    // The beat that would record a stall ending right now has not run yet, so read the open gap too.
+    return Math.max(watcher.maxMs, stallInWindow(watcher, performance.now()));
   };
 };

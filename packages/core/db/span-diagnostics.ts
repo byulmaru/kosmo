@@ -1,17 +1,15 @@
+import * as dc from 'node:diagnostics_channel';
 import { performance } from 'node:perf_hooks';
-import * as Sentry from '@sentry/node';
 import { watchEventLoopDelay } from '../event-loop-delay';
+import type { Socket } from 'node:net';
 import type { Span } from '@sentry/node';
 
-type DatabaseSpanState = {
-  startedAt: number;
-  dispatchedAt?: number;
-  stopWatching: () => number;
-};
 type PoolContext = { ATTR_SERVER_ADDRESS?: string; ATTR_SERVER_PORT?: string | number };
+type ConnectionWatch = { port: string; opened: number; maxConnectMs: number };
 
-const states = new WeakMap<Span, DatabaseSpanState>();
 const inFlightByPool = new Map<string, number>();
+const connectionWatches = new Set<ConnectionWatch>();
+let subscribed = false;
 
 const roundMs = (value: number): number => Math.round(value * 10) / 10;
 
@@ -27,19 +25,49 @@ const releaseInFlight = (key: string): void => {
   inFlightByPool.set(key, count);
 };
 
+// postgres.js has no public hook for connection setup, and its onparameter callback did not fire per connection when tested. A socket is created when a connection starts, so the listener does work only while a sampled span is watching a port. Matching by port alone can also count connections to another server on the same port, or connections another overlapping query opened.
+const onClientSocket = (message: unknown): void => {
+  if (connectionWatches.size === 0) {
+    return;
+  }
+  const { socket } = message as { socket: Socket };
+  const createdAt = performance.now();
+  socket.once('connect', () => {
+    const port = String(socket.remotePort);
+    const connectMs = performance.now() - createdAt;
+    for (const watch of connectionWatches) {
+      if (watch.port !== port) {
+        continue;
+      }
+      watch.opened += 1;
+      watch.maxConnectMs = Math.max(watch.maxConnectMs, connectMs);
+    }
+  });
+};
+
+const addConnectionWatch = (port: string): ConnectionWatch => {
+  const watch: ConnectionWatch = { port, opened: 0, maxConnectMs: 0 };
+  connectionWatches.add(watch);
+  if (!subscribed) {
+    subscribed = true;
+    dc.subscribe('net.client.socket', onClientSocket);
+  }
+  return watch;
+};
+
 // Passed as the Sentry postgresJs requestHook. The SDK opens the db span before postgres.js picks a connection and closes it on the result, so pool wait, connecting, server time and event loop stalls all land in one duration.
-// In-flight queries are counted for every query, sampled or not. postgres.js writes a query behind a busy connection only after every connection is busy, so pool saturation shows up here as concurrency, not as dispatch delay.
+// In-flight queries are counted for every query, sampled or not, so a sampled query behind unsampled ones still sees the true pool load.
 export const trackDatabaseSpan = (span: Span, _query?: string, context?: PoolContext): void => {
   const key = poolKey(context);
   const inFlightAtStart = inFlightByPool.get(key) ?? 0;
   inFlightByPool.set(key, inFlightAtStart + 1);
 
-  const state: DatabaseSpanState | undefined = span.isRecording()
-    ? { startedAt: performance.now(), stopWatching: watchEventLoopDelay() }
-    : undefined;
-  if (state) {
-    states.set(span, state);
-  }
+  const recording = span.isRecording();
+  const stopWatching = recording ? watchEventLoopDelay() : undefined;
+  const watch =
+    recording && context?.ATTR_SERVER_PORT !== undefined
+      ? addConnectionWatch(String(context.ATTR_SERVER_PORT))
+      : undefined;
 
   const end = span.end.bind(span);
   let ended = false;
@@ -47,28 +75,21 @@ export const trackDatabaseSpan = (span: Span, _query?: string, context?: PoolCon
     if (!ended) {
       ended = true;
       releaseInFlight(key);
-      if (state && states.delete(span)) {
-        span.setAttributes({
-          'kosmo.event_loop.max_delay_ms': roundMs(state.stopWatching()),
+      if (stopWatching) {
+        const attributes: Parameters<Span['setAttributes']>[0] = {
+          'kosmo.event_loop.max_delay_ms': roundMs(stopWatching()),
           'kosmo.db.in_flight_at_start': inFlightAtStart,
-          ...(state.dispatchedAt === undefined
-            ? { 'kosmo.db.queued': true }
-            : { 'kosmo.db.dispatch_delay_ms': roundMs(state.dispatchedAt - state.startedAt) }),
-        });
+        };
+        if (watch) {
+          connectionWatches.delete(watch);
+          attributes['kosmo.db.connections_opened'] = watch.opened;
+          if (watch.opened > 0) {
+            attributes['kosmo.db.connect_ms_max'] = roundMs(watch.maxConnectMs);
+          }
+        }
+        span.setAttributes(attributes);
       }
     }
     end(endTimestamp);
   };
 };
-
-// A query that finds an idle connection, or opens its own, is written to the socket inside its own span context. A query that has to wait for a busy connection is written later from another query's socket callback, so the active span there is someone else's and this query stays unstamped.
-export const recordDatabaseDispatch = (span: Span | undefined, now = performance.now()): void => {
-  const state = span ? states.get(span) : undefined;
-  if (state && state.dispatchedAt === undefined) {
-    state.dispatchedAt = now;
-  }
-};
-
-// postgres.js turns on per-query origin Error capture and exposes query text and parameters on errors whenever a debug function is set, so install it only where Sentry is active. The db module is imported after Sentry.init, so the client is checked at call time, not at module load.
-export const createDatabaseDispatchDebug = (): (() => void) | undefined =>
-  Sentry.getClient() ? () => recordDatabaseDispatch(Sentry.getActiveSpan()) : undefined;
