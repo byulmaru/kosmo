@@ -60,8 +60,8 @@ Profile 화면이 같은 태그를 Web·Android·iOS에서 일관되게 표시�
 - 편집기와 공개 Profile이 공유하는 TagChip은 시각 높이 `32`를 유지하고 표시 text를 한 줄로 제한하며, 너비를
   넘는 Display Hashtag Name은 ellipsis로 생략한다. 시각적으로 생략해도 저장된 이름을 바꾸지 않고 접근성 이름에는
   전체 `#<Display Hashtag Name>`을 제공한다.
-- 제거 action은 시각 크기 `32×32`를 유지하고 실제 입력 target은 Web `32×32 CSS px`, iOS `44×44 pt`,
-  Android `48×48 dp`로 제공한다. 공용 component는 시각 geometry와 platform별 입력 target을 분리한다.
+- 제거 action은 시각 크기 `32×32`를 유지하고 실제 입력 target도 모든 플랫폼에서 `32×32`로 같다.
+  공용 component는 시각 geometry와 같은 크기의 입력 target을 사용한다.
 - 현재 Profile Tag 제품 출시와 runtime 검증 범위는 Web이다. iOS·Android 실제 기기·simulator QA는
   `PROD-527` PR readiness와 구현 완료 조건에서 제외하고 Native 출시 gate로 미루되, 공용 구현의 플랫폼별
   target mapping은 유지한다. 현재 자동화 검증은 Web target과 레이아웃만 다루므로 이를 iOS·Android target

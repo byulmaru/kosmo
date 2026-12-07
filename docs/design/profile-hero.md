@@ -28,8 +28,8 @@ geometry를 유지하도록 한다. 이 문서는 Profile 편집 화면의 heade
 | Web Profile Hero 상단 관계 action                                             | Default           | `96×40`       |
 | Mobile Web·iOS·Android의 Profile Hero와 위 프로필 목록                        | Default           | `96×40`       |
 
-- 위 기준은 Mobile Web, Compact Web 1024, Full Web 1440에 모두 적용한다. Native는 공용 Button의
-  iOS `44pt`·Android `48dp` 최소 높이를 사용하며 별도 hitSlop을 더하지 않는다.
+- 위 기준은 Mobile Web, Compact Web 1024, Full Web 1440에 모두 적용한다. Native도 공용 Button의
+  Web과 같은 높이를 사용하며 별도 hitSlop을 더하지 않는다.
 - 본인 Profile Hero의 `편집` action도 같은 `96×40` 시각 영역을 사용한다. 공용 Button의 Secondary 스타일과
   Native 최소 입력 높이는 유지한다. Figma ProfileHero의 `96×40` action slot에 맞춘 production 소비처 결정이다.
 
@@ -38,7 +38,7 @@ geometry를 유지하도록 한다. 이 문서는 Profile 편집 화면의 heade
 - Mobile Web·iOS·Android·Compact·Full Web 모두 Default `96×40` FollowButton 왼쪽 `16px` 간격에 `40×40` 원형
   더보기 버튼을 둔다. `20px` 가로 Ellipsis와 `color/border/default`의 `1px` 안쪽 테두리를 사용한다.
   두 버튼의 위·아래 경계를 맞추고 커버 이미지에는 겹치지 않는다. Mobile 공통 상단 바에는 더보기를 두지 않는다.
-- Native 입력 target은 visual box 중심을 유지하며 iOS 최소 `44pt`, Android 최소 `48dp`로 확장한다.
+- Native 입력 target은 Web과 같은 visual box를 쓰며 확장하지 않는다.
   부모가 입력 영역을 수용하고 인접 Follow·avatar의 입력 영역과 겹치지 않게 한다.
 - 원형 전체의 Hover·Pressed 배경에는 각각 `color/state/hover`, `color/state/pressed` overlay를 적용한다.
   Default는 투명 배경과 기본 테두리다. 아이콘만 흐리게 하는 피드백으로 대체하지 않는다.

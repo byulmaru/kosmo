@@ -99,18 +99,17 @@ React Native 앱 `apps/app`의 UI 구성 규칙 정본이다. 토큰 값은 `app
 
 `IconButton`
 
-| prop          | 값                                       | 뜻                                                                                                                                    |
-| ------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `size`        | `platform`                               | `getInteractionTargetSize`로 정한 플랫폼 최소 크기                                                                                    |
-| `size`        | `32`, `36`, `40`, `44`, `48`             | 보이는 원의 지름(px)                                                                                                                  |
-| `touchTarget` | `platform`, `32`, `36`, `40`, `44`, `48` | 레이아웃이 차지하는 한 변 길이. 생략하면 `size`와 같다. web은 플랫폼 최소 크기 이상, native는 모자란 터치 영역을 `hitSlop`으로 채운다 |
-| `tone`        | `default`                                | 배경 없음. hover와 pressed는 `stateHover`, `statePressed`                                                                             |
-| `background`  | `Surface`의 `tone` 값                    | 시각 요소 바탕. 생략하면 칠하지 않는다. hover와 pressed는 `stateHover`, `statePressed`                                                |
-| `border`      | `Surface`의 `border` 값                  | 시각 요소 안쪽에 1px로 그려 크기와 아이콘 위치를 바꾸지 않는다. 생략하거나 `none`이면 그리지 않는다. `Surface`로 감싸지 않는다        |
-| `tone`        | `scrim`                                  | `fixedBlack` 바탕. hover와 pressed는 흰색 반투명                                                                                      |
-| `tone`        | `inverse`                                | 사진 위 컨트롤. hover와 pressed는 흰색 반투명, 포커스 링은 흰색 고정                                                                  |
-| `tone`        | `overlay`                                | `inverse`와 같고, web에서는 아이콘에 그림자(drop-shadow)를 준다                                                                       |
-| `focusRing`   | `browser`, `outset`, `none`              | web 전용. `inverse`와 `overlay`에서는 무시한다. `outset`과 `none`은 브라우저 기본 outline을 `outline-style: none`으로 끈다            |
+| prop          | 값                           | 뜻                                                                                                                             |
+| ------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `size`        | `32`, `36`, `40`, `44`, `48` | 보이는 원의 지름(px). 생략하면 `32`이며 모든 플랫폼이 같은 값을 쓴다                                                           |
+| `touchTarget` | `32`, `36`, `40`, `44`, `48` | 레이아웃이 차지하는 한 변 길이. 생략하면 `size`와 같다. 플랫폼마다 달라지지 않는다                                             |
+| `tone`        | `default`                    | 배경 없음. hover와 pressed는 `stateHover`, `statePressed`                                                                      |
+| `background`  | `Surface`의 `tone` 값        | 시각 요소 바탕. 생략하면 칠하지 않는다. hover와 pressed는 `stateHover`, `statePressed`                                         |
+| `border`      | `Surface`의 `border` 값      | 시각 요소 안쪽에 1px로 그려 크기와 아이콘 위치를 바꾸지 않는다. 생략하거나 `none`이면 그리지 않는다. `Surface`로 감싸지 않는다 |
+| `tone`        | `scrim`                      | `fixedBlack` 바탕. hover와 pressed는 흰색 반투명                                                                               |
+| `tone`        | `inverse`                    | 사진 위 컨트롤. hover와 pressed는 흰색 반투명, 포커스 링은 흰색 고정                                                           |
+| `tone`        | `overlay`                    | `inverse`와 같고, web에서는 아이콘에 그림자(drop-shadow)를 준다                                                                |
+| `focusRing`   | `browser`, `outset`, `none`  | web 전용. `inverse`와 `overlay`에서는 무시한다. `outset`과 `none`은 브라우저 기본 outline을 `outline-style: none`으로 끈다     |
 
 ### 2.2 패턴 컴포넌트
 

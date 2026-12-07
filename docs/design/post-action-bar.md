@@ -8,10 +8,10 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
 기준 source는 Figma `KOSMO` 파일의 [`PostActionControl` 3801:8494](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=3801-8494)와 [`PostActionBar` 6604:48270](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6604-48270)다. source metadata에서 27px로 측정되는 한 줄 높이는 구현과 검증에서 exact 28px 정수 계약으로 정규화한다.
 
 - `Platform=Web`은 기존 source node [`2184:3966`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=2184-3966)를 보존하며 Bar와 visual/layout control 높이가 28px이다. Web runtime의 실제 interactive rectangle은 이 row를 세로로 위아래 4px씩 덮는 36px 높이를 사용한다. `05 Screens - Web`과 [`01 Mobile Web exceptions`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=1938-880) consumer만 이 variant를 상속한다.
-- `Platform=iOS`는 44pt, `Platform=Android`는 48dp인 Native target variant다. glyph·count·state layer와 내부 visual control은 28px을 유지하고 투명 touch-target wrapper만 세로로 확장한다. 28px visual은 wrapper의 세로 중앙에 두어 iOS는 위·아래 8pt, Android는 위·아래 10dp를 남긴다. More wrapper는 각각 44×44pt, 48×48dp이며 28px visual을 세로 중앙·가로 오른쪽에 맞춰 content column 끝선을 보존한다. 나머지 action slot 너비는 50px을 유지한다. Android canonical Home [`4524:3985`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4524-3985)·Local [`4524:4139`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4524-4139), iOS Home [`6619:7918`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6619-7918)과 iOS post-detail [`1943:2837`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=1943-2837)이 해당 source를 소비한다. 이 Figma consumer 연결은 runtime 적용 완료 증거가 아니다.
+- Figma `Platform=iOS`(44pt)와 `Platform=Android`(48dp) Native target variant는 2026-12-07 이전 플랫폼별 target 기준을 표현한 source이며 production 기준이 아니다. production Native는 Web과 같은 28px Bar와 slot 높이를 사용하고 투명 touch-target wrapper로 세로 확장하지 않는다. More slot은 28×28이고 나머지 action slot 너비는 50px을 유지한다. 두 값 모두 WCAG 2.2 AA 24×24를 충족한다.
 - Bar는 가용 너비를 채우고 Reply control slot의 왼쪽 경계와 More control slot의 오른쪽 경계를 본문이 사용하는 content column의 양끝에 맞춘다. 나머지 action은 그 사이를 `space-between`으로 분배한다. Figma의 302px frame은 기준 viewport의 측정값이며 production 고정 너비가 아니다.
 - Web의 Reply, Repost, Reaction, Bookmark layout slot은 최소 50px이고 More slot은 28px이다. 실제 target은 count가 있으면 숫자 `0`도 표시값으로 취급해 `왼쪽 6px + glyph 16px + gap 4px + 렌더된 count + 오른쪽 6px`을 HUG하고, count가 없으면 28×36px이다. leading Reply target은 slot 시작점에 맞춰 target·state layer가 content column의 왼쪽 경계에서 시작하고 glyph는 그보다 6px 안쪽에 둔다. Repost·Reaction·Bookmark target은 각 slot 가운데에 유지하며 target이 50px보다 넓을 때만 slot도 함께 늘린다. More glyph는 28px target 가운데에 둔다. action 사이의 분배 여백 전체를 interactive rectangle으로 확장하거나 인접 target과 겹치게 하지 않는다.
-- Native의 Reply, Repost, Reaction, Bookmark target 너비는 각각 50px이다. Reply·Repost·Reaction의 glyph와 count 묶음은 target 가운데에 둔다. Bookmark target 안의 28px IconOnly visual과 More의 28px visual을 각각 오른쪽에 맞추고 두 target 사이 gap을 0으로 둔다. 따라서 iOS는 `50 + 44`, Android는 `50 + 48`인 인접 target을 만들며 hit area를 겹치지 않고 More target 오른쪽 경계를 content column 끝에 맞춘다.
+- Native의 Reply, Repost, Reaction, Bookmark target 너비는 각각 50px이다. Reply·Repost·Reaction의 glyph와 count 묶음은 target 가운데에 둔다. Bookmark target 안의 28px IconOnly visual과 More의 28px visual을 각각 오른쪽에 맞추고 두 target 사이 gap을 0으로 둔다. 따라서 모든 플랫폼에서 `50 + 28`인 인접 target을 만들며 hit area를 겹치지 않고 More target 오른쪽 경계를 content column 끝에 맞춘다.
 - 모든 glyph의 visual box는 16×16px, glyph와 count 사이는 4px다. count는 16px 한 줄이며 icon과 시각 중심을 맞춘다.
 - 순서는 `Reply → Repost → Reaction → Bookmark → More`로 고정한다. Reply와 Repost만 count를 표시하고 Reaction·Bookmark·More에는 count slot을 만들지 않는다.
 - Web의 trailing group은 Bookmark 50px, 간격 4px, More 28px을 묶은 exact 82px이며 Bar의 오른쪽 끝에 맞춘다.
@@ -25,13 +25,13 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
   [`PostListItem` variants](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=1924-1992)의 Center
   원본도 같은 여백으로 동기화했다. content column의 기존 4px gap 뒤 final slot 상단 8px을 더해 마지막
   presentation(본문·미디어 또는 Reaction Summary)과 Action Bar 사이를 12px로 만들고, slot 하단은 0으로
-  두어 카드 하단 8px이 구분선 안쪽 간격을 단독 소유한다. Native visual을 이 Bar의 세로 중앙에 두므로 16px glyph의
-  상단은 iOS 14pt, Android 16dp이며, 확대된 target은 visual 위·아래에 같은 여백을 남긴다. 본문과 Bar를
+  두어 카드 하단 8px이 구분선 안쪽 간격을 단독 소유한다. Native도 28px Bar 안에 visual을 두므로 16px glyph의
+  상단은 모든 플랫폼에서 6px이다. 본문과 Bar를
   overlap하지 않는다. Web Quote와 순수 Repost도 마지막 presentation부터 Bar까지 12px, Bar 아래부터
   구분선 안쪽까지 8px을 사용하고 카드 상단 8px은 유지한다. Native의 기존 세로 여백은 변경하지 않는다.
 - Figma `Size=Mobile` Text·Media·PureRepost·Quote와 Post detail의 `PostLayout`은 Action Bar slot을 HUG하고
-  Android variant를 `48dp`로 유지한다. Reaction Summary가 나타나거나 instance가 교체되어도 세로 Auto Layout의
-  `8px` gap이 Bar를 아래로 밀며, Compact PostMediaViewer tray는 `64px` 안에 같은 `48dp` Bar를 배치한다.
+  Android variant(`48dp`)를 source로 둔다. production은 Native도 28px Bar를 사용한다. Reaction Summary가 나타나거나 instance가 교체되어도 세로 Auto Layout의
+  `8px` gap이 Bar를 아래로 밀며, Compact PostMediaViewer tray는 `64px` 안에 같은 Bar를 배치한다.
 - 같은 `PostListItem` source의 `Size=Mobile` Text·Media·PureRepost·Quote는 좌우 padding 16px을 사용하고,
   shell `mobile` presentation(Web `<768px`와 Native)이 이를 사용한다. `compact`·`full` presentation은 `Size=Center` 4종의 기존 8px을 유지한다. Mobile Home [`4524:3985`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4524-3985)과 Local [`4524:4139`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4524-4139) consumer에서 같은 source 상속을 확인한다.
 - Mobile 390 Text·Media의 content column은 Avatar·gap을 제외한 `298px`이며 Reaction Summary와 Action Bar slot이
@@ -39,9 +39,8 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
   같은 column edge에 정렬되고, 표시 여부가 바뀌면 세로 Auto Layout이 하단 border를 자연스럽게 이동한다.
 - Web production `PostListItem`의 일반 Text·Media는 카드 상단 12px·하단 8px,
   목록 전용 Action Bar slot 상단 8px·하단 0을 사용한다. 좌우는 mobile presentation에서 `spacing.lg` 16px,
-  compact·full에서 `spacing.sm` 8px을 사용한다. PROD-936은 Native의 좌우 `spacing.lg` 16px과
-  iOS 44pt·Android 48dp target을 같은 공용 production 경계에 적용한다. Native Bar와 slot은 target 높이를
-  실제 layout에 포함하며, 부모 밖으로 확장하는 `hitSlop`이나 고정 28px 부모 안의 겹침을 사용하지 않는다.
+  compact·full에서 `spacing.sm` 8px을 사용한다. Native의 좌우 `spacing.lg` 16px을 같은 공용 production 경계에 적용한다. Native Bar와 slot은 Web과 같은 28px target 높이를
+  실제 layout에 포함하며, 부모 밖으로 확장하는 `hitSlop`을 사용하지 않는다.
   자동 검증과 실제 Native touch·focus 검증은 별도 증거로 기록한다.
 
 ## Reply count
@@ -89,7 +88,7 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
 
 ## 플랫폼 rollout과 release gate
 
-- 현재 출시 범위는 Web이다. PROD-936의 Native 구현은 28px visual을 유지하고 iOS 44pt·Android 48dp target을 제공한다.
+- 현재 출시 범위는 Web이다. Native 구현은 28px visual과 28px Bar와 target 높이를 Web과 같게 사용한다.
 - Native target의 실제 layout·인접 target 비중첩·화면별 정렬, VoiceOver·TalkBack focus boundary, touch 입력과
   bottom sheet runtime 관찰은 Native release gate다. platform style 렌더 테스트나 Web 검증으로 대체하지 않는다.
 
@@ -459,7 +458,7 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
   label·8px 좌우 padding·border·`0 2px 4px` shadow를 제공하는지 검증한다. open/close, focus 복귀와
   키보드 이동도 함께 검증한다.
 - Native bottom action sheet의 backdrop·back dismiss, safe area, modal 접근성과 menu item target을 검증한다.
-- Native는 iOS 44pt·Android 48dp Bar·target 높이, social 너비 50, More 너비 44/48, gap 없는 trailing
+- Native는 Web과 같은 28px Bar와 target 높이, social 너비 50, More 너비 28, gap 없는 trailing
   group과 Bookmark·More의 오른쪽 정렬을 검증한다. 실제 touch·VoiceOver·TalkBack runtime 관찰은 출시 전
   gate로 남기며 platform style 렌더 검증을 runtime 완료로 보고하지 않는다.
 - 순수 Repost에서 Reply는 바깥 contentless Repost identity를 유지해 disabled이고,

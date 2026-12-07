@@ -383,21 +383,16 @@ test('Button exposes the Figma default and compact sizes', () => {
   assert.equal(compactButton.resting.paddingVertical, 4);
 });
 
-test('Native Button sizes provide the platform touch height without caller hitSlop', () => {
+test('Native Button keeps the same size heights as Web', () => {
   try {
-    for (const [os, height] of [
-      ['ios', 44],
-      ['android', 48],
-    ] as const) {
+    for (const os of ['ios', 'android'] as const) {
       platform.OS = os;
-      for (const size of ['compact', 'default'] as const) {
-        assert.equal(render('secondary', false, size).resting.minHeight, height);
-        assert.equal(render('secondary', false, size, { minHeight: 36 }).resting.minHeight, height);
-        assert.equal(
-          render('secondary', false, size, () => ({ minHeight: 64 })).resting.minHeight,
-          64,
-        );
-      }
+      assert.equal(render('secondary', false, 'compact').resting.minHeight, 32);
+      assert.equal(render('secondary', false, 'default').resting.minHeight, 40);
+      assert.equal(
+        render('secondary', false, 'default', () => ({ minHeight: 64 })).resting.minHeight,
+        64,
+      );
     }
   } finally {
     platform.OS = 'web';

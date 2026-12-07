@@ -79,7 +79,6 @@ export function PostActionControl({
   const blocked = isPending || isDisabled;
   const native = Platform.OS !== 'web';
   const keepMenuFocus = !native && retainFocusWhilePending && isPending;
-  const nativeTargetSize = Platform.OS === 'android' ? 48 : 44;
   const accessibilityState: AccessibilityState = {
     busy: isPending,
     disabled: blocked,
@@ -99,10 +98,9 @@ export function PostActionControl({
       testID={`post-action-${testID}-slot`}
       style={[
         styles.slot,
-        native ? [styles.nativeSlot, { height: nativeTargetSize }] : undefined,
+        native ? styles.nativeSlot : undefined,
         Platform.OS === 'web' && alignToStart ? styles.alignToStart : undefined,
         alignToEnd ? styles.alignToEnd : undefined,
-        native && alignToEnd ? { minWidth: nativeTargetSize, width: nativeTargetSize } : undefined,
       ]}
     >
       <Pressable

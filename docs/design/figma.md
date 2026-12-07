@@ -172,7 +172,7 @@ migration은 해당 Product 계약에서 별도로 추적한다.
   `Size=Mobile` 4종은 좌우 padding 16px, `Size=Center` 4종은 기존 8px을 사용한다. Mobile Text·Media의
   Reaction Summary slot은 실제 content column `298px`을 채우며 Action Bar와 같은 좌우 edge에 정렬된다. Home [`4524:3985`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4524-3985)과 Local [`4524:4139`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4524-4139) 실제 consumer에서 Mobile 상속을 확인했다.
 - [`PostActionBar`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6604-48270)는
-  `Platform=Web|iOS|Android` source variant를 제공한다. Web [`2184:3966`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=2184-3966)은
+  `Platform=Web|iOS|Android` source variant를 제공한다. 2026-12-07 결정으로 production은 플랫폼별 target을 두지 않고 모든 플랫폼이 Web 28px을 쓰므로 아래 iOS와 Android target 수치는 이전 source 기록이다. Web [`2184:3966`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=2184-3966)은
   28px, iOS [`6604:1431`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6604-1431)은 44pt,
   Android [`6604:1468`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6604-1468)은 48dp target이며 내부 visual은 모두 28px이다. Native visual은 target의 세로 중앙에 두어 iOS는 위·아래 8pt, Android는 위·아래 10dp를 유지한다. Bookmark의 28px IconOnly visual과 More visual은 세로 중앙·가로 오른쪽에 맞추며 두 target 사이 gap은 0이다.
 - `04 Screens - Mobile`의 canonical 조립은 Android baseline이다. 2026-08-30 readback 기준 직접 SECTION 하위
@@ -182,6 +182,7 @@ migration은 해당 Product 계약에서 별도로 추적한다.
   [`4524:4139`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4524-4139)은 Android
   `TabList` 48dp, `PostActionBar` 48dp, `BottomTabBar` 96dp를 연결한다. 별도 Android preview 두 장은 이 canonical
   consumer와 중복되어 제거했다.
+- 2026-12-07 결정 이후 production은 iOS 44pt나 Android 48dp 같은 플랫폼별 target을 두지 않고 Web 값을 모든 플랫폼에 쓴다. 이 절의 Android와 iOS source 수치는 이전 기록이며 production 기준이 아니다.
 - Android [`TabList 4515:11869`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4515-11869)는
   48dp touch 영역을 유지하고 visual boundary를 `y=44`에 둔다. 선택 Underline의 하단과 boundary가 맞닿으며,
   Android/iOS `TabList` 안의 nested `Tab`은 같은 platform variant만 사용한다.
@@ -360,7 +361,7 @@ runtime 검증 범위다.
 - summary와 action은 `UI/Label/M`, meta는 `UI/Copy/S`를 사용한다. summary는 긴 문구를 줄바꿈하고
   action은 한 줄을 유지한다. 실제 서비스에서는 SUIT·Pretendard를 사용한다.
 - 배경은 `backgroundSurface`, radius는 16, 수평·수직 padding은 24·8이다. 아이콘과 copy 간격은 16,
-  copy와 action 간격은 8, summary와 meta 간격은 4다. 행의 최소 높이 56은 Web·iOS·Android의 입력 target 기준을 충족하며
+  copy와 action 간격은 8, summary와 meta 간격은 4다. 행의 최소 높이 56은 모든 플랫폼의 입력 target 기준을 충족하며
   긴 summary와 글자 확대에 따라 높이가 늘어난다. 공개된 content는 경고 행 아래 8px에 배치한다.
   실제 화면 검토를 반영해 Figma의 수평 padding 12px은 24px로, 아이콘과 copy 간격 8px은 16px로,
   radius 8px은 16px로 조정한다.
@@ -538,14 +539,13 @@ documentation·state specimen을 두 번째 행에 둔다.
   `Show sensitive status`는 attachment별 저장값이 아니라 consumer가 공유 상태를 mirror하기 위한 property다. 두
   status는 각각 `ComposerMediaEditor Tool=Alt`·`Tool=Sensitive`로 바로 재진입한다. Ready thumbnail body의
   pointer/touch도 기본 `Tool=Alt`로 editor를 열되 Remove·Pen·status control은 각 action을 유지한다. Pen은
-  keyboard·assistive technology의 명시적 editor 진입점으로 남긴다. pill의 visual height는 `28px`이고 Native는
-  투명 wrapper로 iOS `44pt`·Android `48dp` target을 제공한다. Figma는 이 시각·상태 계약만 보장하며 실제 hit
+  keyboard·assistive technology의 명시적 editor 진입점으로 남긴다. pill의 visual height는 `28px`이고 Native도
+  같은 높이를 사용한다. Figma는 이 시각·상태 계약만 보장하며 실제 hit
   geometry·event propagation·focus·navigation은 Product에서 검증한다.
 - Web footer는 Media → Poll → CW → Emoji 순서로 공용 `IconButton`의 `32×32` target과 `20×20` icon,
   action 사이 `4px` 간격을 사용한다. 글자 수 counter는 `32px`, 제출은 기존 `Button/Compact` `72×32`를 사용해
   `Rail`의 실제 footer 폭 `270px` 안에서 한 줄로 배치한다. Rail은 ring을 추가하지 않는다. Overlay는 도구를 왼쪽,
-  남은 글자 수 → ring → 제출을 오른쪽 그룹으로 정렬한다. 이 규칙은 Web 전용이며 iOS `44pt`·Android `48dp` target
-  계약은 유지한다.
+  남은 글자 수 → ring → 제출을 오른쪽 그룹으로 정렬한다. 이 규칙은 Web 전용이며 Native target은 Web과 같은 크기를 쓴다.
 - Overlay 전용 attachment 편집은
   [`ComposerMediaEditor`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=5455-38985)
   component set이 `05 Post & Composer`에서 소유한다. Web source master는 `920×678`이고 같은 source의
@@ -627,7 +627,7 @@ documentation·state specimen을 두 번째 행에 둔다.
   그룹으로 정렬한다. 공개 범위 menu는 390px mobile frame의 오른쪽에서 16px inset을 두어 trigger의 chevron 아래에 배치한다. Poll·CW 표본은 배치와 reflow
   evidence이며 실제 작성 기능·keyboard avoidance·safe area·focus·제출 lifecycle 완료를 뜻하지 않는다.
 - header의 게시 action은 공용 `Button/Default` 높이 `40px`을 유지하고 폭만 `72px`로 제한한다. Candidate의 Web
-  rendering은 이 visual geometry를 검증하며, iOS `44pt`·Android `48dp` 실제 입력 영역은 Native runtime에서 별도로
+  rendering은 이 visual geometry를 검증하며, Native 실제 입력 영역은 Web과 같은 크기이며 Native runtime에서 별도로
   검증한다.
 - author 또는 CW block과 본문 editor 사이에는 `8px` 간격을 유지한다. editor가 남은 content 높이를 채우고 media
   shelf는 별도 sibling으로 이어진다. 입력 focus 표시는 위 Composer 입력 예외를 따른다.
@@ -650,8 +650,8 @@ documentation·state specimen을 두 번째 행에 둔다.
   `Show supporting content=false`가 기본값이며, 필요할 때만 Message 아래·Actions 위에 체크박스·경고·세부 설명
   같은 흐름형 content를 넣는다. Slot content의 상태와 Confirm 활성화 조건은 consumer가 소유한다. action은
   `취소 → 확인` 순서의 `120×40` 두 개를 `space/8` 간격으로 우측 정렬한다. 이 `120×40`은 visual/layout
-  bounds다. Web은 같은 bounds를 실제 interaction target으로 사용한다. Native는 공용 Button 자체를
-  iOS 최소 `44pt`, Android 최소 `48dp` 높이로 표시한다. 별도로 감싼 영역이나 hitSlop으로 target을 넓히지 않으며 Figma의 40px visual은 미수정이다. 서로 다른 action target의 overlap, parent clipping과 VoiceOver·TalkBack focus boundary는
+  bounds다. Web은 같은 bounds를 실제 interaction target으로 사용한다. Native도 공용 Button 자체를
+  같은 높이로 표시한다. 별도로 감싼 영역이나 hitSlop으로 target을 넓히지 않으며 Figma의 40px visual은 미수정이다. 서로 다른 action target의 overlap, parent clipping과 VoiceOver·TalkBack focus boundary는
   Product runtime에서 검증한다. Pending은 Cancel을 Disabled, Confirm을 같은 tone의 Loading으로 바꾼다.
   제목·scrim·닫기·centered max-width 420 surface는 canonical
   [`ModalSheet`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=1882-926)가 소유한다.

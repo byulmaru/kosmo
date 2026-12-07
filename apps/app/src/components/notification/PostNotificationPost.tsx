@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useCallback } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { graphql, useFragment } from 'react-relay';
 import { PostActionSurface } from '@/components/post/PostActionSurface';
 import { PostBody } from '@/components/post/PostBody';
@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    minHeight: Platform.OS === 'web' ? 24 : Platform.OS === 'android' ? 48 : 44,
+    minHeight: 24,
     overflow: 'hidden',
   },
   authorAvatar: { flexShrink: 0, height: 24, width: 24 },
@@ -197,8 +197,8 @@ const styles = StyleSheet.create({
     borderRadius: radii.sm,
     flexShrink: 0,
     justifyContent: 'center',
-    minHeight: Platform.OS === 'web' ? 24 : Platform.OS === 'android' ? 48 : 44,
-    minWidth: Platform.OS === 'web' ? 24 : Platform.OS === 'android' ? 48 : 44,
+    minHeight: 24,
+    minWidth: 24,
   },
   time: { textAlign: 'right' },
   reason: { ...textStyles.uiCopyM },

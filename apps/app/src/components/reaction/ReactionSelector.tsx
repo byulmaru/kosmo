@@ -126,10 +126,8 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     justifyContent: 'center',
     position: 'relative',
-    ...Platform.select({
-      default: { height: 44, width: 44 },
-      web: { height: 32, width: 32 },
-    }),
+    height: 32,
+    width: 32,
   },
   optionBackground: {
     borderRadius: radii.md,

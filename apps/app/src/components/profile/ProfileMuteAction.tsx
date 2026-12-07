@@ -5,7 +5,6 @@ import { graphql, useFragment } from 'react-relay';
 import { useProfileMuteMutations } from '@/components/profile/ProfileMuteController';
 import { Button } from '@/components/ui/Button';
 import { ConfirmationContent } from '@/components/ui/ConfirmationContent';
-import { getInteractionTargetSize } from '@/components/ui/interactionTarget';
 import { ModalSheet } from '@/components/ui/ModalSheet';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useSession } from '@/session/SessionProvider';
@@ -255,7 +254,6 @@ function ProfileMuteActionContent({
     setOpen(true);
   };
   const label = muted ? '뮤트 해제' : '뮤트';
-  const targetHeight = getInteractionTargetSize(Platform.OS);
   return (
     <>
       {surface === 'menu' ? (
@@ -272,11 +270,6 @@ function ProfileMuteActionContent({
           accessibilityState={{ busy: pending, disabled: pending }}
           disabled={pending}
           onPress={activate}
-          hitSlop={
-            Platform.OS === 'web'
-              ? undefined
-              : { top: (targetHeight - 32) / 2, bottom: (targetHeight - 32) / 2 }
-          }
           style={(state) => [
             styles.textAction,
             { minHeight: 32 },

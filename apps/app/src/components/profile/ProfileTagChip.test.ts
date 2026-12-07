@@ -34,7 +34,7 @@ mockModule(require.resolve('lucide-react-native'), {
   XIcon: host('XIcon'),
 });
 mockModule('@/components/ui/IconButton', {
-  ICON_BUTTON_TARGET_SIZE: 48,
+  ICON_BUTTON_TARGET_SIZE: 32,
   IconButton: IconButtonHost,
 });
 mockModule('@/theme/ThemeProvider', {

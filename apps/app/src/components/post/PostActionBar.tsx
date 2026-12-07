@@ -97,10 +97,7 @@ export function PostActionBar({
     <PostActionBackground
       accessibilityLabel="액션 바"
       accessibilityRole="toolbar"
-      style={[
-        styles.root,
-        Platform.OS !== 'web' && { height: Platform.OS === 'android' ? 48 : 44 },
-      ]}
+      style={styles.root}
     >
       {reply ? (
         <PostActionControl

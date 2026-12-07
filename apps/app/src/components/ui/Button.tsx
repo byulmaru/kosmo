@@ -246,7 +246,6 @@ export function Button({
         const webState = state as { focused?: boolean };
         const focused = Platform.OS === 'web' && Boolean(webState.focused);
         const customStyle = typeof style === 'function' ? style(state) : style;
-        const minHeight = StyleSheet.flatten(customStyle)?.minHeight;
         return [
           styles.root,
           buttonRadius,
@@ -264,14 +263,6 @@ export function Button({
               : undefined),
           },
           customStyle,
-          Platform.OS !== 'web'
-            ? {
-                minHeight: Math.max(
-                  Platform.OS === 'ios' ? 44 : 48,
-                  typeof minHeight === 'number' ? minHeight : 0,
-                ),
-              }
-            : undefined,
         ];
       }}
       {...props}

@@ -213,11 +213,11 @@ test('Checkbox exposes false, true, and mixed checked states and emits the next 
   }
 });
 
-test('Checkbox preserves its visual box inside the platform target size', () => {
+test('Checkbox preserves its visual box inside the same target size on every platform', () => {
   for (const [platform, targetSize] of [
     ['web', 32],
-    ['ios', 44],
-    ['android', 48],
+    ['ios', 32],
+    ['android', 32],
   ] as const) {
     platformOS = platform;
     const checkbox = renderCheckbox(false);

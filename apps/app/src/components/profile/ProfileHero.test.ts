@@ -176,10 +176,10 @@ const findCoverStyle = () => {
 };
 
 for (const [os, targetHeight, inset] of [
-  ['ios', 44, 2],
-  ['android', 48, 4],
+  ['ios', 40, 0],
+  ['android', 40, 0],
 ] as const) {
-  it(`${os} action parent contains the Native target and preserves the visual center`, async () => {
+  it(`${os} action parent keeps the same layout as Web and preserves the visual center`, async () => {
     platform.OS = os;
     fragmentData = baseProfile;
     for (const loading of [false, true]) {
@@ -466,10 +466,10 @@ describe('ProfileHero Profile Tag presentation', () => {
   });
 
   for (const [os, targetSize] of [
-    ['ios', 44],
-    ['android', 48],
+    ['ios', 32],
+    ['android', 32],
   ] as const) {
-    it(`${os} Profile Tag links expose the platform target size`, async () => {
+    it(`${os} Profile Tag links expose the same target size as Web`, async () => {
       platform.OS = os;
       await renderProfile(profileWithTags);
 

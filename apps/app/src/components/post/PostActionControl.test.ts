@@ -25,8 +25,8 @@ const theme = {
 };
 const require = createRequire(import.meta.url);
 const nativePlatforms = [
-  ['ios', 44],
-  ['android', 48],
+  ['ios', 28],
+  ['android', 28],
 ] as const;
 let mockPressableState = { hovered: false, pressed: false };
 const StubIcon = (props: { color: string; fill?: string; size: number; strokeWidth?: number }) =>
@@ -227,7 +227,7 @@ async function renderThreadLayout(presentation: 'mobile' | 'wide') {
   return renderer.root;
 }
 
-test('Native action controls use platform targets and keep the 28px visual layer', async () => {
+test('Native action controls use the same 28px target as Web and keep the 28px visual layer', async () => {
   for (const [os, targetSize] of nativePlatforms) {
     platform.OS = os;
     const root = await renderControl({
@@ -346,7 +346,7 @@ test('Reply count remains accessible on the Reply control without changing inter
   assert.equal(findByType(root, 'Text').children[0], '12.3K');
 });
 
-test('Native PostActionBar wiring keeps target sizes and the zero-gap trailing group', async () => {
+test('Native PostActionBar wiring keeps the 28px target height and the zero-gap trailing group', async () => {
   for (const [os, targetSize] of nativePlatforms) {
     platform.OS = os;
     const root = await renderBar({

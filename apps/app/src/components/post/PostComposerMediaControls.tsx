@@ -10,11 +10,7 @@ import {
   formatImageUploadRetryLabel,
   ImageUploadGraphQLError,
 } from '@/components/media/imageUploadErrors';
-import {
-  getIconButtonHitSlop,
-  getIconButtonOverlayGeometry,
-  IconButton,
-} from '@/components/ui/IconButton';
+import { getIconButtonHitSlop, IconButton } from '@/components/ui/IconButton';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { Switch } from '@/components/ui/Switch';
 import { TextField } from '@/components/ui/TextField';
@@ -117,13 +113,7 @@ export const emptyPostComposerMediaValue: PostComposerMediaValue = {
 const mediaActionEffectiveTargetSize = 48;
 const mediaAddVisualSize = 40;
 const mediaRemoveVisualSize = 32;
-const mediaRemoveGeometry = getIconButtonOverlayGeometry(
-  Platform.OS,
-  mediaRemoveVisualSize,
-  spacing.xs,
-);
-// 시각 원형은 터치 영역 가운데에 놓이므로, 터치 영역을 옮겨 원형이 모서리에서 spacing.xs만큼 떨어지게 한다.
-const mediaRemoveInset = spacing.xs - (mediaRemoveGeometry.targetSize - mediaRemoveVisualSize) / 2;
+const mediaRemoveInset = spacing.xs;
 
 export type PostComposerExistingMedia = Readonly<{
   altText?: string | null;
@@ -625,7 +615,6 @@ export function PostComposerMediaItems({
                 onPress={() => onRemove(item.key)}
                 size={mediaRemoveVisualSize}
                 style={styles.mediaRemoveTarget}
-                touchTarget="platform"
                 tone="scrim"
               >
                 <XIcon color={colors.light.fixedWhite} size={18} />

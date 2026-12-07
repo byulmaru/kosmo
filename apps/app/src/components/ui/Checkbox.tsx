@@ -4,6 +4,7 @@ import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useReducedMotion, useTheme } from '@/theme/ThemeProvider';
 import { borderWidths, iconSizes, radius } from '@/theme/tokens';
 import { FieldContext } from './Field';
+import { INTERACTION_TARGET_SIZE } from './interactionTarget';
 import { useAnimatedColorTransition } from './useAnimatedColorTransition';
 import type { ViewStyle } from 'react-native';
 
@@ -132,7 +133,6 @@ export function Checkbox({
 }: CheckboxProps) {
   const [focusVisible, setFocusVisible] = useState(false);
   const web = Platform.OS === 'web';
-  const targetSize = web ? 32 : Platform.OS === 'ios' ? 44 : 48;
   const field = useContext(FieldContext);
   const isDisabled = disabled || (field?.disabled ?? false);
   const registerToggle = field?.registerToggle;
@@ -178,7 +178,7 @@ export function Checkbox({
         setFocusVisible(!web || Boolean(target.matches?.(':focus-visible')));
       }}
       onPress={toggle}
-      style={[styles.root, { height: targetSize, width: targetSize }]}
+      style={[styles.root, { height: INTERACTION_TARGET_SIZE, width: INTERACTION_TARGET_SIZE }]}
       {...(web
         ? ({
             'aria-checked': checked,

@@ -101,8 +101,6 @@ export function PostLayout({
   const bodyHasOverflow = bodyMeasurement.key === bodyMeasurementKey && bodyMeasurement.overflow;
   const lastContentRevision = useRef<string | null>(post.content?.id ?? null);
   const compact = presentation === 'compact';
-  const compactBodyToggleTargetSize =
-    Platform.OS === 'android' ? 48 : Platform.OS === 'ios' ? 44 : undefined;
   const bodyVisible = contentWarningPresentation === 'revealed' || !post.content?.contentWarning;
   useEffect(() => {
     const contentRevision = post.content?.id;
@@ -264,15 +262,7 @@ export function PostLayout({
                 accessibilityState={{ expanded: bodyExpanded }}
                 aria-expanded={bodyExpanded}
                 onPress={() => setBodyExpanded((value) => !value)}
-                style={[
-                  styles.moreButton,
-                  compactBodyToggleTargetSize
-                    ? {
-                        minHeight: compactBodyToggleTargetSize,
-                        minWidth: compactBodyToggleTargetSize,
-                      }
-                    : null,
-                ]}
+                style={styles.moreButton}
               >
                 <Text style={[styles.moreText, { color: theme.textSecondary }]}>
                   {bodyExpanded ? '접기' : '더 보기'}

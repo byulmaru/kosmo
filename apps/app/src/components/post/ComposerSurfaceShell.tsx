@@ -304,7 +304,7 @@ function ComposerSurfaceContents({
     </View>
   ) : null;
 
-  const closeControlSize = Platform.select({ android: 48, default: 36, ios: 44 } as const);
+  const closeControlSize = 36;
 
   const renderSurface: ComposerRenderSurface = ({ form, mediaEditorOpen }) => (
     <View

@@ -575,8 +575,6 @@ function StatusAction({
   label,
   onActivate,
 }: Readonly<{ accessibleName: string; label: string; onActivate: () => void }>) {
-  const targetHeight = Platform.OS === 'ios' ? 44 : Platform.OS === 'android' ? 48 : 40;
-
   return (
     <Pressable
       accessibilityLabel={accessibleName}
@@ -588,7 +586,6 @@ function StatusAction({
         };
         return [
           styles.statusActionTarget,
-          { height: targetHeight },
           Platform.OS === 'web' && webState.focused
             ? ({
                 outlineColor: '#000000',
@@ -718,6 +715,7 @@ const styles = StyleSheet.create({
   statusActionTarget: {
     alignItems: 'center',
     justifyContent: 'center',
+    height: 40,
     marginTop: space[16],
     width: 104,
   },

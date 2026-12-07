@@ -5,7 +5,6 @@ import { act, create } from 'react-test-renderer';
 import type { ElementType, ReactElement, ReactNode } from 'react';
 import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import type * as IconButtonModule from './IconButton';
-import type * as InteractionTargetModule from './interactionTarget';
 
 type IconButtonProps = IconButtonModule.IconButtonProps;
 
@@ -115,24 +114,12 @@ mockModule('@/theme/tokens', {
 });
 
 let IconButton: typeof IconButtonModule.IconButton | undefined;
-let getIconButtonGeometry: typeof IconButtonModule.getIconButtonGeometry | undefined;
 let getIconButtonHitSlop: typeof IconButtonModule.getIconButtonHitSlop | undefined;
-let getIconButtonOverlayGeometry: typeof IconButtonModule.getIconButtonOverlayGeometry | undefined;
-let getInteractionTargetSize: typeof InteractionTargetModule.getInteractionTargetSize | undefined;
 
 before(async () => {
-  // 모듈 로드 시점의 ICON_BUTTON_TARGET_SIZE 계산이 ios 기준으로 돌도록 잠깐 바꿔 둔다.
-  mockPlatform.OS = 'ios';
-  try {
-    const iconButtonModule = await import('./IconButton');
-    IconButton = iconButtonModule.IconButton;
-    getIconButtonGeometry = iconButtonModule.getIconButtonGeometry;
-    getIconButtonHitSlop = iconButtonModule.getIconButtonHitSlop;
-    getIconButtonOverlayGeometry = iconButtonModule.getIconButtonOverlayGeometry;
-    ({ getInteractionTargetSize } = await import('./interactionTarget'));
-  } finally {
-    mockPlatform.OS = 'web';
-  }
+  const iconButtonModule = await import('./IconButton');
+  IconButton = iconButtonModule.IconButton;
+  getIconButtonHitSlop = iconButtonModule.getIconButtonHitSlop;
 });
 
 beforeEach(() => {
@@ -188,14 +175,6 @@ function renderIconButton(props: IconButtonProps): ReactTestInstance {
   return renderTree(props).button();
 }
 
-test('sets the minimum target for each platform', () => {
-  assert.ok(getInteractionTargetSize, 'target size resolver must exist');
-  assert.equal(getInteractionTargetSize('web'), 32);
-  assert.equal(getInteractionTargetSize('ios'), 44);
-  assert.equal(getInteractionTargetSize('android'), 48);
-  assert.equal(getInteractionTargetSize('windows'), 48);
-});
-
 test('hit slop preserves the requested effective region from the rendered layout box', () => {
   assert.ok(getIconButtonHitSlop, 'hit slop resolver must exist');
   assert.equal(getIconButtonHitSlop(40, 48), 4);
@@ -203,50 +182,8 @@ test('hit slop preserves the requested effective region from the rendered layout
   assert.equal(getIconButtonHitSlop(48, 44), 0);
 });
 
-test('overlay geometry preserves the visual inset while keeping the platform target in bounds', () => {
-  assert.ok(getIconButtonOverlayGeometry, 'overlay geometry resolver must exist');
-  assert.deepEqual(getIconButtonOverlayGeometry('web', 32, 4), {
-    targetInset: 4,
-    targetSize: 32,
-    visualInset: 0,
-  });
-  assert.deepEqual(getIconButtonOverlayGeometry('ios', 32, 4), {
-    targetInset: 0,
-    targetSize: 44,
-    visualInset: 4,
-  });
-  assert.deepEqual(getIconButtonOverlayGeometry('android', 32, 4), {
-    targetInset: 0,
-    targetSize: 48,
-    visualInset: 4,
-  });
-});
-
-test('geometry keeps the layout at the larger of size and target, with native hit slop filling the platform floor', () => {
-  assert.ok(getIconButtonGeometry, 'geometry resolver must exist');
-  assert.deepEqual(getIconButtonGeometry('web', 32, undefined), {
-    layoutSize: 32,
-    minimumHitSlop: 0,
-  });
-  assert.deepEqual(getIconButtonGeometry('web', 32, 48), { layoutSize: 48, minimumHitSlop: 0 });
-  assert.deepEqual(getIconButtonGeometry('web', 44, undefined), {
-    layoutSize: 44,
-    minimumHitSlop: 0,
-  });
-  assert.deepEqual(getIconButtonGeometry('ios', 32, undefined), {
-    layoutSize: 32,
-    minimumHitSlop: 6,
-  });
-  assert.deepEqual(getIconButtonGeometry('ios', 44, 48), { layoutSize: 48, minimumHitSlop: 0 });
-  assert.deepEqual(getIconButtonGeometry('android', 40, 36), { layoutSize: 40, minimumHitSlop: 4 });
-});
-
-test('default size is the platform interaction target on each platform', () => {
-  for (const [platform, expected] of [
-    ['web', 32],
-    ['ios', 44],
-    ['android', 48],
-  ] as const) {
+test('default size is the same interaction target on each platform', () => {
+  for (const platform of ['web', 'ios', 'android'] as const) {
     mockPlatform.OS = platform;
     try {
       const { button, renderer } = renderTree({ accessibilityLabel: '닫기', children: '×' });
@@ -255,10 +192,10 @@ test('default size is the platform interaction target on each platform', () => {
           .style,
       );
 
-      assert.equal(targetStyleOf(button()).width, expected, platform);
-      assert.equal(targetStyleOf(button()).height, expected, platform);
-      assert.equal(visual.width, expected, platform);
-      assert.equal(visual.height, expected, platform);
+      assert.equal(targetStyleOf(button()).width, 32, platform);
+      assert.equal(targetStyleOf(button()).height, 32, platform);
+      assert.equal(visual.width, 32, platform);
+      assert.equal(visual.height, 32, platform);
       assert.equal(button().props.hitSlop, undefined, platform);
       renderer.unmount();
     } finally {
@@ -267,44 +204,8 @@ test('default size is the platform interaction target on each platform', () => {
   }
 });
 
-test('a platform-sized visual on native keeps the target at the platform size without hit slop', () => {
-  mockPlatform.OS = 'ios';
-  try {
-    const button = renderIconButton({
-      accessibilityLabel: '닫기',
-      children: '×',
-      size: 'platform',
-    });
-
-    assert.equal(targetStyleOf(button).width, 44);
-    assert.equal(button.props.hitSlop, undefined);
-  } finally {
-    mockPlatform.OS = 'web';
-  }
-});
-
-test('a small visual on native fills the platform floor with hit slop, while the visual stays at its size', () => {
-  mockPlatform.OS = 'ios';
-  try {
-    const button = renderIconButton({ accessibilityLabel: '닫기', children: '×', size: 32 });
-    const visual = flattenStyle(
-      renderVisual(button, { hovered: false, pressed: false }).root.findByType(viewHost).props
-        .style,
-    );
-
-    assert.equal(targetStyleOf(button).width, 32);
-    assert.deepEqual(button.props.hitSlop, { bottom: 6, left: 6, right: 6, top: 6 });
-    assert.equal(visual.width, 32);
-  } finally {
-    mockPlatform.OS = 'web';
-  }
-});
-
-test('Native style-only square preserves its layout and moves the platform deficit into hit slop', () => {
-  for (const [platform, expectedHitSlop] of [
-    ['ios', 2],
-    ['android', 4],
-  ] as const) {
+test('native adds no hit slop beyond what the caller passes', () => {
+  for (const platform of ['ios', 'android'] as const) {
     mockPlatform.OS = platform;
     try {
       const button = renderIconButton({
@@ -315,16 +216,11 @@ test('Native style-only square preserves its layout and moves the platform defic
       });
       const targetStyle = targetStyleOf(button);
 
-      assert.equal(targetStyle.height, 40);
-      assert.equal(targetStyle.width, 40);
-      assert.equal(targetStyle.minHeight, 40);
-      assert.equal(targetStyle.minWidth, 40);
-      assert.deepEqual(button.props.hitSlop, {
-        bottom: expectedHitSlop,
-        left: expectedHitSlop,
-        right: expectedHitSlop,
-        top: expectedHitSlop,
-      });
+      assert.equal(targetStyle.height, 40, platform);
+      assert.equal(targetStyle.width, 40, platform);
+      assert.equal(targetStyle.minHeight, 40, platform);
+      assert.equal(targetStyle.minWidth, 40, platform);
+      assert.equal(button.props.hitSlop, undefined, platform);
     } finally {
       mockPlatform.OS = 'web';
     }
@@ -335,7 +231,6 @@ test('caller style cannot lower the Web interaction floor', () => {
   const button = renderIconButton({
     accessibilityLabel: '검색 지우기',
     children: '×',
-    hitSlop: -4,
     size: 32,
     style: { height: 12, minHeight: 12, minWidth: 12, width: 12 },
   });
@@ -343,7 +238,6 @@ test('caller style cannot lower the Web interaction floor', () => {
 
   assert.equal(targetStyle.minHeight, 32);
   assert.equal(targetStyle.minWidth, 32);
-  assert.equal(button.props.hitSlop, 0);
 });
 
 test('caller can preserve an interaction target larger than the size', () => {

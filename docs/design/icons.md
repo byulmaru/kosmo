@@ -67,7 +67,7 @@ action label은 상태에 따라 `프로필에 고정` 또는 `프로필 고정 
 clear `X` / code export `XIcon`을 `20px`, stroke `2`, `32×32px` 버튼으로 사용한다.
 기존 `TextField`·`IconButton` 합성의 [SearchField Storybook](./settings.md#switchsearchfield-재사용-매핑-prod-895)이
 이 계약을 검증하며, Filled라도 disabled이면 clear를 숨기고 clear 뒤 입력 focus를 복귀시킨다.
-Native target은 기존 `IconButton`의 iOS `44pt`·Android `48dp` 보정을 따르며 실제 runtime QA는 별도다.
+Native target도 Web과 같은 `IconButton` 크기를 따르며 실제 runtime QA는 별도다.
 이 차이는 승인된 surface별 크기이며 Search route를 `20px`로 바꾸거나 SearchField를 `18px`로 축소하는 근거가 아니다.
 
 `ArrowLeft`는 화면·경로 또는 overlay 안의 하위 view에서 이전 navigation state로 돌아간다. `ChevronLeft`·

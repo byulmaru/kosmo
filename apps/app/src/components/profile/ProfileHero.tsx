@@ -14,6 +14,7 @@ import { trackAnalytics } from '@/analytics/client';
 import { setStringAsync } from '@/components/post/postClipboard';
 import { NavigationLink } from '@/components/shell/NavigationLink';
 import { Avatar } from '@/components/ui/Avatar';
+import { INTERACTION_TARGET_SIZE } from '@/components/ui/interactionTarget';
 import { Skeleton } from '@/components/ui/StateView';
 import { useToast } from '@/components/ui/ToastProvider';
 import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
@@ -105,10 +106,9 @@ export function ProfileHero({
   const avatarFrameSize = compact ? 96 : 128;
   const avatarOverlap = avatarFrameSize / 2;
   const avatarRowHeight = compact ? 64 : 80;
-  const actionTargetInset = Platform.OS === 'android' ? 4 : Platform.OS === 'ios' ? 2 : 0;
   const actionGeometry = {
-    minHeight: 40 + actionTargetInset * 2,
-    marginTop: (compact ? space[12] : space[16] + space[4]) - actionTargetInset,
+    minHeight: 40,
+    marginTop: compact ? space[12] : space[16] + space[4],
   };
 
   if (loading) {
@@ -277,7 +277,7 @@ export function ProfileHero({
               {
                 flexDirection: 'row',
                 alignItems: 'flex-start',
-                gap: space[16] - actionTargetInset,
+                gap: space[16],
               },
             ]}
           >
@@ -361,7 +361,6 @@ function ProfileTagLink({
   id: string;
   name: string;
 }) {
-  const targetSize = Platform.select({ android: 48, default: 48, ios: 44, web: 32 });
   const href = {
     params: { hashtagId: id },
     pathname: '/hashtags/[hashtagId]/profiles',
@@ -379,7 +378,7 @@ function ProfileTagLink({
         accessibilityRole="link"
         style={StyleSheet.flatten([
           styles.tagTarget,
-          { minHeight: targetSize, minWidth: targetSize },
+          { minHeight: INTERACTION_TARGET_SIZE, minWidth: INTERACTION_TARGET_SIZE },
         ])}
       >
         <ProfileTagChip name={name} removable={false} />

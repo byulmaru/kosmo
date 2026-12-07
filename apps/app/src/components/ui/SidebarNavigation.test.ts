@@ -116,8 +116,6 @@ mockModule('./ActionMenu', {
   ActionMenu: () => createElement('ActionMenu'),
 });
 mockModule('./Avatar', { Avatar: () => createElement('Avatar') });
-mockModule('./IconButton', { getIconButtonHitSlop: () => 0 });
-mockModule('./interactionTarget', { getInteractionTargetSize: () => 44 });
 mockModule('./navigationChrome', {
   getUnreadNotificationAccessibilityLabel: () => '알림',
 });
