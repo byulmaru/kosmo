@@ -18,7 +18,7 @@ const mockModule = (specifier: string | URL, exports: object) =>
     exports,
   } as unknown as Parameters<typeof mock.module>[1]);
 
-function MockPressable({
+function MockPressableSurface({
   children,
   ...props
 }: {
@@ -26,15 +26,13 @@ function MockPressable({
   [key: string]: unknown;
 }) {
   const renderedChildren = typeof children === 'function' ? children({ pressed: false }) : children;
-  return createElement('Pressable', props, renderedChildren);
+  return createElement('PressableSurface', props, renderedChildren);
 }
 
 mockModule('react-native', {
   Platform: platform,
-  Pressable: MockPressable,
   ScrollView: 'ScrollView',
   StyleSheet: { create: <T>(styles: T) => styles },
-  Text: 'Text',
   View: 'View',
 });
 mockModule(require.resolve('lucide-react-native'), { CheckIcon: 'CheckIcon' });
@@ -42,16 +40,11 @@ mockModule('@/components/profile/ProfileSwitcherUnread', {
   ProfileSwitcherUnreadBadge: () => null,
 });
 mockModule('@/components/ui/Avatar', { Avatar: 'Avatar' });
-mockModule('@/theme/ThemeProvider', {
-  useElevation: () => ({ floating: {}, overlay: {} }),
-  useTheme: () => ({
-    backgroundElevated: '#elevated',
-    backgroundSurface: '#surface',
-    borderDefault: '#border',
-    foregroundPrimary: '#primary',
-    foregroundSecondary: '#secondary',
-  }),
-});
+mockModule('@/components/ui/Icon', { Icon: 'Icon' });
+mockModule('@/components/ui/PressableSurface', { PressableSurface: MockPressableSurface });
+mockModule('@/components/ui/Separator', { Separator: 'Separator' });
+mockModule('@/components/ui/Surface', { Surface: 'Surface' });
+mockModule('@/components/ui/Text', { Text: 'Text' });
 
 before(async () => {
   ({ ProfilePicker } = await import('./ProfilePicker'));
@@ -101,15 +94,10 @@ it('Native ProfilePicker는 목록을 스크롤하고 footer를 scroller 밖에 
   assert.ok(renderer);
 
   const scrollView = renderer.root.findByType('ScrollView' as never);
-  const menu = renderer.root.find((node) => {
-    const styles = Array.isArray(node.props.style) ? node.props.style : [node.props.style];
-    return styles.some((style) => style?.backgroundColor === '#elevated');
-  });
-  const menuStyle = Array.isArray(menu.props.style)
-    ? menu.props.style.find((style) => style?.backgroundColor === '#elevated')
-    : menu.props.style;
-  assert.equal(menuStyle?.backgroundColor, '#elevated');
-  assert.equal(menuStyle?.borderColor, '#border');
+  const menu = renderer.root.findByType('Surface' as never);
+  assert.equal(menu.props.tone, 'elevated');
+  assert.equal(menu.props.border, 'default');
+  assert.equal(menu.props.elevation, 'overlay');
   const profileB = renderer.root.findByProps({ accessibilityLabel: 'Profile B, @profile-b' });
   await act(async () => profileB.props.onPress());
   assert.equal(selectedId, 'profile-b');

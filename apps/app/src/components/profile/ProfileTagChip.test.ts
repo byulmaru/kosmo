@@ -25,7 +25,6 @@ const TextHost = 'Text' as unknown as ElementType;
 const ViewHost = 'View' as unknown as ElementType;
 
 mockModule('react-native', {
-  Pressable: host('Pressable'),
   StyleSheet: { create: <T>(styles: T) => styles },
   Text: TextHost,
   View: ViewHost,
@@ -37,13 +36,9 @@ mockModule('@/components/ui/IconButton', {
   ICON_BUTTON_TARGET_SIZE: 32,
   IconButton: IconButtonHost,
 });
-mockModule('@/theme/ThemeProvider', {
-  useTheme: () => ({
-    backgroundSurface: 'surface',
-    borderDefault: 'border',
-    foregroundPrimary: 'text',
-  }),
-});
+mockModule('@/components/ui/Icon', { Icon: host('Icon') });
+mockModule('@/components/ui/Surface', { Surface: host('Surface') });
+mockModule('@/components/ui/Text', { Text: TextHost });
 let profileTagChipModule: typeof ProfileTagChipModule | undefined;
 
 before(async () => {
