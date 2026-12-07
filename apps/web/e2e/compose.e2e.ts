@@ -541,10 +541,19 @@ test('기본 공개 범위 저장부터 Local 재선택까지 production wiring�
 
   await page.goto('/settings/default-post-visibility');
   await expect(page).toHaveURL(/\/settings\/profile$/);
-  const visibilityControl = page.getByRole('combobox', { name: '게시물 기본 공개 범위' });
+  const visibilityControl = page.getByRole('button', { name: /^게시물 기본 공개 범위: / });
+  const visibilityLabel = (label: string) => `게시물 기본 공개 범위: ${label}`;
+  const chooseVisibility = async (label: string) => {
+    await visibilityControl.click();
+    await page
+      .getByRole('dialog', { name: '게시물 기본 공개 범위' })
+      .getByRole('radio', { name: label, exact: true })
+      .click();
+  };
   const automaticApproval = page.getByRole('switch', { name: '팔로우 요청 자동 승인' });
 
   await expect(visibilityControl).toBeEnabled();
+  await expect(visibilityControl).toHaveAccessibleName(visibilityLabel('조용한 공개'));
   await expect(automaticApproval).toBeEnabled();
   await expect(page.getByRole('button', { name: '프로필 게시 설정 저장' })).toHaveCount(0);
 
@@ -563,18 +572,18 @@ test('기본 공개 범위 저장부터 Local 재선택까지 production wiring�
   };
   await page.route('**/graphql', failFirstSettingsMutation);
 
-  await visibilityControl.selectOption('PUBLIC');
+  await chooseVisibility('전체 공개');
   await expect(page.getByRole('alert')).toContainText(
     '설정을 저장하지 못했어요. 다시 변경해주세요.',
   );
-  await expect(visibilityControl).toHaveValue('UNLISTED');
+  await expect(visibilityControl).toHaveAccessibleName(visibilityLabel('조용한 공개'));
   await expect(visibilityControl).toBeEnabled();
 
   const visibilityMutationResponse = waitForGraphQLOperation(
     page,
     'SettingsProfileDetailUpdateProfileMutation',
   );
-  await visibilityControl.selectOption('PUBLIC');
+  await chooseVisibility('전체 공개');
   const visibilityResponse = await visibilityMutationResponse;
   const visibilityBody = (await visibilityResponse.json()) as {
     data?: {
@@ -595,7 +604,7 @@ test('기본 공개 범위 저장부터 Local 재선택까지 production wiring�
   expect(readGraphQLOperation(visibilityResponse.request().postData())?.variables).toEqual({
     input: { defaultPostVisibility: 'PUBLIC' },
   });
-  await expect(visibilityControl).toHaveValue('PUBLIC');
+  await expect(visibilityControl).toHaveAccessibleName(visibilityLabel('전체 공개'));
   await expect(visibilityControl).toBeEnabled();
 
   const followPolicyMutationResponse = waitForGraphQLOperation(
@@ -624,7 +633,7 @@ test('기본 공개 범위 저장부터 Local 재선택까지 production wiring�
   await page.unroute('**/graphql', failFirstSettingsMutation);
 
   await page.reload();
-  await expect(visibilityControl).toHaveValue('PUBLIC');
+  await expect(visibilityControl).toHaveAccessibleName(visibilityLabel('전체 공개'));
   await expect(automaticApproval).not.toBeChecked();
 
   const body = 'E2E production wiring local body';

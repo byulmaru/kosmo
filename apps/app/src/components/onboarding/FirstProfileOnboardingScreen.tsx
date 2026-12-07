@@ -307,7 +307,7 @@ export function FirstProfileOnboardingScreen(props: FirstProfileOnboardingScreen
               {errors.tags ? (
                 <Text
                   accessibilityRole="alert"
-                  style={[textStyles.uiCopyM, { color: theme.feedbackDangerOnSubtle }]}
+                  style={[textStyles.uiCopyM, { color: theme.feedbackDangerText }]}
                 >
                   {errors.tags}
                 </Text>
@@ -354,7 +354,7 @@ export function FirstProfileOnboardingScreen(props: FirstProfileOnboardingScreen
           {result.kind === 'error' && !(step === 'details' && hasImageError) ? (
             <Text
               accessibilityRole="alert"
-              style={[textStyles.uiCopyM, { color: theme.feedbackDangerOnSubtle }]}
+              style={[textStyles.uiCopyM, { color: theme.feedbackDangerText }]}
             >
               {result.message}
             </Text>
@@ -365,7 +365,7 @@ export function FirstProfileOnboardingScreen(props: FirstProfileOnboardingScreen
                 <Text
                   key={error}
                   accessibilityRole="alert"
-                  style={[textStyles.uiCopyM, { color: theme.feedbackDangerOnSubtle }]}
+                  style={[textStyles.uiCopyM, { color: theme.feedbackDangerText }]}
                 >
                   {error}
                 </Text>

@@ -454,7 +454,7 @@ export function ProfileSwitcher({
           {operationError ? (
             <Text
               accessibilityRole="alert"
-              style={[styles.error, { color: theme.feedbackDangerOnSubtle }]}
+              style={[styles.error, { color: theme.feedbackDangerText }]}
             >
               {operationError}
             </Text>

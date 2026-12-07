@@ -86,6 +86,7 @@ mockModule('@/theme/ThemeProvider', {
   useTheme: () => ({
     fixedWhite: '#FFFFFF',
     feedbackDangerOnSubtle: 'danger-on-subtle',
+    feedbackDangerText: 'danger-text',
     feedbackDangerSubtle: 'danger-subtle',
     foregroundPrimary: 'foreground',
     foregroundSecondary: 'secondary',
@@ -135,8 +136,8 @@ test('alert StateView keeps the host surface with danger copy and primary recove
   const rootStyle = Object.assign({}, ...root.props.style.flat().filter(Boolean));
   const text = renderer?.root.findAllByType(TextHost) ?? [];
   assert.equal(rootStyle.backgroundColor, undefined);
-  assert.equal(text[0]?.props.style[1].color, 'danger-on-subtle');
-  assert.equal(text[1]?.props.style[1].color, 'danger-on-subtle');
+  assert.equal(text[0]?.props.style[1].color, 'danger-text');
+  assert.equal(text[1]?.props.style[1].color, 'danger-text');
   assert.equal(renderer?.root.findByType(ButtonHost).props.tone, 'primary');
   await act(async () => renderer?.unmount());
 });

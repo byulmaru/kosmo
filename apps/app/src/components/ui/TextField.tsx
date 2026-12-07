@@ -49,14 +49,14 @@ export const TextField = forwardRef<NativeTextInput, TextFieldProps>(function Te
             borderColor: focused
               ? theme.borderDefault
               : error
-                ? theme.feedbackDangerBorder
+                ? theme.feedbackDangerText
                 : editable
                   ? theme.borderDefault
                   : theme.borderDisabled,
             borderWidth,
             ...(focused
               ? ({
-                  outlineColor: error ? theme.feedbackDangerBorder : theme.stateFocusRing,
+                  outlineColor: error ? theme.feedbackDangerText : theme.stateFocusRing,
                   outlineOffset: 2,
                   outlineStyle: 'solid',
                   outlineWidth: borderWidths[2],
@@ -101,7 +101,7 @@ export const TextField = forwardRef<NativeTextInput, TextFieldProps>(function Te
         <Text
           accessibilityLiveRegion="polite"
           nativeID={errorId}
-          style={[styles.error, { color: theme.feedbackDangerOnSubtle }]}
+          style={[styles.error, { color: theme.feedbackDangerText }]}
         >
           {error}
         </Text>

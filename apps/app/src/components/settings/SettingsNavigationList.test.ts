@@ -230,7 +230,7 @@ mock.module(new URL('./SettingsItem.tsx', import.meta.url), {
 mock.module(new URL('../ui/LoadingIndicator.tsx', import.meta.url), {
   exports: { LoadingIndicator: 'ActivityIndicator' },
 } as unknown as Parameters<typeof mock.module>[1]);
-mock.module(new URL('../../theme/ThemeProvider.tsx', import.meta.url), {
+mock.module('@/theme/ThemeProvider', {
   exports: {
     useReducedMotion: () => false,
     useTheme: () => ({
@@ -327,7 +327,7 @@ describe('SettingsNavigationList', () => {
     assert.deepEqual(
       rendered('Text')
         .filter((node) => node.props.accessibilityRole === 'header')
-        .map((node) => node.children[0]),
+        .map(textOf),
       ['프로필', '앱', '계정'],
     );
     const destinations = rendered('Pressable')
@@ -374,17 +374,22 @@ describe('SettingsNavigationList', () => {
     platform = 'ios';
     await render({ density: 'compact' });
 
-    const items = rendered('SettingsItem');
-    assert.ok(items.length > 0);
+    const compactHeights = settingsRowMinHeights();
+    assert.ok(compactHeights.length > 0);
+    assert.ok(
+      rendered('Pressable').some((node) => node.props.testID === 'native-notification-settings'),
+    );
+
+    await act(async () => renderer?.unmount());
+    renderer = null;
+    await render();
+    const defaultHeights = settingsRowMinHeights();
+
+    assert.equal(compactHeights.length, defaultHeights.length);
     assert.equal(
-      items.every((item) => item.props.density === 'compact'),
+      compactHeights.every((height, index) => height < defaultHeights[index]),
       true,
     );
-    const notification = rendered('Pressable').find(
-      (node) => node.props.testID === 'native-notification-settings',
-    );
-    assert.ok(notification);
-    assert.equal(items.find((item) => item.props.label === '알림 설정')?.props.density, 'compact');
   });
 
   it('Byulmaru ID는 기존 canonical external link와 새 탭 동작을 유지한다', async () => {
@@ -416,10 +421,10 @@ describe('SettingsNavigationList', () => {
       /현재 Profile.*@current.*다른 Profile 선택/,
     );
     assert.equal(picker.props.accessibilityRole, 'button');
-    assert.deepEqual(
-      picker.findAll((node) => (node.type as unknown) === 'Text').map((node) => node.children[0]),
-      ['현재 Profile', '@current'],
-    );
+    assert.deepEqual(picker.findAll((node) => (node.type as unknown) === 'Text').map(textOf), [
+      '현재 Profile',
+      '@current',
+    ]);
     const chevron = picker.findAll((node) => (node.type as unknown) === 'ChevronDownIcon')[0];
     assert.ok(chevron);
     const hiddenDecoration = picker.findAll(
@@ -427,9 +432,9 @@ describe('SettingsNavigationList', () => {
         (node.type as unknown) === 'View' && node.props.accessibilityElementsHidden === true,
     )[0];
     assert.ok(hiddenDecoration);
-    assert.equal(hiddenDecoration.props.pointerEvents, 'none');
+    assert.equal(hiddenDecoration.props['aria-hidden'], true);
     assert.equal(
-      rendered('Text').some((node) => node.children[0] === 'Profile 전환'),
+      rendered('Text').some((node) => textOf(node) === 'Profile 전환'),
       false,
     );
 
@@ -443,7 +448,7 @@ describe('SettingsNavigationList', () => {
     await render({ pathname: '/settings' });
 
     assert.equal(
-      rendered('Text').some((node) => node.children[0] === 'Profile 선택하기'),
+      rendered('Text').some((node) => textOf(node) === 'Profile 선택하기'),
       false,
     );
     const picker = rendered('Pressable').find(
@@ -598,10 +603,11 @@ describe('SettingsNavigationList', () => {
     assert.equal(notificationIndex, themeIndex + 1);
     assert.equal(notification?.props.accessibilityLabel, 'OS 알림 설정 열기');
     assert.equal(notification?.props.accessibilityRole, 'button');
-    const notificationItem = rendered('SettingsItem').find(
-      (node) => node.props.label === '알림 설정',
+    assert.ok(
+      notification?.findAll(
+        (node) => (node.type as unknown) === 'Text' && textOf(node) === '알림 설정',
+      ).length,
     );
-    assert.ok(notificationItem);
     await act(async () => notification?.props.onPress());
     assert.equal(openSettingsCalls, 1);
     assert.equal(permissionStatusCalls, 1);
@@ -719,11 +725,12 @@ describe('SettingsNavigationList', () => {
     notification = rendered('Pressable').find(
       (node) => node.props.testID === 'native-notification-settings',
     );
-    assert.equal(notification?.props.disabled, true);
-    const trailing = rendered('SettingsItem').find((node) => node.props.label === '알림 설정')
-      ?.props.trailing;
-    assert.equal(trailing?.type, 'ActivityIndicator');
-    assert.equal(trailing?.props.color, 'foreground-secondary');
+    assert.equal(notification?.props.accessibilityState.busy, true);
+    const indicator = notification?.findAll(
+      (node) => (node.type as unknown) === 'ActivityIndicator',
+    )[0];
+    assert.ok(indicator);
+    assert.equal(indicator.props.color, 'foreground-secondary');
     await act(async () => notification?.props.onPress());
     assert.equal(requestPermissionAndSyncCalls, 1);
 
@@ -731,10 +738,10 @@ describe('SettingsNavigationList', () => {
     notification = rendered('Pressable').find(
       (node) => node.props.testID === 'native-notification-settings',
     );
-    assert.equal(notification?.props.disabled, false);
+    assert.equal(notification?.props.accessibilityState.busy, undefined);
     assert.equal(
-      rendered('SettingsItem').find((node) => node.props.label === '알림 설정')?.props.trailing,
-      null,
+      notification?.findAll((node) => (node.type as unknown) === 'ActivityIndicator').length,
+      0,
     );
   });
 
@@ -941,6 +948,19 @@ function exposeBrowserNotification() {
       },
     } as unknown as typeof Notification,
   });
+}
+
+function textOf(node: ReactTestInstance): string {
+  return node.children.map((child) => (typeof child === 'string' ? child : textOf(child))).join('');
+}
+
+function settingsRowMinHeights(): number[] {
+  return rendered('Pressable')
+    .filter(
+      (node) =>
+        typeof node.props.href === 'string' || node.props.testID === 'native-notification-settings',
+    )
+    .map((node) => (node.props.style as { minHeight: number }).minHeight);
 }
 
 function rendered(type: string): ReactTestInstance[] {

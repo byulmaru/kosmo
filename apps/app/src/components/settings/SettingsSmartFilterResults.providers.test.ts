@@ -138,10 +138,12 @@ mockModule('@/session/SessionProvider', {
   useSession: () => ({ selectedProfileId: profile.id, sessionId: 'session:one', status: 'valid' }),
 });
 mockModule('@/theme/ThemeProvider', {
+  useElevation: () => ({}),
   useTheme: () => ({
     ...mockTheme,
     feedbackDangerBase: 'danger',
     feedbackDangerOnSubtle: 'danger',
+    feedbackDangerText: 'danger',
   }),
 });
 mockModule('@/theme/tokens', mockTokens);

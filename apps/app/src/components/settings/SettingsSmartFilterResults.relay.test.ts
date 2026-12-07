@@ -80,10 +80,12 @@ mockModule('@/components/ui/TextField', {
   TextArea: (props: Record<string, unknown>) => createElement('TextArea', props),
 });
 mockModule('@/theme/ThemeProvider', {
+  useElevation: () => ({}),
   useTheme: () => ({
     backgroundCanvas: 'canvas',
     feedbackDangerBase: 'danger',
     feedbackDangerOnSubtle: 'danger-subtle',
+    feedbackDangerText: 'danger-subtle',
     foregroundSecondary: 'secondary',
   }),
 });
@@ -213,8 +215,14 @@ async function respondSmartFilterUnavailable(request: Request) {
   });
 }
 
+function stringChildren(node: ReactTestInstance): string[] {
+  return node.children.flatMap((child) =>
+    typeof child === 'string' ? [child] : stringChildren(child),
+  );
+}
+
 function textValues() {
-  return all('Text').flatMap((node) => node.children.filter((child) => typeof child === 'string'));
+  return all('Text').flatMap(stringChildren);
 }
 
 function postIds() {

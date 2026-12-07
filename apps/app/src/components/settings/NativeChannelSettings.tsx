@@ -1,17 +1,16 @@
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { getNativeDeploymentChannel, switchNativeChannel } from '@/config/nativeChannel';
 import { useRelayActor } from '@/relay/RelayActorProvider';
-import { useTheme } from '@/theme/ThemeProvider';
-import { space, textStyles } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 import { Button } from '../ui/Button';
+import { ListItem } from '../ui/ListItem';
 import { ModalSheet } from '../ui/ModalSheet';
 import { RadioGroup, RadioOption } from '../ui/RadioGroup';
-import { SettingsItem } from './SettingsItem';
+import { Text } from '../ui/Text';
 import type { NativeChannel } from '@/config/nativeChannel';
 
 export function NativeChannelSettings() {
-  const theme = useTheme();
   const { clearNativeSession } = useRelayActor();
   const currentChannel = getNativeDeploymentChannel() ?? 'prod';
   const [draftChannel, setDraftChannel] = useState<NativeChannel>(currentChannel);
@@ -20,6 +19,9 @@ export function NativeChannelSettings() {
   const [error, setError] = useState<string | null>(null);
 
   const openPicker = () => {
+    if (pending) {
+      return;
+    }
     setDraftChannel(currentChannel);
     setError(null);
     setOpen(true);
@@ -57,22 +59,18 @@ export function NativeChannelSettings() {
 
   return (
     <View style={styles.root}>
-      <Pressable
+      <ListItem
         accessibilityLabel={`채널: ${currentChannel}`}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        disabled={pending}
+        busy={pending}
+        description={currentChannel}
+        divider
+        expanded={open}
         onPress={openPicker}
-        style={({ pressed }) => [
-          styles.entry,
-          { backgroundColor: pressed ? theme.statePressed : 'transparent' },
-        ]}
         testID="native-channel-settings"
-      >
-        <SettingsItem description={currentChannel} label="채널" />
-      </Pressable>
+        title="채널"
+      />
       <ModalSheet dismissDisabled={pending} onClose={closePicker} title="채널 선택" visible={open}>
-        <Text style={[styles.copy, { color: theme.textSecondary }]}>
+        <Text tone="secondary" variant="copyS">
           채널을 바꾸면 현재 로그인 정보가 삭제되고 앱이 다시 로드됩니다.
         </Text>
         <RadioGroup
@@ -99,7 +97,7 @@ export function NativeChannelSettings() {
           </Button>
         </View>
         {error ? (
-          <Text accessibilityRole="alert" style={[styles.copy, { color: theme.danger }]}>
+          <Text accessibilityRole="alert" tone="danger" variant="copyS">
             {error}
           </Text>
         ) : null}
@@ -110,10 +108,5 @@ export function NativeChannelSettings() {
 
 const styles = StyleSheet.create({
   root: { width: '100%' },
-  entry: {
-    minHeight: 64,
-    width: '100%',
-  },
-  copy: textStyles.uiCopyS,
   actions: { flexDirection: 'row', gap: space[8], justifyContent: 'flex-end' },
 });

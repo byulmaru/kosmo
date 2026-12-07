@@ -7,6 +7,7 @@ import type { ProfileListItemRow_profile$key } from './__generated__/ProfileList
 
 type Props = {
   children?: ReactNode;
+  divider?: 'default' | 'subtle' | 'none';
   href?: Href;
   linkAccessibilityLabel?: string;
   onPress?: () => void;

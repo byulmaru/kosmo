@@ -21,6 +21,7 @@ export type ListItemProps = Omit<
   disabled?: boolean;
   divider?: boolean;
   dividerEdge?: 'bottom' | 'top';
+  expanded?: boolean;
   // menuitem 첫 항목이 메뉴 표면의 안쪽 여백까지 누름 영역을 넓힌다.
   extendedHitArea?: boolean;
   highlighted?: boolean;
@@ -207,6 +208,7 @@ export function ListItem({
   disabled = false,
   divider = false,
   dividerEdge = 'bottom',
+  expanded,
   extendedHitArea,
   highlighted = false,
   itemRole,
@@ -303,8 +305,16 @@ export function ListItem({
         }
       : {};
   // busy가 꺼진 기본 상태는 기존 accessibilityState 모양을 그대로 둔다.
-  const busyProps = busy ? { 'aria-busy': true } : {};
-  const stateProps = busy ? { busy, disabled, selected } : { disabled, selected };
+  const busyProps = {
+    ...(busy ? { 'aria-busy': true } : {}),
+    ...(web && expanded !== undefined ? { 'aria-expanded': expanded } : {}),
+  };
+  const stateProps = {
+    ...(busy ? { busy } : {}),
+    disabled,
+    ...(expanded === undefined ? {} : { expanded }),
+    selected,
+  };
   // 웹에서는 RNW가 role prop을 DOM role로 그대로 옮기므로 accessibilityRole을 비운다.
   const menuItemProps = web && variant === 'menuitem' ? { role: 'menuitem' as const } : {};
   const accessibilityRole =

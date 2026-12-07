@@ -6,7 +6,7 @@ import * as ReactRelay from 'react-relay';
 import { act, create } from 'react-test-renderer';
 import { Environment, Network, Observable, RecordSource, Store } from 'relay-runtime';
 import type { ComponentType, PropsWithChildren, ReactNode, Ref } from 'react';
-import type { ReactTestRenderer } from 'react-test-renderer';
+import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import type { GraphQLResponse } from 'relay-runtime';
 import type { AccountDeletionScreenProps } from './AccountDeletionScreen';
 import type { SettingsProfileDetail as SettingsProfileDetailExport } from './SettingsProfileDetail';
@@ -72,10 +72,22 @@ mockModule('react-relay', {
 });
 mockModule('react-native', {
   ActivityIndicator: 'ActivityIndicator',
+  Animated: { View: 'View' },
   Platform: { OS: 'web' },
-  Pressable: 'Pressable',
+  Pressable: ({ children, ...props }: Record<string, unknown>) =>
+    createElement(
+      'Pressable',
+      props,
+      typeof children === 'function'
+        ? children({ hovered: false, pressed: false })
+        : (children as ReactNode),
+    ),
   ScrollView: 'ScrollView',
-  StyleSheet: { create: <T>(styles: T) => styles },
+  StyleSheet: {
+    create: <T>(styles: T) => styles,
+    flatten: (style: unknown) =>
+      Array.isArray(style) ? Object.assign({}, ...style.flat(Infinity).filter(Boolean)) : style,
+  },
   Text: 'Text',
   View,
   useWindowDimensions: () => ({ height: 800, width: 400 }),
@@ -197,7 +209,11 @@ mockModule('@/components/ui/ToastProvider', {
 mockModule('@/session/logout', {
   useAccountDeletionCleanup: () => ({ error: null, logout: () => undefined, pending: false }),
 });
+mockModule('@/components/ui/useAnimatedColorTransition', {
+  useAnimatedColorTransition: ({ color }: { color: string }) => color,
+});
 mockModule('@/theme/ThemeProvider', {
+  useElevation: () => ({}),
   useReducedMotion: () => false,
   useTheme: () => new Proxy({}, { get: (_target, key) => `theme-${String(key)}` }),
 });
@@ -333,11 +349,15 @@ function all(type: string) {
   return renderer.root.findAll((node) => node.type === type);
 }
 
+function textOf(node: ReactTestInstance): string {
+  return node.children.map((child) => (typeof child === 'string' ? child : textOf(child))).join('');
+}
+
 function pressableForText(text: string) {
   const result = all('Pressable').find(
     (node) =>
-      node.findAll((child) => (child.type as unknown) === 'Text' && child.children.includes(text))
-        .length > 0,
+      node.findAll((child) => (child.type as unknown) === 'Text' && textOf(child) === text).length >
+      0,
   );
   assert.ok(result, `Missing Pressable containing ${text}`);
   return result;

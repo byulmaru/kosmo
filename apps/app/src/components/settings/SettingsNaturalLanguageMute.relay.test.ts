@@ -66,6 +66,7 @@ mockModule('@/theme/ThemeProvider', {
   useTheme: () => ({
     feedbackDangerBase: 'danger',
     feedbackDangerOnSubtle: 'danger-subtle',
+    feedbackDangerText: 'danger-subtle',
     foregroundSecondary: 'secondary',
   }),
 });
@@ -108,6 +109,10 @@ async function render(environment: Environment) {
       renderer = create(tree);
     }
   });
+}
+
+function textOf(node: ReactTestInstance): string {
+  return node.children.map((child) => (typeof child === 'string' ? child : textOf(child))).join('');
 }
 
 function all(type: string, root: ReactTestInstance | undefined = renderer?.root) {
@@ -323,8 +328,8 @@ describe('SettingsNaturalLanguageMute with Relay', () => {
 
     assert.equal(one('TextArea').props.value, 'keep this draft');
     assert.equal(
-      all('Text').some((node) =>
-        node.children.includes('제외 조건을 저장하지 못했어요. 다시 시도해 주세요.'),
+      all('Text').some(
+        (node) => textOf(node) === '제외 조건을 저장하지 못했어요. 다시 시도해 주세요.',
       ),
       true,
     );

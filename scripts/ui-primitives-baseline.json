@@ -15,46 +15,6 @@
       "visual-style": 10,
       "raw-icon": 2
     },
-    "apps/app/src/app/(tabs)/(protected)/settings/_layout.tsx": {
-      "visual-style": 2
-    },
-    "apps/app/src/app/(tabs)/(protected)/settings/account-deletion.tsx": {
-      "raw-icon": 1
-    },
-    "apps/app/src/app/(tabs)/(protected)/settings/blocked-profiles.tsx": {
-      "raw-icon": 1
-    },
-    "apps/app/src/app/(tabs)/(protected)/settings/developer.tsx": {
-      "raw-icon": 1
-    },
-    "apps/app/src/app/(tabs)/(protected)/settings/info.tsx": {
-      "raw-icon": 1
-    },
-    "apps/app/src/app/(tabs)/(protected)/settings/licenses.tsx": {
-      "raw-icon": 1
-    },
-    "apps/app/src/app/(tabs)/(protected)/settings/mute-and-block.tsx": {
-      "raw-icon": 1
-    },
-    "apps/app/src/app/(tabs)/(protected)/settings/muted-profiles.tsx": {
-      "raw-icon": 1
-    },
-    "apps/app/src/app/(tabs)/(protected)/settings/natural-language-mute.tsx": {
-      "raw-icon": 1
-    },
-    "apps/app/src/app/(tabs)/(protected)/settings/profile-migration.tsx": {
-      "raw-icon": 1,
-      "visual-style": 4,
-      "raw-primitive": 2
-    },
-    "apps/app/src/app/(tabs)/(protected)/settings/profile.tsx": {
-      "raw-icon": 1
-    },
-    "apps/app/src/app/(tabs)/(protected)/settings/theme.tsx": {
-      "raw-icon": 1,
-      "raw-primitive": 2,
-      "visual-style": 2
-    },
     "apps/app/src/components/notification/NotificationLinkTarget.tsx": {
       "raw-primitive": 1,
       "visual-style": 5
@@ -303,62 +263,9 @@
       "raw-primitive": 2
     },
     "apps/app/src/components/reaction/ReactionSummary.tsx": {
-      "raw-icon": 2,
       "raw-primitive": 6,
-      "visual-style": 19
-    },
-    "apps/app/src/components/settings/AccountDeletionScreen.tsx": {
-      "raw-primitive": 2,
-      "visual-style": 2,
-      "raw-icon": 1
-    },
-    "apps/app/src/components/settings/NativeChannelSettings.tsx": {
-      "raw-primitive": 3,
-      "visual-style": 3
-    },
-    "apps/app/src/components/settings/OpenSourceLicenseList.tsx": {
-      "raw-primitive": 4,
-      "visual-style": 9,
+      "visual-style": 19,
       "raw-icon": 2
-    },
-    "apps/app/src/components/settings/ProfilePostingSettings.tsx": {
-      "raw-primitive": 2,
-      "visual-style": 2
-    },
-    "apps/app/src/components/settings/ProfileSettingsScreen.tsx": {
-      "visual-style": 21,
-      "raw-primitive": 8,
-      "raw-icon": 3
-    },
-    "apps/app/src/components/settings/ProfileVisibilitySelect.tsx": {
-      "raw-primitive": 3,
-      "visual-style": 6,
-      "raw-icon": 1
-    },
-    "apps/app/src/components/settings/ProfileVisibilitySelect.web.tsx": {
-      "visual-style": 8,
-      "raw-icon": 1
-    },
-    "apps/app/src/components/settings/SettingsFollowingImportDetail.tsx": {
-      "visual-style": 8,
-      "raw-primitive": 5
-    },
-    "apps/app/src/components/settings/SettingsNaturalLanguageMute.tsx": {
-      "raw-primitive": 3,
-      "visual-style": 3
-    },
-    "apps/app/src/components/settings/SettingsNavigationList.tsx": {
-      "raw-primitive": 7,
-      "visual-style": 16,
-      "raw-icon": 1
-    },
-    "apps/app/src/components/settings/SettingsProfileDetail.tsx": {
-      "raw-primitive": 1,
-      "visual-style": 1
-    },
-    "apps/app/src/components/settings/SettingsSmartFilterResults.tsx": {
-      "raw-primitive": 3,
-      "visual-style": 4
     },
     "apps/app/src/components/shell/MobileWebRouteChrome.tsx": {
       "visual-style": 1

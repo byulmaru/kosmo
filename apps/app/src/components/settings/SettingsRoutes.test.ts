@@ -425,7 +425,7 @@ describe('Settings routes', () => {
     assert.deepEqual(
       rendered('Text')
         .filter((node) => node.props.accessibilityRole === 'header')
-        .map((node) => node.children[0]),
+        .map(textOf),
       ['계정 이전', '팔로잉 가져오기'],
     );
     assert.equal(rendered('SettingsProfileMigrationDetail').length, 1);
@@ -660,7 +660,7 @@ describe('Settings routes', () => {
     assert.deepEqual(
       rendered('Text')
         .filter((node) => node.props.accessibilityRole === 'header')
-        .map((node) => node.children[0]),
+        .map(textOf),
       ['계정 이전', '팔로잉 가져오기'],
     );
   });
@@ -730,8 +730,10 @@ describe('Settings routes', () => {
     );
     assert.deepEqual(
       scrollView
-        .findAll((node) => node.props.accessibilityRole === 'header')
-        .map((node) => node.children[0]),
+        .findAll(
+          (node) => (node.type as unknown) === 'Text' && node.props.accessibilityRole === 'header',
+        )
+        .map(textOf),
       ['계정 이전', '팔로잉 가져오기'],
     );
     assert.equal(rendered('ScrollView').length, 1);
@@ -859,7 +861,7 @@ describe('Settings routes', () => {
     const rows = licenseRows();
     assert.equal(rows.length, 2);
     assert.deepEqual(
-      settingsItems().map((node) => [node.props.label, node.props.description]),
+      rows.map((row) => row.findAll((node) => (node.type as unknown) === 'Text').map(textOf)),
       [
         ['first-package', '버전 1.0.0, MIT'],
         ['second-package', '버전 2.0.0, Apache-2.0'],
@@ -872,8 +874,12 @@ describe('Settings routes', () => {
       false,
     );
     assert.deepEqual(
-      rows.map((node) => node.props.accessibilityState),
-      [{ expanded: false }, { expanded: false }],
+      rows.map((node) => node.props.accessibilityState.expanded),
+      [false, false],
+    );
+    assert.deepEqual(
+      rows.map((node) => node.props['aria-expanded']),
+      [false, false],
     );
 
     await act(async () =>
@@ -881,17 +887,16 @@ describe('Settings routes', () => {
         currentTarget: { matches: (selector: string) => selector === ':focus-visible' },
       }),
     );
-    assert.equal(flattenStyle(licenseRows()[0].props.style()).outlineStyle, 'solid');
-    assert.equal(flattenStyle(licenseRows()[1].props.style()).outlineStyle, 'none');
+    assert.equal(flattenStyle(licenseRows()[0].props.style).outlineStyle, 'solid');
+    assert.equal(flattenStyle(licenseRows()[1].props.style).outlineStyle, undefined);
     await act(async () => licenseRows()[0].props.onBlur());
-    assert.equal(flattenStyle(licenseRows()[0].props.style()).outlineStyle, 'none');
+    assert.equal(flattenStyle(licenseRows()[0].props.style).outlineStyle, undefined);
 
     await act(async () => rows[0].props.onPress());
-    assert.deepEqual(licenseRows()[0].props.accessibilityState, { expanded: true });
+    assert.equal(licenseRows()[0].props.accessibilityState.expanded, true);
     assert.ok(
       rendered('Text').some(
-        (node) =>
-          node.props.selectable && node.props.children === 'Original license text\nSecond line.',
+        (node) => node.props.selectable && textOf(node) === 'Original license text\nSecond line.',
       ),
     );
     assert.equal(rendered('Link')[0].props.href, 'https://licenses.example/first-package');
@@ -900,15 +905,20 @@ describe('Settings routes', () => {
     )[0];
     assert.equal(sourceLink.props.accessibilityRole, 'link');
     assert.equal(sourceLink.props.accessibilityLabel, 'first-package 출처 보기');
+    const sourceLabel = sourceLink.findAll(
+      (node) => (node.type as unknown) === 'Text' && textOf(node) === '출처 보기',
+    )[0];
+    assert.ok(sourceLabel);
+    assert.equal(flattenStyle(sourceLabel.props.style).textDecorationLine, 'underline');
 
     await act(async () => licenseRows()[1].props.onPress());
     assert.deepEqual(
-      licenseRows().map((node) => node.props.accessibilityState),
-      [{ expanded: false }, { expanded: true }],
+      licenseRows().map((node) => node.props.accessibilityState.expanded),
+      [false, true],
     );
     assert.equal(
       rendered('Text').some(
-        (node) => node.props.selectable && node.props.children === 'Second original license text.',
+        (node) => node.props.selectable && textOf(node) === 'Second original license text.',
       ),
       true,
     );
@@ -1105,6 +1115,10 @@ async function rerenderRoute(nextPathname: string, Route: ComponentType) {
   pathname = nextPathname;
   SlotRoute = Route;
   await act(async () => renderer?.update(createElement(SettingsLayout)));
+}
+
+function textOf(node: ReactTestInstance): string {
+  return node.children.map((child) => (typeof child === 'string' ? child : textOf(child))).join('');
 }
 
 function rendered(type: string): ReactTestInstance[] {

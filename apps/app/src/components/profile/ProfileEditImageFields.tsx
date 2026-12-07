@@ -88,8 +88,7 @@ function ImageStatus({
         style={[
           styles.status,
           {
-            color:
-              status.kind === 'error' ? theme.feedbackDangerOnSubtle : theme.feedbackInfoOnSubtle,
+            color: status.kind === 'error' ? theme.feedbackDangerText : theme.feedbackInfoOnSubtle,
           },
         ]}
       >

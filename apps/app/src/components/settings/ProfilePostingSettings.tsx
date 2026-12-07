@@ -1,7 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Switch } from '@/components/ui/Switch';
-import { useTheme } from '@/theme/ThemeProvider';
-import { space, textStyles } from '@/theme/tokens';
+import { Text } from '@/components/ui/Text';
+import { space } from '@/theme/tokens';
 import { ProfileVisibilitySelect } from './ProfileVisibilitySelect';
 import { SettingsItem } from './SettingsItem';
 
@@ -22,10 +22,11 @@ export function ProfilePostingSettings({
   value: ProfilePostingSettingsValue;
   onChange: (value: ProfilePostingSettingsValue) => void;
 }) {
-  const theme = useTheme();
   return (
     <View style={styles.root}>
-      <Text style={[textStyles.uiLabelM, { color: theme.foregroundSecondary }]}>게시 설정</Text>
+      <Text tone="secondary" variant="labelM">
+        게시 설정
+      </Text>
       <SettingsItem
         label="게시물 기본 공개 범위"
         description="새 게시물에 기본으로 적용됩니다."
@@ -52,7 +53,7 @@ export function ProfilePostingSettings({
         }
       />
       {!editable ? (
-        <Text style={[textStyles.uiCopyM, { color: theme.foregroundSecondary }]}>
+        <Text tone="secondary" variant="copyM">
           Profile Member는 조회만 할 수 있어요.
         </Text>
       ) : null}

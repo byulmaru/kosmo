@@ -298,7 +298,7 @@ export function PostRequestCard({
 
       {queryError ? (
         <View accessibilityRole="alert" style={styles.queryError}>
-          <Text style={[styles.queryErrorText, { color: theme.feedbackDangerOnSubtle }]}>
+          <Text style={[styles.queryErrorText, { color: theme.feedbackDangerText }]}>
             최신 상태를 확인하지 못했어요.
           </Text>
           <Button

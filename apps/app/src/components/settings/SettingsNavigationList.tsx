@@ -1,22 +1,26 @@
 import { ChevronDownIcon } from 'lucide-react-native';
 import { useState } from 'react';
-import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { graphql, useFragment } from 'react-relay';
 import { getNativeNotificationPermissionStatus } from '@/components/native-push/nativePushClient';
 import { useRequestNativePushPermissionAndSync } from '@/components/native-push/nativePushPermissionContext';
 import { useWebPushPermission } from '@/components/native-push/webPushPermissionContext';
 import { ProfileListItemRow } from '@/components/profile/ProfileListItemRow';
 import { useShellChrome } from '@/components/shell/ShellChromeContext';
+import { Icon } from '@/components/ui/Icon';
+import { ListItem } from '@/components/ui/ListItem';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
+import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Separator } from '@/components/ui/Separator';
+import { Text } from '@/components/ui/Text';
 import { useToast } from '@/components/ui/ToastProvider';
 import { getPublicConfig } from '@/config/public';
 import { getThemePreferenceLabel } from '@/theme/themePreference';
 import { useThemePreference } from '@/theme/ThemePreferenceProvider';
 import { useTheme } from '@/theme/ThemeProvider';
-import { borderWidths, iconSizes, layoutRecipes, radius, space, textStyles } from '@/theme/tokens';
+import { layoutRecipes, space } from '@/theme/tokens';
 import { SettingsItem } from './SettingsItem';
 import { SettingsLinkRow } from './SettingsLinkRow';
-import type { ViewStyle } from 'react-native';
 import type { SettingsNavigationList_profile$key } from './__generated__/SettingsNavigationList_profile.graphql';
 
 type SettingsDestination =
@@ -53,10 +57,7 @@ export function SettingsNavigationList({
     settingsNavigationListProfileFragment,
     selectedProfileRef,
   );
-  const theme = useTheme();
   const themePreference = useThemePreference();
-  const web = Platform.OS === 'web';
-  const [profileFocusVisible, setProfileFocusVisible] = useState(false);
   const profilePickerAccessibilityLabel = selectedProfile
     ? `${selectedProfile.displayName ?? selectedProfile.relativeHandle}${
         selectedProfile.displayName != null ? ` ${selectedProfile.relativeHandle}` : ''
@@ -76,78 +77,31 @@ export function SettingsNavigationList({
             density === 'compact' ? styles.sectionHeadingContainerCompact : undefined,
           ]}
         >
-          <Text
-            accessibilityRole="header"
-            style={[textStyles.uiLabelS, { color: theme.foregroundSecondary }]}
-          >
+          <Text accessibilityRole="header" tone="secondary" variant="labelS">
             프로필
           </Text>
         </View>
         {shellChrome ? (
-          <Pressable
+          <PressableSurface
             accessibilityLabel={profilePickerAccessibilityLabel}
             accessibilityRole="button"
-            onBlur={() => setProfileFocusVisible(false)}
-            onFocus={(event) => {
-              if (!web) {
-                return;
-              }
-              const target = event.currentTarget as unknown as {
-                matches?: (selector: string) => boolean;
-              };
-              setProfileFocusVisible(Boolean(target.matches?.(':focus-visible')));
-            }}
             disabled={profileLoading}
+            disabledAppearance="none"
             onPress={profileLoading ? undefined : shellChrome.openProfileSwitcher}
-            onPointerDown={() => setProfileFocusVisible(false)}
-            style={[
-              styles.profileTrigger,
-              {
-                outlineColor: profileFocusVisible ? theme.stateFocusRing : undefined,
-                outlineOffset: 2,
-                outlineStyle: profileFocusVisible ? 'solid' : 'none',
-                outlineWidth: profileFocusVisible ? borderWidths[2] : 0,
-              } as unknown as ViewStyle,
-            ]}
+            radius={8}
+            style={styles.profileTrigger}
           >
-            {(state) => {
-              const hovered = web && Boolean((state as { hovered?: boolean }).hovered);
-              const backgroundColor = state.pressed
-                ? theme.statePressed
-                : hovered
-                  ? theme.stateHover
-                  : 'transparent';
-              const chevron = (
-                <View accessibilityElementsHidden pointerEvents="none">
-                  <ChevronDownIcon color={theme.foregroundSecondary} size={iconSizes[20]} />
-                </View>
-              );
-
-              return selectedProfile ? (
-                <ProfileListItemRow
-                  profile={selectedProfile}
-                  style={[styles.profilePickerRow, { backgroundColor }]}
-                >
-                  {chevron}
-                </ProfileListItemRow>
-              ) : (
-                <View
-                  style={[
-                    layoutRecipes.listRow,
-                    styles.profileSelectionFallback,
-                    { backgroundColor },
-                  ]}
-                >
-                  {profileLoading ? null : (
-                    <Text style={[textStyles.uiLabelM, { color: theme.foregroundPrimary }]}>
-                      Profile 선택하기
-                    </Text>
-                  )}
-                  {chevron}
-                </View>
-              );
-            }}
-          </Pressable>
+            {selectedProfile ? (
+              <ProfileListItemRow divider="none" profile={selectedProfile}>
+                <Icon icon={ChevronDownIcon} size={20} tone="secondary" />
+              </ProfileListItemRow>
+            ) : (
+              <View style={[layoutRecipes.listRow, styles.profileSelectionFallback]}>
+                {profileLoading ? null : <Text variant="labelM">Profile 선택하기</Text>}
+                <Icon icon={ChevronDownIcon} size={20} tone="secondary" />
+              </View>
+            )}
+          </PressableSurface>
         ) : null}
         <SettingsLinkRow
           accessibilityLabel="일반 설정 열기"
@@ -199,10 +153,7 @@ export function SettingsNavigationList({
             density === 'compact' ? styles.sectionHeadingContainerCompact : undefined,
           ]}
         >
-          <Text
-            accessibilityRole="header"
-            style={[textStyles.uiLabelS, { color: theme.foregroundSecondary }]}
-          >
+          <Text accessibilityRole="header" tone="secondary" variant="labelS">
             앱
           </Text>
         </View>
@@ -231,10 +182,7 @@ export function SettingsNavigationList({
             density === 'compact' ? styles.sectionHeadingContainerCompact : undefined,
           ]}
         >
-          <Text
-            accessibilityRole="header"
-            style={[textStyles.uiLabelS, { color: theme.foregroundSecondary }]}
-          >
+          <Text accessibilityRole="header" tone="secondary" variant="labelS">
             계정
           </Text>
         </View>
@@ -257,7 +205,8 @@ export function SettingsNavigationList({
           selected={selected === 'account-deletion'}
         />
       </View>
-      <View style={[styles.section, styles.footer, { borderTopColor: theme.borderSubtle }]}>
+      <View style={[styles.section, styles.footer]}>
+        <Separator tone="subtle" />
         <SettingsLinkRow
           accessibilityLabel="정보 설정 열기"
           density={density}
@@ -305,25 +254,21 @@ function NativeNotificationSettingsAction({ density }: { density: 'default' | 'c
   };
 
   return (
-    <Pressable
+    <ListItem
       accessibilityLabel="OS 알림 설정 열기"
-      accessibilityRole="button"
-      accessibilityState={{ disabled: pending }}
-      disabled={pending}
+      busy={pending}
+      density={density}
+      description="기기의 알림 설정에서 Push 알림을 관리할 수 있어요."
+      divider
       onPress={() => void handlePress()}
       testID="native-notification-settings"
-    >
-      <SettingsItem
-        density={density}
-        description="기기의 알림 설정에서 Push 알림을 관리할 수 있어요."
-        label="알림 설정"
-        trailing={
-          pending ? (
-            <LoadingIndicator accessibilityLabel="알림 설정 중" color={theme.foregroundSecondary} />
-          ) : null
-        }
-      />
-    </Pressable>
+      title="알림 설정"
+      trailing={
+        pending ? (
+          <LoadingIndicator accessibilityLabel="알림 설정 중" color={theme.foregroundSecondary} />
+        ) : null
+      }
+    />
   );
 }
 
@@ -381,40 +326,31 @@ function WebNotificationSettingsAction({ density }: { density: 'default' | 'comp
   };
 
   return (
-    <Pressable
+    <ListItem
       accessibilityLabel={
         permission === 'granted' ? '브라우저 알림 다시 연결' : '브라우저 알림 켜기'
       }
-      accessibilityRole="button"
-      accessibilityState={{ disabled: pending }}
-      disabled={pending}
+      busy={pending}
+      density={density}
+      divider
       onPress={handlePress}
       testID="web-notification-settings"
-    >
-      <SettingsItem
-        density={density}
-        label={permission === 'granted' ? '알림 다시 연결' : '알림 켜기'}
-        trailing={
-          pending ? (
-            <LoadingIndicator accessibilityLabel="알림 설정 중" color={theme.foregroundSecondary} />
-          ) : null
-        }
-      />
-    </Pressable>
+      title={permission === 'granted' ? '알림 다시 연결' : '알림 켜기'}
+      trailing={
+        pending ? (
+          <LoadingIndicator accessibilityLabel="알림 설정 중" color={theme.foregroundSecondary} />
+        ) : null
+      }
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  profileSelectionFallback: {
-    borderRadius: radius[8],
-    minHeight: 64,
-    width: '100%',
-  },
-  profileTrigger: { borderRadius: radius[8], width: '100%' },
-  profilePickerRow: { borderBottomWidth: 0, borderRadius: radius[8] },
+  profileSelectionFallback: { minHeight: 64, width: '100%' },
+  profileTrigger: { width: '100%' },
   root: { width: '100%' },
   section: { minWidth: 0, width: '100%' },
-  footer: { borderTopWidth: borderWidths[1], marginTop: space[16] },
+  footer: { marginTop: space[16] },
   sectionHeadingContainer: {
     paddingBottom: space[8],
     paddingHorizontal: space[16],

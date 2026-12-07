@@ -8,15 +8,14 @@ import { SettingsMutedProfiles } from '@/components/settings/SettingsMutedProfil
 import { returnToSettingsParent } from '@/components/settings/settingsNavigation';
 import { useSettingsDetailHeaderMode } from '@/components/settings/SettingsRouteContext';
 import { MobileWebRouteChrome } from '@/components/shell/MobileWebRouteChrome';
+import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { withActorRoute } from '@/relay/ActorRouteBoundary';
-import { useTheme } from '@/theme/ThemeProvider';
 import type { Text } from 'react-native';
 
 function SettingsMutedProfilesRoute() {
   const active = useIsFocused();
   const router = useRouter();
-  const theme = useTheme();
   const detailHeaderMode = useSettingsDetailHeaderMode();
   const headingRef = useRef<Text>(null);
   const backButton =
@@ -27,7 +26,7 @@ function SettingsMutedProfilesRoute() {
         style={styles.backButton}
         size={44}
       >
-        <ChevronLeftIcon color={theme.text} size={20} strokeWidth={2} />
+        <Icon icon={ChevronLeftIcon} size={20} />
       </IconButton>
     ) : undefined;
 

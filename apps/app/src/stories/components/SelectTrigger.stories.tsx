@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useArgs } from 'storybook/preview-api';
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test';
 import { ListboxOption } from '@/components/ui/ListboxOption';
@@ -15,6 +15,7 @@ type CatalogProps = {
   onPress: () => void;
   open: boolean;
   placeholder: string;
+  popup?: 'listbox' | 'dialog';
   value: string;
 };
 
@@ -47,7 +48,7 @@ function SelectTriggerCatalog({ disabled, open, updateArgs, ...args }: SelectTri
       {expanded ? (
         <View
           nativeID={controls}
-          {...({ role: 'listbox' } as unknown as { role?: never })}
+          {...({ role: args.popup ?? 'listbox' } as unknown as { role?: never })}
           accessibilityLabel={args.accessibilityLabel}
           style={[
             elevation.floating,
@@ -61,11 +62,15 @@ function SelectTriggerCatalog({ disabled, open, updateArgs, ...args }: SelectTri
             },
           ]}
         >
-          <ListboxOption
-            label={args.value || args.placeholder}
-            selected={Boolean(args.value)}
-            onSelect={args.onPress}
-          />
+          {args.popup === 'dialog' ? (
+            <Text>{args.value || args.placeholder}</Text>
+          ) : (
+            <ListboxOption
+              label={args.value || args.placeholder}
+              selected={Boolean(args.value)}
+              onSelect={args.onPress}
+            />
+          )}
         </View>
       ) : null}
     </View>
@@ -94,7 +99,7 @@ const meta = {
     onPress: { control: false },
   },
   render: (args) => <SelectTriggerCatalog {...args} />,
-  excludeStories: ['InteractionContract', 'OpenContract'],
+  excludeStories: ['InteractionContract', 'OpenContract', 'DialogContract'],
 } satisfies Meta<CatalogProps>;
 
 export default meta;
@@ -159,7 +164,7 @@ export const InteractionContract: Story = {
     await user.tab();
     expect(button).toHaveFocus();
     expect(button.firstElementChild).toHaveStyle({
-      borderColor: colors[globals.theme === 'dark' ? 'dark' : 'light'].feedbackDangerBorder,
+      borderColor: colors[globals.theme === 'dark' ? 'dark' : 'light'].feedbackDangerText,
     });
     await user.keyboard('{Enter}');
     expect(args.onPress).toHaveBeenCalledOnce();
@@ -192,5 +197,19 @@ export const OpenContract: Story = {
     expect(button.firstElementChild).toHaveStyle({
       borderColor: colors[globals.theme === 'dark' ? 'dark' : 'light'].stateFocusRing,
     });
+  },
+};
+
+export const DialogContract: Story = {
+  args: { open: true, popup: 'dialog', value: '조용한 공개' },
+  parameters: { controls: { disable: true } },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    const button = canvas.getByRole('button', {
+      name: `${args.accessibilityLabel}: ${args.value}`,
+    });
+    expect(button).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(canvas.getByRole('dialog')).toHaveAttribute('id', button.getAttribute('aria-controls'));
   },
 };

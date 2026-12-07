@@ -255,7 +255,7 @@ export const FullMasterDetail: Story = {
     );
     expect(profileEntry).not.toHaveAttribute('aria-current');
     expect(canvas.getByRole('button', { name: '브라우저 알림 켜기' })).toBeVisible();
-    expect(canvas.getByRole('combobox', { name: '게시물 기본 공개 범위' })).toBeVisible();
+    expect(canvas.getByRole('button', { name: /^게시물 기본 공개 범위: / })).toBeVisible();
     expect(canvasElement.querySelectorAll('[role="navigation"]')).toHaveLength(1);
   },
 };
@@ -311,9 +311,9 @@ export const ProfileMigrationFullWeb: Story = {
     if (!accountSection) {
       throw new Error('Profile migration account section is missing.');
     }
-    expect(Number.parseFloat(getComputedStyle(accountSection).borderBottomWidth)).toBeGreaterThan(
-      0,
-    );
+    const divider = accountSection.lastElementChild;
+    expect(divider).toHaveAttribute('aria-hidden', 'true');
+    expect(divider?.getBoundingClientRect().height).toBeGreaterThan(0);
     expect(accountSection.getBoundingClientRect().bottom).toBeLessThan(
       followingHeading.getBoundingClientRect().top,
     );
@@ -394,7 +394,7 @@ export const NoSelectedProfile: Story = {
   play: ({ canvasElement }) => {
     const canvas = within(canvasElement);
     expect(canvas.getByText('설정할 Profile이 없어요')).toBeVisible();
-    expect(canvas.queryByRole('combobox')).toBeNull();
+    expect(canvas.queryByRole('button', { name: /^게시물 기본 공개 범위: / })).toBeNull();
   },
   render: () => <SettingsProfileDetail />,
 };
@@ -443,7 +443,7 @@ export const ProfileErrorRetry: Story = {
     );
     await userEvent.click(canvas.getByRole('button', { name: '다시 시도' }));
     await expect(
-      canvas.findByRole('combobox', { name: '게시물 기본 공개 범위' }),
+      canvas.findByRole('button', { name: /^게시물 기본 공개 범위: / }),
     ).resolves.toBeVisible();
     expect(canvas.queryByRole('alert')).not.toBeInTheDocument();
   },

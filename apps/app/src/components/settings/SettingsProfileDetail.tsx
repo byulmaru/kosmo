@@ -1,14 +1,12 @@
 import { PostVisibility } from '@kosmo/core/enums';
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
 import { graphql, useLazyLoadQuery, useMutation } from 'react-relay';
 import { deleteSelectedProfile, writeSelectedProfile } from '@/auth/selectedProfileStorage';
 import { RouteBoundary, useRouteBoundary } from '@/components/RouteBoundary';
 import { useShellChrome } from '@/components/shell/ShellChromeContext';
 import { StateView } from '@/components/ui/StateView';
+import { Text } from '@/components/ui/Text';
 import { useRelayActor } from '@/relay/RelayActorProvider';
-import { useTheme } from '@/theme/ThemeProvider';
-import { textStyles } from '@/theme/tokens';
 import { resolveProfileDefaultVisibility } from '../profile/profileDefaultPostVisibilityState';
 import { ProfilePostingSettings } from './ProfilePostingSettings';
 import { ProfileSettingsScreen } from './ProfileSettingsScreen';
@@ -172,7 +170,6 @@ type SettingsProfileEditorProfile = NonNullable<
 
 function SettingsProfileEditor({ profile }: { profile: SettingsProfileEditorProfile }) {
   const editable = profile.viewerState?.membership?.role === 'OWNER';
-  const theme = useTheme();
   const baseline = getPostingSettings(profile);
   const [pendingValue, setPendingValue] = useState<ProfilePostingSettingsValue | null>(null);
   const [saveState, setSaveState] = useState<'idle' | 'error'>('idle');
@@ -279,10 +276,7 @@ function SettingsProfileEditor({ profile }: { profile: SettingsProfileEditorProf
       {editable ? (
         <>
           {saveState === 'error' ? (
-            <Text
-              accessibilityRole="alert"
-              style={[styles.error, { color: theme.feedbackDangerBase }]}
-            >
+            <Text accessibilityRole="alert" tone="danger" variant="copyM">
               설정을 저장하지 못했어요. 다시 변경해주세요.
             </Text>
           ) : null}
@@ -291,7 +285,3 @@ function SettingsProfileEditor({ profile }: { profile: SettingsProfileEditorProf
     </ProfileSettingsScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  error: { ...textStyles.uiCopyM },
-});

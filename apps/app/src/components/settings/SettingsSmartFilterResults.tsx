@@ -1,6 +1,6 @@
 import { useIsFocused } from 'expo-router';
 import { useState } from 'react';
-import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { graphql, useLazyLoadQuery, usePaginationFragment } from 'react-relay';
 import { PostActionAuthenticationProvider } from '@/components/post/PostActionAuthentication';
 import { PostComposerCoordinatorProvider } from '@/components/post/PostComposerCoordinator';
@@ -9,8 +9,9 @@ import { RouteBoundary, useRouteBoundary } from '@/components/RouteBoundary';
 import { getShellLayout } from '@/components/shell/shellLayout';
 import { Button } from '@/components/ui/Button';
 import { StateView } from '@/components/ui/StateView';
-import { useTheme } from '@/theme/ThemeProvider';
-import { layoutRecipes, spacing, textStyles } from '@/theme/tokens';
+import { Surface } from '@/components/ui/Surface';
+import { Text } from '@/components/ui/Text';
+import { layoutRecipes, spacing } from '@/theme/tokens';
 import { PostListItem } from '../post/PostListItem';
 import { postListMetrics } from '../post/postListMetrics';
 import type { PostListPresentation } from '../post/postListMetrics';
@@ -57,7 +58,6 @@ export function SettingsSmartFilterResults() {
 }
 
 function FocusedSettingsSmartFilterResults() {
-  const theme = useTheme();
   const [revealed, setRevealed] = useState(false);
 
   return (
@@ -71,7 +71,7 @@ function FocusedSettingsSmartFilterResults() {
         </RouteBoundary>
       ) : (
         <View style={styles.reveal}>
-          <Text style={[textStyles.uiCopyM, { color: theme.foregroundSecondary }]}>
+          <Text tone="secondary" variant="copyM">
             보고 싶지 않은 내용이 포함될 수 있어요.
           </Text>
           <Button onPress={() => setRevealed(true)}>판정 결과 보기</Button>
@@ -107,7 +107,6 @@ function SettingsSmartFilterResultsList({
 }: {
   query: SettingsSmartFilterResults_query$key;
 }) {
-  const theme = useTheme();
   const { width } = useWindowDimensions();
   const presentation: PostListPresentation =
     getShellLayout(Platform.OS === 'web', width) === 'mobile' ? 'mobile' : 'wide';
@@ -148,22 +147,17 @@ function SettingsSmartFilterResultsList({
 
         return (
           <View key={post.id}>
-            <View
-              style={[
-                styles.metadata,
-                {
-                  backgroundColor: theme.backgroundCanvas,
-                  paddingHorizontal: postListMetrics[presentation].inset,
-                },
-              ]}
+            <Surface
+              style={[styles.metadata, { paddingHorizontal: postListMetrics[presentation].inset }]}
+              tone="canvas"
             >
-              <Text style={[textStyles.uiLabelS, { color: theme.foregroundSecondary }]}>
+              <Text tone="secondary" variant="labelS">
                 {excluded ? '제외' : '통과'}
               </Text>
-              <Text style={[textStyles.uiCopyM, { color: theme.foregroundSecondary }]}>
+              <Text tone="secondary" variant="copyM">
                 조건 일치 확률 {percentage}
               </Text>
-            </View>
+            </Surface>
             <PostListItem post={post} presentation={presentation} />
           </View>
         );

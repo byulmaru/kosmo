@@ -1,14 +1,14 @@
 import { naturalLanguageMuteConditionMaxLength } from '@kosmo/core/temporal/natural-language-mute';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { graphql, useFragment, useLazyLoadQuery, useMutation } from 'react-relay';
 import { RouteBoundary, useRouteBoundary } from '@/components/RouteBoundary';
 import { useShellChrome } from '@/components/shell/ShellChromeContext';
 import { Button } from '@/components/ui/Button';
 import { StateView } from '@/components/ui/StateView';
+import { Text } from '@/components/ui/Text';
 import { TextArea } from '@/components/ui/TextField';
-import { useTheme } from '@/theme/ThemeProvider';
-import { layoutRecipes, spacing, textStyles } from '@/theme/tokens';
+import { layoutRecipes, spacing } from '@/theme/tokens';
 import { SettingsSmartFilterResults } from './SettingsSmartFilterResults';
 import type {
   SettingsNaturalLanguageMute_profile$data,
@@ -135,7 +135,6 @@ function SettingsNaturalLanguageMuteEditor({
 }: {
   profile: SettingsNaturalLanguageMute_profile$data;
 }) {
-  const theme = useTheme();
   const [draft, setDraft] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [commitCreate, creating] =
@@ -227,7 +226,7 @@ function SettingsNaturalLanguageMuteEditor({
 
   return (
     <View style={styles.root}>
-      <Text style={[textStyles.uiCopyM, { color: theme.foregroundSecondary }]}>
+      <Text tone="secondary" variant="copyM">
         {conditionHelperText}
       </Text>
       <TextArea
@@ -267,12 +266,9 @@ function SettingsNaturalLanguageMuteEditor({
           accessibilityLabel={`남은 글자 수 ${remaining.toLocaleString('ko-KR')}자`}
           accessibilityLiveRegion="polite"
           role="status"
-          style={[
-            styles.remaining,
-            {
-              color: remaining < 0 ? theme.feedbackDangerOnSubtle : theme.foregroundSecondary,
-            },
-          ]}
+          style={styles.remaining}
+          tone={remaining < 0 ? 'danger' : 'secondary'}
+          variant="copyS"
         >
           {remaining.toLocaleString('ko-KR')}
         </Text>
@@ -281,7 +277,8 @@ function SettingsNaturalLanguageMuteEditor({
         <Text
           accessibilityLiveRegion="polite"
           accessibilityRole="alert"
-          style={[styles.error, { color: theme.feedbackDangerBase }]}
+          tone="danger"
+          variant="copyM"
         >
           {feedback === 'save-error'
             ? '제외 조건을 저장하지 못했어요. 다시 시도해 주세요.'
@@ -295,6 +292,5 @@ function SettingsNaturalLanguageMuteEditor({
 const styles = StyleSheet.create({
   root: { ...layoutRecipes.formStack, padding: spacing.lg },
   actions: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  error: textStyles.uiCopyM,
-  remaining: { flexGrow: 1, width: 40, ...textStyles.uiCopyS, textAlign: 'right' },
+  remaining: { flexGrow: 1, textAlign: 'right', width: 40 },
 });
