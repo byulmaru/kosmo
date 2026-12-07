@@ -3,13 +3,13 @@ import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { graphql, useMutation, useRefetchableFragment } from 'react-relay';
 import { ConfirmationContent } from '@/components/ui/ConfirmationContent';
+import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { ModalSheet } from '@/components/ui/ModalSheet';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useSession } from '@/session/SessionProvider';
 import { useTheme } from '@/theme/ThemeProvider';
-import { iconSizes } from '@/theme/tokens';
 import type { View as NativeView } from 'react-native';
 import type { ProfileTagMuteAction_tag$key } from './__generated__/ProfileTagMuteAction_tag.graphql';
 import type { ProfileTagMuteActionCreateMutation } from './__generated__/ProfileTagMuteActionCreateMutation.graphql';
@@ -313,7 +313,7 @@ export function ProfileTagMuteAction({ hashtag }: Props) {
               size="small"
             />
           ) : (
-            <RefreshCw color={theme.foregroundSecondary} size={iconSizes[24]} />
+            <Icon icon={RefreshCw} size={24} tone="secondary" />
           )}
         </IconButton>
       ) : (
@@ -347,9 +347,9 @@ export function ProfileTagMuteAction({ hashtag }: Props) {
               size="small"
             />
           ) : muted ? (
-            <VolumeOff color={theme.foregroundPrimary} size={iconSizes[24]} />
+            <Icon icon={VolumeOff} size={24} />
           ) : (
-            <Volume2 color={theme.foregroundPrimary} size={iconSizes[24]} />
+            <Icon icon={Volume2} size={24} />
           )}
         </IconButton>
       )}

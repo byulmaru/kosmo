@@ -7,9 +7,6 @@
     "apps/app/src/app/(tabs)/(profile)/hashtags/[hashtagId]/posts.tsx": {
       "raw-icon": 1
     },
-    "apps/app/src/app/(tabs)/(protected)/hashtags/[hashtagId]/profiles.tsx": {
-      "raw-icon": 1
-    },
     "apps/app/src/app/(tabs)/(protected)/search.tsx": {
       "raw-primitive": 4,
       "visual-style": 10,
@@ -161,82 +158,6 @@
     },
     "apps/app/src/components/post/ViewerImage.tsx": {
       "visual-style": 1
-    },
-    "apps/app/src/components/profile/HashtagRelatedProfileList.tsx": {
-      "visual-style": 2
-    },
-    "apps/app/src/components/profile/ProfileConnectionList.tsx": {
-      "visual-style": 6
-    },
-    "apps/app/src/components/profile/ProfileDefaultPostVisibilityControl.tsx": {
-      "visual-style": 13,
-      "raw-primitive": 4
-    },
-    "apps/app/src/components/profile/ProfileEditDiscardDialog.tsx": {
-      "raw-primitive": 3,
-      "visual-style": 10
-    },
-    "apps/app/src/components/profile/ProfileEditForm.tsx": {
-      "raw-primitive": 5,
-      "visual-style": 5
-    },
-    "apps/app/src/components/profile/ProfileEditHeader.tsx": {
-      "raw-icon": 1,
-      "raw-primitive": 1,
-      "visual-style": 1
-    },
-    "apps/app/src/components/profile/ProfileEditImageFields.tsx": {
-      "raw-primitive": 4,
-      "visual-style": 20,
-      "raw-icon": 1
-    },
-    "apps/app/src/components/profile/ProfileEditScreen.tsx": {
-      "raw-primitive": 1,
-      "visual-style": 2
-    },
-    "apps/app/src/components/profile/ProfileHero.tsx": {
-      "visual-style": 11,
-      "raw-primitive": 9,
-      "raw-icon": 1
-    },
-    "apps/app/src/components/profile/ProfileListItemContent.tsx": {
-      "raw-primitive": 4,
-      "visual-style": 5
-    },
-    "apps/app/src/components/profile/ProfileMigrationSourceControl.tsx": {
-      "raw-primitive": 11,
-      "visual-style": 11
-    },
-    "apps/app/src/components/profile/ProfileMoreButton.tsx": {
-      "raw-icon": 1
-    },
-    "apps/app/src/components/profile/ProfileMuteAction.tsx": {
-      "raw-primitive": 2,
-      "visual-style": 4
-    },
-    "apps/app/src/components/profile/ProfileNameBlock.tsx": {
-      "raw-primitive": 3,
-      "visual-style": 3
-    },
-    "apps/app/src/components/profile/ProfilePicker.tsx": {
-      "raw-primitive": 3,
-      "visual-style": 13,
-      "raw-icon": 1
-    },
-    "apps/app/src/components/profile/ProfileRouteFrame.tsx": {
-      "raw-icon": 2
-    },
-    "apps/app/src/components/profile/ProfileTagChip.tsx": {
-      "visual-style": 6,
-      "raw-primitive": 1,
-      "raw-icon": 1
-    },
-    "apps/app/src/components/profile/ProfileTagEditor.tsx": {
-      "raw-primitive": 2,
-      "visual-style": 2
-    },
-    "apps/app/src/components/profile/ProfileTagMuteAction.tsx": {
-      "raw-icon": 3
     },
     "apps/app/src/components/reaction/FullReactionPicker.tsx": {
       "visual-style": 22,

@@ -22,12 +22,12 @@ import { NavigationDrawerTrigger } from '@/components/shell/NavigationDrawerTrig
 import { NavigationLink } from '@/components/shell/NavigationLink';
 import { getShellLayout } from '@/components/shell/shellLayout';
 import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { StateView } from '@/components/ui/StateView';
 import { Tab, TabList } from '@/components/ui/Tabs';
 import { useSession } from '@/session/SessionProvider';
-import { useTheme } from '@/theme/ThemeProvider';
-import { iconSizes, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import type { Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import type { ProfileConnectionKind } from '@/components/profile/route';
@@ -82,7 +82,6 @@ export function ProfileRouteFrame({
   const { width } = useWindowDimensions();
   const { status } = useSession();
   const router = useRouter();
-  const theme = useTheme();
   const isProfileHome = kind === 'profile';
   const connectionKind = isProfileHome ? null : kind;
   const fallbackRelativeHandle = `@${handle}`;
@@ -93,7 +92,7 @@ export function ProfileRouteFrame({
       style={styles.back}
       size={44}
     >
-      <ChevronLeftIcon color={theme.foregroundPrimary} size={20} />
+      <Icon icon={ChevronLeftIcon} size={20} />
     </IconButton>
   );
   const guestMobileWebProfileHome =
@@ -292,7 +291,6 @@ function ProfileConnectionChrome({
   relativeHandle: string;
 }) {
   const router = useRouter();
-  const theme = useTheme();
   const profileHref = `/${relativeHandle}` as Href;
 
   return (
@@ -304,7 +302,7 @@ function ProfileConnectionChrome({
             onPress={() => router.replace(profileHref)}
             size={44}
           >
-            <ArrowLeft color={theme.foregroundPrimary} size={iconSizes[24]} strokeWidth={2} />
+            <Icon icon={ArrowLeft} size={24} />
           </IconButton>
         }
         title={`${displayName}님의 ${kind === 'followers' ? '팔로워' : '팔로잉'}`}

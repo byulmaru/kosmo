@@ -1,27 +1,22 @@
 import { Ban, Link2, VolumeOff } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import {
-  Image,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Image, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { graphql, useFragment } from 'react-relay';
 import { trackAnalytics } from '@/analytics/client';
 import { setStringAsync } from '@/components/post/postClipboard';
 import { NavigationLink } from '@/components/shell/NavigationLink';
 import { Avatar } from '@/components/ui/Avatar';
+import { Icon } from '@/components/ui/Icon';
 import { INTERACTION_TARGET_SIZE } from '@/components/ui/interactionTarget';
+import { PressableSurface } from '@/components/ui/PressableSurface';
 import { Skeleton } from '@/components/ui/StateView';
+import { Surface } from '@/components/ui/Surface';
+import { Text } from '@/components/ui/Text';
 import { useToast } from '@/components/ui/ToastProvider';
 import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
 import { getPublicWebOrigin } from '@/config/origin';
 import { useSession } from '@/session/SessionProvider';
-import { useTheme } from '@/theme/ThemeProvider';
-import { breakpoints, radius, space, textStyles } from '@/theme/tokens';
+import { breakpoints, space } from '@/theme/tokens';
 import { ProfileBioPrivacyBoundary } from './ProfileBioPrivacyBoundary';
 import { ProfileBlockAction } from './ProfileBlockAction';
 import { ProfileMoreMenu } from './ProfileMoreMenu';
@@ -96,7 +91,6 @@ export function ProfileHero({
       followingRef.current?.focus();
     }
   }, [unmuteFocusRevision]);
-  const theme = useTheme();
   const { accountId } = useSession();
   const { showToast } = useToast();
   const { width } = useWindowDimensions();
@@ -119,15 +113,14 @@ export function ProfileHero({
           style={[styles.avatarRow, { minHeight: avatarRowHeight, paddingHorizontal: space[16] }]}
         >
           <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <Skeleton
-              circular
-              height={avatarFrameSize}
-              style={[
-                styles.avatarSkeleton,
-                { borderColor: theme.backgroundCanvas, marginTop: -avatarOverlap },
-              ]}
-              width={avatarFrameSize}
-            />
+            <Surface
+              padding={4}
+              radius="full"
+              style={[styles.avatarBorder, { marginTop: -avatarOverlap }]}
+              tone="canvas"
+            >
+              <Skeleton circular height={avatarSize} width={avatarSize} />
+            </Surface>
           </View>
           {action ? <View style={[styles.action, actionGeometry]}>{action}</View> : null}
         </View>
@@ -244,7 +237,7 @@ export function ProfileHero({
 
   return (
     <View style={styles.root}>
-      <View style={[styles.cover, { backgroundColor: theme.actionPrimaryBase }]}>
+      <Surface style={styles.cover} tone="primary">
         {data.header?.url ? (
           <Image
             accessible={false}
@@ -254,22 +247,22 @@ export function ProfileHero({
             style={styles.coverImage}
           />
         ) : null}
-      </View>
+      </Surface>
       <View
         style={[styles.avatarRow, { minHeight: avatarRowHeight, paddingHorizontal: space[16] }]}
       >
-        <View
-          style={[
-            styles.avatarBorder,
-            { backgroundColor: theme.backgroundCanvas, marginTop: -avatarOverlap },
-          ]}
+        <Surface
+          padding={4}
+          radius="full"
+          style={[styles.avatarBorder, { marginTop: -avatarOverlap }]}
+          tone="canvas"
         >
           <Avatar
             imageUri={data.avatar?.url}
             label={data.displayName || data.relativeHandle}
             size={avatarSize}
           />
-        </View>
+        </Surface>
         {action || showMuteAction || blockAction || moreItems.length > 0 ? (
           <View
             style={[
@@ -290,7 +283,9 @@ export function ProfileHero({
         <ProfileNameBlock heading={heading} profile={data} style={styles.identity} variant="hero" />
         {data.bio ? (
           <ProfileBioPrivacyBoundary>
-            <Text style={[styles.bio, { color: theme.foregroundPrimary }]}>{data.bio}</Text>
+            <Text style={styles.bio} variant="copyL">
+              {data.bio}
+            </Text>
           </ProfileBioPrivacyBoundary>
         ) : null}
         {data.tags?.length ? (
@@ -303,36 +298,45 @@ export function ProfileHero({
         {data.followingCount != null && data.followersCount != null ? (
           <View style={styles.counts}>
             <NavigationLink href={followingHref}>
-              <Pressable ref={followingRef} accessibilityRole="link" style={styles.countLink}>
-                <Text style={[styles.count, { color: theme.foregroundPrimary }]}>
+              <PressableSurface
+                ref={followingRef}
+                accessibilityRole="link"
+                feedback="none"
+                radius={4}
+                style={styles.countLink}
+              >
+                <Text variant="labelM">
                   {countFormatter.format(data.followingCount).toLowerCase()}
                 </Text>
-                <Text style={[styles.countLabel, { color: theme.foregroundSecondary }]}>
+                <Text tone="secondary" variant="copyM">
                   팔로잉
                 </Text>
-              </Pressable>
+              </PressableSurface>
             </NavigationLink>
             <NavigationLink href={followersHref}>
-              <Pressable accessibilityRole="link" style={styles.countLink}>
-                <Text style={[styles.count, { color: theme.foregroundPrimary }]}>
+              <PressableSurface
+                accessibilityRole="link"
+                feedback="none"
+                radius={4}
+                style={styles.countLink}
+              >
+                <Text variant="labelM">
                   {countFormatter.format(data.followersCount).toLowerCase()}
                 </Text>
-                <Text style={[styles.countLabel, { color: theme.foregroundSecondary }]}>
+                <Text tone="secondary" variant="copyM">
                   팔로워
                 </Text>
-              </Pressable>
+              </PressableSurface>
             </NavigationLink>
           </View>
         ) : null}
         {data.viewerState?.profileMute ? (
           <View style={[styles.muteRow, compact ? styles.mobileMuteRow : undefined]}>
-            <VolumeOff accessible={false} aria-hidden color={theme.foregroundSecondary} size={16} />
+            <Icon icon={VolumeOff} size={16} tone="secondary" />
             <Text
-              style={[
-                styles.muteMessage,
-                compact ? styles.mobileMuteMessage : undefined,
-                { color: theme.foregroundSecondary },
-              ]}
+              style={[styles.muteMessage, compact ? styles.mobileMuteMessage : undefined]}
+              tone="secondary"
+              variant="copyS"
             >
               이 사용자의 게시글은 뮤트되어 있습니다.
             </Text>
@@ -373,16 +377,18 @@ function ProfileTagLink({
 
   return (
     <NavigationLink href={href} onExternalNavigate={recordClick} onNavigate={recordClick}>
-      <Pressable
+      <PressableSurface
         accessibilityLabel={`#${name} 관련 프로필 보기`}
         accessibilityRole="link"
-        style={StyleSheet.flatten([
+        feedback="none"
+        radius="full"
+        style={[
           styles.tagTarget,
           { minHeight: INTERACTION_TARGET_SIZE, minWidth: INTERACTION_TARGET_SIZE },
-        ])}
+        ]}
       >
         <ProfileTagChip name={name} removable={false} />
-      </Pressable>
+      </PressableSurface>
     </NavigationLink>
   );
 }
@@ -390,20 +396,17 @@ function ProfileTagLink({
 const styles = StyleSheet.create({
   muteRow: { alignItems: 'center', flexDirection: 'row', gap: space[8], marginTop: space[8] },
   mobileMuteRow: { width: '100%' },
-  muteMessage: { ...textStyles.uiCopyS, flexShrink: 1 },
+  muteMessage: { flexShrink: 1 },
   mobileMuteMessage: { flex: 1 },
   root: { marginBottom: space[24] },
   cover: { aspectRatio: 3, width: '100%' },
   coverImage: { height: '100%', width: '100%' },
   body: { paddingBottom: space[4], paddingHorizontal: space[16] },
   avatarRow: { alignItems: 'flex-start', flexDirection: 'row', justifyContent: 'space-between' },
-  avatarBorder: { borderRadius: radius.full, overflow: 'hidden', padding: space[4] },
-  avatarSkeleton: {
-    borderWidth: space[4],
-  },
+  avatarBorder: { overflow: 'hidden' },
   action: { alignItems: 'flex-end', justifyContent: 'center' },
   identity: { flex: -1 },
-  bio: { marginTop: space[12], ...textStyles.uiCopyL },
+  bio: { marginTop: space[12] },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8], marginTop: space[12] },
   tagTarget: {
     alignItems: 'center',
@@ -414,7 +417,5 @@ const styles = StyleSheet.create({
   },
   counts: { flexDirection: 'row', gap: space[16], marginTop: space[12] },
   countLink: { flexDirection: 'row', gap: space[4] },
-  count: textStyles.uiLabelM,
-  countLabel: textStyles.uiCopyM,
   skeletonCopy: { gap: space[8], paddingHorizontal: space[16], paddingTop: space[8] },
 });

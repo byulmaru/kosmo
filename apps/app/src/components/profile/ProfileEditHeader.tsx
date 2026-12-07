@@ -1,16 +1,17 @@
 import { ArrowLeft } from 'lucide-react-native';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PageHeader } from '@/components/PageHeader';
-import { useTheme } from '@/theme/ThemeProvider';
-import { iconSizes, textStyles } from '@/theme/tokens';
 import { Button } from '../ui/Button';
+import { Icon } from '../ui/Icon';
 import { IconButton } from '../ui/IconButton';
+import { Text } from '../ui/Text';
 import type { RefObject } from 'react';
-import type { ViewStyle } from 'react-native';
+import type { Text as NativeText } from 'react-native';
+import type { LayoutStyle } from '@/theme/layoutStyle';
 
 type ProfileEditHeaderProps = {
-  headingRef?: RefObject<Text | null>;
+  headingRef?: RefObject<NativeText | null>;
   onBack?: () => void;
   onSubmit?: () => void;
   saveDisabled?: boolean;
@@ -24,13 +25,12 @@ export function ProfileEditHeader({
   saveDisabled = true,
   saving = false,
 }: ProfileEditHeaderProps) {
-  const theme = useTheme();
   const insets = useSafeAreaInsets();
   const webStickyHeader = {
     position: 'sticky',
     top: insets.top,
     zIndex: 10,
-  } as unknown as ViewStyle;
+  } as unknown as LayoutStyle;
   const header = (
     <PageHeader>
       <View testID="profile-edit-screen-header" style={styles.header}>
@@ -43,16 +43,16 @@ export function ProfileEditHeader({
               size={44}
               style={styles.backAction}
             >
-              <ArrowLeft color={theme.foregroundPrimary} size={iconSizes[24]} strokeWidth={2} />
+              <Icon icon={ArrowLeft} size={24} />
             </IconButton>
           ) : null}
         </View>
 
         <Text
-          accessibilityRole="header"
           ref={headingRef}
           {...(Platform.OS === 'web' ? { tabIndex: -1 } : {})}
-          style={[styles.title, { color: theme.foregroundPrimary }]}
+          style={styles.title}
+          variant="headingM"
         >
           프로필 수정
         </Text>
@@ -107,7 +107,6 @@ const styles = StyleSheet.create({
   title: {
     flex: 1,
     textAlign: 'center',
-    ...textStyles.uiHeadingM,
   },
   saveAction: {
     minWidth: 64,

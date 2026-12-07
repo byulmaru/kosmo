@@ -1,15 +1,15 @@
 import { Volume2, VolumeOff } from 'lucide-react-native';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { graphql, useFragment } from 'react-relay';
 import { useProfileMuteMutations } from '@/components/profile/ProfileMuteController';
 import { Button } from '@/components/ui/Button';
 import { ConfirmationContent } from '@/components/ui/ConfirmationContent';
 import { ModalSheet } from '@/components/ui/ModalSheet';
+import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Text } from '@/components/ui/Text';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useSession } from '@/session/SessionProvider';
-import { useTheme } from '@/theme/ThemeProvider';
-import { borderWidths, textStyles } from '@/theme/tokens';
 import type { ReactNode, RefObject } from 'react';
 import type { View } from 'react-native';
 import type { ActionMenuItem } from '@/components/ui/ActionMenu';
@@ -160,7 +160,6 @@ function ProfileMuteActionContent({
   surface = 'menu',
   renderMenuItem,
 }: Props & { committedTargetRef: CommittedProfileTargetRef }) {
-  const theme = useTheme();
   const { showToast } = useToast();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -263,42 +262,20 @@ function ProfileMuteActionContent({
           item: { icon: muted ? Volume2 : VolumeOff, key: 'mute', label, onSelect: activate },
         })
       ) : surface === 'text' ? (
-        <Pressable
+        <PressableSurface
           ref={actionRef}
           accessibilityLabel={label}
           accessibilityRole="button"
           accessibilityState={{ busy: pending, disabled: pending }}
           disabled={pending}
           onPress={activate}
-          style={(state) => [
-            styles.textAction,
-            { minHeight: 32 },
-            Platform.OS === 'web' && (state as { focused?: boolean }).focused
-              ? {
-                  outlineColor: theme.stateFocusRing,
-                  outlineStyle: 'solid',
-                  outlineWidth: borderWidths[2],
-                }
-              : undefined,
-          ]}
+          radius={4}
+          style={styles.textAction}
         >
-          {({ pressed, ...state }) => (
-            <Text
-              style={[
-                textStyles.uiLabelM,
-                {
-                  color: pressed
-                    ? theme.actionLinkPressed
-                    : (state as { hovered?: boolean }).hovered
-                      ? theme.actionLinkHover
-                      : theme.actionLinkBase,
-                },
-              ]}
-            >
-              {label}
-            </Text>
-          )}
-        </Pressable>
+          <Text tone="link" variant="labelM">
+            {label}
+          </Text>
+        </PressableSurface>
       ) : (
         <Button
           controlRef={actionRef}
@@ -347,5 +324,5 @@ function ProfileMuteActionContent({
   );
 }
 const styles = StyleSheet.create({
-  textAction: { alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  textAction: { alignItems: 'center', flexShrink: 0, justifyContent: 'center', minHeight: 32 },
 });

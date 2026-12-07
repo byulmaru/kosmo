@@ -3,9 +3,10 @@ import { graphql, usePaginationFragment } from 'react-relay';
 import { usePaginationScrollRegistration } from '@/components/pagination/PaginationScrollView';
 import { PaginationSurface } from '@/components/pagination/PaginationSurface';
 import { useAutomaticPagination } from '@/components/pagination/useAutomaticPagination';
+import { Separator } from '@/components/ui/Separator';
 import { Skeleton, StateView } from '@/components/ui/StateView';
+import { Surface } from '@/components/ui/Surface';
 import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
-import { useTheme } from '@/theme/ThemeProvider';
 import { layoutRecipes, spacing } from '@/theme/tokens';
 import { ProfileListItem } from './ProfileListItem';
 import type { ProfileConnectionList_followersProfile$key } from './__generated__/ProfileConnectionList_followersProfile.graphql';
@@ -93,7 +94,6 @@ export function ProfileConnectionListState({
   onRetry?: () => void;
   state: 'error' | 'loading';
 }) {
-  const theme = useTheme();
   const text = copy[kind];
 
   return (
@@ -102,17 +102,15 @@ export function ProfileConnectionListState({
         <>
           <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             {[0, 1, 2].map((item) => (
-              <View key={item} style={[styles.skeletonItem, { borderColor: theme.border }]}>
-                <Skeleton
-                  circular
-                  height={40}
-                  style={[styles.avatarSkeleton, { borderColor: theme.border }]}
-                  width={40}
-                />
+              <View key={item} style={styles.skeletonItem}>
+                <Surface border="default" radius="full" style={styles.avatarSkeleton}>
+                  <Skeleton circular height={38} width={38} />
+                </Surface>
                 <View style={styles.skeletonCopy}>
                   <Skeleton height={12} width={160} />
                   <Skeleton height={12} width={80} />
                 </View>
+                <Separator style={styles.skeletonDivider} tone="default" />
               </View>
             ))}
           </View>
@@ -210,7 +208,6 @@ function ConnectionList({
   loadNext,
   profiles,
 }: ConnectionListProps) {
-  const theme = useTheme();
   const text = copy[kind];
   const { endRef, loadError, loadNextPage, nativeScrollProps } = useAutomaticPagination({
     hasNext,
@@ -235,6 +232,7 @@ function ConnectionList({
           title={text.emptyTitle}
         />
       )}
+      {hasNext && isLoadingNext ? <Separator tone="default" /> : null}
       <PaginationSurface
         endRef={endRef}
         error={loadError}
@@ -243,7 +241,7 @@ function ConnectionList({
         isLoading={isLoadingNext}
         loadingLabel={text.loadingNextLabel}
         onRetry={loadNextPage}
-        style={[styles.pagination, { borderColor: theme.border }]}
+        style={styles.pagination}
       />
     </View>
   );
@@ -255,11 +253,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.xxxl,
   },
-  pagination: { alignItems: 'center', borderTopWidth: 1, padding: spacing.lg },
+  pagination: { alignItems: 'center', padding: spacing.lg },
   skeletonItem: {
     ...layoutRecipes.listRow,
-    borderBottomWidth: 1,
+    position: 'relative',
   },
-  avatarSkeleton: { borderWidth: 1 },
+  skeletonDivider: { bottom: 0, left: 0, position: 'absolute', right: 0 },
+  avatarSkeleton: { height: 40, overflow: 'hidden', width: 40 },
   skeletonCopy: { flex: 1, gap: spacing.sm, minWidth: 0 },
 });

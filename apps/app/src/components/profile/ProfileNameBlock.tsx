@@ -1,15 +1,17 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { graphql, useFragment } from 'react-relay';
 import { NavigationLink } from '@/components/shell/NavigationLink';
-import { useTheme } from '@/theme/ThemeProvider';
-import { radii, space, textStyles } from '@/theme/tokens';
+import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Text } from '@/components/ui/Text';
+import { space } from '@/theme/tokens';
 import type { Href } from 'expo-router';
-import type { StyleProp, ViewStyle } from 'react-native';
+import type { StyleProp } from 'react-native';
+import type { LayoutStyle } from '@/theme/layoutStyle';
 import type { ProfileNameBlock_profile$key } from './__generated__/ProfileNameBlock_profile.graphql';
 
 type ProfileNameBlockProps = {
   profile: ProfileNameBlock_profile$key;
-  style?: StyleProp<ViewStyle>;
+  style?: StyleProp<LayoutStyle>;
 } & (
   | { heading?: never; href?: Href; variant?: 'default' | 'compact' | 'inline' }
   | { heading?: boolean; href?: never; variant: 'hero' }
@@ -29,30 +31,28 @@ export function ProfileNameBlock({
   style,
   variant = 'default',
 }: ProfileNameBlockProps) {
-  const theme = useTheme();
   const data = useFragment(profileNameBlockFragment, profile);
   const hero = variant === 'hero';
   const inline = variant === 'inline';
-  const displayNameStyle =
-    variant === 'compact'
-      ? textStyles.uiLabelM
-      : hero
-        ? textStyles.uiHeadingM
-        : textStyles.uiLabelL;
-  const handleStyle = variant === 'compact' ? textStyles.uiCopyS : textStyles.uiCopyM;
+  const displayNameVariant = variant === 'compact' ? 'labelM' : hero ? 'headingM' : 'labelL';
+  const handleVariant = variant === 'compact' ? 'copyS' : 'copyM';
   const content = (
     <>
       <Text
-        accessibilityRole={hero && heading ? 'header' : undefined}
         numberOfLines={hero ? undefined : 1}
-        style={[displayNameStyle, { color: theme.foregroundPrimary }, inline && styles.inlineName]}
+        // 제목 역할을 끈 hero는 headingM이 기본으로 붙이는 header 역할을 덮어야 한다.
+        role={hero && !heading ? 'presentation' : undefined}
+        style={inline && styles.inlineName}
+        variant={displayNameVariant}
       >
         {data.displayName ?? data.relativeHandle}
       </Text>
       {data.displayName != null ? (
         <Text
           numberOfLines={hero ? undefined : 1}
-          style={[handleStyle, { color: theme.foregroundSecondary }, inline && styles.inlineHandle]}
+          style={inline && styles.inlineHandle}
+          tone="secondary"
+          variant={handleVariant}
         >
           {data.relativeHandle}
         </Text>
@@ -63,12 +63,14 @@ export function ProfileNameBlock({
   if (!hero && href) {
     return (
       <NavigationLink href={href} resetScroll>
-        <Pressable
+        <PressableSurface
           accessibilityRole="link"
-          style={StyleSheet.flatten([styles.root, inline && styles.inline, style])}
+          feedback="none"
+          radius={12}
+          style={[styles.root, inline && styles.inline, style]}
         >
           {content}
-        </Pressable>
+        </PressableSurface>
       </NavigationLink>
     );
   }
@@ -77,7 +79,7 @@ export function ProfileNameBlock({
 }
 
 const styles = StyleSheet.create({
-  root: { borderRadius: radii.md, flex: 1, minWidth: 0 },
+  root: { flex: 1, minWidth: 0 },
   inline: {
     alignItems: 'baseline',
     flexDirection: 'row',
