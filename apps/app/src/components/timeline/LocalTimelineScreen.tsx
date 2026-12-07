@@ -2,7 +2,7 @@ import { useIsFocused } from 'expo-router';
 import { UserRoundPlus } from 'lucide-react-native';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useErrorBoundary } from 'react-error-boundary';
-import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { graphql, useFragment, useLazyLoadQuery, useRefetchableFragment } from 'react-relay';
 import { PageHeader } from '@/components/PageHeader';
 import { PostList } from '@/components/post/PostList';
@@ -14,11 +14,13 @@ import { useShellChrome } from '@/components/shell/ShellChromeContext';
 import { getShellLayout } from '@/components/shell/shellLayout';
 import { TimelineTabs } from '@/components/TimelineTabs';
 import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 import { Skeleton, StateView } from '@/components/ui/StateView';
+import { Text } from '@/components/ui/Text';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useSession } from '@/session/SessionProvider';
-import { useTheme } from '@/theme/ThemeProvider';
-import { fontFamilies, space, spacing, typography } from '@/theme/tokens';
+import { space, spacing } from '@/theme/tokens';
+import { useTimelineScrollToTop } from './useTimelineScrollToTop';
 import type { MutableRefObject } from 'react';
 import type { ViewStyle } from 'react-native';
 import type { RouteBoundaryHandle } from '@/components/RouteBoundary';
@@ -146,20 +148,15 @@ export default function LocalTimelineScreen({ publicEntry = false }: { publicEnt
 }
 
 function LocalHeader({ width }: { width: number }) {
-  const shellChrome = useShellChrome();
+  const scrollToTop = useTimelineScrollToTop();
   const mobileWeb = Platform.OS === 'web' && getShellLayout(true, width) === 'mobile';
 
   return (
     <MobileWebRouteChrome>
       <PageHeader
         accessibilityLabel="로컬"
-        brandAccessibilityLabel="홈"
-        brandCurrent
-        brandHref={Platform.OS === 'web' && !mobileWeb ? '/home' : undefined}
         leading={mobileWeb ? <NavigationDrawerTrigger /> : undefined}
-        onBrandCurrentNavigate={
-          Platform.OS === 'web' && !mobileWeb ? shellChrome?.reselectHome : undefined
-        }
+        onScrollToTop={scrollToTop}
         variant="brand"
       />
       <View
@@ -284,7 +281,6 @@ function LocalContentView({
   onRefresh: () => void;
   refreshing: boolean;
 }) {
-  const theme = useTheme();
   const shellChrome = useShellChrome();
   const selectedProfile = data.currentSession?.selectedProfile ?? null;
   const hasProfiles = (data.me?.profiles?.length ?? 0) > 0;
@@ -295,11 +291,11 @@ function LocalContentView({
     return (
       <View style={styles.onboardingRoot}>
         <View style={styles.onboarding}>
-          <UserRoundPlus color={theme.textSecondary} size={48} strokeWidth={1.5} />
-          <Text accessibilityRole="header" style={[styles.onboardingTitle, { color: theme.text }]}>
+          <Icon icon={UserRoundPlus} size={48} tone="secondary" />
+          <Text accessibilityRole="header" style={styles.onboardingTitle} variant="labelL">
             {hasProfiles ? '사용할 프로필을 선택해주세요' : '프로필을 만들어 시작하세요'}
           </Text>
-          <Text style={[styles.description, { color: theme.textSecondary }]}>
+          <Text style={styles.description} tone="secondary" variant="copyM">
             {hasProfiles
               ? '로컬 타임라인을 보려면 사용할 프로필을 먼저 선택해야 해요.'
               : '프로필을 만들면 로컬 게시물을 둘러볼 수 있어요.'}
@@ -377,18 +373,7 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
   },
   onboarding: { alignItems: 'center', maxWidth: 448, width: '100%' },
-  onboardingTitle: {
-    fontFamily: fontFamilies.ui,
-    fontWeight: '600',
-    marginTop: spacing.lg,
-    textAlign: 'center',
-    ...typography.md,
-  },
-  description: {
-    fontFamily: fontFamilies.ui,
-    marginTop: spacing.sm,
-    textAlign: 'center',
-    ...typography.sm,
-  },
+  onboardingTitle: { marginTop: spacing.lg, textAlign: 'center' },
+  description: { marginTop: spacing.sm, textAlign: 'center' },
   action: { marginTop: spacing.xl },
 });

@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { graphql, useFragment, useMutation } from 'react-relay';
 import { ProfileListItemContent } from '@/components/profile/ProfileListItemContent';
 import { ProfileListItemRow } from '@/components/profile/ProfileListItemRow';
+import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { useToast } from '@/components/ui/ToastProvider';
@@ -176,7 +177,7 @@ function FollowRequestActionButton({
 }) {
   const theme = useTheme();
   const label = action === 'approve' ? '승인' : '거절';
-  const iconColor = busy ? theme.stateDisabledForeground : theme.foregroundPrimary;
+  const iconTone = busy ? 'disabled' : 'default';
 
   return (
     <IconButton
@@ -195,9 +196,9 @@ function FollowRequestActionButton({
           style={styles.spinner}
         />
       ) : action === 'approve' ? (
-        <CheckIcon color={iconColor} size={iconSizes[20]} />
+        <Icon icon={CheckIcon} size={20} tone={iconTone} />
       ) : (
-        <XIcon color={iconColor} size={iconSizes[20]} />
+        <Icon icon={XIcon} size={20} tone={iconTone} />
       )}
     </IconButton>
   );

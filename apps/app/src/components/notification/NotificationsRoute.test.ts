@@ -120,7 +120,11 @@ mockModule('@/components/shell/ShellChromeContext', {
   useShellChrome: () => ({ navigationDrawerOpen: false, openNavigationDrawer }),
 });
 mockModule('@/relay/RelayActorProvider', { useRelayActorLifecycleKey: () => 'actor-a' });
-mockModule('@/theme/ThemeProvider', { useTheme: () => ({ text: '#111' }) });
+mockModule('@/components/ui/Text', { Text: 'Text' });
+mockModule('@/theme/ThemeProvider', {
+  useElevation: () => ({}),
+  useTheme: () => ({ text: '#111' }),
+});
 mockModule(new URL('../ui/StateView.tsx', import.meta.url), {
   StateView: (props: object) => createElement('StateView', props),
 });

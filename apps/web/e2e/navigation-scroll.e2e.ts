@@ -79,7 +79,7 @@ async function homeEntry(
     return page
       .getByRole('heading', { name: '홈' })
       .locator('..')
-      .getByRole('link', { name: '홈', exact: true });
+      .getByRole('button', { name: '맨 위로 이동', exact: true });
   }
   return (await visiblePrimaryNavigation(page)).getByRole('link', {
     name: '홈',
@@ -185,9 +185,11 @@ test('Web Home forward 진입점은 다른 route에서 /home으로 이동하고 
 });
 
 for (const [index, surface] of homeEntrySurfaces.entries()) {
-  test(`current Home 재선택은 ${surface.name}에서 scroll top과 단일 refresh를 수행한다`, async ({
-    page,
-  }) => {
+  const title =
+    surface.kind === 'header'
+      ? `${surface.name} 맨 위로 이동 버튼은 refresh 없이 scroll top만 수행한다`
+      : `current Home 재선택은 ${surface.name}에서 scroll top과 단일 refresh를 수행한다`;
+  test(title, async ({ page }) => {
     const session = await signIn(page, `e2e-home-reselection-current-${index}`);
     for (let postIndex = 0; postIndex < 16; postIndex += 1) {
       await createE2EPost({
@@ -296,7 +298,9 @@ for (const [index, surface] of homeEntrySurfaces.entries()) {
 
       await scrollDocument(page);
       const entry = await homeEntry(page, surface.kind);
-      await expect(entry).toHaveAttribute('href', '/home');
+      if (surface.kind !== 'header') {
+        await expect(entry).toHaveAttribute('href', '/home');
+      }
       await expect.poll(() => initialHomeQueryInFlightCount).toBe(0);
       const homeRefreshRequestPromise = page.waitForRequest((request) =>
         isGraphQLOperation(request.postData(), 'HomePageQuery'),
@@ -309,6 +313,18 @@ for (const [index, surface] of homeEntrySurfaces.entries()) {
       }
 
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+      if (surface.kind === 'header') {
+        // 헤더 버튼은 새로고침 없이 맨 위로만 이동하므로 몇 프레임 뒤에도 요청이 없는지 본다.
+        homeRefreshRequestPromise.catch(() => undefined);
+        await page.evaluate(
+          () =>
+            new Promise<void>((resolve) =>
+              requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+            ),
+        );
+        expect(refreshCount).toBe(0);
+        return;
+      }
       const homeRefreshRequest = await homeRefreshRequestPromise;
       const homeRefreshResponse = await homeRefreshRequest.response();
       expect(homeRefreshResponse).not.toBeNull();

@@ -157,6 +157,7 @@ mockModule('@/lib/recentSearches', {
   writeRecentSearches: async () => undefined,
 });
 mockModule('@/theme/ThemeProvider', {
+  useElevation: () => ({}),
   useTheme: () => ({
     backgroundCanvas: '#fff',
     backgroundSurface: '#fff',

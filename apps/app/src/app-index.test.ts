@@ -31,10 +31,8 @@ mockModule('react-native', {
       return platform;
     },
   },
-  Pressable: 'Pressable',
   ScrollView: 'ScrollView',
   StyleSheet: { create: <T>(styles: T) => styles },
-  Text: 'Text',
   useWindowDimensions: () => ({ width: 1_280 }),
   View: 'View',
 });
@@ -70,14 +68,9 @@ mockModule('@/relay/RelayActorProvider', {
 mockModule('@/session/SessionProvider', {
   useSession: () => ({ status: sessionStatus }),
 });
-mockModule('@/theme/ThemeProvider', {
-  useTheme: () => ({
-    background: '#ffffff',
-    danger: '#cc0000',
-    text: '#111111',
-    textSecondary: '#666666',
-  }),
-});
+mockModule('@/components/ui/PressableSurface', { PressableSurface: 'PressableSurface' });
+mockModule('@/components/ui/Surface', { Surface: 'Surface' });
+mockModule('@/components/ui/Text', { Text: 'Text' });
 
 before(async () => {
   ({ default: IndexScreen } = await import('./app/index'));

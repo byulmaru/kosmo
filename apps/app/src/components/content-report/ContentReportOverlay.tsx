@@ -1,12 +1,12 @@
 import { useCallback, useState } from 'react';
-import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { graphql, useFragment } from 'react-relay';
 import { ProfileBlockAction } from '@/components/profile/ProfileBlockAction';
 import { Button } from '@/components/ui/Button';
 import { FormOverlay } from '@/components/ui/FormOverlay';
+import { Text } from '@/components/ui/Text';
 import { useSession } from '@/session/SessionProvider';
-import { useTheme } from '@/theme/ThemeProvider';
-import { breakpoints, spacing, textStyles } from '@/theme/tokens';
+import { breakpoints, spacing } from '@/theme/tokens';
 import { ContentReportForm } from './ContentReportForm';
 import type { ContentReportTarget } from './ContentReportContext';
 
@@ -41,7 +41,6 @@ export function ContentReportOverlay({ onRequestClose, target, visible }: Props)
 }
 
 function ContentReportOverlayContent({ onRequestClose, target, visible }: ContentProps) {
-  const theme = useTheme();
   const { width } = useWindowDimensions();
   const compact = width < breakpoints.compact;
   const { selectedProfileId } = useSession();
@@ -68,22 +67,15 @@ function ContentReportOverlayContent({ onRequestClose, target, visible }: Conten
         delivered ? (
           <View style={[styles.completion, delivered && compact ? styles.compactCompletion : null]}>
             <View style={styles.completionTop}>
-              <Text
-                accessibilityLiveRegion="polite"
-                accessibilityRole="header"
-                style={[styles.completionTitle, { color: theme.foregroundPrimary }]}
-              >
+              <Text accessibilityLiveRegion="polite" accessibilityRole="header" variant="headingM">
                 신고가 접수되었어요
               </Text>
               {selectedProfileId && blockProfile ? (
                 <View style={styles.blockSection}>
-                  <Text
-                    accessibilityRole="header"
-                    style={[styles.blockTitle, { color: theme.foregroundPrimary }]}
-                  >
+                  <Text accessibilityRole="header" variant="labelL">
                     {blockProfile.relativeHandle} 차단
                   </Text>
-                  <Text style={[styles.blockResult, { color: theme.foregroundSecondary }]}>
+                  <Text tone="secondary" variant="copyM">
                     서로의 게시물이 숨겨지고 팔로우가 해제돼요.
                   </Text>
                   <ProfileBlockAction
@@ -126,9 +118,6 @@ const styles = StyleSheet.create({
   completionBody: { flexGrow: 1 },
   compactCompletion: { flexGrow: 1, justifyContent: 'space-between' },
   completionTop: { gap: spacing.xl, width: '100%' },
-  completionTitle: textStyles.uiHeadingM,
   blockSection: { gap: spacing.sm, width: '100%' },
-  blockTitle: textStyles.uiLabelL,
-  blockResult: textStyles.uiCopyM,
   fullWidthButton: { minWidth: 0, width: '100%' },
 });

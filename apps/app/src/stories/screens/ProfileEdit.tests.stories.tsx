@@ -206,10 +206,11 @@ function expectResponsiveSurface(
   expect(getComputedStyle(title).lineHeight).toBe('27.6px');
   expect(getComputedStyle(title).fontWeight).toBe('700');
   expect(title).toHaveStyle({ color: colors.light.foregroundPrimary });
-  expect(navigationHeaderElement).toHaveStyle({
-    backgroundColor: colors.light.backgroundCanvas,
-    borderColor: colors.light.borderSubtle,
-    borderBottomWidth: 1,
+  expect(navigationHeaderElement).toHaveStyle({ backgroundColor: colors.light.backgroundCanvas });
+  // 헤더 아래 선은 테두리 대신 Separator가 박스 맨 아래에 겹쳐 그린다.
+  expect(navigationHeaderElement.lastElementChild).toHaveStyle({
+    backgroundColor: colors.light.borderSubtle,
+    height: '1px',
   });
   expect(Math.round(backAction.width)).toBe(44);
   expect(Math.round(backAction.height)).toBe(44);

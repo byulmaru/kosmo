@@ -125,6 +125,7 @@ mockModule('@/components/ui/StateView', { Skeleton: () => null, StateView: () =>
 mockModule('@/components/ui/ToastProvider', { useToast: () => ({ showToast: () => undefined }) });
 mockModule('@/session/SessionProvider', { useSession: () => ({ status: 'valid' }) });
 mockModule('@/theme/ThemeProvider', {
+  useElevation: () => ({}),
   useTheme: () => ({ text: '#111', textSecondary: '#777' }),
 });
 

@@ -273,10 +273,9 @@ KOSMO가 직접 소유하는 Web vertical scroller는 semantic `borderStrong` th
 - Web shell의 홈 navigation 항목은 Home/Local 타임라인 화면군의 진입 control이다. 다른 route에서 실행하면
   기존처럼 `/home`으로 이동한다. `/home` 또는 `/local`에서 다시 실행하면 route를 바꾸지 않고 document
   scroll을 최상단으로 이동하면서 현재 선택된 타임라인의 데이터를 다시 요청한다.
-- compact·full Web의 Home/Local 헤더 브랜드 마크도 현재 선택된 타임라인을 재선택하는 navigation control이다.
-  실제 link 대상은 `/home`으로 유지해 새 탭·modifier 활성화의 홈 진입 의미를 보존하고, 현재 문서에서의
-  pointer·keyboard·screen reader 활성화만 같은 타임라인 재선택 결과를 제공한다. 기존 시각 geometry는 바꾸지
-  않는다. 모바일 Web과 Android/iOS 헤더의 브랜드 마크는 비상호작용 요소로 유지한다.
+- Home/Local/Federated 헤더의 브랜드 마크는 모든 layout에서 link나 button이 아니다. 좌우 action slot 사이의 빈 헤더
+  영역을 누르면 새로고침 없이 현재 화면을 맨 위로 스크롤한다. 시각 geometry는 바꾸지 않고 hover·pressed 배경을 두지
+  않는다.
 - 홈 재선택으로 시작한 새로고침이 진행 중이면 추가 실행도 document scroll은 최상단으로 이동하지만 네트워크
   요청을 중복 시작하지 않는다. 요청이 성공하거나 실패해 종료된 뒤의 다음 실행은 새 요청을 한 번 시작하며,
   이전 요청이 실패했어도 현재 timeline 데이터는 유지한다.

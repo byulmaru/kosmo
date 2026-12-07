@@ -1,13 +1,14 @@
 import { View } from 'react-native';
+import { expect, fn, userEvent, within } from 'storybook/test';
 import { PageHeader } from '@/components/PageHeader';
 import { MobileWebRouteChrome } from '@/components/shell/MobileWebRouteChrome';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-function ChromeStory() {
+function ChromeStory({ onScrollToTop }: { onScrollToTop?: () => void }) {
   return (
     <View style={{ minHeight: 1200, width: '100%' }}>
       <MobileWebRouteChrome>
-        <PageHeader accessibilityLabel="홈" variant="brand" />
+        <PageHeader accessibilityLabel="홈" onScrollToTop={onScrollToTop} variant="brand" />
       </MobileWebRouteChrome>
     </View>
   );
@@ -35,4 +36,20 @@ export const CompactPassThrough: Story = {
 export const FullPassThrough: Story = {
   globals: { viewport: { isRotated: false, value: 'kosmoFull' } },
   render: () => <ChromeStory />,
+};
+
+const scrollToTop = fn();
+
+export const ScrollToTopContract: Story = {
+  globals: { viewport: { isRotated: false, value: 'kosmoMobile' } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const region = canvas.getByRole('button', { name: '맨 위로 이동' });
+
+    expect(canvas.queryByRole('link')).toBeNull();
+    expect(canvas.getByRole('heading', { name: '홈' })).toBeInTheDocument();
+    await userEvent.click(region);
+    expect(scrollToTop).toHaveBeenCalledTimes(1);
+  },
+  render: () => <ChromeStory onScrollToTop={scrollToTop} />,
 };

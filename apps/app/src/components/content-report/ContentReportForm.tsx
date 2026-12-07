@@ -1,13 +1,13 @@
 import { ContentReportReason } from '@kosmo/core/enums';
 import { contentReportDetailsMaxLength, contentReportInputSchema } from '@kosmo/core/validation';
 import { useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { graphql, useMutation } from 'react-relay';
 import { Button } from '@/components/ui/Button';
 import { RadioGroup, RadioOption } from '@/components/ui/RadioGroup';
+import { Text } from '@/components/ui/Text';
 import { TextArea } from '@/components/ui/TextField';
-import { useTheme } from '@/theme/ThemeProvider';
-import { fontFamilies, layoutRecipes, spacing, typography } from '@/theme/tokens';
+import { layoutRecipes, spacing } from '@/theme/tokens';
 import { getContentReportFormState } from './contentReportState';
 import type { ContentReportFormSubmitContentReportMutation } from './__generated__/ContentReportFormSubmitContentReportMutation.graphql';
 import type { ContentReportTarget } from './ContentReportContext';
@@ -38,7 +38,6 @@ const SubmitContentReportMutation = graphql`
 `;
 
 export function ContentReportForm({ onDelivered, onStateChange, target }: Props) {
-  const theme = useTheme();
   const web = Platform.OS === 'web';
   const [reason, setReason] = useState<ContentReportReason>(ContentReportReason.HARMFUL_CONTENT);
   const [details, setDetails] = useState('');
@@ -102,13 +101,10 @@ export function ContentReportForm({ onDelivered, onStateChange, target }: Props)
   return (
     <View style={[styles.root, web ? null : styles.nativeRoot]}>
       <View style={styles.header}>
-        <Text
-          accessibilityLabel={`신고 대상 ${target.label}`}
-          style={[styles.target, { color: theme.text }]}
-        >
+        <Text accessibilityLabel={`신고 대상 ${target.label}`} variant="labelL">
           신고 대상: {target.label}
         </Text>
-        <Text style={[styles.description, { color: theme.textSecondary }]}>
+        <Text tone="secondary">
           신고할 {targetLabel}의 사유를 선택해주세요. 신고 대상은 제출할 때 다시 확인합니다.
         </Text>
       </View>
@@ -141,7 +137,7 @@ export function ContentReportForm({ onDelivered, onStateChange, target }: Props)
         placeholder="신고 사유를 설명해주세요."
         value={details}
       />
-      <Text style={[styles.counter, { color: theme.textSecondary }]}>
+      <Text style={styles.counter} tone="secondary" variant="copyS">
         {[...details.trim()].length.toLocaleString()} /{' '}
         {contentReportDetailsMaxLength.toLocaleString()}
       </Text>
@@ -150,17 +146,14 @@ export function ContentReportForm({ onDelivered, onStateChange, target }: Props)
         <Text
           accessibilityLiveRegion="polite"
           accessibilityRole="alert"
-          style={[styles.error, { color: theme.danger }]}
+          tone="danger"
+          variant="copyM"
         >
           신고를 전달하지 못했습니다. 입력 내용을 확인한 뒤 다시 시도해주세요.
         </Text>
       ) : null}
       {status === 'unknown' ? (
-        <Text
-          accessibilityLiveRegion="polite"
-          accessibilityRole="alert"
-          style={[styles.warning, { color: theme.text }]}
-        >
+        <Text accessibilityLiveRegion="polite" accessibilityRole="alert" variant="copyM">
           전달 결과를 확인하지 못했습니다. 중복 신고가 될 수 있으니 확인 후 수동으로 다시
           시도해주세요.
         </Text>
@@ -189,12 +182,8 @@ const styles = StyleSheet.create({
   root: { ...layoutRecipes.formStack, width: '100%' },
   nativeRoot: { padding: spacing.xl },
   header: { gap: spacing.xs },
-  target: { fontFamily: fontFamilies.ui, fontWeight: '700', ...typography.md },
-  description: { fontFamily: fontFamilies.ui, ...typography.md },
   options: { gap: spacing.xs },
-  counter: { alignSelf: 'flex-end', fontFamily: fontFamilies.ui, ...typography.xsm },
-  error: { fontFamily: fontFamilies.ui, ...typography.sm },
-  warning: { fontFamily: fontFamilies.ui, ...typography.sm },
+  counter: { alignSelf: 'flex-end' },
   actions: { alignItems: 'flex-start', width: '100%' },
   submitButton: { minHeight: 48, width: '100%' },
 });

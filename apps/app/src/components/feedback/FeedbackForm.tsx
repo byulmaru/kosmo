@@ -6,16 +6,18 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { ImagePlusIcon } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { releaseImagePreview } from '@/components/media/imageUpload';
 import { ComposerTool } from '@/components/post/PostComposer';
 import { PostComposerMediaItemsTarget } from '@/components/post/PostComposerMediaItemsTarget';
 import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 import { RadioGroup, RadioOption } from '@/components/ui/RadioGroup';
+import { Surface } from '@/components/ui/Surface';
+import { Text } from '@/components/ui/Text';
 import { TextArea } from '@/components/ui/TextField';
 import { captureFeedback } from '@/observability/sentry';
-import { useTheme } from '@/theme/ThemeProvider';
-import { fontFamilies, layoutRecipes, radii, spacing, typography } from '@/theme/tokens';
+import { layoutRecipes, spacing } from '@/theme/tokens';
 import { getFeedbackAssetContentType, prepareFeedbackAttachments } from './feedbackAttachments';
 import type { FeedbackKind } from '@kosmo/core/enums';
 import type { PostComposerSelectedMediaItem } from '@/components/post/PostComposerMediaItemsTarget';
@@ -41,7 +43,6 @@ type Props = {
 type FeedbackMediaItem = PostComposerSelectedMediaItem;
 
 export function FeedbackForm({ onStateChange }: Props) {
-  const theme = useTheme();
   const web = Platform.OS === 'web';
   const [kind, setKind] = useState<FeedbackKind>('POSITIVE');
   const [body, setBody] = useState('');
@@ -219,17 +220,15 @@ export function FeedbackForm({ onStateChange }: Props) {
   };
 
   return (
-    <View
-      style={[
-        styles.root,
-        web ? null : styles.nativeRoot,
-        web ? null : { backgroundColor: theme.card, borderColor: theme.border },
-      ]}
+    <Surface
+      border={web ? undefined : 'default'}
+      padding={web ? undefined : 24}
+      radius={web ? undefined : 12}
+      style={[styles.root, web ? null : styles.nativeRoot]}
+      tone={web ? undefined : 'surface'}
     >
       <View style={styles.header}>
-        <Text style={[styles.description, { color: theme.textSecondary }]}>
-          KOSMO를 더 좋게 만들 수 있도록 의견을 들려주세요.
-        </Text>
+        <Text tone="secondary">KOSMO를 더 좋게 만들 수 있도록 의견을 들려주세요.</Text>
       </View>
 
       <RadioGroup
@@ -264,7 +263,7 @@ export function FeedbackForm({ onStateChange }: Props) {
       />
 
       <View style={styles.attachmentHeader}>
-        <Text style={[styles.attachmentLabel, { color: theme.textSecondary }]}>
+        <Text tone="secondary" variant="copyM">
           이미지로 상황을 더 알려주세요 (선택)
         </Text>
         <ComposerTool
@@ -272,7 +271,7 @@ export function FeedbackForm({ onStateChange }: Props) {
           disabled={submitting || selecting || attachments.length >= feedbackAttachmentLimit}
           onPress={() => void selectMedia()}
         >
-          <ImagePlusIcon color={theme.foregroundPrimary} size={20} />
+          <Icon icon={ImagePlusIcon} size={20} />
         </ComposerTool>
       </View>
       <PostComposerMediaItemsTarget
@@ -283,13 +282,13 @@ export function FeedbackForm({ onStateChange }: Props) {
         sensitiveMedia={false}
       />
       {attachmentError ? (
-        <Text accessibilityRole="alert" style={[styles.error, { color: theme.danger }]}>
+        <Text accessibilityRole="alert" tone="danger" variant="copyM">
           {attachmentError}
         </Text>
       ) : null}
 
       {status === 'success' ? (
-        <Text accessibilityLiveRegion="polite" style={[styles.success, { color: theme.text }]}>
+        <Text accessibilityLiveRegion="polite" variant="copyM">
           피드백을 전달했습니다. 감사합니다!
         </Text>
       ) : null}
@@ -297,7 +296,8 @@ export function FeedbackForm({ onStateChange }: Props) {
         <Text
           accessibilityLiveRegion="polite"
           accessibilityRole="alert"
-          style={[styles.error, { color: theme.danger }]}
+          tone="danger"
+          variant="copyM"
         >
           피드백을 전달하지 못했습니다. 입력 내용을 확인한 뒤 다시 시도해주세요.
         </Text>
@@ -316,7 +316,7 @@ export function FeedbackForm({ onStateChange }: Props) {
           {actionLabel}
         </Button>
       </View>
-    </View>
+    </Surface>
   );
 }
 
@@ -325,20 +325,11 @@ const styles = StyleSheet.create({
     ...layoutRecipes.formStack,
     width: '100%',
   },
-  nativeRoot: {
-    borderRadius: radii.md,
-    borderWidth: 1,
-    maxWidth: 680,
-    padding: spacing.xl,
-  },
+  nativeRoot: { maxWidth: 680 },
   header: { gap: spacing.xs },
   attachmentHeader: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  attachmentLabel: { fontFamily: fontFamilies.ui, ...typography.sm },
-  description: { fontFamily: fontFamilies.ui, ...typography.md },
   webOptions: { gap: 0 },
   nativeOptions: { gap: spacing.sm },
-  success: { fontFamily: fontFamilies.ui, ...typography.sm },
-  error: { fontFamily: fontFamilies.ui, ...typography.sm },
   submitButton: { minHeight: 48 },
   webSubmitButton: { width: '100%' },
   webActions: { width: '100%' },

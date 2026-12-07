@@ -55,52 +55,6 @@
       "raw-primitive": 2,
       "visual-style": 2
     },
-    "apps/app/src/app/index.tsx": {
-      "visual-style": 12,
-      "raw-primitive": 6
-    },
-    "apps/app/src/app/login/callback.tsx": {
-      "visual-style": 6,
-      "raw-primitive": 2
-    },
-    "apps/app/src/components/PageHeader.native.tsx": {
-      "visual-style": 1
-    },
-    "apps/app/src/components/PageHeaderView.tsx": {
-      "visual-style": 6,
-      "raw-primitive": 2
-    },
-    "apps/app/src/components/Splash.tsx": {
-      "visual-style": 3,
-      "raw-primitive": 1
-    },
-    "apps/app/src/components/SupportAcknowledgement.tsx": {
-      "raw-primitive": 1,
-      "visual-style": 1
-    },
-    "apps/app/src/components/bookmark/BookmarkList.tsx": {
-      "visual-style": 4
-    },
-    "apps/app/src/components/content-report/ContentReportForm.tsx": {
-      "raw-primitive": 5,
-      "visual-style": 11
-    },
-    "apps/app/src/components/content-report/ContentReportOverlay.tsx": {
-      "raw-primitive": 3,
-      "visual-style": 3
-    },
-    "apps/app/src/components/feedback/FeedbackForm.tsx": {
-      "visual-style": 13,
-      "raw-primitive": 5,
-      "raw-icon": 1
-    },
-    "apps/app/src/components/follow-request/FollowRequestList.tsx": {
-      "visual-style": 9,
-      "raw-primitive": 1
-    },
-    "apps/app/src/components/follow-request/FollowRequestListItem.tsx": {
-      "raw-icon": 2
-    },
     "apps/app/src/components/notification/NotificationLinkTarget.tsx": {
       "raw-primitive": 1,
       "visual-style": 5
@@ -443,21 +397,6 @@
     },
     "apps/app/src/components/shell/UniversalShell.tsx": {
       "visual-style": 6
-    },
-    "apps/app/src/components/timeline/FederatedTimelineScreen.tsx": {
-      "raw-icon": 1,
-      "raw-primitive": 1,
-      "visual-style": 3
-    },
-    "apps/app/src/components/timeline/HomeTimelineScreen.tsx": {
-      "raw-icon": 1,
-      "raw-primitive": 2,
-      "visual-style": 5
-    },
-    "apps/app/src/components/timeline/LocalTimelineScreen.tsx": {
-      "raw-icon": 1,
-      "raw-primitive": 2,
-      "visual-style": 5
     }
   }
 }

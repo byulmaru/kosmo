@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { graphql, useMutation } from 'react-relay';
 import { startNativeAuthorization } from '@/auth/login';
 import { BrandLogo } from '@/components/BrandLogo';
@@ -9,11 +9,13 @@ import { UniversalShell } from '@/components/shell/UniversalShell';
 import { SupportAcknowledgement } from '@/components/SupportAcknowledgement';
 import LocalTimelineScreen from '@/components/timeline/LocalTimelineScreen';
 import { Button } from '@/components/ui/Button';
+import { PressableSurface } from '@/components/ui/PressableSurface';
 import { StateView } from '@/components/ui/StateView';
+import { Surface } from '@/components/ui/Surface';
+import { Text } from '@/components/ui/Text';
 import { useRelayActor } from '@/relay/RelayActorProvider';
 import { useSession } from '@/session/SessionProvider';
-import { useTheme } from '@/theme/ThemeProvider';
-import { fontFamilies, space, spacing, typography } from '@/theme/tokens';
+import { space, spacing } from '@/theme/tokens';
 import type { Href } from 'expo-router';
 import type { IndexScreenExchangeNativeOidcSessionMutation } from './__generated__/IndexScreenExchangeNativeOidcSessionMutation.graphql';
 
@@ -26,7 +28,6 @@ const ExchangeNativeOidcSessionMutation = graphql`
 `;
 
 export default function IndexScreen() {
-  const theme = useTheme();
   const router = useRouter();
   const { resetSession, setNativeSession } = useRelayActor();
   const { status } = useSession();
@@ -101,54 +102,55 @@ export default function IndexScreen() {
   }
 
   return (
-    <ScrollView
-      contentContainerStyle={[
-        styles.root,
-        styles.mobileRoot,
-        { backgroundColor: theme.background, paddingHorizontal: spacing.xl },
-      ]}
-    >
-      <View style={styles.hero}>
-        <BrandLogo variant="full" width={160} />
-        <View style={styles.heroContent}>
-          <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
-            동인 창작 문화 향유자를 위한 차세대 연합우주 SNS
-          </Text>
-          <View style={styles.action}>
-            <Button loading={loggingIn} onPress={login} style={styles.startButton}>
-              시작하기
-            </Button>
-            <View style={styles.accountNotice}>
-              <Text style={[styles.hint, { color: theme.textSecondary }]}>
-                별마루 계정으로 가입/로그인해요.
-              </Text>
-              <Text style={[styles.hint, { color: theme.textSecondary }]}>
-                가입할 때는 이메일만 수집하고, 이메일 인증으로 로그인해요.
-              </Text>
-            </View>
-          </View>
-          {error ? (
-            <Text accessibilityRole="alert" style={[styles.error, { color: theme.danger }]}>
-              {error}
+    <ScrollView contentContainerStyle={styles.root}>
+      <Surface style={styles.mobileRoot} tone="canvas">
+        <View style={styles.hero}>
+          <BrandLogo variant="full" width={160} />
+          <View style={styles.heroContent}>
+            <Text accessibilityRole="header" variant="headingM">
+              동인 창작 문화 향유자를 위한 차세대 연합우주 SNS
             </Text>
-          ) : null}
-          <NavigationLink href={'/privacy' as Href}>
-            <Pressable accessibilityRole="link">
-              <Text style={[styles.privacyLink, { color: theme.textSecondary }]}>
-                개인정보 처리방침
+            <View style={styles.action}>
+              <Button loading={loggingIn} onPress={login} style={styles.startButton}>
+                시작하기
+              </Button>
+              <View style={styles.accountNotice}>
+                <Text tone="secondary" variant="copyS">
+                  별마루 계정으로 가입/로그인해요.
+                </Text>
+                <Text tone="secondary" variant="copyS">
+                  가입할 때는 이메일만 수집하고, 이메일 인증으로 로그인해요.
+                </Text>
+              </View>
+            </View>
+            {error ? (
+              <Text accessibilityRole="alert" tone="danger" variant="copyM">
+                {error}
               </Text>
-            </Pressable>
-          </NavigationLink>
-          <SupportAcknowledgement />
+            ) : null}
+            <NavigationLink href={'/privacy' as Href}>
+              <PressableSurface accessibilityRole="link">
+                <Text style={styles.privacyLink} tone="secondary" variant="copyM">
+                  개인정보 처리방침
+                </Text>
+              </PressableSurface>
+            </NavigationLink>
+            <SupportAcknowledgement />
+          </View>
         </View>
-      </View>
+      </Surface>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flexGrow: 1 },
-  mobileRoot: { paddingBottom: spacing.xxl, paddingTop: 44 },
+  mobileRoot: {
+    flexGrow: 1,
+    paddingBottom: spacing.xxl,
+    paddingHorizontal: spacing.xl,
+    paddingTop: 44,
+  },
   hero: {
     alignItems: 'flex-start',
     flex: 1,
@@ -160,10 +162,7 @@ const styles = StyleSheet.create({
     maxWidth: 620,
   },
   accountNotice: { gap: spacing.xs },
-  title: { fontFamily: fontFamilies.ui, fontSize: 30, fontWeight: '700', lineHeight: 36 },
   action: { alignItems: 'flex-start', gap: spacing.sm },
   startButton: { height: 48, width: 200 },
-  hint: { fontFamily: fontFamilies.ui, ...typography.xsm },
-  error: { fontFamily: fontFamilies.ui, ...typography.sm },
-  privacyLink: { fontFamily: fontFamilies.ui, marginTop: spacing.lg, ...typography.sm },
+  privacyLink: { marginTop: spacing.lg },
 });

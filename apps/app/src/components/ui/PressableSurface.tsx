@@ -22,6 +22,8 @@ export type PressableSurfaceProps = Omit<PressableProps, 'children' | 'ref' | 's
   children?: ReactNode | ((state: PressableSurfaceState) => ReactNode);
   // 비활성일 때의 모습이다. overlay는 회색 덮개, dim은 컨트롤 전체 흐림, none은 그대로 둔다.
   disabledAppearance?: 'overlay' | 'dim' | 'none';
+  // 영역 전체가 눌리는 헤더처럼 hover·pressed 배경이 어색한 곳은 none으로 피드백 층을 뺀다.
+  feedback?: 'default' | 'none';
   radius?: keyof typeof radiusTokens;
   ref?: Ref<View>;
   style?: StyleProp<LayoutStyle>;
@@ -76,6 +78,7 @@ export function PressableSurface({
   children,
   disabled,
   disabledAppearance = 'overlay',
+  feedback = 'default',
   onBlur,
   onFocus,
   radius = 0,
@@ -137,13 +140,15 @@ export function PressableSurface({
         const hovered = web && Boolean((state as { hovered?: boolean }).hovered);
         return (
           <>
-            <Feedback
-              dim={surfaceDisabled && disabledAppearance !== 'overlay'}
-              disabled={surfaceDisabled}
-              hovered={hovered}
-              pressed={state.pressed}
-              radius={radiusTokens[radius]}
-            />
+            {feedback === 'none' ? null : (
+              <Feedback
+                dim={surfaceDisabled && disabledAppearance !== 'overlay'}
+                disabled={surfaceDisabled}
+                hovered={hovered}
+                pressed={state.pressed}
+                radius={radiusTokens[radius]}
+              />
+            )}
             {typeof children === 'function'
               ? children({ focused: focusVisible, hovered, pressed: state.pressed })
               : children}
