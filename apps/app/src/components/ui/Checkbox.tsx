@@ -18,6 +18,8 @@ export type CheckboxProps = {
 };
 
 type WebCheckboxProps = {
+  'aria-describedby': string | undefined;
+  'aria-invalid': boolean | undefined;
   'aria-checked': CheckboxValue;
   'aria-disabled': boolean;
   onKeyDown: (event: { key: string; preventDefault: () => void; repeat: boolean }) => void;
@@ -163,7 +165,7 @@ export function Checkbox({
 
   return (
     <Pressable
-      accessibilityHint={field?.description}
+      accessibilityHint={field?.hint}
       accessibilityLabel={accessibilityLabel ?? field?.label}
       accessibilityRole="checkbox"
       accessibilityState={{ checked, disabled: isDisabled }}
@@ -180,6 +182,8 @@ export function Checkbox({
       {...(web
         ? ({
             'aria-checked': checked,
+            'aria-describedby': field?.describedBy,
+            'aria-invalid': field?.invalid ? true : undefined,
             'aria-disabled': isDisabled,
             onKeyDown: (event) => {
               if (event.key === ' ' || event.key === 'Spacebar') {

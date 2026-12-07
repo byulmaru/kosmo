@@ -1,5 +1,5 @@
-import { useContext, useEffect } from 'react';
-import { Switch as NativeSwitch } from 'react-native';
+import { useContext, useEffect, useRef } from 'react';
+import { Platform, Switch as NativeSwitch } from 'react-native';
 import { useTheme } from '@/theme/ThemeProvider';
 import { FieldContext } from './Field';
 
@@ -23,6 +23,31 @@ export function Switch({
   const field = useContext(FieldContext);
   const isDisabled = disabled || (field?.disabled ?? false);
   const registerToggle = field?.registerToggle;
+  const switchRef = useRef<NativeSwitch>(null);
+  const describedBy = field?.describedBy;
+  const invalid = field?.invalid ?? false;
+
+  // RN Web은 알 수 없는 aria 속성을 role 없는 바깥 View에 달고 role="switch"는 안쪽 input이 가진다.
+  // 스크린리더가 읽는 input에 도움말과 오류를 잇기 위해 ref(input)에 직접 설정한다.
+  useEffect(() => {
+    if (Platform.OS !== 'web') {
+      return;
+    }
+    const input = switchRef.current as unknown as HTMLInputElement | null;
+    if (!input?.setAttribute) {
+      return;
+    }
+    if (describedBy) {
+      input.setAttribute('aria-describedby', describedBy);
+    } else {
+      input.removeAttribute('aria-describedby');
+    }
+    if (invalid) {
+      input.setAttribute('aria-invalid', 'true');
+    } else {
+      input.removeAttribute('aria-invalid');
+    }
+  }, [describedBy, invalid]);
 
   // Field 라벨을 누르면 이 토글을 호출한다. 비활성이면 라벨 누르기도 무시해야 해서 등록 시점에 막는다.
   useEffect(() => {
@@ -44,12 +69,13 @@ export function Switch({
 
   return (
     <NativeSwitch
-      accessibilityHint={field?.description}
+      accessibilityHint={field?.hint}
       accessibilityLabel={accessibilityLabel ?? field?.label}
       {...webOnThumbProps}
       disabled={isDisabled}
       ios_backgroundColor={offTrackColor}
       onValueChange={onValueChange}
+      ref={switchRef}
       testID={testID}
       thumbColor={theme.fixedWhite}
       trackColor={{ false: offTrackColor, true: onTrackColor }}
