@@ -5,7 +5,7 @@ import { getSettingsMenuSelection } from '@/components/settings/settingsNavigati
 import { SettingsNavigationList } from '@/components/settings/SettingsNavigationList';
 import { SettingsRouteProvider } from '@/components/settings/SettingsRouteContext';
 import { getShellLayout } from '@/components/shell/shellLayout';
-import { useTheme } from '@/theme/ThemeProvider';
+import { Separator } from '@/components/ui/Separator';
 import type { ReactNode } from 'react';
 import type { SettingsDetailHeaderMode } from '@/components/settings/SettingsRouteContext';
 
@@ -23,7 +23,6 @@ export default function SettingsLayout() {
 
 export function SettingsRouteLayout({ children }: { children?: ReactNode }) {
   const pathname = usePathname();
-  const theme = useTheme();
   const { width } = useWindowDimensions();
   const web = Platform.OS === 'web';
   const layout = getShellLayout(web, width);
@@ -35,12 +34,12 @@ export function SettingsRouteLayout({ children }: { children?: ReactNode }) {
     return (
       <SettingsRouteProvider detailHeaderMode={detailHeaderMode}>
         <View style={styles.workspace} testID="settings-workspace">
-          <View
-            style={[styles.masterPane, { borderColor: theme.border }]}
-            testID="settings-master-pane"
-          >
-            <PageHeader title="설정" />
-            <SettingsNavigationList density="compact" pathname={pathname} selected={selected} />
+          <View style={styles.masterPane} testID="settings-master-pane">
+            <View style={styles.masterContent}>
+              <PageHeader title="설정" />
+              <SettingsNavigationList density="compact" pathname={pathname} selected={selected} />
+            </View>
+            <Separator orientation="vertical" tone="default" />
           </View>
           <View style={styles.detailPane} testID="settings-detail-pane">
             {children}
@@ -63,7 +62,8 @@ export function SettingsRouteLayout({ children }: { children?: ReactNode }) {
 
 const styles = StyleSheet.create({
   workspace: { flex: 1, flexDirection: 'row', minHeight: '100%', minWidth: 0, width: '100%' },
-  masterPane: { borderRightWidth: 1, flexShrink: 0, minWidth: 0, width: 320 },
+  masterPane: { flexDirection: 'row', flexShrink: 0, minWidth: 0, width: 320 },
+  masterContent: { flex: 1, minWidth: 0 },
   detailPane: { flex: 1, minWidth: 0 },
   onePane: { minHeight: '100%', minWidth: 0, width: '100%' },
   nativeOnePane: { flex: 1, minWidth: 0, width: '100%' },

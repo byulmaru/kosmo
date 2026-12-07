@@ -1,12 +1,17 @@
-import { ArrowLeft, Check, ChevronRight } from 'lucide-react-native';
+import { ArrowLeft, ChevronRight } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { graphql, useFragment } from 'react-relay';
 import { PageHeader } from '@/components/PageHeader';
 import { Button } from '@/components/ui/Button';
+import { Checkbox } from '@/components/ui/Checkbox';
+import { Field } from '@/components/ui/Field';
+import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
-import { useTheme } from '@/theme/ThemeProvider';
-import { borderWidths, iconSizes, radius, space, textStyles } from '@/theme/tokens';
+import { ListItem } from '@/components/ui/ListItem';
+import { Surface } from '@/components/ui/Surface';
+import { Text } from '@/components/ui/Text';
+import { space } from '@/theme/tokens';
 import { ProfileListItemRow } from '../profile/ProfileListItemRow';
 import type { ReactNode, Ref } from 'react';
 import type {
@@ -51,7 +56,6 @@ function ProfileSettingsSurface({
   children,
   deletion,
 }: SurfaceProps) {
-  const theme = useTheme();
   const phase = deletion?.phase ?? 'entry';
   const confirming = deletion !== undefined && phase !== 'entry';
   const pending = phase === 'pending';
@@ -94,45 +98,30 @@ function ProfileSettingsSurface({
     />
   ) : (
     <>
-      <ProfileListItemRow
-        profile={profile}
-        style={{ borderColor: theme.borderSubtle, minHeight: 72 }}
-      >
+      <ProfileListItemRow divider="subtle" profile={profile} style={styles.profileRow}>
         {identityAction}
       </ProfileListItemRow>
       {children}
       {deletion ? (
         <>
-          <Text style={[textStyles.uiLabelM, { color: theme.foregroundSecondary }]}>
+          <Text tone="secondary" variant="labelM">
             프로필 관리
           </Text>
-          <Pressable
-            accessibilityRole="button"
-            ref={deleteRef}
+          <ListItem
+            divider
             onPress={start}
-            style={({ pressed }) => [
-              styles.actionRow,
-              {
-                backgroundColor: pressed ? theme.statePressed : undefined,
-                borderColor: theme.borderSubtle,
-              },
-              Platform.OS === 'web'
-                ? { outlineColor: theme.stateFocusRing, outlineOffset: 2 }
-                : undefined,
-            ]}
-          >
-            <Text style={[textStyles.uiLabelL, { color: theme.feedbackDangerBase, flex: 1 }]}>
-              프로필 삭제
-            </Text>
-            <ChevronRight aria-hidden color={theme.foregroundSecondary} size={iconSizes[24]} />
-          </Pressable>
+            ref={deleteRef}
+            title="프로필 삭제"
+            tone="danger"
+            trailing={<Icon icon={ChevronRight} size={24} tone="secondary" />}
+          />
         </>
       ) : null}
     </>
   );
 
   return (
-    <View style={[styles.root, { backgroundColor: theme.backgroundCanvas }]}>
+    <Surface style={styles.root} tone="canvas">
       {embedded ? null : (
         <View ref={headingRef} tabIndex={-1}>
           <PageHeader
@@ -145,7 +134,7 @@ function ProfileSettingsSurface({
                   size={44}
                   touchTarget={48}
                 >
-                  <ArrowLeft color={theme.foregroundPrimary} size={iconSizes[24]} />
+                  <Icon icon={ArrowLeft} size={24} />
                 </IconButton>
               ) : undefined
             }
@@ -158,7 +147,7 @@ function ProfileSettingsSurface({
       ) : (
         <ScrollView contentContainerStyle={styles.body}>{content}</ScrollView>
       )}
-    </View>
+    </Surface>
   );
 }
 
@@ -178,12 +167,7 @@ function ProfileDeleteConfirmation({
 }) {
   const [acknowledged, setAcknowledged] = useState(phase === 'pending' || phase === 'error');
   const pending = phase === 'pending';
-  const theme = useTheme();
-  const heading = (
-    <Text accessibilityRole="header" style={[styles.heading, { color: theme.foregroundPrimary }]}>
-      프로필을 삭제할까요?
-    </Text>
-  );
+  const heading = <Text variant="headingS">프로필을 삭제할까요?</Text>;
   return (
     <View style={styles.confirmation}>
       {embedded ? (
@@ -193,15 +177,12 @@ function ProfileDeleteConfirmation({
       ) : (
         heading
       )}
-      <ProfileListItemRow
-        profile={profile}
-        style={{ borderColor: theme.borderSubtle, minHeight: 72 }}
-      />
-      <Text style={[textStyles.uiCopyM, { color: theme.foregroundSecondary }]}>
+      <ProfileListItemRow divider="subtle" profile={profile} style={styles.profileRow} />
+      <Text tone="secondary" variant="copyM">
         삭제한 프로필은 복구할 수 없습니다.
       </Text>
       {phase === 'error' ? (
-        <Text accessibilityRole="alert" style={[styles.error, { color: theme.feedbackDangerBase }]}>
+        <Text accessibilityRole="alert" tone="danger" variant="copyM">
           프로필을 삭제하지 못했어요. 다시 시도해주세요.
         </Text>
       ) : null}
@@ -242,100 +223,27 @@ function ProfileDeleteAcknowledgement({
   disabled: boolean;
   onAcknowledgementChange: (checked: boolean) => void;
 }) {
-  const theme = useTheme();
-  const label = '프로필을 복구할 수 없음을 확인했습니다.';
   return (
-    <Pressable
-      accessibilityLabel={label}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: acknowledged, disabled }}
-      aria-checked={acknowledged}
-      aria-disabled={disabled}
+    <Field
+      controlPosition="start"
       disabled={disabled}
-      {...(Platform.OS === 'web'
-        ? {
-            onKeyDown: (event: { key: string; repeat: boolean; preventDefault: () => void }) => {
-              if (event.key === ' ') {
-                event.preventDefault();
-                if (!disabled && !event.repeat) {
-                  onAcknowledgementChange(!acknowledged);
-                }
-              }
-            },
-          }
-        : undefined)}
-      onPress={() => {
-        if (!disabled) {
-          onAcknowledgementChange(!acknowledged);
-        }
-      }}
-      style={({ pressed }) => [
-        styles.acknowledgement,
-        { backgroundColor: pressed ? theme.statePressed : undefined },
-        Platform.OS === 'web'
-          ? { outlineColor: theme.stateFocusRing, outlineOffset: 2 }
-          : undefined,
-      ]}
+      label="프로필을 복구할 수 없음을 확인했습니다."
+      labelVariant="body"
     >
-      <View aria-hidden importantForAccessibility="no-hide-descendants" style={styles.checkbox}>
-        <View
-          style={[
-            styles.indicator,
-            {
-              backgroundColor: disabled
-                ? theme.stateDisabledSurface
-                : acknowledged
-                  ? theme.actionPrimaryBase
-                  : theme.backgroundSurface,
-              borderColor: acknowledged ? 'transparent' : theme.borderStrong,
-            },
-          ]}
-        >
-          {acknowledged ? (
-            <Check
-              color={disabled ? theme.stateDisabledForeground : theme.actionPrimaryOnBase}
-              size={iconSizes[20]}
-            />
-          ) : null}
-        </View>
-      </View>
-      <Text style={[styles.acknowledgementLabel, { color: theme.foregroundSecondary }]}>
-        {label}
-      </Text>
-    </Pressable>
+      <Checkbox
+        checked={acknowledged}
+        disabled={disabled}
+        onCheckedChange={onAcknowledgementChange}
+      />
+    </Field>
   );
 }
 
 const styles = StyleSheet.create({
-  actionRow: {
-    alignItems: 'center',
-    borderBottomWidth: borderWidths[1],
-    flexDirection: 'row',
-    gap: space[12],
-    minHeight: 64,
-    padding: space[16],
-  },
-  acknowledgement: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: space[8],
-    minHeight: 48,
-  },
-  acknowledgementLabel: { ...textStyles.uiCopyM, flex: 1 },
   actionButtons: { flexDirection: 'row', gap: space[8] },
   body: { flexGrow: 1, gap: space[8], padding: space[16] },
-  checkbox: { alignItems: 'center', height: 32, justifyContent: 'center', width: 32 },
   confirmation: { gap: space[12] },
   deleteAction: { flex: 1, height: 48, minWidth: 0 },
-  error: textStyles.uiCopyM,
-  heading: textStyles.uiHeadingS,
-  indicator: {
-    alignItems: 'center',
-    borderRadius: radius[4],
-    borderWidth: borderWidths[1],
-    height: 20,
-    justifyContent: 'center',
-    width: 20,
-  },
+  profileRow: { minHeight: 72 },
   root: { flex: 1, minHeight: 580, width: '100%' },
 });

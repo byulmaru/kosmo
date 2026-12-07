@@ -6,15 +6,14 @@ import { SettingsLinkRow } from '@/components/settings/SettingsLinkRow';
 import { returnToSettingsParent } from '@/components/settings/settingsNavigation';
 import { useSettingsDetailHeaderMode } from '@/components/settings/SettingsRouteContext';
 import { MobileWebRouteChrome } from '@/components/shell/MobileWebRouteChrome';
+import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { RouteScrollContainer } from '@/components/ui/RouteScrollContainer';
 import { withActorRoute } from '@/relay/ActorRouteBoundary';
-import { useTheme } from '@/theme/ThemeProvider';
 import { layoutRecipes } from '@/theme/tokens';
 
 function SettingsInfoRoute() {
   const router = useRouter();
-  const theme = useTheme();
   const detailHeaderMode = useSettingsDetailHeaderMode();
   const backButton =
     detailHeaderMode === 'back' ? (
@@ -24,7 +23,7 @@ function SettingsInfoRoute() {
         style={styles.backButton}
         size={44}
       >
-        <ChevronLeftIcon color={theme.text} size={20} strokeWidth={2} />
+        <Icon icon={ChevronLeftIcon} size={20} />
       </IconButton>
     ) : undefined;
 

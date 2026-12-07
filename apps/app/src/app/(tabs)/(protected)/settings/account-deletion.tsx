@@ -10,12 +10,12 @@ import { returnToSettingsParent } from '@/components/settings/settingsNavigation
 import { useSettingsDetailHeaderMode } from '@/components/settings/SettingsRouteContext';
 import { MobileWebRouteChrome } from '@/components/shell/MobileWebRouteChrome';
 import { useNavigationGuard } from '@/components/shell/NavigationGuardContext';
+import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { RouteScrollContainer } from '@/components/ui/RouteScrollContainer';
 import { StateView } from '@/components/ui/StateView';
 import { withActorRoute } from '@/relay/ActorRouteBoundary';
 import { useAccountDeletionCleanup } from '@/session/logout';
-import { useTheme } from '@/theme/ThemeProvider';
 import type { SettingsAccountDeletionDeleteAccountMutation } from './__generated__/SettingsAccountDeletionDeleteAccountMutation.graphql';
 import type { SettingsAccountDeletionQuery } from './__generated__/SettingsAccountDeletionQuery.graphql';
 
@@ -39,7 +39,6 @@ const DeleteAccountMutation = graphql`
 
 function SettingsAccountDeletionRoute() {
   const router = useRouter();
-  const theme = useTheme();
   const detailHeaderMode = useSettingsDetailHeaderMode();
   const [pending, setPending] = useState(false);
   const { register, request } = useNavigationGuard();
@@ -62,7 +61,7 @@ function SettingsAccountDeletionRoute() {
         style={styles.backButton}
         size={44}
       >
-        <ChevronLeftIcon color={theme.text} size={20} strokeWidth={2} />
+        <Icon icon={ChevronLeftIcon} size={20} />
       </IconButton>
     ) : undefined;
 

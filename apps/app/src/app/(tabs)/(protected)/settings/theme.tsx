@@ -1,22 +1,22 @@
 import { useRouter } from 'expo-router';
 import { ArrowLeftIcon } from 'lucide-react-native';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { PageHeader } from '@/components/PageHeader';
 import { returnToSettingsParent } from '@/components/settings/settingsNavigation';
 import { useSettingsDetailHeaderMode } from '@/components/settings/SettingsRouteContext';
 import { MobileWebRouteChrome } from '@/components/shell/MobileWebRouteChrome';
+import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { RadioGroup, RadioOption } from '@/components/ui/RadioGroup';
 import { RouteScrollContainer } from '@/components/ui/RouteScrollContainer';
+import { Text } from '@/components/ui/Text';
 import { withActorRoute } from '@/relay/ActorRouteBoundary';
 import { themePreferenceOptions } from '@/theme/themePreference';
 import { useSetThemePreference, useThemePreference } from '@/theme/ThemePreferenceProvider';
-import { useTheme } from '@/theme/ThemeProvider';
-import { layoutRecipes, space, textStyles } from '@/theme/tokens';
+import { layoutRecipes, space } from '@/theme/tokens';
 
 function SettingsThemeRoute() {
   const router = useRouter();
-  const theme = useTheme();
   const preference = useThemePreference();
   const setPreference = useSetThemePreference();
   const detailHeaderMode = useSettingsDetailHeaderMode();
@@ -28,7 +28,7 @@ function SettingsThemeRoute() {
         style={styles.backButton}
         size={44}
       >
-        <ArrowLeftIcon color={theme.foregroundPrimary} size={20} strokeWidth={2} />
+        <Icon icon={ArrowLeftIcon} size={20} />
       </IconButton>
     ) : undefined;
 
@@ -44,10 +44,7 @@ function SettingsThemeRoute() {
         <PageHeader leading={backButton} title="화면" />
       </MobileWebRouteChrome>
       <View style={[layoutRecipes.formStack, styles.root]}>
-        <Text
-          accessibilityRole="header"
-          style={[textStyles.uiLabelL, { color: theme.foregroundPrimary }]}
-        >
+        <Text accessibilityRole="header" variant="labelL">
           테마 설정
         </Text>
         <RadioGroup accessibilityLabel="테마 설정" onChange={setPreference} value={preference}>
@@ -55,7 +52,7 @@ function SettingsThemeRoute() {
             <RadioOption key={option.value} option={option} />
           ))}
         </RadioGroup>
-        <Text style={[textStyles.uiCopyM, { color: theme.foregroundSecondary }]}>
+        <Text tone="secondary" variant="copyM">
           테마 설정은 이 기기에만 적용되며 다른 기기와 동기화되지 않아요.
         </Text>
       </View>

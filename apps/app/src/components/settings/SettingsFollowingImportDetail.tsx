@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { graphql, useLazyLoadQuery, useMutation } from 'react-relay';
 import { RouteBoundary, useRouteBoundary } from '@/components/RouteBoundary';
 import { useShellChrome } from '@/components/shell/ShellChromeContext';
 import { Button } from '@/components/ui/Button';
 import { StateView } from '@/components/ui/StateView';
-import { useTheme } from '@/theme/ThemeProvider';
-import { borderWidths, breakpoints, radius, spacing, textStyles } from '@/theme/tokens';
+import { Surface } from '@/components/ui/Surface';
+import { Text } from '@/components/ui/Text';
+import { breakpoints, spacing } from '@/theme/tokens';
 import type { PayloadError } from 'relay-runtime';
 import type { SettingsFollowingImportDetailMutation } from './__generated__/SettingsFollowingImportDetailMutation.graphql';
 import type { SettingsFollowingImportDetailQuery } from './__generated__/SettingsFollowingImportDetailQuery.graphql';
@@ -72,7 +73,6 @@ export function SettingsFollowingImportDetail() {
 function SettingsFollowingImportDetailContents() {
   const { fetchKey } = useRouteBoundary();
   const shellChrome = useShellChrome();
-  const theme = useTheme();
   const { width } = useWindowDimensions();
   const wideWeb = Platform.OS === 'web' && width >= breakpoints.compact;
   const data = useLazyLoadQuery<SettingsFollowingImportDetailQuery>(
@@ -190,8 +190,10 @@ function SettingsFollowingImportDetailContents() {
       <View style={wideWeb ? [styles.actionRow, styles.wideActionRow] : styles.actionRow}>
         {fileName ? (
           <View style={wideWeb ? styles.flexibleControl : undefined}>
-            <View style={[styles.selectedFile, { borderColor: theme.border }]}>
-              <Text style={[styles.fileName, { color: theme.text }]}>{fileName}</Text>
+            <Surface border="default" padding={8} radius={8} style={styles.selectedFile}>
+              <Text style={styles.fileName} variant="copyM">
+                {fileName}
+              </Text>
               <Button
                 accessibilityLabel="파일 바꾸기"
                 accessibilityState={{ disabled: submitting }}
@@ -202,7 +204,7 @@ function SettingsFollowingImportDetailContents() {
               >
                 파일 바꾸기
               </Button>
-            </View>
+            </Surface>
           </View>
         ) : (
           <View style={wideWeb ? styles.flexibleControl : undefined}>
@@ -236,21 +238,21 @@ function SettingsFollowingImportDetailContents() {
         </View>
       </View>
       <View style={styles.notices}>
-        <Text style={[styles.notice, { color: theme.textSecondary }]}>
+        <Text tone="secondary" variant="copyM">
           기존 팔로잉은 삭제되지 않아요.
         </Text>
-        <Text style={[styles.notice, { color: theme.textSecondary }]}>
+        <Text tone="secondary" variant="copyM">
           가져오기를 시작하면 앱을 닫아도 계속 진행돼요.
         </Text>
       </View>
       {feedback === 'accepted' ? (
         <View accessibilityLiveRegion="polite">
-          <Text style={[styles.success, { color: theme.textSecondary }]}>
+          <Text tone="secondary" variant="copyM">
             팔로잉 가져오기를 시작했어요.
           </Text>
         </View>
       ) : feedback ? (
-        <Text accessibilityRole="alert" style={[styles.error, { color: theme.danger }]}>
+        <Text accessibilityRole="alert" tone="danger" variant="copyM">
           {feedback === 'file-too-large'
             ? 'CSV 파일은 512 KiB 이하여야 해요.'
             : feedback === 'submit-error'
@@ -271,18 +273,12 @@ const styles = StyleSheet.create({
   flexibleControl: { flex: 1, minWidth: 0 },
   selectedFile: {
     alignItems: 'center',
-    borderRadius: radius[8],
-    borderWidth: borderWidths[1],
     flexDirection: 'row',
     gap: spacing.sm,
     minWidth: 0,
     minHeight: spacing.xxxl,
-    padding: spacing.sm,
   },
-  fileName: { ...textStyles.uiCopyM, flex: 1, minWidth: 0 },
+  fileName: { flex: 1, minWidth: 0 },
   notices: { gap: spacing.sm },
-  notice: textStyles.uiCopyM,
   fullWidthButton: { minWidth: 0, width: '100%' },
-  error: textStyles.uiCopyM,
-  success: textStyles.uiCopyM,
 });

@@ -1,14 +1,17 @@
-import { ChevronDown } from 'lucide-react-native';
 import { useRef, useState } from 'react';
-import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import { postVisibilityPresentation } from '@/components/post/postVisibilityPresentation';
 import { ModalSheet } from '@/components/ui/ModalSheet';
 import { RadioGroup, RadioOption } from '@/components/ui/RadioGroup';
-import { useTheme } from '@/theme/ThemeProvider';
-import { borderWidths, iconSizes, radius, space, textStyles } from '@/theme/tokens';
+import { SelectTrigger } from '@/components/ui/SelectTrigger';
+import { Text } from '@/components/ui/Text';
 import type { ProfilePostingSettingsValue } from './ProfilePostingSettings';
 
 const options = ['PUBLIC', 'UNLISTED', 'FOLLOWERS'] as const;
+
+function visibilityLabel(value: (typeof options)[number]) {
+  return value === 'PUBLIC' ? '전체 공개' : postVisibilityPresentation[value].label;
+}
 
 export function ProfileVisibilitySelect({
   disabled = false,
@@ -19,41 +22,21 @@ export function ProfileVisibilitySelect({
   value: ProfilePostingSettingsValue['defaultPostVisibility'];
   onChange: (value: ProfilePostingSettingsValue['defaultPostVisibility']) => void;
 }) {
-  const theme = useTheme();
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<View>(null);
   const summaryRef = useRef<View>(null);
+  const valueLabel = visibilityLabel(value);
   return (
     <>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`게시물 기본 공개 범위: ${value === 'PUBLIC' ? '전체 공개' : postVisibilityPresentation[value].label}`}
-        accessibilityState={{ disabled, expanded: open }}
-        disabled={disabled}
-        onPress={() => {
-          if (!disabled) {
-            setOpen(true);
-          }
-        }}
-        ref={triggerRef}
-        style={{
-          alignItems: 'center',
-          backgroundColor: theme.backgroundSurface,
-          borderColor: theme.borderDefault,
-          borderRadius: radius[12],
-          borderWidth: borderWidths[1],
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          minHeight: 48,
-          padding: space[12],
-          width: 160,
-        }}
-      >
-        <Text style={[textStyles.uiCopyL, { color: theme.foregroundPrimary }]}>
-          {value === 'PUBLIC' ? '전체 공개' : postVisibilityPresentation[value].label}
-        </Text>
-        <ChevronDown color={theme.foregroundPrimary} size={iconSizes[24]} />
-      </Pressable>
+      <View style={styles.trigger}>
+        <SelectTrigger
+          accessibilityLabel="게시물 기본 공개 범위"
+          controlRef={triggerRef}
+          disabled={disabled}
+          onPress={() => setOpen(true)}
+          value={valueLabel}
+        />
+      </View>
       <ModalSheet
         title="게시물 기본 공개 범위"
         visible={open}
@@ -71,8 +54,8 @@ export function ProfileVisibilitySelect({
         }}
       >
         <View accessible accessibilityRole="header" ref={summaryRef}>
-          <Text style={[textStyles.uiCopyM, { color: theme.foregroundSecondary }]}>
-            현재: {value === 'PUBLIC' ? '전체 공개' : postVisibilityPresentation[value].label}
+          <Text tone="secondary" variant="copyM">
+            현재: {valueLabel}
           </Text>
         </View>
         <RadioGroup
@@ -91,7 +74,7 @@ export function ProfileVisibilitySelect({
               key={option}
               option={{
                 value: option,
-                label: option === 'PUBLIC' ? '전체 공개' : postVisibilityPresentation[option].label,
+                label: visibilityLabel(option),
               }}
             />
           ))}
@@ -100,3 +83,5 @@ export function ProfileVisibilitySelect({
     </>
   );
 }
+
+const styles = StyleSheet.create({ trigger: { width: 160 } });

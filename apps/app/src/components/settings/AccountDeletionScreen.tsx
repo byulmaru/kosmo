@@ -1,11 +1,12 @@
 import { Info } from 'lucide-react-native';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { ConfirmationContent } from '@/components/ui/ConfirmationContent';
 import { Field } from '@/components/ui/Field';
+import { Icon } from '@/components/ui/Icon';
 import { StateView } from '@/components/ui/StateView';
-import { useTheme } from '@/theme/ThemeProvider';
-import { space, textStyles } from '@/theme/tokens';
+import { Text } from '@/components/ui/Text';
+import { space } from '@/theme/tokens';
 
 export type AccountDeletionState =
   | { phase: 'loading' }
@@ -41,8 +42,6 @@ export function AccountDeletionScreen({
   onRetry,
   state = INITIAL_STATE,
 }: AccountDeletionScreenProps) {
-  const theme = useTheme();
-
   if (state.phase === 'loading') {
     return <StateView loading title="코스모 탈퇴 정보를 불러오는 중입니다." />;
   }
@@ -79,7 +78,7 @@ export function AccountDeletionScreen({
   return (
     <View style={styles.root}>
       {error ? (
-        <Text accessibilityRole="alert" style={[styles.error, { color: theme.feedbackDangerBase }]}>
+        <Text accessibilityRole="alert" tone="danger" variant="copyM">
           코스모 탈퇴를 완료하지 못했어요. 다시 시도해주세요.
         </Text>
       ) : null}
@@ -96,15 +95,8 @@ export function AccountDeletionScreen({
         <View style={styles.notices}>
           {ACCOUNT_DELETION_NOTICES.map((notice) => (
             <View key={notice} style={styles.notice}>
-              <View
-                accessible={false}
-                accessibilityElementsHidden
-                aria-hidden
-                importantForAccessibility="no-hide-descendants"
-              >
-                <Info color={theme.foregroundSecondary} size={20} strokeWidth={2} />
-              </View>
-              <Text style={[styles.noticeText, { color: theme.foregroundSecondary }]}>
+              <Icon icon={Info} size={20} tone="secondary" />
+              <Text style={styles.noticeText} tone="secondary" variant="copyM">
                 {notice}
               </Text>
             </View>
@@ -129,8 +121,7 @@ export function AccountDeletionScreen({
 
 const styles = StyleSheet.create({
   root: { gap: space[12], padding: space[16], width: '100%' },
-  error: textStyles.uiCopyM,
   notices: { gap: space[12] },
   notice: { alignItems: 'flex-start', flexDirection: 'row', gap: space[8] },
-  noticeText: { ...textStyles.uiCopyM, flex: 1, minWidth: 0 },
+  noticeText: { flex: 1, minWidth: 0 },
 });

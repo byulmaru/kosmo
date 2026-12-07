@@ -14,6 +14,7 @@ type Props = {
   bio?: string | null;
   children?: ReactNode;
   displayName: string;
+  divider?: 'default' | 'subtle' | 'none';
   href?: Href;
   identity?: ReactNode;
   linkAccessibilityLabel?: string;
@@ -30,6 +31,7 @@ export function ProfileListItemContent({
   bio,
   children,
   displayName,
+  divider = 'default',
   href,
   identity,
   linkAccessibilityLabel,
@@ -70,7 +72,10 @@ export function ProfileListItemContent({
       style={[
         styles.root,
         bio ? styles.withBio : undefined,
-        { borderColor: theme.borderDefault },
+        {
+          borderBottomWidth: divider === 'none' ? 0 : borderWidths[1],
+          borderColor: divider === 'subtle' ? theme.borderSubtle : theme.borderDefault,
+        },
         style,
       ]}
     >
@@ -99,7 +104,6 @@ export function ProfileListItemContent({
 const styles = StyleSheet.create({
   root: {
     ...layoutRecipes.listRow,
-    borderBottomWidth: borderWidths[1],
     paddingBottom: space[12] - borderWidths[1],
     paddingTop: space[12],
   },
