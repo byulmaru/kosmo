@@ -1,5 +1,6 @@
 import {
   ConflictError,
+  MediaProcessingError,
   NotFoundError,
   PermissionDeniedError,
   ProfileLimitExceededError,
@@ -31,6 +32,8 @@ export type PostEditInput = {
   readonly contentWarning: string | null;
   readonly sensitiveMedia: boolean;
   readonly mediaIds: readonly string[];
+  /** New Media uploaded for this edit. Omitted when empty so older workers keep accepting the input. */
+  readonly newMedia?: readonly { readonly mediaId: string; readonly altText: string | null }[];
   readonly mentions: readonly PostContentMentionReference[];
 };
 export type PostEditResult = {
@@ -84,6 +87,8 @@ export function unwrapPostTransition<T>(outcome: PostTransitionOutcome<T>): T {
   switch (code) {
     case 'CONFLICT':
       throw new ConflictError({ message, field });
+    case 'MEDIA_PROCESSING':
+      throw new MediaProcessingError();
     case 'NOT_FOUND':
       throw new NotFoundError(message);
     case 'PERMISSION_DENIED':

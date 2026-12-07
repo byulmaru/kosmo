@@ -20,7 +20,7 @@ Accepted
 - 작성자용 Post Content 수정을 제공한다. 행동 주체는 Local Author Profile이며 대상은 Lifecycle이 Active이고 Content가
   있는 Post(일반 Post, Reply, Quote)다. Repost와 Remote Post는 대상이 아니다.
 - 이번 전달에서 수정할 수 있는 입력은 본문(Mention 포함), Content Warning, Sensitive Media와 현재 revision이 참조하는
-  기존 Media의 제거·순서 변경이다. 새 Media 추가와 Alt Text 수정은 포함하지 않는다. 현재 revision이 이미 참조하는
+  기존 Media의 제거·순서 변경이다. 새 Media 추가는 [ADR 0035](./0035-post-edit-new-media.md)에서 정의하며, Alt Text 수정은 포함하지 않는다. 현재 revision이 이미 참조하는
   Media는 업로드한 Account가 요청 Account와 달라도 계속 참조할 수 있다.
 - Post Visibility, Reply Parent, Quote Source와 인용 허용 정책은 수정으로 바뀌지 않는다.
 - 수정은 저장 시점의 현재 Post Content를 기준으로 새 revision을 만든다. 수정을 시작한 뒤 다른 수정이 먼저 저장되었더라도
@@ -50,7 +50,8 @@ Accepted
 
 ## 범위 밖
 
-- 수정 중 새 Media 업로드와 Alt Text 수정.
+- 수정 중 새 Media 업로드. ([ADR 0035](./0035-post-edit-new-media.md)에서 대체되었다.)
+- Alt Text 수정.
 - 과거 revision 목록·조회·복원과 수정 이력 표시.
 - inbound `Update(Note)`로 Remote Post 내용을 갱신하는 것. ([ADR 0034](./0034-remote-post-content-edit-update-note.md)에서 대체되었다.)
 - 다른 viewer 화면에 수정 내용을 실시간으로 반영하는 것.

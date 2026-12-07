@@ -262,7 +262,14 @@ input EditPostInput {
   id: ID!
   media: [ID!]!
   mentions: [CreatePostMentionInput!]
+  newMedia: [EditPostNewMediaInput!]
   sensitiveMedia: Boolean!
+}
+
+input EditPostNewMediaInput {
+  altText: String
+  mediaId: ID!
+  rights: CreatePostMediaRightsInput
 }
 
 type EditPostPayload {

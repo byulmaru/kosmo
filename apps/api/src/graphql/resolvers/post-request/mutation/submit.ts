@@ -52,7 +52,7 @@ import type { LocalPostMutationInput } from '../../post/mutation/prepare-local-i
 const unusableMedia = (index: number, message = '이미지를 다시 첨부해 주세요') =>
   new ValidationError(message, { field: `media.${index}` });
 
-type SubmittedPostMedia = {
+export type SubmittedPostMedia = {
   readonly altText: string | null;
   readonly applyAiProhibitFilter: boolean;
   readonly mediaId: string;
@@ -511,6 +511,42 @@ const startPostRequest = async (
   return state;
 };
 
+export async function publishLocalPostMedia({
+  accountId,
+  media: submittedMedia,
+  profileId,
+}: {
+  readonly accountId: string;
+  readonly media: readonly SubmittedPostMedia[];
+  readonly profileId: string;
+}): Promise<readonly { readonly status: 'completed' | 'processing' }[]> {
+  const media = await verifyAttachedMedia(accountId, submittedMedia);
+  const hasUploadingMedia = media.some(({ state }) => state === MediaState.UPLOADING);
+  const author = hasUploadingMedia ? await getPublicationAuthor(profileId) : null;
+  const publicationMetadataByMediaId = new Map<string, MediaPublicationMetadata>();
+  for (const [index, item] of media.entries()) {
+    if (item.state !== MediaState.UPLOADING) {
+      continue;
+    }
+
+    if (item.publicationMetadata !== null) {
+      if (!samePublicationRights(item.publicationMetadata.rights, item.rights)) {
+        throw unusableMedia(index);
+      }
+      publicationMetadataByMediaId.set(item.mediaId, item.publicationMetadata);
+      continue;
+    }
+
+    if (author === null) {
+      throw new Error('Uploading Media requires a publication author');
+    }
+    publicationMetadataByMediaId.set(item.mediaId, createPublicationMetadata(author, item.rights));
+  }
+
+  await verifyReadyMediaUploadFilter(accountId, media);
+  return publishUploadingMedia(accountId, media, publicationMetadataByMediaId);
+}
+
 export async function submitLocalPost(
   input: LocalPostMutationInput,
   ctx: SessionContext,
@@ -542,35 +578,11 @@ export async function submitLocalPost(
   );
 
   const preparedInput = await prepareLocalPostInput(input, ctx);
-  const media = await verifyAttachedMedia(ctx.session.accountId, submittedMedia);
-  const hasUploadingMedia = media.some(({ state }) => state === MediaState.UPLOADING);
-  const author = hasUploadingMedia ? await getPublicationAuthor(preparedInput.profileId) : null;
-  const publicationMetadataByMediaId = new Map<string, MediaPublicationMetadata>();
-  for (const [index, item] of media.entries()) {
-    if (item.state !== MediaState.UPLOADING) {
-      continue;
-    }
-
-    if (item.publicationMetadata !== null) {
-      if (!samePublicationRights(item.publicationMetadata.rights, item.rights)) {
-        throw unusableMedia(index);
-      }
-      publicationMetadataByMediaId.set(item.mediaId, item.publicationMetadata);
-      continue;
-    }
-
-    if (author === null) {
-      throw new Error('Uploading Media requires a publication author');
-    }
-    publicationMetadataByMediaId.set(item.mediaId, createPublicationMetadata(author, item.rights));
-  }
-
-  await verifyReadyMediaUploadFilter(ctx.session.accountId, media);
-  const publications = await publishUploadingMedia(
-    ctx.session.accountId,
-    media,
-    publicationMetadataByMediaId,
-  );
+  const publications = await publishLocalPostMedia({
+    accountId: ctx.session.accountId,
+    media: submittedMedia,
+    profileId: preparedInput.profileId,
+  });
 
   const processing = publications.some(({ status }) => status === 'processing');
   if (processing || preparedInput.repostSourceId !== undefined) {

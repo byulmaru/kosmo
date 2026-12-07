@@ -3,13 +3,14 @@ import {
   first,
   firstOrThrow,
   Instances,
+  Media,
   PostContentHashtags,
   PostContents,
   PostMentions,
   Posts,
   Profiles,
 } from '@kosmo/core/db';
-import { InstanceKind, PostState } from '@kosmo/core/enums';
+import { InstanceKind, MediaSource, MediaState, PostState } from '@kosmo/core/enums';
 import {
   KosmoError,
   NotFoundError,
@@ -28,7 +29,7 @@ import {
   postContentDocumentFromTextAndMedia,
   validateLocalPostContentDocument,
 } from '@kosmo/core/post-content/server';
-import { and, eq, isNotNull } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import { assertLocalPostRequestAuthorization } from './post-create-authorization';
 import type { Transaction } from '@kosmo/core/db';
 import type {
@@ -128,11 +129,35 @@ const editPostInTransaction = async (
   }
 
   const currentMediaIds = new Set(getPostContentMediaIds(currentDocument));
+  const newMedia = input.newMedia ?? [];
+  const newMediaIds = new Set(newMedia.map(({ mediaId }) => mediaId));
+  const requestedMediaIds = new Set(input.mediaIds);
   if (
-    new Set(input.mediaIds).size !== input.mediaIds.length ||
-    input.mediaIds.some((mediaId) => !currentMediaIds.has(mediaId))
+    requestedMediaIds.size !== input.mediaIds.length ||
+    newMediaIds.size !== newMedia.length ||
+    input.mediaIds.some((mediaId) => !currentMediaIds.has(mediaId) && !newMediaIds.has(mediaId)) ||
+    newMedia.some(({ mediaId }) => currentMediaIds.has(mediaId) || !requestedMediaIds.has(mediaId))
   ) {
     throw new ValidationError('Media cannot be attached', { field: 'media' });
+  }
+  if (newMedia.length > 0) {
+    const attachableMedia = await tx
+      .select({ id: Media.id })
+      .from(Media)
+      .where(
+        and(
+          inArray(
+            Media.id,
+            newMedia.map(({ mediaId }) => mediaId),
+          ),
+          eq(Media.accountId, input.accountId),
+          eq(Media.source, MediaSource.LOCAL),
+          eq(Media.state, MediaState.READY),
+        ),
+      );
+    if (attachableMedia.length !== newMedia.length) {
+      throw new ValidationError('Media cannot be attached', { field: 'media' });
+    }
   }
 
   const bodyText = normalizePostContentPlainText(input.bodyText);
@@ -152,6 +177,9 @@ const editPostInTransaction = async (
     throw new PostEditUnchanged(currentContentId);
   }
 
+  for (const { altText, mediaId } of newMedia) {
+    await tx.update(Media).set({ altText }).where(eq(Media.id, mediaId));
+  }
   await tx.insert(PostContents).values({
     id: input.contentId,
     document,

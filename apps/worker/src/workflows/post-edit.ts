@@ -32,6 +32,9 @@ const inputSchema = z.strictObject({
   editId: z.string().min(1),
   mediaIds: z.array(z.uuid()),
   mentions: z.array(mentionSchema),
+  newMedia: z
+    .array(z.strictObject({ altText: z.string().nullable(), mediaId: z.uuid() }))
+    .optional(),
   postId: z.uuid(),
   sensitiveMedia: z.boolean(),
 }) satisfies z.ZodType<PostEditInput>;

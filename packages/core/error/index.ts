@@ -1,5 +1,6 @@
 export type ErrorCode =
   | 'CONFLICT'
+  | 'MEDIA_PROCESSING'
   | 'NOT_FOUND'
   | 'PERMISSION_DENIED'
   | 'PROFILE_LIMIT_EXCEEDED'
@@ -48,6 +49,16 @@ export class ConflictError extends FieldError {
 export class ProfileLimitExceededError extends KosmoError {
   constructor() {
     super({ code: 'PROFILE_LIMIT_EXCEEDED', message: 'Profile limit reached' });
+  }
+}
+
+export class MediaProcessingError extends FieldError {
+  constructor() {
+    super({
+      code: 'MEDIA_PROCESSING',
+      message: '이미지를 준비하고 있어요. 잠시 뒤 다시 수정해 주세요.',
+      field: 'media',
+    });
   }
 }
 

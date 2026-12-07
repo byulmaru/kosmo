@@ -161,6 +161,7 @@ const editInput = (
     readonly mediaIds?: readonly string[];
     readonly mentions?: readonly PostContentMentionReference[];
     readonly actorProfileId?: string;
+    readonly newMedia?: readonly { readonly mediaId: string; readonly altText: string | null }[];
   } = {},
 ) => ({
   accountId: author.account.id,
@@ -170,6 +171,7 @@ const editInput = (
   contentWarning: null,
   editId: crypto.randomUUID(),
   mediaIds: overrides.mediaIds ?? [],
+  ...(overrides.newMedia === undefined ? {} : { newMedia: overrides.newMedia }),
   mentions: overrides.mentions ?? [],
   postId,
   sensitiveMedia: false,
@@ -442,6 +444,114 @@ test('Post edit는 Post에 없던 Media를 붙이면 VALIDATION으로 거부한�
     assert.equal(result.error.code, 'VALIDATION');
     assert.equal(result.error.field, 'media');
   }
+  assert.equal(await contentCount(postId), 1);
+});
+
+test('Post edit는 같은 Account의 READY 로컬 Media를 새로 붙이고 Alt Text를 저장한다', async () => {
+  const author = await createAuthor('edit-new-media');
+  const existing = await createReadyMedia(author.account.id, author.profile.id);
+  const added = await createReadyMedia(author.account.id, author.profile.id);
+  const { postId } = await createEditablePost(author, 'gallery', {
+    mediaIds: [existing.id],
+  });
+
+  const input = editInput(author, postId, {
+    bodyText: 'gallery with new media',
+    mediaIds: [existing.id, added.id],
+    newMedia: [{ mediaId: added.id, altText: '새 이미지 설명' }],
+  });
+  assert.deepEqual(await editPostTransitionActivity(input), {
+    ok: true,
+    result: {
+      status: 'updated',
+      contentId: input.contentId,
+    },
+  });
+
+  const post = await db.select().from(Posts).where(eq(Posts.id, postId)).then(firstOrThrow);
+  const content = await db
+    .select()
+    .from(PostContents)
+    .where(eq(PostContents.id, input.contentId))
+    .then(firstOrThrow);
+  assert.equal(post.currentContentId, input.contentId);
+  const document = readPostContentDocumentV1(content.document);
+  assert.ok(document);
+  assert.deepEqual(getPostContentMediaIds(document), [existing.id, added.id]);
+  const savedMedia = await db.select().from(Media).where(eq(Media.id, added.id)).then(firstOrThrow);
+  assert.equal(savedMedia.altText, '새 이미지 설명');
+  assert.equal(await contentCount(postId), 2);
+});
+
+test('Post edit는 다른 Account가 올린 Media를 새로 붙이면 VALIDATION으로 거부한다', async () => {
+  const author = await createAuthor('edit-new-media-owner');
+  const other = await createAuthor('edit-new-media-other');
+  const foreign = await createReadyMedia(other.account.id, other.profile.id);
+  const { postId } = await createEditablePost(author, 'no media');
+
+  const result = await editPostTransitionActivity(
+    editInput(author, postId, {
+      bodyText: 'with foreign media',
+      mediaIds: [foreign.id],
+      newMedia: [{ mediaId: foreign.id, altText: null }],
+    }),
+  );
+
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    assert.equal(result.error.code, 'VALIDATION');
+    assert.equal(result.error.field, 'media');
+  }
+  assert.equal(await contentCount(postId), 1);
+});
+
+test('Post edit는 아직 업로드 중인 Media를 새로 붙이면 VALIDATION으로 거부한다', async () => {
+  const author = await createAuthor('edit-new-media-uploading');
+  const uploading = await createReadyMedia(author.account.id, author.profile.id);
+  await db
+    .update(Media)
+    .set({ readyAt: null, state: MediaState.UPLOADING })
+    .where(eq(Media.id, uploading.id));
+  const { postId } = await createEditablePost(author, 'no media');
+
+  const result = await editPostTransitionActivity(
+    editInput(author, postId, {
+      bodyText: 'with uploading media',
+      mediaIds: [uploading.id],
+      newMedia: [{ mediaId: uploading.id, altText: null }],
+    }),
+  );
+
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    assert.equal(result.error.code, 'VALIDATION');
+    assert.equal(result.error.field, 'media');
+  }
+  assert.equal(await contentCount(postId), 1);
+});
+
+test('Post edit는 이미 Post에 붙어 있는 Media를 newMedia로 보내면 VALIDATION으로 거부한다', async () => {
+  const author = await createAuthor('edit-new-media-existing');
+  const existing = await createReadyMedia(author.account.id, author.profile.id);
+  const { postId } = await createEditablePost(author, 'gallery', {
+    mediaIds: [existing.id],
+  });
+
+  const result = await editPostTransitionActivity(
+    editInput(author, postId, {
+      bodyText: 'gallery again',
+      mediaIds: [existing.id],
+      newMedia: [{ mediaId: existing.id, altText: '덮어쓰기 시도' }],
+    }),
+  );
+
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    assert.equal(result.error.code, 'VALIDATION');
+    assert.equal(result.error.field, 'media');
+  }
+  const saved = await db.select().from(Media).where(eq(Media.id, existing.id)).then(firstOrThrow);
+  assert.equal(saved.altText, null);
   assert.equal(await contentCount(postId), 1);
 });
 
