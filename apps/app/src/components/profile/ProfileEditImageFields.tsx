@@ -260,7 +260,7 @@ export function ProfileEditImageFields({
             accessibilityLabel="아바타 이미지 편집"
             disabled={disabled || !onAvatarEdit}
             draft={avatar}
-            frameStyle={styles.avatarPreview}
+            frameStyle={{ height: avatarFrameSize - 8, width: avatarFrameSize - 8 }}
             frameTone="surface"
             innerBorder
             onEdit={onAvatarEdit}
@@ -297,7 +297,6 @@ const styles = StyleSheet.create({
   avatarRow: {
     paddingHorizontal: space[16],
   },
-  avatarPreview: { flex: 1 },
   statuses: {
     gap: space[4],
     paddingHorizontal: space[16],

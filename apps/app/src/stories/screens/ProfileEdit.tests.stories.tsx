@@ -171,7 +171,9 @@ function expectResponsiveSurface(
   const backButton = canvas.getByRole('button', { name: '프로필 편집 닫기' });
   const backAction = backButton.getBoundingClientRect();
   const saveAction = canvas.getByRole('button', { name: '저장' }).getBoundingClientRect();
-  const avatarFrame = canvas.getByTestId('profile-edit-avatar-preview').getBoundingClientRect();
+  const avatarFrame = canvas
+    .getByTestId('profile-edit-avatar-preview-frame')
+    .getBoundingClientRect();
   const avatarContent = canvas
     .getByTestId('profile-edit-avatar-preview-content')
     .getBoundingClientRect();
@@ -195,9 +197,10 @@ function expectResponsiveSurface(
   expect(Math.round(header.width)).toBe(expectedWidth);
   expect(Math.round(header.height)).toBe(expectedHeaderHeight);
   expect(Math.round(header.width / header.height)).toBe(3);
-  expect(headerPreview).toHaveStyle({
-    borderBottomWidth: 1,
-    borderColor: colors.light.borderDefault,
+  // 헤더 아래 선은 테두리 대신 Separator가 사진 영역 맨 아래에 겹쳐 그린다.
+  expect(headerPreview.parentElement!.lastElementChild).toHaveStyle({
+    backgroundColor: colors.light.borderDefault,
+    height: '1px',
   });
   expect(Math.round(navigationHeader.height)).toBe(64);
   expect(Math.round(titleBounds.left - surface.left)).toBe(80);
@@ -232,14 +235,9 @@ function expectResponsiveSurface(
   expect(cameraAffordances).toHaveLength(2);
   for (const affordance of cameraAffordances) {
     const rect = affordance.getBoundingClientRect();
-    const scrim = affordance.firstElementChild;
     expect(Math.round(rect.width)).toBe(40);
     expect(Math.round(rect.height)).toBe(40);
-    expect(scrim).not.toBeNull();
-    expect(scrim).toHaveStyle({ backgroundColor: colors.light.overlayScrim });
-    expect(getComputedStyle(scrim!).opacity).toBe('1');
-    expect(affordance.querySelector('svg')).toHaveAttribute('width', '20');
-    expect(affordance.querySelector('svg')).toHaveAttribute('height', '20');
+    expect(affordance.querySelector('img')?.getAttribute('src')).toMatch(/profile-edit-camera/);
   }
   for (const [label, control] of [
     [displayNameLabel, displayNameInput],
@@ -269,10 +267,10 @@ function expectResponsiveSurface(
   expect(getComputedStyle(bioInput).lineHeight).toBe('24px');
   expect(bioInput).toHaveStyle({ color: colors.light.foregroundMuted });
   expect(getComputedStyle(displayNameCounter).fontSize).toBe('12px');
-  expect(getComputedStyle(displayNameCounter).lineHeight).toBe('16px');
+  expect(getComputedStyle(displayNameCounter).lineHeight).toBe('15.6px');
   expect(displayNameCounter).toHaveStyle({ color: colors.light.foregroundSecondary });
   expect(getComputedStyle(bioCounter).fontSize).toBe('12px');
-  expect(getComputedStyle(bioCounter).lineHeight).toBe('16px');
+  expect(getComputedStyle(bioCounter).lineHeight).toBe('15.6px');
   expect(bioCounter).toHaveStyle({ color: colors.light.foregroundSecondary });
   expect(
     Math.round(firstTag.getBoundingClientRect().top - tagLabel.getBoundingClientRect().bottom),
@@ -346,14 +344,15 @@ export const ImageFields: Story = {
     const avatarButton = canvas.getByRole('button', { name: '아바타 이미지 편집' });
 
     expect(headerButton).toBe(canvas.getByTestId('profile-edit-header-preview'));
-    expect(headerButton).toHaveStyle({
-      backgroundColor: colors.light.actionPrimarySubtle,
-      borderColor: colors.light.borderDefault,
+    expect(canvas.getByTestId('profile-edit-header-preview-content')).toHaveStyle({
+      backgroundColor: colors.light.stateSelectedSurface,
     });
     expect(avatarButton).toBe(canvas.getByTestId('profile-edit-avatar-preview'));
-    expect(avatarButton).toHaveStyle({
-      backgroundColor: colors.light.backgroundSurface,
-      borderColor: colors.light.backgroundCanvas,
+    expect(canvas.getByTestId('profile-edit-avatar-preview-frame')).toHaveStyle({
+      backgroundColor: colors.light.backgroundCanvas,
+    });
+    expect(canvas.getByTestId('profile-edit-avatar-preview-content')).toHaveStyle({
+      backgroundColor: colors.light.stateSelectedSurface,
     });
     expect(canvas.queryByText(/현재.*유지/)).not.toBeInTheDocument();
     expect(canvas.queryByRole('button', { name: '교체' })).not.toBeInTheDocument();
