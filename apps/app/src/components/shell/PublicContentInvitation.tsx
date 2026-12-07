@@ -88,8 +88,7 @@ export function PublicContentInvitation({
             accessibilityLabel="가입 안내 닫기"
             onPress={onDismiss}
             style={styles.closeButton}
-            targetSize={44}
-            visualSize={44}
+            size={44}
           >
             <X color={theme.foregroundPrimary} size={18} strokeWidth={2} />
           </IconButton>

@@ -937,8 +937,7 @@ describe('profile route parameter lifecycle', () => {
     await act(async () => requireRendered('IconButton').props.onPress());
     assert.deepEqual(routerHistory, ['/@local/following', '/@local']);
     assert.equal(requireRendered('IconButton').props.accessibilityLabel, '프로필로 돌아가기');
-    assert.equal(requireRendered('IconButton').props.targetSize, 44);
-    assert.equal(requireRendered('IconButton').props.visualSize, 44);
+    assert.equal(requireRendered('IconButton').props.size, 44);
 
     await renderRoute('@local', '/@local/following');
     assert.deepEqual(identities('ProfileHero'), []);

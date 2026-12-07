@@ -9,7 +9,7 @@ import { ModalSheet } from '@/components/ui/ModalSheet';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useSession } from '@/session/SessionProvider';
 import { useTheme } from '@/theme/ThemeProvider';
-import { iconSizes, radius } from '@/theme/tokens';
+import { iconSizes } from '@/theme/tokens';
 import type { View as NativeView } from 'react-native';
 import type { ProfileTagMuteAction_tag$key } from './__generated__/ProfileTagMuteAction_tag.graphql';
 import type { ProfileTagMuteActionCreateMutation } from './__generated__/ProfileTagMuteActionCreateMutation.graphql';
@@ -159,7 +159,6 @@ export function ProfileTagMuteAction({ hashtag }: Props) {
     !hasNotificationScope,
   );
   const tagDisplayName = `#${data.name}`;
-  const targetSize = 44;
   const createIntent: PendingIntent = {
     muted: true,
     title: '이 태그를 뮤트할까요?',
@@ -304,10 +303,8 @@ export function ProfileTagMuteAction({ hashtag }: Props) {
           controlRef={retryTriggerRef}
           disabled={refreshing}
           onPress={() => refreshRule()}
-          style={styles.trigger}
-          targetSize={targetSize}
+          size={44}
           testID="profile-tag-mute-retry"
-          visualSize={44}
         >
           {refreshing ? (
             <LoadingIndicator
@@ -340,10 +337,8 @@ export function ProfileTagMuteAction({ hashtag }: Props) {
             setIntent(activeIntent);
             setOpen(true);
           }}
-          style={styles.trigger}
-          targetSize={targetSize}
+          size={44}
           testID="profile-tag-mute-trigger"
-          visualSize={44}
         >
           {pending || refreshing ? (
             <LoadingIndicator
@@ -397,5 +392,4 @@ export function ProfileTagMuteAction({ hashtag }: Props) {
 
 const styles = StyleSheet.create({
   root: { alignItems: 'center', justifyContent: 'center' },
-  trigger: { borderRadius: radius.full },
 });

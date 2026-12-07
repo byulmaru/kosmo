@@ -21,7 +21,7 @@ function SettingsMuteAndBlockRoute() {
         accessibilityLabel="설정으로 돌아가기"
         onPress={() => returnToSettingsParent('/settings/mute-and-block', router)}
         style={styles.backButton}
-        targetSize={44}
+        size={44}
       >
         <ChevronLeftIcon color={theme.text} size={20} strokeWidth={2} />
       </IconButton>

@@ -129,7 +129,7 @@
       "raw-primitive": 1
     },
     "apps/app/src/components/post/ComposerMediaEditor.tsx": {
-      "visual-style": 72,
+      "visual-style": 68,
       "raw-primitive": 32,
       "raw-icon": 6
     },
@@ -147,8 +147,8 @@
       "visual-style": 8
     },
     "apps/app/src/components/post/PostComposer.tsx": {
-      "visual-style": 51,
       "raw-primitive": 15,
+      "visual-style": 49,
       "raw-icon": 12
     },
     "apps/app/src/components/post/PostComposerHost.tsx": {
@@ -159,10 +159,10 @@
     "apps/app/src/components/post/PostComposerMediaControls.tsx": {
       "raw-icon": 3,
       "raw-primitive": 3,
-      "visual-style": 11
+      "visual-style": 8
     },
     "apps/app/src/components/post/PostComposerMediaItemsTarget.tsx": {
-      "visual-style": 29,
+      "visual-style": 15,
       "raw-primitive": 4,
       "raw-icon": 6
     },
@@ -220,12 +220,12 @@
     "apps/app/src/components/post/PostMediaViewer.tsx": {
       "raw-primitive": 5,
       "raw-icon": 1,
-      "visual-style": 11
+      "visual-style": 10
     },
     "apps/app/src/components/post/PostMediaViewerSurface.tsx": {
       "raw-primitive": 8,
       "raw-icon": 4,
-      "visual-style": 18
+      "visual-style": 17
     },
     "apps/app/src/components/post/PostRequestCard.tsx": {
       "visual-style": 11,
@@ -294,7 +294,6 @@
       "visual-style": 11
     },
     "apps/app/src/components/profile/ProfileMoreButton.tsx": {
-      "visual-style": 10,
       "raw-icon": 1
     },
     "apps/app/src/components/profile/ProfileMuteAction.tsx": {
@@ -323,8 +322,7 @@
       "visual-style": 2
     },
     "apps/app/src/components/profile/ProfileTagMuteAction.tsx": {
-      "raw-icon": 3,
-      "visual-style": 1
+      "raw-icon": 3
     },
     "apps/app/src/components/reaction/FullReactionPicker.tsx": {
       "visual-style": 22,
@@ -351,9 +349,9 @@
       "raw-primitive": 2
     },
     "apps/app/src/components/reaction/ReactionSummary.tsx": {
-      "raw-primitive": 8,
-      "visual-style": 29,
-      "raw-icon": 2
+      "raw-icon": 2,
+      "raw-primitive": 6,
+      "visual-style": 19
     },
     "apps/app/src/components/settings/AccountDeletionScreen.tsx": {
       "raw-primitive": 2,

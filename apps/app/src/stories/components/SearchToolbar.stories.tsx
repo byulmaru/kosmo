@@ -293,13 +293,16 @@ export const FocusVisibleInteractionContract: Story = {
 
     await userEvent.tab();
     expect(leading).toHaveFocus();
-    await waitFor(() => expect(getComputedStyle(leading).outlineStyle).toBe('solid'));
+    // 기본 IconButton은 브라우저 포커스 링을 쓰고, 버튼 요소가 원형이라 링도 원을 따른다.
+    await waitFor(() => expect(getComputedStyle(leading).outlineStyle).toBe('auto'));
+    expect(getComputedStyle(leading).borderRadius).not.toBe('0px');
     await userEvent.tab();
     expect(input).toHaveFocus();
     await userEvent.tab();
     const clear = getButton(canvasElement, '검색 지우기');
     expect(clear).toHaveFocus();
-    await waitFor(() => expect(getComputedStyle(clear).outlineStyle).toBe('solid'));
+    await waitFor(() => expect(getComputedStyle(clear).outlineStyle).toBe('auto'));
+    expect(getComputedStyle(clear).borderRadius).not.toBe('0px');
     await userEvent.tab({ shift: true });
     expect(input).toHaveFocus();
   },

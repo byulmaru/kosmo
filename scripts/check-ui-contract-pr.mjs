@@ -447,6 +447,23 @@ function importCleanupRanges(baseAst, headAst, removedVisualRanges) {
   return cleanup;
 }
 
+function countLegacyElements(ast) {
+  const counts = new Map();
+  if (!ast) {
+    return counts;
+  }
+  walk(ast, (node) => {
+    if (node.type !== 'JSXOpeningElement') {
+      return;
+    }
+    const component = legacyComponentOf(ast, jsxName(node.name));
+    if (component) {
+      counts.set(component, (counts.get(component) ?? 0) + 1);
+    }
+  });
+  return counts;
+}
+
 function analyzeSource(baseSource, headSource, filePath) {
   let base;
   let head;
@@ -464,6 +481,9 @@ function analyzeSource(baseSource, headSource, filePath) {
   const removedVisualRanges = [];
   const removedVisualFingerprints = [];
   const removedVisualEntries = [];
+  // 요소 자체가 사라진(다른 컴포넌트로 교체된 경우 포함) legacy 컴포넌트. 비시각 변경이 섞여도 정리로 인정한다.
+  const baseElements = countLegacyElements(base);
+  const headElements = countLegacyElements(head);
   const remainingHeadFingerprints = new Map();
   for (const visual of headVisual) {
     const key = visualEntryKey(visual);
@@ -480,6 +500,9 @@ function analyzeSource(baseSource, headSource, filePath) {
       removedVisualEntries.push({
         component: item.component,
         legacyComponent: legacyComponentOf(base, item.component),
+        elementRemoved:
+          (baseElements.get(legacyComponentOf(base, item.component)) ?? 0) >
+          (headElements.get(legacyComponentOf(base, item.component)) ?? 0),
         fingerprint: item.fingerprint,
         property: item.property,
       });
@@ -1017,10 +1040,10 @@ function legacyComponentOf(ast, localName) {
   return COMPONENTS.has(name) ? name : undefined;
 }
 
-function legacyCleanupForFile(file, analysis, reductions) {
+function legacyCleanupForFile(file, analysis, reductions, { elementRemovedOnly = false } = {}) {
   const removedCounts = new Map();
   for (const removed of analysis.removedVisualEntries ?? []) {
-    if (!removed.legacyComponent) {
+    if (!removed.legacyComponent || (elementRemovedOnly && !removed.elementRemoved)) {
       continue;
     }
     const key = `${removed.legacyComponent}::${removed.property}::${removed.fingerprint}`;
@@ -1459,6 +1482,14 @@ function classifyPullRequest({ base, head, cwd = REPOSITORY_ROOT, bootstrap = fa
         legacyConsumed.set(key, (legacyConsumed.get(key) ?? 0) + count);
       }
       continue;
+    }
+    if (headSource !== undefined && legacyCleanup.matchesAllRemoved) {
+      const elementCleanup = legacyCleanupForFile(file, analysis, legacyReductions, {
+        elementRemovedOnly: true,
+      });
+      for (const [key, count] of elementCleanup.consumed) {
+        legacyConsumed.set(key, (legacyConsumed.get(key) ?? 0) + count);
+      }
     }
 
     if (isNewSource && isUiOwnerPath(file) && !catalogOwner && !registeredCustomSource) {

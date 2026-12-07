@@ -32,6 +32,7 @@ mockModule(createRequire(import.meta.url).resolve('lucide-react-native'), {
   MoreHorizontal: 'MoreHorizontal',
 });
 mockModule('@/theme/ThemeProvider', {
+  useElevation: () => ({ overlay: {} }),
   useTheme: () => ({
     borderDefault: '#ddd',
     foregroundPrimary: '#111',

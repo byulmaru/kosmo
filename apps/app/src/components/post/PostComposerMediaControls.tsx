@@ -122,6 +122,8 @@ const mediaRemoveGeometry = getIconButtonOverlayGeometry(
   mediaRemoveVisualSize,
   spacing.xs,
 );
+// 시각 원형은 터치 영역 가운데에 놓이므로, 터치 영역을 옮겨 원형이 모서리에서 spacing.xs만큼 떨어지게 한다.
+const mediaRemoveInset = spacing.xs - (mediaRemoveGeometry.targetSize - mediaRemoveVisualSize) / 2;
 
 export type PostComposerExistingMedia = Readonly<{
   altText?: string | null;
@@ -534,9 +536,8 @@ export function PostComposerMediaControls({
             disabled={disabled || media.length >= postComposerMediaLimit}
             hitSlop={getIconButtonHitSlop(mediaAddVisualSize, mediaActionEffectiveTargetSize)}
             onPress={() => void selectMedia()}
+            size={mediaAddVisualSize}
             style={styles.addMediaTarget}
-            visualSize={mediaAddVisualSize}
-            visualStyle={styles.addMediaVisual}
           >
             <ImagePlusIcon color={theme.primary} size={24} />
           </IconButton>
@@ -621,12 +622,11 @@ export function PostComposerMediaItems({
               <IconButton
                 accessibilityLabel={`첨부 이미지 ${index + 1} 제거`}
                 disabled={disabled}
-                feedbackTone="inverse"
                 onPress={() => onRemove(item.key)}
+                size={mediaRemoveVisualSize}
                 style={styles.mediaRemoveTarget}
-                targetSize={mediaRemoveGeometry.targetSize}
-                visualSize={mediaRemoveVisualSize}
-                visualStyle={styles.mediaRemoveVisual}
+                touchTarget="platform"
+                tone="scrim"
               >
                 <XIcon color={colors.light.fixedWhite} size={18} />
               </IconButton>
@@ -674,7 +674,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   addMediaTarget: { height: mediaAddVisualSize, width: mediaAddVisualSize },
-  addMediaVisual: { borderRadius: radii.sm },
   mediaItem: { alignItems: 'flex-start', flexDirection: 'row', gap: spacing.md },
   mediaPreviewContainer: {
     borderRadius: radii.sm,
@@ -687,19 +686,10 @@ const styles = StyleSheet.create({
   mediaOverlayBackdrop: { backgroundColor: colors.light.fixedBlack, opacity: 0.58 },
   mediaOverlay: { alignItems: 'center', justifyContent: 'center' },
   mediaRemoveTarget: {
-    height: mediaRemoveGeometry.targetSize,
     position: 'absolute',
-    right: mediaRemoveGeometry.targetInset,
-    top: mediaRemoveGeometry.targetInset,
-    width: mediaRemoveGeometry.targetSize,
+    right: mediaRemoveInset,
+    top: mediaRemoveInset,
     zIndex: 1,
-  },
-  mediaRemoveVisual: {
-    backgroundColor: colors.light.fixedBlack,
-    borderRadius: radii.full,
-    position: 'absolute',
-    right: mediaRemoveGeometry.visualInset,
-    top: mediaRemoveGeometry.visualInset,
   },
   mediaItemBody: { flex: 1 },
   sensitiveMedia: {

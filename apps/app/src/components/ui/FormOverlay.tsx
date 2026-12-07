@@ -327,8 +327,8 @@ export function FormOverlay({
                 controlRef={closeRef}
                 disabled={formState.submitting}
                 onPress={requestClose}
+                size={36}
                 style={styles.close}
-                targetSize={36}
               >
                 <Icon icon={XIcon} size={20} />
               </IconButton>
@@ -431,7 +431,6 @@ const styles = StyleSheet.create({
   title: { fontFamily: fontFamilies.ui, fontWeight: '800', ...typography.lg },
   close: {
     alignItems: 'center',
-    borderRadius: radii.full,
     height: 36,
     justifyContent: 'center',
     width: 36,

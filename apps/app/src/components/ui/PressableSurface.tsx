@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { Animated, Platform, Pressable, StyleSheet } from 'react-native';
 import { useReducedMotion, useTheme } from '@/theme/ThemeProvider';
 import { borderWidths, radius as radiusTokens } from '@/theme/tokens';
+import { surfaceBorderColorKeys, surfaceToneColorKeys } from './Surface';
 import { useAnimatedColorTransition } from './useAnimatedColorTransition';
 import type { ReactNode, Ref } from 'react';
 import type { FocusEvent, PressableProps, StyleProp, View, ViewStyle } from 'react-native';
 import type { LayoutStyle } from '@/theme/layoutStyle';
+import type { SurfaceBorder, SurfaceTone } from './Surface';
 
 export type PressableSurfaceState = {
   focused: boolean;
@@ -14,7 +16,12 @@ export type PressableSurfaceState = {
 };
 
 export type PressableSurfaceProps = Omit<PressableProps, 'children' | 'ref' | 'style'> & {
+  // 배경과 테두리는 Pressable 자신에 칠하고, 피드백 층이 그 위(테두리 안쪽)에 겹친다.
+  background?: SurfaceTone;
+  border?: SurfaceBorder;
   children?: ReactNode | ((state: PressableSurfaceState) => ReactNode);
+  // 비활성일 때의 모습이다. overlay는 회색 덮개, dim은 컨트롤 전체 흐림, none은 그대로 둔다.
+  disabledAppearance?: 'overlay' | 'dim' | 'none';
   radius?: keyof typeof radiusTokens;
   ref?: Ref<View>;
   style?: StyleProp<LayoutStyle>;
@@ -23,22 +30,25 @@ export type PressableSurfaceProps = Omit<PressableProps, 'children' | 'ref' | 's
 type WebPressableProps = { onPointerDown: () => void };
 
 type FeedbackProps = {
+  dim: boolean;
   disabled: boolean;
   hovered: boolean;
   pressed: boolean;
   radius: number;
 };
 
-function Feedback({ disabled, hovered, pressed, radius }: FeedbackProps) {
+function Feedback({ dim, disabled, hovered, pressed, radius }: FeedbackProps) {
   const theme = useTheme();
   const reducedMotion = useReducedMotion();
-  const color = disabled
-    ? theme.stateDisabledSurface
-    : pressed
-      ? theme.statePressed
-      : hovered
-        ? theme.stateHover
-        : 'transparent';
+  const color = dim
+    ? 'transparent'
+    : disabled
+      ? theme.stateDisabledSurface
+      : pressed
+        ? theme.statePressed
+        : hovered
+          ? theme.stateHover
+          : 'transparent';
   const animatedColor = useAnimatedColorTransition({
     color,
     instantKey: theme,
@@ -61,8 +71,11 @@ function Feedback({ disabled, hovered, pressed, radius }: FeedbackProps) {
 
 export function PressableSurface({
   accessibilityState,
+  background,
+  border,
   children,
   disabled,
+  disabledAppearance = 'overlay',
   onBlur,
   onFocus,
   radius = 0,
@@ -99,6 +112,13 @@ export function PressableSurface({
       ref={ref}
       style={[
         { borderRadius: radiusTokens[radius] },
+        background === undefined
+          ? undefined
+          : { backgroundColor: theme[surfaceToneColorKeys[background]] },
+        border === undefined || border === 'none'
+          ? undefined
+          : { borderColor: theme[surfaceBorderColorKeys[border]], borderWidth: borderWidths[1] },
+        surfaceDisabled && disabledAppearance === 'dim' ? { opacity: 0.6 } : undefined,
         style as StyleProp<ViewStyle>,
         focusVisible
           ? ({
@@ -118,6 +138,7 @@ export function PressableSurface({
         return (
           <>
             <Feedback
+              dim={surfaceDisabled && disabledAppearance !== 'overlay'}
               disabled={surfaceDisabled}
               hovered={hovered}
               pressed={state.pressed}

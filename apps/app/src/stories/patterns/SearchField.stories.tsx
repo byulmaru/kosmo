@@ -79,7 +79,7 @@ function SearchFieldComposition({
             inputRef.current?.focus();
           }}
           style={styles.clear}
-          targetSize={32}
+          size={32}
         >
           <XIcon color={theme.foregroundPrimary} size={20} />
         </IconButton>

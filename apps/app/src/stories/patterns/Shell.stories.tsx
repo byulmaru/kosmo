@@ -1954,7 +1954,7 @@ function ShellStoryRoute() {
   const router = useRouter();
   const theme = useTheme();
   const back = (
-    <IconButton accessibilityLabel="뒤로 가기" onPress={() => router.back()} targetSize={44}>
+    <IconButton accessibilityLabel="뒤로 가기" onPress={() => router.back()} size={44}>
       <ArrowLeft color={theme.foregroundPrimary} size={24} />
     </IconButton>
   );

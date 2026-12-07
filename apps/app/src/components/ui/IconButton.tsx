@@ -1,10 +1,20 @@
+import { useEffect, useState } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useReducedMotion, useTheme } from '@/theme/ThemeProvider';
-import { radius } from '@/theme/tokens';
+import { borderWidths, colors, radius } from '@/theme/tokens';
 import { getInteractionTargetSize } from './interactionTarget';
+import { surfaceBorderColorKeys, surfaceToneColorKeys } from './Surface';
 import { useAnimatedColorTransition } from './useAnimatedColorTransition';
 import type { ReactNode, Ref } from 'react';
 import type { PressableProps, StyleProp, ViewStyle } from 'react-native';
+import type { LayoutStyle } from '@/theme/layoutStyle';
+import type { SurfaceBorder, SurfaceTone } from './Surface';
+
+export type IconButtonPixelSize = 32 | 36 | 40 | 44 | 48;
+export type IconButtonSize = 'platform' | IconButtonPixelSize;
+export type IconButtonTarget = IconButtonSize;
+export type IconButtonTone = 'default' | 'scrim' | 'inverse' | 'overlay';
+export type IconButtonFocusRing = 'browser' | 'outset' | 'none';
 
 export function getIconButtonHitSlop(
   renderedTargetSize: number,
@@ -13,27 +23,29 @@ export function getIconButtonHitSlop(
   return Math.max(0, (effectiveTargetSize - renderedTargetSize) / 2);
 }
 
-export function getIconButtonPlatformGeometry(
+// 웹은 시각 크기와 무관하게 플랫폼 최소 크기를 레이아웃으로 잡고, 네이티브는 레이아웃을
+// 시각 크기 이상으로만 두고 부족한 터치 영역은 hitSlop으로 채운다. 웹 hitSlop은 겹치는 영역을
+// 다른 컨트롤과 나누므로 쓰지 않는다.
+export function getIconButtonGeometry(
   platform: string,
-  targetSize: number,
-  visualSize?: number,
-): { minimumHitSlop: number; minimumTargetSize: number } {
-  const renderedTargetSize = Math.max(0, targetSize, visualSize ?? 0);
+  size: number,
+  target: number | undefined,
+): { layoutSize: number; minimumHitSlop: number } {
   const platformTargetSize = getInteractionTargetSize(platform);
+  const layoutSize = Math.max(size, target ?? size);
 
   if (platform === 'web') {
-    return {
-      minimumHitSlop: 0,
-      minimumTargetSize: Math.max(platformTargetSize, renderedTargetSize),
-    };
+    return { layoutSize: Math.max(platformTargetSize, layoutSize), minimumHitSlop: 0 };
   }
 
   return {
-    minimumHitSlop: Math.max(0, (platformTargetSize - renderedTargetSize) / 2),
-    minimumTargetSize: renderedTargetSize,
+    layoutSize,
+    minimumHitSlop: Math.max(0, (platformTargetSize - layoutSize) / 2),
   };
 }
 
+// 시각 요소를 터치 영역 가장자리에서 inset만큼 띄울 때, 터치 영역이 플랫폼 최소 크기보다
+// 작아지지 않도록 시각 요소의 inset을 줄인다.
 export function getIconButtonOverlayGeometry(
   platform: string,
   visualSize: number,
@@ -50,6 +62,12 @@ export function getIconButtonOverlayGeometry(
 }
 
 export const ICON_BUTTON_TARGET_SIZE = getInteractionTargetSize(Platform.OS);
+
+const DROP_SHADOW = 'drop-shadow(0 1px 2px rgba(0, 0, 0, 0.9))';
+
+function resolveSize(platform: string, size: IconButtonSize): number {
+  return size === 'platform' ? getInteractionTargetSize(platform) : size;
+}
 
 function mergeHitSlop(
   hitSlop: PressableProps['hitSlop'],
@@ -71,26 +89,6 @@ function mergeHitSlop(
   };
 }
 
-type IconButtonFunctionStyle = Extract<PressableProps['style'], (...args: never[]) => unknown>;
-type IconButtonStaticStyle = Exclude<PressableProps['style'], IconButtonFunctionStyle>;
-
-type IconButtonSizeProps =
-  | {
-      style?: IconButtonStaticStyle;
-      targetSize?: number;
-      visualSize?: number;
-    }
-  | {
-      style: IconButtonFunctionStyle;
-      targetSize: number;
-      visualSize?: number;
-    }
-  | {
-      style: IconButtonFunctionStyle;
-      targetSize?: number;
-      visualSize: number;
-    };
-
 export type IconButtonProps = Omit<
   PressableProps,
   'accessibilityLabel' | 'accessibilityRole' | 'children' | 'role' | 'style'
@@ -99,42 +97,69 @@ export type IconButtonProps = Omit<
   accessibilityRole?: 'button' | 'link';
   children: PressableProps['children'];
   controlRef?: Ref<View>;
-  feedbackRadius?: ViewStyle['borderRadius'];
-  feedbackTone?: 'inverse';
-  visualStyle?: PressableProps['style'];
-} & IconButtonSizeProps;
+  // 눈에 보이는 원의 지름이다. 터치 영역과 다를 수 있다.
+  size?: IconButtonSize;
+  // 레이아웃이 차지하는 한 변 길이다. 생략하면 size와 같다.
+  touchTarget?: IconButtonTarget;
+  // inverse와 overlay는 사진 위에 놓이는 컨트롤용이라 포커스 링도 흰색 고정이다.
+  tone?: IconButtonTone;
+  // 시각 요소에 직접 칠한다. Surface로 감싸면 테두리가 안쪽 상자를 줄여 아이콘 위치가 밀린다.
+  background?: SurfaceTone;
+  border?: SurfaceBorder;
+  // web 전용. inverse와 overlay에서는 무시한다.
+  focusRing?: IconButtonFocusRing;
+  style?: StyleProp<LayoutStyle>;
+};
+
+type IconButtonRing = 'none' | 'media' | 'outset';
+
+function ringStyle(ring: Exclude<IconButtonRing, 'none'>, focusColor: string): ViewStyle {
+  const isMedia = ring === 'media';
+
+  return {
+    outlineColor: isMedia ? colors.light.fixedWhite : focusColor,
+    outlineOffset: isMedia ? -2 : 2,
+    outlineStyle: 'solid',
+    outlineWidth: borderWidths[2],
+  } as unknown as ViewStyle;
+}
 
 type IconButtonVisualProps = {
+  background: SurfaceTone | undefined;
+  border: SurfaceBorder | undefined;
+  borderRadius: number;
   children: ReactNode;
   disabled: boolean;
-  feedbackRadius?: ViewStyle['borderRadius'];
-  feedbackTone?: 'inverse';
   hovered: boolean;
   pressed: boolean;
-  visualDimensions?: ViewStyle;
-  visualStyle?: StyleProp<ViewStyle>;
+  ring: IconButtonRing;
+  size: number;
+  tone: IconButtonTone;
 };
 
 function IconButtonVisual({
+  background,
+  border,
+  borderRadius,
   children,
   disabled,
-  feedbackRadius,
-  feedbackTone,
   hovered,
   pressed,
-  visualDimensions,
-  visualStyle,
+  ring,
+  size,
+  tone,
 }: IconButtonVisualProps) {
   const theme = useTheme();
   const reducedMotion = useReducedMotion();
+  const onMedia = tone === 'inverse' || tone === 'overlay' || tone === 'scrim';
   const feedbackBackground = disabled
     ? 'transparent'
     : pressed
-      ? feedbackTone === 'inverse'
+      ? onMedia
         ? 'rgba(255, 255, 255, 0.24)'
         : theme.statePressed
       : hovered
-        ? feedbackTone === 'inverse'
+        ? onMedia
           ? 'rgba(255, 255, 255, 0.16)'
           : theme.stateHover
         : 'transparent';
@@ -144,19 +169,34 @@ function IconButtonVisual({
     reducedMotion,
     role: disabled ? 'instant' : 'interaction',
   });
+  const dimensions = { borderRadius, height: size, width: size };
 
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[styles.visual, visualDimensions, visualStyle]}
+      style={[
+        styles.visual,
+        dimensions,
+        tone === 'scrim' ? { backgroundColor: colors.light.fixedBlack } : undefined,
+        background === undefined
+          ? undefined
+          : { backgroundColor: theme[surfaceToneColorKeys[background]] },
+        // 테두리는 시각 요소 안쪽(border-box)에 그려 레이아웃 크기를 바꾸지 않는다.
+        border === undefined || border === 'none'
+          ? undefined
+          : { borderColor: theme[surfaceBorderColorKeys[border]], borderWidth: borderWidths[1] },
+        tone === 'overlay' && Platform.OS === 'web'
+          ? ({ filter: DROP_SHADOW } as unknown as ViewStyle)
+          : undefined,
+        ring === 'none' ? undefined : ringStyle(ring, theme.stateFocusRing),
+      ]}
     >
       <Animated.View
         pointerEvents="none"
         style={[
           styles.feedbackSurface,
-          visualDimensions,
-          feedbackRadius === undefined ? undefined : { borderRadius: feedbackRadius },
+          dimensions,
           { backgroundColor: animatedFeedback } as unknown as ViewStyle,
         ]}
       />
@@ -169,35 +209,51 @@ export function IconButton({
   accessibilityLabel,
   accessibilityRole = 'button',
   accessibilityState,
+  background,
+  border,
   children,
   controlRef,
   disabled = false,
-  feedbackRadius,
-  feedbackTone,
+  focusRing = 'browser',
   hitSlop,
+  onBlur,
+  onFocus,
+  size = 'platform',
   style,
-  targetSize,
-  visualSize,
-  visualStyle,
+  touchTarget,
+  tone = 'default',
   ...props
 }: IconButtonProps): ReactNode {
   const buttonDisabled = disabled === true;
-  const flattenedStyle =
-    targetSize === undefined && visualSize === undefined && typeof style !== 'function'
-      ? StyleSheet.flatten(style)
-      : undefined;
-  const styleSize =
-    typeof flattenedStyle?.width === 'number' &&
-    typeof flattenedStyle.height === 'number' &&
-    flattenedStyle.width === flattenedStyle.height
-      ? Math.max(0, flattenedStyle.width)
-      : undefined;
-  const requestedTargetSize = targetSize ?? visualSize ?? styleSize ?? ICON_BUTTON_TARGET_SIZE;
-  const { minimumHitSlop, minimumTargetSize } = getIconButtonPlatformGeometry(
-    Platform.OS,
-    requestedTargetSize,
-    visualSize,
-  );
+  const [focusVisible, setFocusVisible] = useState(false);
+  // 비활성화된 뒤 다시 켜졌을 때 이전 포커스 상태가 남아 링이 나타나지 않도록 지운다.
+  useEffect(() => {
+    if (buttonDisabled) {
+      setFocusVisible(false);
+    }
+  }, [buttonDisabled]);
+
+  const onMedia = tone === 'inverse' || tone === 'overlay';
+  const visualSize = resolveSize(Platform.OS, size);
+  const targetSize = touchTarget === undefined ? undefined : resolveSize(Platform.OS, touchTarget);
+  const { layoutSize, minimumHitSlop } = getIconButtonGeometry(Platform.OS, visualSize, targetSize);
+  const webFocusRing = Platform.OS === 'web' && !onMedia ? focusRing : 'browser';
+  // outset 링을 시각 요소에 그리므로 Pressable 기본 outline은 겹치지 않게 끈다.
+  const suppressPressableOutline = webFocusRing !== 'browser';
+
+  const handleFocus: NonNullable<PressableProps['onFocus']> = (event) => {
+    const element = event.currentTarget as unknown as {
+      matches?: (selector: string) => boolean;
+    } | null;
+    setFocusVisible(webFocusRing === 'outset' && element?.matches?.(':focus-visible') === true);
+    onFocus?.(event);
+  };
+
+  const handleBlur: NonNullable<PressableProps['onBlur']> = (event) => {
+    setFocusVisible(false);
+    onBlur?.(event);
+  };
+
   return (
     <Pressable
       {...props}
@@ -206,33 +262,46 @@ export function IconButton({
       accessibilityState={{ ...accessibilityState, disabled: buttonDisabled }}
       disabled={buttonDisabled}
       hitSlop={mergeHitSlop(hitSlop, minimumHitSlop)}
+      onBlur={handleBlur}
+      onFocus={handleFocus}
       ref={controlRef}
-      style={(state) => [
+      style={[
         styles.target,
-        { height: minimumTargetSize, width: minimumTargetSize },
-        typeof style === 'function' ? style(state) : style,
+        { borderRadius: radius.full, height: layoutSize, width: layoutSize },
+        style,
+        // Chrome의 :focus-visible 기본 outline은 outline-width 0을 무시하므로 style도 끈다.
+        suppressPressableOutline
+          ? ({ outlineStyle: 'none', outlineWidth: 0 } as unknown as ViewStyle)
+          : undefined,
         buttonDisabled ? { opacity: 0.45 } : undefined,
-        { minHeight: minimumTargetSize, minWidth: minimumTargetSize },
+        { minHeight: layoutSize, minWidth: layoutSize },
       ]}
     >
       {(state) => {
         const content = typeof children === 'function' ? children(state) : children;
-
         const hovered = Platform.OS === 'web' && Boolean((state as { hovered?: boolean }).hovered);
-        const visualDimensions =
-          visualSize === undefined
-            ? { height: requestedTargetSize, width: requestedTargetSize }
-            : { height: visualSize, width: visualSize };
+        const focused = Platform.OS === 'web' && Boolean((state as { focused?: boolean }).focused);
+
+        // 사진 위 컨트롤은 focus-visible을 구분하지 않고 포커스 상태 전체에 흰 링을 그린다.
+        const ring: IconButtonRing = onMedia
+          ? focused
+            ? 'media'
+            : 'none'
+          : webFocusRing === 'outset' && focusVisible && !buttonDisabled
+            ? 'outset'
+            : 'none';
 
         return (
           <IconButtonVisual
+            background={background}
+            border={border}
+            borderRadius={radius.full}
             disabled={buttonDisabled}
-            feedbackRadius={feedbackRadius}
-            feedbackTone={feedbackTone}
             hovered={hovered}
             pressed={state.pressed}
-            visualDimensions={visualDimensions}
-            visualStyle={typeof visualStyle === 'function' ? visualStyle(state) : visualStyle}
+            ring={ring}
+            size={visualSize}
+            tone={tone}
           >
             {content}
           </IconButtonVisual>
@@ -252,6 +321,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     pointerEvents: 'none',
   },
-  feedbackFill: { bottom: 0, left: 0, right: 0, top: 0 },
-  feedbackSurface: { borderRadius: radius.full, position: 'absolute' },
+  feedbackSurface: { position: 'absolute' },
 });

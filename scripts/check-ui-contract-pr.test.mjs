@@ -1085,6 +1085,50 @@ describe('check-ui-contract-pr', () => {
     assert.deepEqual(result.errors, []);
   });
 
+  it('allows legacy narrowing when the legacy element is replaced by another component', async () => {
+    const root = await createRepository({
+      [CHECKER_PATH]: 'export {};\n',
+      'scripts/ui-contract-legacy.json': legacySnapshot(1),
+      'apps/app/src/components/Feature.tsx': rawAndLegacyBase,
+    });
+    await writeRepositoryFile(root, 'scripts/ui-contract-legacy.json', legacySnapshot(0));
+    await writeRepositoryFile(
+      root,
+      'apps/app/src/components/Feature.tsx',
+      [
+        "import { TextInput } from 'react-native';",
+        "import { Button } from '@/components/ui/Button';",
+        'export const Feature = () => <><Button tone="secondary" /><TextInput style={{ color: \'blue\' }} /></>;',
+        '',
+      ].join('\n'),
+    );
+    commit(root, 'replace legacy field with button');
+    const result = checkPullRequest({ ...refs(root), cwd: root });
+    assert.deepEqual(result.errors, []);
+  });
+
+  it('rejects legacy narrowing when the override still exists next to a changed element', async () => {
+    const root = await createRepository({
+      [CHECKER_PATH]: 'export {};\n',
+      'scripts/ui-contract-legacy.json': legacySnapshot(1),
+      'apps/app/src/components/Feature.tsx': rawAndLegacyBase,
+    });
+    await writeRepositoryFile(root, 'scripts/ui-contract-legacy.json', legacySnapshot(0));
+    await writeRepositoryFile(
+      root,
+      'apps/app/src/components/Feature.tsx',
+      [
+        "import { TextInput } from 'react-native';",
+        "import { TextField } from '@/components/ui/TextField';",
+        "export const Feature = () => <><TextField style={{ color: 'red' }} label=\"a\" /><TextInput style={{ color: 'blue' }} /></>;",
+        '',
+      ].join('\n'),
+    );
+    commit(root, 'drop legacy entry but keep override');
+    const result = checkPullRequest({ ...refs(root), cwd: root });
+    assert.ok(result.errors.some((error) => error.includes('no matching consumer visual cleanup')));
+  });
+
   it('rejects a legacy cleanup when the same file gains a new visual entry', async () => {
     const root = await createRepository({
       [CHECKER_PATH]: 'export {};\n',

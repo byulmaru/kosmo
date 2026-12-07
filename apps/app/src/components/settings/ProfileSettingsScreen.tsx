@@ -142,8 +142,8 @@ function ProfileSettingsSurface({
                   accessibilityLabel="취소하고 프로필 설정으로 돌아가기"
                   disabled={pending}
                   onPress={cancel}
-                  targetSize={48}
-                  visualSize={44}
+                  size={44}
+                  touchTarget={48}
                 >
                   <ArrowLeft color={theme.foregroundPrimary} size={iconSizes[24]} />
                 </IconButton>

@@ -60,7 +60,7 @@ function SettingsAccountDeletionRoute() {
         disabled={pending}
         onPress={navigateBack}
         style={styles.backButton}
-        targetSize={44}
+        size={44}
       >
         <ChevronLeftIcon color={theme.text} size={20} strokeWidth={2} />
       </IconButton>

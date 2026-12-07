@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { Fragment, isValidElement, useEffect, useRef } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useReducedMotion, useTheme } from '@/theme/ThemeProvider';
 import { borderWidths, motion, radius, space, textStyles } from '@/theme/tokens';
@@ -53,6 +53,25 @@ type ButtonVisualProps = {
   radius: ButtonRadius;
   tone: ButtonTone;
 };
+
+function isTextContent(children: ReactNode): boolean {
+  if (children === null || children === undefined || typeof children === 'boolean') {
+    return true;
+  }
+  if (typeof children === 'string' || typeof children === 'number') {
+    return true;
+  }
+  if (Array.isArray(children)) {
+    return children.every(isTextContent);
+  }
+  if (isValidElement<{ children?: ReactNode }>(children)) {
+    return (
+      children.type === Text ||
+      (children.type === Fragment && isTextContent(children.props.children))
+    );
+  }
+  return false;
+}
 
 function ButtonVisual({
   accessibilityLabel,
@@ -150,8 +169,11 @@ function ButtonVisual({
             />
             {loadingText ? <Text style={[styles.label, { color }]}>{loadingText}</Text> : null}
           </View>
-        ) : (
+        ) : isTextContent(children) ? (
           <Text style={[styles.label, { color }]}>{children}</Text>
+        ) : (
+          // 아이콘 요소를 Text로 감싸면 줄 높이 때문에 세로 중앙이 어긋나서 visual 컨테이너에 직접 둔다.
+          children
         )}
       </Animated.View>
     </>

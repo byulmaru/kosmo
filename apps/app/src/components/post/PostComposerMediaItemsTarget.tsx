@@ -162,12 +162,10 @@ export function PostComposerMediaItemsTarget({
                   accessibilityLabel={`첨부 이미지 ${itemNumber} 제거`}
                   disabled={disabled}
                   onPress={() => onRemove(item.key)}
+                  background="surface"
+                  border="subtle"
+                  size={actionVisualSize}
                   style={styles.removeAction}
-                  visualSize={actionVisualSize}
-                  visualStyle={[
-                    styles.actionVisual,
-                    { backgroundColor: theme.backgroundSurface, borderColor: theme.borderSubtle },
-                  ]}
                 >
                   <XIcon color={theme.foregroundPrimary} size={iconSizes[20]} />
                 </IconButton>
@@ -178,12 +176,10 @@ export function PostComposerMediaItemsTarget({
                   accessibilityLabel={`첨부 이미지 ${itemNumber} 편집`}
                   disabled={disabled}
                   onPress={() => onEdit(item.key, 'alt')}
+                  background="surface"
+                  border="subtle"
+                  size={actionVisualSize}
                   style={styles.editAction}
-                  visualSize={actionVisualSize}
-                  visualStyle={[
-                    styles.actionVisual,
-                    { backgroundColor: theme.backgroundSurface, borderColor: theme.borderSubtle },
-                  ]}
                 >
                   <PenIcon color={theme.foregroundPrimary} size={iconSizes[20]} />
                 </IconButton>
@@ -207,12 +203,10 @@ export function PostComposerMediaItemsTarget({
                   }
                   disabled={disabled}
                   onPress={() => onRetry(item)}
+                  background="surface"
+                  border="subtle"
+                  size={actionVisualSize}
                   style={styles.retryAction}
-                  visualSize={actionVisualSize}
-                  visualStyle={[
-                    styles.actionVisual,
-                    { backgroundColor: theme.backgroundSurface, borderColor: theme.borderSubtle },
-                  ]}
                 >
                   <RefreshCwIcon color={theme.foregroundPrimary} size={iconSizes[20]} />
                 </IconButton>
@@ -266,12 +260,10 @@ export function PostComposerMediaItemsTarget({
             accessibilityLabel="첨부 이미지 갤러리 이전"
             disabled={disabled || scrollOffset <= 0}
             onPress={() => scrollGallery(-1)}
+            background="surface"
+            border="subtle"
+            size={actionVisualSize}
             style={styles.previousAction}
-            visualSize={actionVisualSize}
-            visualStyle={[
-              styles.navigationVisual,
-              { backgroundColor: theme.backgroundSurface, borderColor: theme.borderSubtle },
-            ]}
           >
             <ChevronLeftIcon color={theme.foregroundPrimary} size={iconSizes[20]} />
           </IconButton>
@@ -279,12 +271,10 @@ export function PostComposerMediaItemsTarget({
             accessibilityLabel="첨부 이미지 갤러리 다음"
             disabled={disabled || (galleryWidth > 0 && scrollOffset >= maxScrollOffset)}
             onPress={() => scrollGallery(1)}
+            background="surface"
+            border="subtle"
+            size={actionVisualSize}
             style={styles.nextAction}
-            visualSize={actionVisualSize}
-            visualStyle={[
-              styles.navigationVisual,
-              { backgroundColor: theme.backgroundSurface, borderColor: theme.borderSubtle },
-            ]}
           >
             <ChevronRightIcon color={theme.foregroundPrimary} size={iconSizes[20]} />
           </IconButton>
@@ -352,28 +342,38 @@ const styles = StyleSheet.create({
   preview: { height: '100%', width: '100%' },
   pendingPreview: { opacity: 0.18 },
   pressed: { opacity: 0.84 },
-  actionVisual: {
-    borderRadius: radius.full,
-    borderWidth: borderWidths[1],
+  removeAction: {
+    height: actionVisualSize,
+    left: space[4],
+    position: 'absolute',
+    top: space[4],
+    width: actionVisualSize,
+    zIndex: 2,
   },
-  navigationVisual: {
-    borderRadius: radius.full,
-    borderWidth: borderWidths[1],
+  editAction: {
+    height: actionVisualSize,
+    position: 'absolute',
+    right: space[4],
+    top: space[4],
+    width: actionVisualSize,
+    zIndex: 2,
   },
-  removeAction: { left: space[4], position: 'absolute', top: space[4], zIndex: 2 },
-  editAction: { position: 'absolute', right: space[4], top: space[4], zIndex: 2 },
   previousAction: {
+    height: actionVisualSize,
     left: space[4],
     marginTop: -actionVisualSize / 2,
     position: 'absolute',
     top: '50%',
+    width: actionVisualSize,
     zIndex: 3,
   },
   nextAction: {
+    height: actionVisualSize,
     marginTop: -actionVisualSize / 2,
     position: 'absolute',
     right: space[4],
     top: '50%',
+    width: actionVisualSize,
     zIndex: 3,
   },
   uploadingIndicator: {
@@ -389,11 +389,13 @@ const styles = StyleSheet.create({
     width: space[48],
   },
   retryAction: {
+    height: actionVisualSize,
     left: '50%',
     marginLeft: -actionVisualSize / 2,
     marginTop: -actionVisualSize / 2,
     position: 'absolute',
     top: '50%',
+    width: actionVisualSize,
   },
   statuses: {
     alignItems: 'center',

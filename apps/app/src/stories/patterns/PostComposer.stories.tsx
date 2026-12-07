@@ -778,8 +778,8 @@ function InteractiveComposer({
                 <IconButton
                   accessibilityLabel="글쓰기 닫기"
                   onPress={closeOverlay}
+                  size={40}
                   style={styles.overlayClose}
-                  targetSize={40}
                 >
                   <XIcon color={theme.foregroundPrimary} size={iconSizes[20]} strokeWidth={2} />
                 </IconButton>

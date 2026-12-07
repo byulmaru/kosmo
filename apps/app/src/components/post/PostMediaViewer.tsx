@@ -28,24 +28,12 @@ import { IconButton } from '@/components/ui/IconButton';
 import { OverlayPortalProvider } from '@/components/ui/OverlayPortal';
 import { useSafeAreaPadding } from '@/components/ui/useSafeAreaPadding';
 import { useTheme } from '@/theme/ThemeProvider';
-import {
-  borderWidths,
-  breakpoints,
-  fontFamilies,
-  radii,
-  spacing,
-  typography,
-} from '@/theme/tokens';
+import { breakpoints, fontFamilies, spacing, typography } from '@/theme/tokens';
 import { PostBody } from './PostBody';
 import { PostContentPrivacyBoundary } from './PostContentPrivacyBoundary';
 import { focusPostMediaViewerTarget } from './postMediaViewerSession';
 import type { ReactNode, RefObject } from 'react';
-import type {
-  LayoutChangeEvent,
-  PressableStateCallbackType,
-  View as NativeView,
-  ViewStyle,
-} from 'react-native';
+import type { LayoutChangeEvent, View as NativeView } from 'react-native';
 import type { PostMediaViewerViewState } from '@/components/post/PostMediaViewerSurface';
 import type { PostMediaViewer_post$key } from './__generated__/PostMediaViewer_post.graphql';
 import type { PostMediaItem } from './PostMediaImage';
@@ -252,17 +240,15 @@ export function PostMediaViewer({
           <IconButton
             accessibilityLabel="이미지 뷰어 닫기"
             controlRef={closeRef}
-            feedbackTone="inverse"
             onPress={requestClose}
+            size={48}
             style={[
               styles.stableClose,
               wide ? styles.stableCloseWide : styles.stableCloseCompact,
               { top: closeTop, ...(wide ? { left: closeHorizontal } : { right: closeHorizontal }) },
             ]}
-            targetSize={48}
             testID="post-media-viewer-close"
-            visualSize={48}
-            visualStyle={stableCloseVisualStyle}
+            tone="overlay"
           >
             <XIcon color="#ffffff" size={30} strokeWidth={2.5} />
           </IconButton>
@@ -569,29 +555,6 @@ function containsTarget(dialog: RefObject<NativeView | null>, target: EventTarge
   return element?.contains?.(target) ?? false;
 }
 
-function stableCloseVisualStyle(state: PressableStateCallbackType): ViewStyle[] {
-  const webState = state as PressableStateCallbackType & {
-    focused?: boolean;
-  };
-
-  return [
-    styles.stableCloseVisual,
-    {
-      ...(Platform.OS === 'web'
-        ? ({ filter: 'drop-shadow(0 1px 2px rgba(0, 0, 0, 0.9))' } as unknown as ViewStyle)
-        : undefined),
-      ...(Platform.OS === 'web' && webState.focused
-        ? ({
-            outlineColor: '#ffffff',
-            outlineOffset: -2,
-            outlineStyle: 'solid',
-            outlineWidth: borderWidths[2],
-          } as unknown as ViewStyle)
-        : undefined),
-    },
-  ];
-}
-
 const styles = StyleSheet.create({
   backdrop: {
     alignItems: 'center',
@@ -617,7 +580,6 @@ const styles = StyleSheet.create({
   stableClose: { position: 'absolute', top: spacing.lg, zIndex: 4 },
   stableCloseCompact: { right: spacing.lg },
   stableCloseWide: { left: spacing.lg },
-  stableCloseVisual: { borderRadius: radii.full },
   layout: { flex: 1, minHeight: 0, minWidth: 0 },
   transparentSurface: { backgroundColor: 'transparent' },
   mobileLayout: { flexDirection: 'column' },

@@ -1,11 +1,9 @@
 import { MoreHorizontal } from 'lucide-react-native';
-import { useState } from 'react';
-import { Platform, StyleSheet } from 'react-native';
 import { IconButton } from '@/components/ui/IconButton';
 import { useTheme } from '@/theme/ThemeProvider';
-import { borderWidths, iconSizes, radius } from '@/theme/tokens';
+import { iconSizes } from '@/theme/tokens';
 import type { Ref } from 'react';
-import type { View, ViewStyle } from 'react-native';
+import type { View } from 'react-native';
 
 type Props = {
   controlRef?: Ref<View>;
@@ -16,8 +14,6 @@ type Props = {
 
 export function ProfileMoreButton({ controlRef, disabled, expanded, onPress }: Props) {
   const theme = useTheme();
-  const [focusVisible, setFocusVisible] = useState(false);
-  const targetInset = Platform.OS === 'ios' ? 2 : Platform.OS === 'web' ? 0 : 4;
 
   return (
     <IconButton
@@ -25,34 +21,14 @@ export function ProfileMoreButton({ controlRef, disabled, expanded, onPress }: P
       accessibilityState={{ expanded, busy: disabled }}
       aria-haspopup="menu"
       aria-expanded={expanded}
+      background={disabled ? 'disabled' : undefined}
+      border={disabled ? 'disabled' : 'default'}
       controlRef={controlRef}
       disabled={disabled}
-      onBlur={() => setFocusVisible(false)}
-      onFocus={(event) => {
-        const target = event.currentTarget as unknown as {
-          matches?: (selector: string) => boolean;
-        };
-        setFocusVisible(Platform.OS === 'web' && Boolean(target.matches?.(':focus-visible')));
-      }}
+      focusRing="outset"
       onPress={onPress}
-      targetSize={40 + targetInset * 2}
-      style={{ borderRadius: radius.full, outlineWidth: 0 }}
-      visualSize={40}
-      visualStyle={[
-        styles.circle,
-        {
-          backgroundColor: disabled ? theme.stateDisabledSurface : 'transparent',
-          borderColor: disabled ? theme.borderDisabled : theme.borderDefault,
-        },
-        Platform.OS === 'web'
-          ? ({
-              outlineColor: theme.stateFocusRing,
-              outlineOffset: 2,
-              outlineStyle: focusVisible && !disabled ? 'solid' : 'none',
-              outlineWidth: borderWidths[2],
-            } as unknown as ViewStyle)
-          : undefined,
-      ]}
+      size={40}
+      touchTarget="platform"
     >
       <MoreHorizontal
         color={disabled ? theme.stateDisabledForeground : theme.foregroundPrimary}
@@ -61,7 +37,3 @@ export function ProfileMoreButton({ controlRef, disabled, expanded, onPress }: P
     </IconButton>
   );
 }
-
-const styles = StyleSheet.create({
-  circle: { borderRadius: radius.full, borderWidth: borderWidths[1] },
-});
