@@ -123,9 +123,10 @@ mockModule('@/theme/tokens', {
   },
   radii: { sm: 8 },
   radius: { 8: 8 },
-  space: { 4: 4, 8: 8, 12: 12, 16: 16 },
+  space: { 4: 4, 8: 8, 12: 12, 16: 16, 48: 48 },
   spacing: { sm: 8, lg: 16 },
   textStyles: {
+    uiLabelL: { fontSize: 16, lineHeight: 24 },
     uiLabelM: { fontSize: 14, lineHeight: 20 },
     uiLabelS: { fontSize: 12, lineHeight: 16 },
   },
@@ -143,7 +144,7 @@ type ButtonComponent = (props: {
   disabled?: boolean;
   loading?: boolean;
   loadingText?: string;
-  size?: 'compact' | 'default';
+  size?: 'compact' | 'default' | 'large';
   style?: { minHeight: number } | (() => { minHeight: number });
   tone?: 'danger' | 'primary' | 'secondary';
 }) => TestElement;
@@ -164,7 +165,7 @@ function flattenStyle(style: unknown): Record<string, unknown> {
 function render(
   tone: 'danger' | 'primary' | 'secondary' = 'primary',
   disabled = false,
-  size: 'compact' | 'default' = 'default',
+  size: 'compact' | 'default' | 'large' = 'default',
   style?: { minHeight: number } | (() => { minHeight: number }),
   state = { hovered: false, pressed: false },
 ) {
@@ -381,6 +382,22 @@ test('Button exposes the Figma default and compact sizes', () => {
   assert.equal(compactButton.resting.minWidth, 72);
   assert.equal(compactButton.resting.paddingHorizontal, 12);
   assert.equal(compactButton.resting.paddingVertical, 4);
+});
+
+test('Button exposes a large size with the 16px label', () => {
+  const largeButton = render('primary', false, 'large');
+  assert.equal(largeButton.resting.minHeight, 48);
+  assert.equal(largeButton.resting.minWidth, 120);
+  assert.equal(largeButton.resting.paddingHorizontal, 16);
+  assert.equal(largeButton.resting.paddingVertical, 8);
+
+  let renderer!: ReactTestRenderer;
+  act(() => {
+    renderer = create(createElement(Button!, { children: '계속하기', size: 'large' }));
+  });
+  const label = renderer.root.findByType(TextHost);
+  assert.equal(flattenStyle(label.props.style).fontSize, 16);
+  assert.equal(flattenStyle(label.props.style).color, 'primary-on-base');
 });
 
 test('Native Button keeps the same size heights as Web', () => {

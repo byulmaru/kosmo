@@ -2,16 +2,7 @@ import { localProfileHandleSchema, profileHandlePolicyErrorMessage } from '@kosm
 import { usePathname } from 'expo-router';
 import { ChevronDownIcon, ChevronUpIcon, PlusIcon } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import {
-  Image,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { graphql, useFragment, useMutation } from 'react-relay';
 import { trackAnalytics } from '@/analytics/client';
 import { writeSelectedProfile } from '@/auth/selectedProfileStorage';
@@ -19,26 +10,22 @@ import { ProfilePicker } from '@/components/profile/ProfilePicker';
 import { ProfileSwitcherUnreadIndicator } from '@/components/profile/ProfileSwitcherUnread';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
+import { ModalSheetHost } from '@/components/ui/ModalSheetHost';
+import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Surface } from '@/components/ui/Surface';
+import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useSafeAreaPadding } from '@/components/ui/useSafeAreaPadding';
 import { useRelayActor } from '@/relay/RelayActorProvider';
-import { useTheme } from '@/theme/ThemeProvider';
-import {
-  fontFamilies,
-  iconSizes,
-  layoutRecipes,
-  radii,
-  space,
-  spacing,
-  textStyles,
-  typography,
-} from '@/theme/tokens';
+import { iconSizes, layoutRecipes, space, spacing } from '@/theme/tokens';
+import profileCoverFallback from '../../../assets/profile/profile-cover-fallback.png';
 import { useNavigationGuard } from './NavigationGuardContext';
 import { NavigationLink } from './NavigationLink';
-import { getProfileEditActionCurrentState, getProfileEditActionTargetMetrics } from './shellLayout';
+import { getProfileEditActionCurrentState } from './shellLayout';
 import type { RefObject } from 'react';
-import type { ViewStyle } from 'react-native';
+import type { ImageSourcePropType } from 'react-native';
 import type { ProfileSwitcher_query$key } from './__generated__/ProfileSwitcher_query.graphql';
 import type { ProfileSwitcherCreateProfileMutation } from './__generated__/ProfileSwitcherCreateProfileMutation.graphql';
 import type { ProfileSwitcherSelectProfileMutation } from './__generated__/ProfileSwitcherSelectProfileMutation.graphql';
@@ -122,15 +109,13 @@ const CreateProfileMutation = graphql`
 
 export type ProfileSwitcherSurface = 'compact' | 'drawer' | 'full';
 
+// 번들러에 따라 정적 이미지가 URL 문자열이나 source 객체로 들어온다.
+const coverFallbackSource: ImageSourcePropType =
+  typeof profileCoverFallback === 'string' ? { uri: profileCoverFallback } : profileCoverFallback;
 const countFormatter = new Intl.NumberFormat('en', {
   maximumFractionDigits: 1,
   notation: 'compact',
 });
-const webCover = {
-  backgroundImage:
-    'radial-gradient(circle at 30% 20%, rgba(255,255,255,0.9), transparent 35%), linear-gradient(135deg, rgba(17,17,17,0.14), transparent), linear-gradient(135deg, #e4e4e7, #f4f4f5, #d4d4d8)',
-  filter: 'blur(1px)',
-} as unknown as ViewStyle;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
@@ -178,7 +163,6 @@ export function ProfileSwitcher({
   surface,
   triggerRef: forwardedTriggerRef,
 }: Props) {
-  const theme = useTheme();
   const safeAreaStyle = useSafeAreaPadding(spacing.lg);
   const pathname = usePathname();
   const data = useFragment(ProfileSwitcherFragment, query);
@@ -446,16 +430,13 @@ export function ProfileSwitcher({
                   만들기
                 </Button>
               </View>
-              <Text style={[styles.help, { color: theme.foregroundSecondary }]}>
+              <Text style={styles.help} tone="secondary" variant="copyS">
                 영문, 숫자, 밑줄(_)만 사용할 수 있어요.
               </Text>
             </View>
           ) : null}
           {operationError ? (
-            <Text
-              accessibilityRole="alert"
-              style={[styles.error, { color: theme.feedbackDangerText }]}
-            >
+            <Text accessibilityRole="alert" style={styles.error} tone="danger" variant="copyS">
               {operationError}
             </Text>
           ) : null}
@@ -470,45 +451,39 @@ export function ProfileSwitcher({
               onNavigate?.();
             }}
           >
-            <Pressable
+            <PressableSurface
               accessibilityLabel="첫 프로필 만들기"
               accessibilityRole="link"
               disabled={busy}
+              feedback="none"
+              radius={8}
               style={styles.addProfile}
             >
               <View style={styles.addIcon}>
-                <PlusIcon color={theme.foregroundPrimary} size={18} strokeWidth={2.25} />
+                <Icon icon={PlusIcon} size={18} />
               </View>
-              <Text style={[styles.addLabel, { color: theme.foregroundPrimary }]}>
-                프로필 만들기
-              </Text>
-            </Pressable>
+              <Text variant="labelM">프로필 만들기</Text>
+            </PressableSurface>
           </NavigationLink>
         ) : !creating ? (
-          <Pressable
+          <PressableSurface
             accessibilityLabel="새 프로필 추가"
             accessibilityRole="button"
             disabled={busy}
+            disabledAppearance="dim"
             onPress={() => {
               setCreating(true);
               setFieldError(null);
               setOperationError(null);
             }}
-            style={({ pressed }) => [
-              styles.addProfile,
-              {
-                backgroundColor: pressed ? theme.backgroundSurface : 'transparent',
-                opacity: busy ? 0.5 : 1,
-              },
-            ]}
+            radius={8}
+            style={styles.addProfile}
           >
             <View style={styles.addIcon}>
-              <PlusIcon color={theme.foregroundPrimary} size={18} strokeWidth={2.25} />
+              <Icon icon={PlusIcon} size={18} />
             </View>
-            <Text style={[styles.addLabel, { color: theme.foregroundPrimary }]}>
-              새 프로필 추가
-            </Text>
-          </Pressable>
+            <Text variant="labelM">새 프로필 추가</Text>
+          </PressableSurface>
         ) : null
       }
       onSelect={selectProfile}
@@ -521,23 +496,24 @@ export function ProfileSwitcher({
 
   const triggerCopy = !compact ? (
     <>
-      <Text numberOfLines={1} style={[styles.triggerName, { color: theme.foregroundPrimary }]}>
+      {/* 버튼 안의 이름이라 제목 구조에 넣지 않는다. */}
+      <Text numberOfLines={1} role="presentation" style={styles.triggerName} variant="headingM">
         {active?.displayName ??
           active?.relativeHandle ??
           (loading ? '프로필 불러오는 중' : profiles.length ? '프로필 선택' : '프로필')}
       </Text>
       <View style={styles.chevron}>
         <ProfileSwitcherUnreadIndicator compact={false} visible={!open && otherHasUnread} />
-        {webExpandedChevron ? (
-          <ChevronUpIcon color={theme.foregroundSecondary} size={iconSizes[20]} />
-        ) : (
-          <ChevronDownIcon color={theme.foregroundSecondary} size={iconSizes[20]} />
-        )}
+        <Icon
+          icon={webExpandedChevron ? ChevronUpIcon : ChevronDownIcon}
+          size={20}
+          tone="secondary"
+        />
       </View>
     </>
   ) : null;
   const trigger = (
-    <Pressable
+    <PressableSurface
       ref={triggerRef}
       aria-expanded={open}
       accessibilityLabel={
@@ -546,12 +522,13 @@ export function ProfileSwitcher({
       accessibilityRole="button"
       accessibilityState={{ expanded: open }}
       disabled={loading}
+      disabledAppearance="none"
       onPress={() => (open ? dismissPicker() : setOpen(true))}
-      style={({ pressed }) => [
+      radius={compact ? 'full' : 8}
+      style={[
         styles.trigger,
         compact ? styles.compactTrigger : styles.fullTrigger,
         (fullWeb || mobileWebDrawer) && styles.webProfileTrigger,
-        { opacity: pressed ? 0.65 : 1 },
       ]}
     >
       {compact ? (
@@ -569,7 +546,7 @@ export function ProfileSwitcher({
       ) : (
         triggerCopy
       )}
-    </Pressable>
+    </PressableSurface>
   );
   const profileSummaryOnNavigate = onNavigate ?? (fullWeb && open ? dismissPicker : undefined);
   const profileEditCurrentState = getProfileEditActionCurrentState(pathname);
@@ -578,7 +555,8 @@ export function ProfileSwitcher({
       <Text
         accessibilityLabel="활성 프로필 핸들"
         numberOfLines={1}
-        style={[styles.profileHandle, { color: theme.foregroundSecondary }]}
+        tone="secondary"
+        variant="copyM"
       >
         {active.relativeHandle}
       </Text>
@@ -588,37 +566,39 @@ export function ProfileSwitcher({
             href={`/${active.relativeHandle}/following`}
             onNavigate={profileSummaryOnNavigate}
           >
-            <Pressable
+            <PressableSurface
               accessibilityRole="link"
+              feedback="none"
               onFocus={(fullWeb || mobileWebDrawer) && open ? dismissPicker : undefined}
               style={styles.countLink}
             >
-              <Text style={[styles.count, { color: theme.foregroundPrimary }]}>
+              <Text variant="copyM">
                 {countFormatter.format(active.followingCount).toLowerCase()}
               </Text>
-              <Text style={[styles.countLabel, { color: theme.foregroundPrimary }]}>팔로잉</Text>
-            </Pressable>
+              <Text variant="copyM">팔로잉</Text>
+            </PressableSurface>
           </NavigationLink>
           <NavigationLink
             href={`/${active.relativeHandle}/followers`}
             onNavigate={profileSummaryOnNavigate}
           >
-            <Pressable
+            <PressableSurface
               accessibilityRole="link"
+              feedback="none"
               onFocus={(fullWeb || mobileWebDrawer) && open ? dismissPicker : undefined}
               style={styles.countLink}
             >
-              <Text style={[styles.count, { color: theme.foregroundPrimary }]}>
+              <Text variant="copyM">
                 {countFormatter.format(active.followersCount).toLowerCase()}
               </Text>
-              <Text style={[styles.countLabel, { color: theme.foregroundPrimary }]}>팔로워</Text>
-            </Pressable>
+              <Text variant="copyM">팔로워</Text>
+            </PressableSurface>
           </NavigationLink>
         </View>
       ) : null}
     </>
   ) : (
-    <Text style={[styles.emptyProfile, { color: theme.foregroundSecondary }]}>
+    <Text style={styles.emptyProfile} tone="secondary" variant="copyM">
       {loading
         ? '프로필을 불러오는 중입니다.'
         : profiles.length
@@ -642,23 +622,15 @@ export function ProfileSwitcher({
         (fullWeb || nativeDrawerSurface) && styles.stretchedProfileHeader,
       ]}
     >
-      <View
-        style={[
-          styles.cover,
-          { backgroundColor: theme.actionPrimaryBase },
-          Platform.OS === 'web' && !active?.header?.url && webCover,
-        ]}
-      >
-        {active?.header?.url ? (
-          <Image
-            accessible={false}
-            fadeDuration={0}
-            resizeMode="cover"
-            source={{ uri: active.header.url }}
-            style={styles.coverImage}
-          />
-        ) : null}
-      </View>
+      <Surface style={styles.cover} tone="primary">
+        <Image
+          accessible={false}
+          fadeDuration={0}
+          resizeMode="cover"
+          source={active?.header?.url ? { uri: active.header.url } : coverFallbackSource}
+          style={styles.coverImage}
+        />
+      </Surface>
       <View style={styles.largeAvatar}>
         <Avatar
           imageUri={active?.avatar?.url}
@@ -685,31 +657,19 @@ export function ProfileSwitcher({
       </View>
       {canEditSelectedProfile ? (
         <NavigationLink href="/profile-edit" onNavigate={profileSummaryOnNavigate} primary>
-          <Pressable
+          <Button
             aria-current={profileEditCurrentState.ariaCurrent}
             accessibilityLabel="프로필 편집"
             accessibilityRole="link"
             accessibilityState={profileEditCurrentState.accessibilityState}
             onFocus={fullWeb && open ? dismissPicker : undefined}
-            style={StyleSheet.flatten([
-              styles.profileEditTarget,
-              getProfileEditActionTargetMetrics(Platform.OS),
-            ])}
+            size="compact"
+            style={styles.profileEditAction}
+            testID="profile-edit-action"
+            tone="primary"
           >
-            {({ pressed }) => (
-              <View
-                style={[
-                  styles.profileEditVisual,
-                  { backgroundColor: theme.actionPrimaryBase, opacity: pressed ? 0.7 : 1 },
-                ]}
-                testID="profile-edit-action-visual"
-              >
-                <Text style={[styles.profileEditLabel, { color: theme.actionPrimaryOnBase }]}>
-                  편집
-                </Text>
-              </View>
-            )}
-          </Pressable>
+            편집
+          </Button>
         </NavigationLink>
       ) : null}
     </View>
@@ -739,9 +699,10 @@ export function ProfileSwitcher({
           </View>
         ) : null
       ) : (
-        <Modal
+        <ModalSheetHost
           accessibilityLabel="프로필 전환"
           animationType="fade"
+          interactionDisabled={false}
           navigationBarTranslucent
           onRequestClose={() => setOpen(false)}
           role="dialog"
@@ -753,21 +714,24 @@ export function ProfileSwitcher({
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
             style={styles.nativeKeyboardAvoidingView}
           >
-            <Pressable
+            <PressableSurface
+              background="scrim"
+              feedback="none"
               onPress={() => setOpen(false)}
-              style={[styles.backdrop, safeAreaStyle, { backgroundColor: theme.overlayScrim }]}
+              style={[styles.backdrop, safeAreaStyle]}
             >
-              <Pressable
+              <PressableSurface
                 accessibilityLabel="프로필 전환"
                 accessibilityViewIsModal
+                feedback="none"
                 onPress={(event) => event.stopPropagation()}
                 style={styles.nativeMenu}
               >
                 {pickerContent}
-              </Pressable>
-            </Pressable>
+              </PressableSurface>
+            </PressableSurface>
           </KeyboardAvoidingView>
-        </Modal>
+        </ModalSheetHost>
       )}
     </View>
   );
@@ -789,12 +753,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     maxWidth: '100%',
   },
-  triggerName: {
-    flexShrink: 1,
-    fontFamily: fontFamilies.ui,
-    fontWeight: '700',
-    ...typography.xl,
-  },
+  triggerName: { flexShrink: 1 },
   chevron: { height: iconSizes[20], position: 'relative', width: iconSizes[20] },
   webMenu: { position: 'absolute', width: 280, zIndex: 30 },
   compactMenuPosition: { left: 72, top: 0 },
@@ -816,28 +775,10 @@ const styles = StyleSheet.create({
   profileCopyWithEditAction: { width: 210 },
   nativeDrawerProfileCopy: { right: 10, width: 'auto' },
   nativeDrawerProfileCopyWithEditAction: { right: 100, width: 'auto' },
-  profileEditTarget: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'absolute',
-    right: 20,
-    width: 72,
-    zIndex: 1,
-  },
-  profileEditVisual: {
-    alignItems: 'center',
-    borderRadius: radii.sm,
-    height: 32,
-    justifyContent: 'center',
-    width: 72,
-  },
-  profileEditLabel: { fontFamily: fontFamilies.ui, fontWeight: '700', ...typography.sm },
-  profileHandle: { fontFamily: fontFamilies.ui, ...typography.sm },
-  emptyProfile: { fontFamily: fontFamilies.ui, marginTop: spacing.sm, ...typography.sm },
+  profileEditAction: { position: 'absolute', right: 20, top: 158, width: 72, zIndex: 1 },
+  emptyProfile: { marginTop: spacing.sm },
   counts: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.sm },
   countLink: { flexDirection: 'row', gap: spacing.sm },
-  count: { fontFamily: fontFamilies.ui, ...typography.sm },
-  countLabel: { fontFamily: fontFamilies.ui, ...typography.sm },
   backdrop: {
     alignItems: 'center',
     flex: 1,
@@ -852,15 +793,13 @@ const styles = StyleSheet.create({
   inputField: { flex: 1, minWidth: 0 },
   input: { flex: 1, minWidth: 0 },
   createButton: { minHeight: 40, minWidth: 72, paddingHorizontal: spacing.md },
-  help: { fontFamily: fontFamilies.ui, paddingHorizontal: spacing.xs, ...typography.xsm },
-  error: { fontFamily: fontFamilies.ui, paddingHorizontal: spacing.xs, ...typography.xsm },
+  help: { paddingHorizontal: spacing.xs },
+  error: { paddingHorizontal: spacing.xs },
   addProfile: {
     alignItems: 'center',
-    borderRadius: 10,
     flexDirection: 'row',
     gap: 10,
     padding: spacing.sm,
   },
   addIcon: { alignItems: 'center', justifyContent: 'center', width: 32 },
-  addLabel: textStyles.uiLabelM,
 });

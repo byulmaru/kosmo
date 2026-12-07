@@ -1,15 +1,19 @@
 import { Link } from 'expo-router';
 import { X } from 'lucide-react-native';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { startWebLoginFromPress } from '@/auth/webLogin';
 import { NavigationLink } from '@/components/shell/NavigationLink';
 import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
-import { useTheme } from '@/theme/ThemeProvider';
-import { borderWidths, breakpoints, fontWeights, space, spacing, textStyles } from '@/theme/tokens';
+import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Separator } from '@/components/ui/Separator';
+import { Surface } from '@/components/ui/Surface';
+import { Text } from '@/components/ui/Text';
+import { breakpoints, space, spacing } from '@/theme/tokens';
 import { getPublicContentInvitationPlacement } from './publicContentInvitationLayout';
-import type { TextStyle, ViewStyle } from 'react-native';
+import type { LayoutStyle, TextLayoutStyle } from '@/theme/layoutStyle';
 
 type Props = {
   onDismiss: () => void;
@@ -24,7 +28,6 @@ export function PublicContentInvitation({
   pinToBottom = false,
   visible,
 }: Props) {
-  const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { height, width } = useWindowDimensions();
   const mobile = width < breakpoints.compact;
@@ -47,11 +50,11 @@ export function PublicContentInvitation({
           position: 'fixed',
           right: placement.right,
           zIndex: 40,
-        } as unknown as ViewStyle)
+        } as unknown as LayoutStyle)
       : styles.flowRoot;
 
   return (
-    <View
+    <Surface
       accessibilityLabel="가입 안내"
       onLayout={(event) => onLayout(event.nativeEvent.layout.height)}
       role="region"
@@ -66,22 +69,18 @@ export function PublicContentInvitation({
               // Keep every control reachable when reflow makes the fixed panel taller than the viewport.
               maxHeight: '100dvh',
               overflowY: 'auto',
-            } as unknown as ViewStyle)
+            } as unknown as LayoutStyle)
           : null,
-        {
-          backgroundColor: theme.backgroundCanvas,
-          borderColor: theme.borderSubtle,
-        },
       ]}
       testID="public-content-invitation"
+      tone="canvas"
     >
+      <Separator style={styles.topSeparator} />
       <View style={styles.content}>
         <View style={styles.header}>
-          <Text
-            style={[textStyles.uiCopyL, styles.invitationText, { color: theme.foregroundPrimary }]}
-          >
+          <Text style={styles.invitationText} variant="copyL">
             {mobile ? null : '지금 가입하고 '}
-            <Text style={styles.emphasis}>취향이 통하는 사람들</Text>
+            <Text variant="labelL">취향이 통하는 사람들</Text>
             {mobile ? '과 함께해요.' : '과 이야기를 나눠보세요.'}
           </Text>
           <IconButton
@@ -90,13 +89,18 @@ export function PublicContentInvitation({
             style={styles.closeButton}
             size={44}
           >
-            <X color={theme.foregroundPrimary} size={18} strokeWidth={2} />
+            <Icon icon={X} size={18} />
           </IconButton>
         </View>
         <View style={styles.actions}>
           <Link asChild href="/login">
-            <Button onPress={startWebLoginFromPress} shape="pill" style={styles.ctaButton}>
-              <Text style={textStyles.uiLabelL}>KOSMO에서 계속하기</Text>
+            <Button
+              onPress={startWebLoginFromPress}
+              shape="pill"
+              size="large"
+              style={styles.ctaButton}
+            >
+              KOSMO에서 계속하기
             </Button>
           </Link>
           <View style={styles.links}>
@@ -106,32 +110,34 @@ export function PublicContentInvitation({
               rel="noopener noreferrer"
               target="_blank"
             >
-              <Pressable accessibilityRole="link" style={styles.textLink}>
-                <Text style={[textStyles.uiCopyS, { color: theme.textSecondary }]}>
+              <PressableSurface accessibilityRole="link" feedback="none" style={styles.textLink}>
+                <Text tone="secondary" variant="copyS">
                   팀 별마루 소개
                 </Text>
-              </Pressable>
+              </PressableSurface>
             </Link>
             <NavigationLink href="/privacy">
-              <Pressable accessibilityRole="link" style={styles.textLink}>
-                <Text style={[textStyles.uiCopyS, styles.emphasis, { color: theme.textSecondary }]}>
+              <PressableSurface accessibilityRole="link" feedback="none" style={styles.textLink}>
+                <Text tone="secondary" variant="labelS">
                   개인정보처리방침
                 </Text>
-              </Pressable>
+              </PressableSurface>
             </NavigationLink>
           </View>
         </View>
       </View>
-    </View>
+    </Surface>
   );
 }
 
 const styles = StyleSheet.create({
+  // 위 구분선은 흐름 밖에 두므로 1px만큼 위 여백을 더해 안쪽 내용 위치와 전체 높이를 그대로 둔다.
   root: {
-    borderTopWidth: borderWidths[1],
+    paddingBottom: space[12],
     paddingHorizontal: spacing.lg,
-    paddingVertical: space[12],
+    paddingTop: space[12] + 1,
   },
+  topSeparator: { left: 0, position: 'absolute', right: 0, top: 0 },
   flowRoot: { position: 'relative', width: '100%' },
   content: { gap: space[8], minWidth: 0 },
   header: { justifyContent: 'center', minHeight: 44, paddingHorizontal: 44 + space[8] },
@@ -142,11 +148,10 @@ const styles = StyleSheet.create({
     textWrap: 'balance',
     width: '100%',
     wordBreak: 'keep-all',
-  } as TextStyle,
-  emphasis: { fontWeight: fontWeights.bold },
+  } as TextLayoutStyle,
   closeButton: { position: 'absolute', right: 0, top: 0 },
   actions: { alignItems: 'stretch', gap: space[8], minWidth: 0 },
-  ctaButton: { minHeight: space[48], width: '100%' },
+  ctaButton: { width: '100%' },
   links: {
     alignItems: 'center',
     flexDirection: 'row',

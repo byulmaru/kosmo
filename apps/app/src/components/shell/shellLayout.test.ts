@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   getProfileEditActionCurrentState,
-  getProfileEditActionTargetMetrics,
   getShellLayout,
   getShellRoutePresentation,
   isNativeDrawerSwipeEnabled,
@@ -13,12 +12,6 @@ import {
 describe('getShellLayout', () => {
   it('keeps native tablets on the mobile shell', () => {
     assert.equal(getShellLayout(false, 1_024), 'mobile');
-  });
-
-  it('maps the Profile summary edit action to each platform input target', () => {
-    assert.deepEqual(getProfileEditActionTargetMetrics('web'), { height: 32, top: 158 });
-    assert.deepEqual(getProfileEditActionTargetMetrics('ios'), { height: 44, top: 152 });
-    assert.deepEqual(getProfileEditActionTargetMetrics('android'), { height: 48, top: 150 });
   });
 
   it('maps the exact Profile edit route to Web and Native current state', () => {

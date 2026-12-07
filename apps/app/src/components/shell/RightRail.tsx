@@ -1,9 +1,10 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { graphql, useFragment } from 'react-relay';
 import { PostComposerHost } from '@/components/post/PostComposerHost';
 import { SupportAcknowledgement } from '@/components/SupportAcknowledgement';
-import { useTheme } from '@/theme/ThemeProvider';
-import { fontFamilies, fontWeights, spacing, typography } from '@/theme/tokens';
+import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Text } from '@/components/ui/Text';
+import { spacing } from '@/theme/tokens';
 import { NavigationLink } from './NavigationLink';
 import type { RefObject } from 'react';
 import type { PostComposerHostCloseReason } from '@/components/post/PostComposerHost';
@@ -63,32 +64,26 @@ export function RightRail({
 }
 
 export function RightRailFooter() {
-  const theme = useTheme();
-
   return (
     <View style={styles.footer}>
       <View style={styles.footerLinks}>
         <NavigationLink href="/privacy">
-          <Pressable
+          <PressableSurface
             accessibilityLabel="개인정보 처리방침"
             accessibilityRole="link"
+            feedback="none"
             style={styles.privacyLink}
           >
-            <Text
-              style={[
-                styles.footerText,
-                { color: theme.textSecondary, fontWeight: fontWeights.bold },
-              ]}
-            >
+            <Text tone="secondary" variant="labelS">
               개인정보 처리방침
             </Text>
-          </Pressable>
+          </PressableSurface>
         </NavigationLink>
         {/* PROD-764: 표시 tag 공급 방식을 결정할 때 버전 표시를 복원한다. */}
-        {/* <Text aria-hidden style={[styles.footerText, { color: theme.textSecondary }]}> */}
+        {/* <Text aria-hidden tone="secondary" variant="labelS"> */}
         {/*   · */}
         {/* </Text> */}
-        {/* <Text style={[styles.footerText, styles.versionText, { color: theme.textSecondary }]}> */}
+        {/* <Text tone="secondary" variant="copyS"> */}
         {/*   버전: {getBuildVersionLabel(process.env.EXPO_PUBLIC_RELEASE_TAG)} */}
         {/* </Text> */}
       </View>
@@ -115,5 +110,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     minHeight: 32,
   },
-  footerText: { fontFamily: fontFamilies.ui, ...typography.xsm },
 });

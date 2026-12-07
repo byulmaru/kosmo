@@ -26,9 +26,7 @@ mockModule('expo-router', {
 });
 mockModule('react-native', {
   Platform: { OS: 'web' },
-  Pressable: 'Pressable',
   StyleSheet: { create: <T>(styles: T) => styles },
-  Text: 'Text',
   View: 'View',
   useWindowDimensions: () => viewport,
 });
@@ -36,23 +34,16 @@ mockModule('react-native-safe-area-context', {
   useSafeAreaInsets: () => ({ bottom: 24, left: 0, right: 0, top: 0 }),
 });
 mockModule(require.resolve('lucide-react-native'), { X: 'X' });
-mockModule('@/theme/ThemeProvider', {
-  useTheme: () => ({
-    backgroundCanvas: '#fff',
-    borderSubtle: '#ddd',
-    foregroundPrimary: '#111',
-    textSecondary: '#555',
-  }),
-});
 mockModule('@/theme/tokens', {
-  borderWidths: { 1: 1 },
   breakpoints: { compact: 768, full: 1280 },
-  fontWeights: { bold: '700' },
-  radius: { 12: 12, full: 999 },
   space: { 8: 8, 12: 12, 16: 16, 48: 48 },
   spacing: { lg: 24, md: 16, sm: 8 },
-  textStyles: { uiCopyL: {}, uiCopyM: {}, uiCopyS: {}, uiLabelL: {}, uiLabelM: {} },
 });
+mockModule('@/components/ui/Icon', { Icon: 'Icon' });
+mockModule('@/components/ui/PressableSurface', { PressableSurface: 'PressableSurface' });
+mockModule('@/components/ui/Separator', { Separator: 'Separator' });
+mockModule('@/components/ui/Surface', { Surface: 'Surface' });
+mockModule('@/components/ui/Text', { Text: 'Text' });
 mockModule('@/components/shell/NavigationLink', {
   NavigationLink: ({ children, ...props }: { children?: unknown; [key: string]: unknown }) =>
     createElement('NavigationLink', props, children as never),
@@ -136,6 +127,7 @@ describe('PublicContentInvitation', () => {
     const mainLink = view.root.findAllByType('Link' as never)[0];
 
     assert.equal(mainLink?.props.href, '/login');
+    assert.equal(view.root.findByType('Button' as never).props.size, 'large');
     await act(async () => {
       view.root.findByType('Button' as never).props.onPress({ nativeEvent: { button: 0 } });
     });

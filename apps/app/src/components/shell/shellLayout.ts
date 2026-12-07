@@ -1,16 +1,5 @@
 import { breakpoints } from '@/theme/tokens';
 
-export function getProfileEditActionTargetMetrics(platform: string) {
-  if (platform === 'ios') {
-    return { height: 44, top: 152 } as const;
-  }
-  if (platform === 'android') {
-    return { height: 48, top: 150 } as const;
-  }
-
-  return { height: 32, top: 158 } as const;
-}
-
 export function getProfileEditActionCurrentState(pathname: string) {
   const selected = pathname === '/profile-edit';
 

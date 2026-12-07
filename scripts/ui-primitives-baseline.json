@@ -266,44 +266,6 @@
       "raw-primitive": 6,
       "visual-style": 19,
       "raw-icon": 2
-    },
-    "apps/app/src/components/shell/MobileWebRouteChrome.tsx": {
-      "visual-style": 1
-    },
-    "apps/app/src/components/shell/MobileWebRouteMenu.tsx": {
-      "visual-style": 2
-    },
-    "apps/app/src/components/shell/NavigationDrawerTrigger.tsx": {
-      "raw-icon": 1
-    },
-    "apps/app/src/components/shell/ProfileSwitcher.tsx": {
-      "visual-style": 32,
-      "raw-primitive": 21,
-      "raw-icon": 4
-    },
-    "apps/app/src/components/shell/ProfileSwitcherTarget.tsx": {
-      "raw-primitive": 6,
-      "visual-style": 12,
-      "raw-icon": 3
-    },
-    "apps/app/src/components/shell/PublicContentInvitation.tsx": {
-      "visual-style": 7,
-      "raw-primitive": 7,
-      "raw-icon": 1
-    },
-    "apps/app/src/components/shell/RightRail.tsx": {
-      "raw-primitive": 2,
-      "visual-style": 3
-    },
-    "apps/app/src/components/shell/ShellNavigationDrawer.tsx": {
-      "raw-primitive": 2,
-      "visual-style": 6
-    },
-    "apps/app/src/components/shell/SidebarNavigation.tsx": {
-      "visual-style": 3
-    },
-    "apps/app/src/components/shell/UniversalShell.tsx": {
-      "visual-style": 6
     }
   }
 }

@@ -1,12 +1,11 @@
 import { Menu } from 'lucide-react-native';
 import { StyleSheet } from 'react-native';
+import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
-import { useTheme } from '@/theme/ThemeProvider';
 import { useShellChrome } from './ShellChromeContext';
 
 export function NavigationDrawerTrigger() {
   const shellChrome = useShellChrome();
-  const theme = useTheme();
 
   return (
     <IconButton
@@ -18,7 +17,7 @@ export function NavigationDrawerTrigger() {
       style={styles.button}
       size={44}
     >
-      <Menu color={theme.foregroundPrimary} size={24} strokeWidth={2} />
+      <Icon icon={Menu} size={24} />
     </IconButton>
   );
 }

@@ -1,7 +1,7 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { ViewStyle } from 'react-native';
+import type { LayoutStyle } from '@/theme/layoutStyle';
 
-export function useSafeAreaPadding(padding = 0): ViewStyle {
+export function useSafeAreaPadding(padding = 0): LayoutStyle {
   const insets = useSafeAreaInsets();
 
   return {

@@ -203,7 +203,7 @@ Figma의 [`08 Component Usage Mapping`](https://www.figma.com/design/Erj975S6vVP
 | `more` / `More`                      | `color/action/link/base`                                                 | 실제 클릭 가능한 본문 링크일 때만 이관                                 |
 | raw modal backdrop                   | `color/overlay/scrim`                                                    | fullscreen media는 예외 유지                                           |
 
-Repost는 `color/action/repost/base`, Reaction은 `color/action/reaction/base`로 승인되었다. Bookmark, Medal과 profile gradient는 제품 의미가 승인될 때까지 기존 표현을 유지하고 component contract 후보로 기록한다.
+Repost는 `color/action/repost/base`, Reaction은 `color/action/reaction/base`로 승인되었다. Bookmark와 Medal은 제품 의미가 승인될 때까지 기존 표현을 유지하고 component contract 후보로 기록한다. profile 대표 이미지가 없을 때의 배경은 CSS gradient 대신 정적 이미지 `apps/app/assets/profile/profile-cover-fallback.png`(이전 gradient와 blur를 그대로 렌더한 320x104, 3배 밀도)이고 모든 플랫폼에서 같은 이미지를 쓴다.
 
 ### 이관 소유권
 
@@ -218,25 +218,25 @@ Repost는 `color/action/repost/base`, Reaction은 `color/action/reaction/base`�
 
 - **DSN-21 feed plane slice:** 셸의 root·중앙 평면, `PageHeader`, 북마크 목록, 게시글 목록과 목록 행, 게시글 레이아웃, 게시글 thread 레이아웃, Quote Source preview의 legacy background·card·border·divider를 분리한다. Route·header·loading·empty host와 연속 feed는 canvas, 게시글 목록 행과 게시글 레이아웃의 바깥 표면은 명시적 canvas + `border/subtle`, 내부 preview는 `background/surface` + `border/default`를 사용하며 feed·row에는 elevated를 사용하지 않는다.
 
-| 사용처                                                                              | 현재 표현                                                                 | 판정             | 목표 token·규칙                                                                              | 후속 소유                                   |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ---------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| semantic token과 테마 전환                                                          | Production semantic Light/Dark; 앱 테마 preference 기본값은 `시스템`      | 완료·호환        | legacy flat 이름은 DSN-21 사용처 이관 동안만 호환 alias로 유지                               | DSN-19 완료, alias 제거는 DSN-21 이후       |
-| Native 시스템 테마 설정                                                             | OS Light/Dark를 따르는 설정                                               | Native 검증 대기 | Native 재빌드 후 OS Light/Dark가 `시스템`이 해석한 테마에 반영되는지 검증                    | PROD-812                                    |
-| 공용 elevation                                                                      | 이름 있는 Light/Dark elevation과 폐기 예정 raw fallback                   | 완료·호환        | 공용 컴포넌트는 이름 있는 elevation을 사용하고 기존 route·화면 사용처만 fallback 유지        | DSN-19 완료, fallback 제거는 DSN-21 이후    |
-| `SidebarNavigation`, `ProfileSwitcher`                                              | Primary icon과 ProfileSwitcher 편집 action의 semantic foreground          | 완료             | `color/action/primary/on-base`                                                               | DSN-21                                      |
-| Post 미디어 Viewer                                                                  | fixed black/white, black 70% overlay, semantic Danger retry Toast         | 예외             | Fullscreen fixed-black surface·70% overlay와 공용 Danger Toast 유지                          | DSN-21 예외 검증                            |
-| Composer 미디어 control, 프로필 편집 이미지 필드                                    | semantic fixed black/white와 scrim으로 media mask 구성                    | 예외             | theme 전환과 무관한 fixed black/white 유지                                                   | DSN-21                                      |
-| `ProfileSwitcher`                                                                   | raw neutral 프로필 gradient                                               | 후속             | 제품 의미 승인 전 유지, profile component token 후보                                         | DSN-21 또는 연결된 Product 이슈             |
-| Post 작성기, 게시글 삭제 확인, 피드백 overlay, 답글 작성 surface, `ProfileSwitcher` | `elevation.floating` / `elevation.overlay`                                | 완료 (PROD-750)  | Anchored Web menu·popover는 `elevation.floating`, modal·Native surface는 `elevation.overlay` | PROD-750                                    |
-| Unread dot, `BottomTabBar`, `SidebarNavigation`                                     | unread glyph는 legacy `accent` 유지; 알림 목록 행은 semantic Primary 사용 | 후속             | unread 전용 semantic 역할 승인 전 legacy 표현 유지                                           | DSN-21; 제품 의미 결정 시 Product 이슈 연결 |
-| Post Action Bar                                                                     | Repost·Reaction 등 제품 action 의미색                                     | 부분 완료        | Repost는 `color/action/repost/base`, Reaction은 `color/action/reaction/base`; Bookmark 후속  | PROD-866; Bookmark는 연결된 Product 이슈    |
+| 사용처                                                                              | 현재 표현                                                                      | 판정             | 목표 token·규칙                                                                                   | 후속 소유                                   |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ---------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| semantic token과 테마 전환                                                          | Production semantic Light/Dark; 앱 테마 preference 기본값은 `시스템`           | 완료·호환        | legacy flat 이름은 DSN-21 사용처 이관 동안만 호환 alias로 유지                                    | DSN-19 완료, alias 제거는 DSN-21 이후       |
+| Native 시스템 테마 설정                                                             | OS Light/Dark를 따르는 설정                                                    | Native 검증 대기 | Native 재빌드 후 OS Light/Dark가 `시스템`이 해석한 테마에 반영되는지 검증                         | PROD-812                                    |
+| 공용 elevation                                                                      | 이름 있는 Light/Dark elevation과 폐기 예정 raw fallback                        | 완료·호환        | 공용 컴포넌트는 이름 있는 elevation을 사용하고 기존 route·화면 사용처만 fallback 유지             | DSN-19 완료, fallback 제거는 DSN-21 이후    |
+| `SidebarNavigation`, `ProfileSwitcher`                                              | Primary icon과 ProfileSwitcher 편집 action의 semantic foreground               | 완료             | `color/action/primary/on-base`                                                                    | DSN-21                                      |
+| Post 미디어 Viewer                                                                  | fixed black/white, black 70% overlay, semantic Danger retry Toast              | 예외             | Fullscreen fixed-black surface·70% overlay와 공용 Danger Toast 유지                               | DSN-21 예외 검증                            |
+| Composer 미디어 control, 프로필 편집 이미지 필드                                    | semantic fixed black/white와 scrim으로 media mask 구성                         | 예외             | theme 전환과 무관한 fixed black/white 유지                                                        | DSN-21                                      |
+| `ProfileSwitcher`                                                                   | profile 대표 이미지 fallback 정적 이미지(기존 neutral gradient를 렌더한 asset) | 후속             | 제품 의미 승인 전 유지, 색은 asset에 고정되어 theme을 따르지 않는다. profile component token 후보 | DSN-21 또는 연결된 Product 이슈             |
+| Post 작성기, 게시글 삭제 확인, 피드백 overlay, 답글 작성 surface, `ProfileSwitcher` | `elevation.floating` / `elevation.overlay`                                     | 완료 (PROD-750)  | Anchored Web menu·popover는 `elevation.floating`, modal·Native surface는 `elevation.overlay`      | PROD-750                                    |
+| Unread dot, `BottomTabBar`, `SidebarNavigation`                                     | unread glyph는 legacy `accent` 유지; 알림 목록 행은 semantic Primary 사용      | 후속             | unread 전용 semantic 역할 승인 전 legacy 표현 유지                                                | DSN-21; 제품 의미 결정 시 Product 이슈 연결 |
+| Post Action Bar                                                                     | Repost·Reaction 등 제품 action 의미색                                          | 부분 완료        | Repost는 `color/action/repost/base`, Reaction은 `color/action/reaction/base`; Bookmark 후속       | PROD-866; Bookmark는 연결된 Product 이슈    |
 
 PROD-750 scrim 이관 대상은 공용 `color/overlay/scrim`을 공통 backdrop으로 사용한다. 이름 있는 elevation 이관 대상은 기존 raw·legacy shadow가 있던 Post 작성기, 게시글 삭제 확인, 피드백 overlay, 답글 작성 surface, `ProfileSwitcher`이며, anchored Web menu·popover는 `elevation.floating`, modal·Native surface는 `elevation.overlay`를 사용한다. 프로필 편집 이탈 확인은 기존 raw shadow가 없어 scrim만 이관했다. 셸 drawer는 DSN-21에서 이미 공용 scrim과 `elevation.overlay`를 사용한다. `ProfileSwitcher`의 아바타 그림자는 프로필 이미지의 깊이 표현이므로 유지하고, Post 미디어 Viewer의 fixed black/white와 fullscreen overlay는 테마 종속 표준 scrim·elevation에서 제외되는 예외다. 과거 PROD-750에서 scrim을 이관한 반응 프로필 modal은 PROD-938의 전용 route 교체로 삭제되어 현재 inventory에서 제외한다.
 
 - Scrim 적용 대상: 게시글 삭제 확인, Post 작성기, 프로필 편집 이탈 확인, 피드백 overlay, 답글 작성 surface, `ProfileSwitcher`.
 - Elevation 적용 대상: Post 작성기, 게시글 삭제 확인, 피드백 overlay, 답글 작성 surface, `ProfileSwitcher`.
 
-PROD-812는 남은 neutral legacy alias를 같은 mode의 semantic canvas·surface·foreground·border·selected·focus·danger 역할에 연결한다. 일반 card는 surface를 쓰고 modal·popover는 elevated를 명시한다. Native 전체 화면 Composer는 canvas를 사용한다. 아직 제품 의미가 확정되지 않은 unread·Bookmark·profile gradient 예외는 유지한다.
+PROD-812는 남은 neutral legacy alias를 같은 mode의 semantic canvas·surface·foreground·border·selected·focus·danger 역할에 연결한다. 일반 card는 surface를 쓰고 modal·popover는 elevated를 명시한다. Native 전체 화면 Composer는 canvas를 사용한다. 아직 제품 의미가 확정되지 않은 unread·Bookmark·profile cover fallback 이미지 예외는 유지한다.
 
 ## Runtime theme 전략
 
@@ -254,6 +254,6 @@ Figma와 semantic contract는 Light/Dark를 모두 production 값으로 제공�
 - Fullscreen media의 fixed black/white는 허용한다.
 - Post 미디어 Viewer는 DSN-63 계약의 black 70% fullscreen media overlay를 사용하며 표준 black 45% scrim으로 통일하지 않는다. Control의 fixed-white glyph·dark halo와 transient Hover·Pressed layer를 유지하고 persistent circle은 사용하지 않는다.
 - Repost와 Reaction은 승인된 action semantic을 사용한다. Bookmark 의미색은 제품 의미 승인 전 변경하지 않는다.
-- Medal과 profile gradient는 component token 후보이며 raw gradient의 일반 사용 근거가 아니다.
+- Medal과 profile cover fallback 이미지는 component token 후보이며 raw gradient나 고정 색 이미지의 일반 사용 근거가 아니다.
 - 신규 raw color, gradient와 backdrop 추가는 금지한다. semantic token이 없으면 계약을 먼저 갱신하거나 예외를 문서화한다.
 - `[Legacy] Color`에 새 binding을 추가하지 않는다.
