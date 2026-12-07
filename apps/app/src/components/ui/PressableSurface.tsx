@@ -138,6 +138,10 @@ export function PressableSurface({
               outlineWidth: borderWidths[2],
             } as unknown as ViewStyle)
           : undefined,
+        // 배경으로 포커스를 보일 때는 브라우저 기본 포커스 테두리를 끈다.
+        backgroundFocused
+          ? ({ outlineStyle: 'none', outlineWidth: 0 } as unknown as ViewStyle)
+          : undefined,
       ]}
       {...(web
         ? ({ onPointerDown: () => setFocusVisible(false) } as WebPressableProps)
