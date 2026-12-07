@@ -111,6 +111,7 @@ export function ProfileSwitcherTarget({
         accessibilityState={{ disabled, expanded: open }}
         disabled={disabled}
         disabledAppearance="dim"
+        focusIndicator="background"
         onPress={() => onOpenChange(!open)}
         radius={compact ? 'full' : 8}
         style={[
