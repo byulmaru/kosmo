@@ -1,13 +1,16 @@
 import { Ellipsis } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { PostDetailBackground } from '@/components/post/PostDetailBackground';
 import { NavigationLink } from '@/components/shell/NavigationLink';
+import { Emoji } from '@/components/ui/Emoji';
+import { Icon } from '@/components/ui/Icon';
 import { INTERACTION_TARGET_SIZE } from '@/components/ui/interactionTarget';
 import { PressableSurface } from '@/components/ui/PressableSurface';
 import { StateView } from '@/components/ui/StateView';
-import { useTheme } from '@/theme/ThemeProvider';
-import { fontFamilies, radii, spacing } from '@/theme/tokens';
+import { Surface } from '@/components/ui/Surface';
+import { Text } from '@/components/ui/Text';
+import { spacing } from '@/theme/tokens';
 import { getReactionSummaryLayout } from './reactionSummaryLayout';
 import type { Href } from 'expo-router';
 import type React from 'react';
@@ -56,7 +59,6 @@ export function ReactionSummary({
   peopleHref,
   selectedTypeIds = [],
 }: ReactionSummaryProps): React.ReactElement | null {
-  const theme = useTheme();
   const [containerWidth, setContainerWidth] = useState<number | null>(null);
   const [entryWidths, setEntryWidths] = useState<Record<string, number>>({});
   const [ellipsisWidth, setEllipsisWidth] = useState<number | null>(null);
@@ -146,9 +148,9 @@ export function ReactionSummary({
         style={[styles.moreControl, overflow ? undefined : styles.ellipsisControl]}
       >
         {overflow ? (
-          <Text style={[styles.moreLabel, { color: theme.text }]}>+{hiddenCount}</Text>
+          <Text variant="labelM">+{hiddenCount}</Text>
         ) : (
-          <Ellipsis color={theme.text} size={20} strokeWidth={2} />
+          <Icon icon={Ellipsis} size={20} />
         )}
       </PressableSurface>
     );
@@ -192,8 +194,8 @@ export function ReactionSummary({
                 accessibilityState={{ busy: pending, disabled: entryDisabled, selected }}
                 aria-busy={pending}
                 aria-pressed={selected}
-                background="surface"
-                border="default"
+                background={selected ? 'selected' : 'surface'}
+                border={selected ? 'selected' : 'default'}
                 disabled={entryDisabled}
                 disabledAppearance={selected ? 'none' : 'dim'}
                 key={`${entry.type}-${index}`}
@@ -201,25 +203,8 @@ export function ReactionSummary({
                 radius={12}
                 style={styles.entry}
               >
-                {({ hovered, pressed }) => (
-                  <>
-                    {selected ? (
-                      <View
-                        style={[
-                          styles.entrySelectedBackground,
-                          {
-                            backgroundColor:
-                              pressed || hovered ? theme.primaryHover : theme.primary,
-                            opacity: 0.7,
-                          },
-                        ]}
-                        testID="reaction-summary-selected-background"
-                      />
-                    ) : null}
-                    <Text style={[styles.entryEmoji, { color: theme.text }]}>{entry.type}</Text>
-                    <Text style={[styles.entryCount, { color: theme.text }]}>{entry.count}</Text>
-                  </>
-                )}
+                <Emoji size={20}>{entry.type}</Emoji>
+                <Text variant="labelM">{entry.count}</Text>
               </PressableSurface>
             );
           })}
@@ -244,29 +229,35 @@ export function ReactionSummary({
           style={styles.measurementLayer}
         >
           {currentEntries.map((entry, index) => (
-            <View
+            <Surface
+              border="default"
               key={`measure-${entry.type}-${index}`}
               onLayout={onEntryLayout(entryKeys[index]!)}
-              style={[styles.entry, styles.chipChrome]}
+              radius={12}
+              style={styles.entry}
             >
-              <Text style={[styles.entryEmoji, { color: theme.text }]}>{entry.type}</Text>
-              <Text style={[styles.entryCount, { color: theme.text }]}>{entry.count}</Text>
-            </View>
+              <Emoji size={20}>{entry.type}</Emoji>
+              <Text variant="labelM">{entry.count}</Text>
+            </Surface>
           ))}
-          <View
+          <Surface
+            border="default"
             onLayout={(event) => recordWidth(event.nativeEvent.layout.width, setEllipsisWidth)}
-            style={[styles.moreControl, styles.chipChrome, styles.ellipsisControl]}
+            radius={12}
+            style={[styles.moreControl, styles.ellipsisControl]}
           >
-            <Ellipsis color={theme.text} size={20} strokeWidth={2} />
-          </View>
+            <Icon icon={Ellipsis} size={20} />
+          </Surface>
           {currentEntries.map((_, index) => (
-            <View
+            <Surface
+              border="default"
               key={`measure-overflow-${index + 1}`}
               onLayout={onOverflowLayout(index + 1)}
-              style={[styles.moreControl, styles.chipChrome]}
+              radius={12}
+              style={styles.moreControl}
             >
-              <Text style={[styles.moreLabel, { color: theme.text }]}>+{index + 1}</Text>
-            </View>
+              <Text variant="labelM">+{index + 1}</Text>
+            </Surface>
           ))}
         </View>
       ) : null}
@@ -285,8 +276,6 @@ const styles = StyleSheet.create({
   // Clip the gap when the controls leave less than 4px; never reserve width from them.
   trailingSpace: { alignSelf: 'stretch', flex: 1, minWidth: 0, overflow: 'hidden' },
   detailBackground: { flex: 1, marginLeft: spacing.xs },
-  // 측정용 View에만 쓴다. 실제 칩의 테두리와 모서리는 PressableSurface가 같은 값으로 그린다.
-  chipChrome: { borderRadius: radii.md, borderWidth: 1 },
   entry: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -295,29 +284,13 @@ const styles = StyleSheet.create({
     height: INTERACTION_TARGET_SIZE,
     justifyContent: 'center',
     paddingHorizontal: spacing.sm,
-    position: 'relative',
   },
-  entrySelectedBackground: {
-    borderRadius: radii.md,
-    bottom: 0,
-    left: 0,
-    pointerEvents: 'none',
-    position: 'absolute',
-    right: 0,
-    top: 0,
-  },
-  entryCount: {
-    fontFamily: fontFamilies.ui,
-    fontSize: 14,
-    fontWeight: '700',
-    lineHeight: 20,
-  },
-  entryEmoji: { fontSize: 20, lineHeight: 24 },
   ellipsisControl: { width: INTERACTION_TARGET_SIZE },
+  // opacity는 시각 키라 쓸 수 없어서 높이 0인 잘리는 상자로 가린다. 자식 너비는 그대로 측정된다.
   measurementLayer: {
     flexDirection: 'row',
+    height: 0,
     left: 0,
-    opacity: 0,
     overflow: 'hidden',
     pointerEvents: 'none',
     position: 'absolute',
@@ -332,11 +305,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     minWidth: INTERACTION_TARGET_SIZE,
     paddingHorizontal: spacing.sm,
-  },
-  moreLabel: {
-    fontFamily: fontFamilies.ui,
-    fontSize: 14,
-    fontWeight: '700',
-    lineHeight: 20,
   },
 });

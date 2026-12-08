@@ -1,18 +1,14 @@
 import { Search } from 'lucide-react-native';
 import { useEffect, useRef } from 'react';
-import {
-  FlatList,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { FlatList, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { BottomSheetSurface } from '@/components/ui/BottomSheetSurface';
-import { useElevation, useTheme } from '@/theme/ThemeProvider';
-import { borderWidths, breakpoints, iconSizes, radius, space, textStyles } from '@/theme/tokens';
+import { Emoji } from '@/components/ui/Emoji';
+import { Icon } from '@/components/ui/Icon';
+import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Surface } from '@/components/ui/Surface';
+import { Text } from '@/components/ui/Text';
+import { TextInput } from '@/components/ui/TextInput';
+import { borderWidths, breakpoints, space, textStyles } from '@/theme/tokens';
 import { getMobileReactionGridLayout } from './reactionGridLayout';
 import { ReactionPendingSpinner } from './ReactionPendingSpinner';
 import type React from 'react';
@@ -57,8 +53,6 @@ export function FullReactionPicker({
   loading = false,
   webHeight,
 }: FullReactionPickerProps): React.ReactElement {
-  const theme = useTheme();
-  const elevation = useElevation();
   const { height: viewportHeight, width: viewportWidth, fontScale } = useWindowDimensions();
   const mobile = presentation === 'mobile';
   const compactWeb = !mobile && viewportWidth < breakpoints.compact;
@@ -136,29 +130,16 @@ export function FullReactionPicker({
     ownerDocument.addEventListener('keyup', onKeyUp, true);
     return () => ownerDocument.removeEventListener('keyup', onKeyUp, true);
   }, [mobile, onClose]);
-  const picker = (
-    <View
-      accessibilityLabel="반응 선택"
-      onAccessibilityEscape={onClose}
-      ref={pickerRef}
-      role={!mobile && Platform.OS === 'web' ? 'dialog' : undefined}
-      style={[
-        mobile ? styles.mobileSheetContent : styles.webDialog,
-        !mobile && elevation.overlay,
-        !mobile && {
-          height:
-            webHeight ??
-            Math.min(compactWeb ? 420 : 624, Math.max(0, viewportHeight - 2 * space[8])),
-          maxWidth: compactWeb ? 288 : 360,
-        },
-        !mobile && { backgroundColor: theme.backgroundElevated, borderColor: theme.borderDefault },
-      ]}
-    >
+  const pickerProps = {
+    accessibilityLabel: '반응 선택',
+    onAccessibilityEscape: onClose,
+    ref: pickerRef,
+    role: !mobile && Platform.OS === 'web' ? ('dialog' as const) : undefined,
+  };
+  const pickerContent = (
+    <>
       {mobile ? (
-        <Text
-          accessibilityRole="header"
-          style={[styles.mobileTitle, { color: theme.foregroundPrimary }]}
-        >
+        <Text accessibilityRole="header" style={styles.mobileTitle} variant="labelL">
           반응 선택
         </Text>
       ) : null}
@@ -178,10 +159,8 @@ export function FullReactionPicker({
         </View>
       ) : state === 'empty' ? (
         <View accessibilityLiveRegion="polite" style={styles.state}>
-          <Text style={[styles.emptyTitle, { color: theme.foregroundPrimary }]}>
-            검색 결과가 없어요
-          </Text>
-          <Text style={[styles.emptyDescription, { color: theme.foregroundSecondary }]}>
+          <Text variant="labelL">검색 결과가 없어요</Text>
+          <Text tone="secondary" variant="copyM">
             다른 이름이나 이모지로 검색해 보세요.
           </Text>
         </View>
@@ -203,13 +182,7 @@ export function FullReactionPicker({
           maxToRenderPerBatch={8}
           renderItem={({ item, index }) =>
             item.kind === 'count' ? (
-              <Text
-                style={[
-                  styles.resultCount,
-                  styles.resultCountSpacing,
-                  { color: theme.foregroundSecondary },
-                ]}
-              >
+              <Text style={styles.resultCountSpacing} tone="secondary" variant="copyS">
                 ‘{item.query}’ 검색 결과 {item.count}개
               </Text>
             ) : item.kind === 'heading' ? (
@@ -217,10 +190,7 @@ export function FullReactionPicker({
                 style={[styles.sectionHeading, item.sectionIndex > 0 && styles.sectionSpacing]}
                 testID={`full-reaction-section-${item.sectionId}`}
               >
-                <Text
-                  accessibilityRole="header"
-                  style={[styles.sectionTitle, { color: theme.foregroundPrimary }]}
-                >
+                <Text accessibilityRole="header" variant="labelM">
                   {item.title}
                 </Text>
               </View>
@@ -254,7 +224,31 @@ export function FullReactionPicker({
           windowSize={Platform.OS === 'web' ? 100 : 5}
         />
       )}
+    </>
+  );
+  const picker = mobile ? (
+    <View {...pickerProps} style={styles.mobileSheetContent}>
+      {pickerContent}
     </View>
+  ) : (
+    <Surface
+      {...pickerProps}
+      border="default"
+      elevation="overlay"
+      radius={16}
+      style={[
+        styles.webDialog,
+        {
+          height:
+            webHeight ??
+            Math.min(compactWeb ? 420 : 624, Math.max(0, viewportHeight - 2 * space[8])),
+          maxWidth: compactWeb ? 288 : 360,
+        },
+      ]}
+      tone="elevated"
+    >
+      {pickerContent}
+    </Surface>
   );
 
   return mobile ? (
@@ -262,7 +256,6 @@ export function FullReactionPicker({
       handleTestID="full-reaction-picker-drag-handle"
       initialHeight={state === 'browse' ? 480 : 720}
       onClose={onClose}
-      style={styles.mobileSheetSurface}
       testID="full-reaction-picker-sheet"
     >
       {picker}
@@ -273,15 +266,9 @@ export function FullReactionPicker({
 }
 
 function SearchField({ onChange, value }: { onChange: (value: string) => void; value: string }) {
-  const theme = useTheme();
   return (
-    <View
-      style={[
-        styles.search,
-        { backgroundColor: theme.backgroundSurface, borderColor: theme.borderDefault },
-      ]}
-    >
-      <Search color={theme.foregroundSecondary} size={iconSizes[20]} strokeWidth={2} />
+    <Surface border="default" radius={12} style={styles.search} tone="surface">
+      <Icon icon={Search} size={20} tone="secondary" />
       <TextInput
         accessibilityLabel="반응 검색"
         autoCapitalize="none"
@@ -289,12 +276,13 @@ function SearchField({ onChange, value }: { onChange: (value: string) => void; v
         autoFocus={Platform.OS === 'web'}
         onChangeText={onChange}
         placeholder="반응 검색"
-        placeholderTextColor={theme.foregroundMuted}
         role={Platform.OS === 'web' ? 'searchbox' : undefined}
-        style={[styles.searchInput, { color: theme.foregroundPrimary }]}
+        style={styles.searchInput}
         value={value}
+        // Keep focused Web inputs at 16px to avoid iPhone browser auto-zoom.
+        variant={Platform.OS === 'web' ? 'copyL' : 'copyM'}
       />
-    </View>
+    </Surface>
   );
 }
 
@@ -360,7 +348,6 @@ function ReactionGridRow({
   pendingValues: ReadonlyArray<string>;
   errorValues: ReadonlyArray<string>;
 }) {
-  const theme = useTheme();
   return (
     <View
       style={[
@@ -382,48 +369,44 @@ function ReactionGridRow({
           : pending
             ? `${option.label} 반응, 처리 중 ${option.emoji}`
             : `${option.label} ${option.emoji}`;
-        return (
-          <Pressable
+        const button = (
+          <PressableSurface
             accessibilityLabel={accessibilityLabel}
             accessibilityRole="button"
             accessibilityState={{ busy: pending, disabled: pending, selected }}
             aria-busy={pending}
             aria-pressed={selected}
+            background={selected ? 'selected' : undefined}
+            border={selected ? 'selected' : undefined}
             disabled={pending}
-            key={option.id}
+            disabledAppearance="none"
+            // 보이는 칸이 눌림 영역보다 2px씩 작아서 터치 영역을 같은 만큼 되돌린다.
+            hitSlop={mobile ? 2 : undefined}
+            key={mobile ? undefined : option.id}
             onPress={() => onSelect(option)}
-            style={
-              mobile
-                ? [styles.mobileReactionTarget, { height: targetSize, width: targetSize }]
-                : styles.webReactionTarget
-            }
+            radius={12}
+            style={[
+              styles.reaction,
+              mobile ? { height: targetSize - 4, width: targetSize - 4 } : styles.webReaction,
+            ]}
           >
-            {(state) => (
-              <View
-                style={[
-                  styles.reaction,
-                  mobile ? { height: targetSize - 4, width: targetSize - 4 } : styles.webReaction,
-                  {
-                    backgroundColor: selected
-                      ? theme.stateSelectedSurface
-                      : state.pressed
-                        ? theme.statePressed
-                        : Platform.OS === 'web' && Boolean((state as { hovered?: boolean }).hovered)
-                          ? theme.stateHover
-                          : 'transparent',
-                    borderColor: selected ? theme.stateSelectedBorder : 'transparent',
-                  },
-                ]}
-              >
-                <Text style={mobile ? styles.mobileEmoji : styles.webEmoji}>{option.emoji}</Text>
-                {pending ? (
-                  <View accessibilityElementsHidden aria-hidden style={styles.pendingOverlay}>
-                    <ReactionPendingSpinner />
-                  </View>
-                ) : null}
+            <Emoji size={mobile ? 24 : 20}>{option.emoji}</Emoji>
+            {pending ? (
+              <View accessibilityElementsHidden aria-hidden style={styles.pendingOverlay}>
+                <ReactionPendingSpinner />
               </View>
-            )}
-          </Pressable>
+            ) : null}
+          </PressableSurface>
+        );
+        return mobile ? (
+          <View
+            key={option.id}
+            style={[styles.mobileReactionTarget, { height: targetSize, width: targetSize }]}
+          >
+            {button}
+          </View>
+        ) : (
+          button
         );
       })}
       {!mobile && sectionId === 'quick'
@@ -441,9 +424,6 @@ function ReactionGridRow({
 }
 
 const styles = StyleSheet.create({
-  emptyDescription: textStyles.uiCopyM,
-  emptyTitle: textStyles.uiLabelL,
-  mobileEmoji: { fontSize: 24, lineHeight: 32, textAlign: 'center' },
   fullGridRow: { justifyContent: 'space-between' },
   gridRow: { flexDirection: 'row' },
   mobileReactionTarget: { alignItems: 'center', justifyContent: 'center' },
@@ -455,12 +435,8 @@ const styles = StyleSheet.create({
     paddingTop: space[12],
     width: '100%',
   },
-  mobileSheetSurface: {
-    borderTopLeftRadius: radius[24],
-    borderTopRightRadius: radius[24],
-  },
   mobileSpinner: { transform: [{ scale: 1.5 }] },
-  mobileTitle: { textAlign: 'left', ...textStyles.uiLabelL },
+  mobileTitle: { textAlign: 'left' },
   partialGridRow: { justifyContent: 'flex-start' },
   pendingOverlay: {
     alignItems: 'center',
@@ -472,37 +448,21 @@ const styles = StyleSheet.create({
     right: 0,
     top: 0,
   },
-  reaction: {
-    alignItems: 'center',
-    borderRadius: radius[12],
-    borderWidth: borderWidths[1],
-    justifyContent: 'center',
-  },
+  reaction: { alignItems: 'center', justifyContent: 'center' },
   finalRowPadding: { paddingBottom: space[8] },
-  resultCount: textStyles.uiCopyS,
   resultCountSpacing: { marginBottom: space[16] },
   search: {
     alignItems: 'center',
-    borderRadius: radius[12],
-    borderWidth: borderWidths[1],
     flexDirection: 'row',
     gap: space[8],
     height: 44,
     paddingHorizontal: space[12],
   },
-  searchInput: {
-    flex: 1,
-    padding: 0,
-    // Keep focused Web inputs at 16px to avoid iPhone browser auto-zoom.
-    ...Platform.select({ web: textStyles.uiCopyL, default: textStyles.uiCopyM }),
-  },
+  searchInput: { flex: 1, padding: 0 },
   sectionHeading: { marginBottom: space[8] },
   sectionSpacing: { marginTop: space[16] },
-  sectionTitle: textStyles.uiLabelM,
   state: { alignItems: 'center', flex: 1, gap: space[8], justifyContent: 'center' },
   webDialog: {
-    borderRadius: radius[16],
-    borderWidth: borderWidths[1],
     gap: space[16],
     padding: space[16],
     maxWidth: 360,
@@ -510,7 +470,6 @@ const styles = StyleSheet.create({
   },
   webGrid: { gap: space[8] },
   webRowSpacing: { marginTop: space[8] },
-  webEmoji: { fontSize: 20, lineHeight: 24, textAlign: 'center' },
   webReaction: { height: 32, width: 32 },
   webReactionTarget: { height: 32, width: 32 },
   webSpinner: { transform: [{ scale: 1.25 }] },

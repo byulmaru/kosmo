@@ -190,9 +190,16 @@ export const StateAccessibility: Story = {
       return;
     }
     expect(selected).toHaveAttribute('aria-pressed', 'true');
-    expect(
-      selected.querySelector('[data-testid="reaction-summary-selected-background"]'),
-    ).not.toBeNull();
+    const unselected = (await canvas.findAllByRole('button', { name: '❤️ 반응 18개' })).find(
+      (button) => button.getAttribute('aria-pressed') === 'false',
+    );
+    expect(unselected).toBeDefined();
+    expect(getComputedStyle(selected).backgroundColor).not.toBe(
+      getComputedStyle(unselected!).backgroundColor,
+    );
+    expect(getComputedStyle(selected).borderTopColor).not.toBe(
+      getComputedStyle(unselected!).borderTopColor,
+    );
     expect(pending).toHaveAttribute('aria-busy', 'true');
     expect(pending).toBeDisabled();
     expect(error).toHaveAttribute('aria-pressed', 'true');

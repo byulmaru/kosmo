@@ -5,9 +5,9 @@ import { graphql, useLazyLoadQuery } from 'react-relay';
 import { PageHeader } from '@/components/PageHeader';
 import { PaginationScrollView } from '@/components/pagination/PaginationScrollView';
 import { RouteBoundary, useRouteBoundary } from '@/components/RouteBoundary';
+import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { StateView } from '@/components/ui/StateView';
-import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
 import { ReactionPeopleFilter } from './ReactionPeopleFilter';
 import { ReactionProfileConnection } from './ReactionProfileConnection';
@@ -53,16 +53,9 @@ export function ReactionPeopleScreen({
         value={reactionType}
       />
       <RouteBoundary
-        error={(retry) => (
-          <ReactionProfileList
-            error
-            onRetry={retry}
-            presentation="route"
-            reactionType={reactionType}
-          />
-        )}
+        error={(retry) => <ReactionProfileList error onRetry={retry} reactionType={reactionType} />}
         key={`${postId}:${reactionType}`}
-        loading={<ReactionProfileList loading presentation="route" reactionType={reactionType} />}
+        loading={<ReactionProfileList loading reactionType={reactionType} />}
         title="반응한 프로필을 불러오지 못했어요"
       >
         <ReactionPeopleContent active={active} postId={postId} reactionType={reactionType} />
@@ -72,7 +65,6 @@ export function ReactionPeopleScreen({
 }
 
 export function ReactionPeopleHeader({ onBack }: { onBack: () => void }): ReactElement {
-  const theme = useTheme();
   const headingRef = useRef<Text>(null);
 
   useEffect(() => {
@@ -95,7 +87,7 @@ export function ReactionPeopleHeader({ onBack }: { onBack: () => void }): ReactE
       <PageHeader
         leading={
           <IconButton accessibilityLabel="뒤로 가기" onPress={onBack} style={styles.back} size={44}>
-            <ChevronLeftIcon color={theme.foregroundPrimary} size={20} />
+            <Icon icon={ChevronLeftIcon} size={20} />
           </IconButton>
         }
         titleRef={headingRef}
@@ -142,7 +134,6 @@ function ReactionPeopleContent({
     <ReactionProfileConnection
       active={active}
       post={data.node.reactionProfileConnection}
-      presentation="route"
       reactionType={reactionType}
     />
   ) : (

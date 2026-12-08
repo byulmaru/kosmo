@@ -30,14 +30,12 @@ const reactionProfileConnectionFragment = graphql`
 type ReactionProfileConnectionProps = {
   active?: boolean;
   post: ReactionProfileConnection_post$key;
-  presentation?: 'modal' | 'route';
   reactionType: string;
 };
 
 export function ReactionProfileConnection({
   active = true,
   post,
-  presentation,
   reactionType,
 }: ReactionProfileConnectionProps) {
   const pagination = usePaginationFragment<
@@ -66,7 +64,6 @@ export function ReactionProfileConnection({
       items={items}
       loadMoreError={loadError}
       onLoadMore={loadNextPage}
-      presentation={presentation}
       reactionType={reactionType}
     />
   );

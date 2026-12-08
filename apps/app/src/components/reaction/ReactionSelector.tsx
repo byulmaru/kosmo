@@ -1,6 +1,8 @@
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '@/theme/ThemeProvider';
-import { radii, spacing } from '@/theme/tokens';
+import { Platform, StyleSheet, View } from 'react-native';
+import { Emoji } from '@/components/ui/Emoji';
+import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Surface } from '@/components/ui/Surface';
+import { spacing } from '@/theme/tokens';
 import { ReactionPendingSpinner } from './ReactionPendingSpinner';
 import type React from 'react';
 
@@ -32,8 +34,6 @@ export function ReactionSelector({
   pendingOptionIds = [],
   selectedOptionIds = [],
 }: ReactionSelectorProps): React.ReactElement | null {
-  const theme = useTheme();
-
   if (disabled) {
     return null;
   }
@@ -43,12 +43,7 @@ export function ReactionSelector({
   const selectedIds = new Set(selectedOptionIds);
 
   return (
-    <View
-      style={[
-        styles.root,
-        { backgroundColor: theme.backgroundElevated, borderColor: theme.borderDefault },
-      ]}
-    >
+    <Surface border="default" radius={16} style={styles.root} tone="elevated">
       {options.map((option) => {
         const error = errorIds.has(option.id);
         const pending = pendingIds.has(option.id);
@@ -61,7 +56,7 @@ export function ReactionSelector({
             : `${option.label} 반응`;
 
         return (
-          <Pressable
+          <PressableSurface
             accessibilityLabel={accessibilityLabel}
             accessibilityRole="button"
             accessibilityState={{
@@ -71,43 +66,26 @@ export function ReactionSelector({
             }}
             aria-busy={pending}
             aria-pressed={selected}
+            background={selected ? 'selected' : undefined}
             disabled={optionDisabled}
+            disabledAppearance="none"
             key={option.id}
             onPress={() => onToggle({ nextSelected: !selected, optionId: option.id })}
+            radius={12}
             style={styles.option}
           >
-            {({ pressed }) => (
-              <>
-                <View
-                  style={[
-                    styles.optionBackground,
-                    {
-                      backgroundColor: selected
-                        ? pressed
-                          ? theme.primaryHover
-                          : theme.primary
-                        : pressed
-                          ? theme.backgroundSurface
-                          : theme.backgroundElevated,
-                      opacity: selected ? 0.7 : 1,
-                    },
-                  ]}
-                  testID={selected ? 'reaction-selected-background' : undefined}
-                />
-                <Text style={styles.emoji} testID="reaction-emoji">
-                  {option.emoji}
-                </Text>
-                {pending ? (
-                  <View accessibilityElementsHidden aria-hidden style={styles.pendingOverlay}>
-                    <ReactionPendingSpinner />
-                  </View>
-                ) : null}
-              </>
-            )}
-          </Pressable>
+            <Emoji size={Platform.OS === 'web' ? 20 : 24} testID="reaction-emoji">
+              {option.emoji}
+            </Emoji>
+            {pending ? (
+              <View accessibilityElementsHidden aria-hidden style={styles.pendingOverlay}>
+                <ReactionPendingSpinner />
+              </View>
+            ) : null}
+          </PressableSurface>
         );
       })}
-    </View>
+    </Surface>
   );
 }
 
@@ -115,33 +93,16 @@ const styles = StyleSheet.create({
   root: {
     alignItems: 'center',
     alignSelf: 'flex-start',
-    borderRadius: radii.lg,
-    borderWidth: 1,
     flexDirection: 'row',
     gap: spacing.xs,
     padding: spacing.xs,
   },
   option: {
     alignItems: 'center',
-    borderRadius: radii.md,
     justifyContent: 'center',
-    position: 'relative',
     height: 32,
     width: 32,
   },
-  optionBackground: {
-    borderRadius: radii.md,
-    bottom: 0,
-    left: 0,
-    pointerEvents: 'none',
-    position: 'absolute',
-    right: 0,
-    top: 0,
-  },
-  emoji: Platform.select({
-    default: { fontSize: 24, lineHeight: 32 },
-    web: { fontSize: 20, lineHeight: 24 },
-  }),
   pendingOverlay: {
     alignItems: 'center',
     bottom: 0,

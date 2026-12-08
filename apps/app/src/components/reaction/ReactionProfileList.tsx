@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Platform, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import { PaginationSurface } from '@/components/pagination/PaginationSurface';
 import { ProfileListItem } from '@/components/profile/ProfileListItem';
+import { Emoji } from '@/components/ui/Emoji';
+import { Separator } from '@/components/ui/Separator';
 import { StateView } from '@/components/ui/StateView';
 import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
-import { useTheme } from '@/theme/ThemeProvider';
-import { fontFamilies, spacing, typography } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import type React from 'react';
 import type { UseAutomaticPaginationResult } from '@/components/pagination/useAutomaticPagination';
 
@@ -24,7 +25,6 @@ export type ReactionProfileListProps = {
   onLoadMore?: () => void;
   onRetry?: () => void;
   paginationEndRef?: UseAutomaticPaginationResult['endRef'];
-  presentation?: 'modal' | 'route';
   reactionType: string;
 };
 
@@ -47,15 +47,13 @@ export function ReactionProfileList({
   onLoadMore,
   onRetry,
   paginationEndRef,
-  presentation = 'modal',
   reactionType,
 }: ReactionProfileListProps): React.ReactElement {
-  const theme = useTheme();
   const [announcement, setAnnouncement] = useState('');
   const status =
-    presentation === 'route' && items !== undefined
+    items !== undefined
       ? `${reactionType} 반응을 남긴 프로필 ${items.length}명을 표시합니다.`
-      : presentation === 'route' && loading
+      : loading
         ? `${reactionType} ${copy.loadingTitle}`
         : '';
   // Update text after the live region mounts, including when a new Type resolves from cache.
@@ -66,41 +64,38 @@ export function ReactionProfileList({
     }
   }, [status]);
 
+  const showsLoadingMore = Boolean(hasNext && isLoadingMore);
+
   return (
     <View style={styles.root}>
-      {presentation === 'route' ? (
-        <VisuallyHidden
-          accessibilityLiveRegion="polite"
-          role={Platform.OS === 'web' ? 'status' : undefined}
-        >
-          {announcement}
-        </VisuallyHidden>
-      ) : (
-        <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
-          반응한 사람
-        </Text>
-      )}
+      <VisuallyHidden
+        accessibilityLiveRegion="polite"
+        role={Platform.OS === 'web' ? 'status' : undefined}
+      >
+        {announcement}
+      </VisuallyHidden>
       {items !== undefined ? (
         items.length ? (
           <>
             {items.map((item, index) => (
-              <View
-                key={item.id}
-                style={[
-                  styles.item,
-                  index < items.length - 1 ? styles.itemSeparator : null,
-                  { borderColor: theme.border },
-                ]}
-              >
-                <Text accessibilityLabel={`${reactionType} 반응`} style={styles.itemReaction}>
-                  {reactionType}
-                </Text>
-                <ProfileListItem
-                  linked
-                  profile={item.profile}
-                  showBio={presentation !== 'route'}
-                  style={styles.profileItem}
-                />
+              <View key={item.id}>
+                <View style={styles.item}>
+                  <Emoji
+                    accessibilityLabel={`${reactionType} 반응`}
+                    size={20}
+                    style={styles.itemReaction}
+                  >
+                    {reactionType}
+                  </Emoji>
+                  <ProfileListItem
+                    divider="none"
+                    linked
+                    profile={item.profile}
+                    showBio={false}
+                    style={styles.profileItem}
+                  />
+                </View>
+                {index < items.length - 1 || showsLoadingMore ? <Separator tone="default" /> : null}
               </View>
             ))}
             <PaginationSurface
@@ -111,7 +106,7 @@ export function ReactionProfileList({
               isLoading={Boolean(isLoadingMore)}
               loadingLabel="반응한 프로필을 더 불러오는 중"
               onRetry={onLoadMore}
-              style={[styles.pagination, { borderColor: theme.border }]}
+              style={styles.pagination}
             />
           </>
         ) : (
@@ -136,10 +131,8 @@ export function ReactionProfileList({
 
 const styles = StyleSheet.create({
   root: { gap: spacing.md },
-  title: { fontFamily: fontFamilies.ui, fontWeight: '700', ...typography.lg },
   item: { alignItems: 'center', flexDirection: 'row' },
-  itemReaction: { fontSize: 20, lineHeight: 24, marginLeft: spacing.lg },
-  itemSeparator: { borderBottomWidth: 1 },
-  profileItem: { borderBottomWidth: 0, flex: 1, minWidth: 0 },
-  pagination: { borderTopWidth: 1, gap: spacing.sm, paddingTop: spacing.md },
+  itemReaction: { marginLeft: spacing.lg },
+  profileItem: { flex: 1, minWidth: 0 },
+  pagination: { gap: spacing.sm, paddingTop: spacing.md },
 });

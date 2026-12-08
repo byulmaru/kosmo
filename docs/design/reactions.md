@@ -22,8 +22,8 @@ Reaction Quick Picker는 현재 제공된 Reaction option을 빠르게 선택하
 - Native Quick Picker selector도 Web과 같은 32×32 logical unit을 사용한다. Figma `__ReactionSummaryItem`의 iOS와 Android 변형은 이전 플랫폼별 높이를 표현하므로 production runtime의 기준이 아니며, Native 출시 전 Quick Picker를 포함한 실제 target과 assistive technology·touch 동작을 별도로 검증한다.
 - 바깥 컨테이너는 border가 있는 둥근 직사각형이며 radius는 16px이다.
 - option 자체에는 border를 표시하지 않는다.
-- 선택 여부는 border가 아니라 option 아래에 분리한 배경 layer로만 구분한다.
-- 선택 배경은 기본 상태에서 `primary`, pressed 상태에서 `primaryHover`를 사용하고 각각 70% opacity로 표시한다. 이 opacity는 배경 layer에만 적용하며 emoji는 100% opacity를 유지한다.
+- 선택 여부는 border가 아니라 `selected` 배경(`stateSelectedSurface`)으로만 구분한다.
+- hover와 pressed는 기본 피드백 layer(`stateHover`, `statePressed`)가 선택 배경 위에 겹치며, emoji는 항상 100% opacity로 표시한다.
 - 오류 상태에도 빨간 border를 표시하지 않는다. 마지막 server-confirmed 선택 배경을 유지하고 접근성 문구와 재시도 동작으로 오류를 전달한다.
 
 ### Pending과 Disabled
@@ -51,13 +51,14 @@ Full Reaction Picker는 게시글 반응 버튼에서 바로 열리며, Emoji 16
 - Figma source는 `Presentation=Web | Mobile`과 `State=Browse | SearchResults | Empty | Loading`을 조합한 8 variants다. `Browse`는 검색, 빠른 반응, category heading과 전체 emoji grid를 표시하고, `SearchResults`는 검색 결과만, `Empty`는 검색 결과 없음만, `Loading`은 spinner만 표시한다. 최근 반응이 없는 Browse 표본에는 최근 사용 section이 없다. Runtime은 최근 기록이 있으면 빠른 반응 아래에 `최근 사용`을 표시하며, 검색 중에는 숨긴다. Category shortcut control은 두지 않는다. Web은 `compact` 이상에서 최대 360×624px·8열, 모바일 레이아웃에서 최대 288×420px·최대 6열로 표시한다. Mobile Figma 표본은 7열이며, runtime은 화면 너비와 시스템 글자 크기에 따라 48pt 이상의 터치 영역이 들어가는 열 수를 사용한다. Mobile 빠른 반응 6개와 category 행은 동일한 열 간격을 사용하며, 남는 열은 오른쪽에 비워 둔다. 마지막 덜 찬 category 행도 왼쪽 정렬한다. Picker 전체 `Error` variant는 만들지 않는다.
 - 최근 사용은 선택한 Profile별로 로컬 기기에만 최신 16개를 중복 없이 보관하고, 피커에는 해당 화면의 열 수에 맞춰 최대 두 줄을 표시한다. 반응 추가를 선택하면 가장 앞으로 옮기고, 해제는 순서를 바꾸지 않는다. 서버 동기화는 하지 않는다.
 - Web은 trigger에 붙는 non-modal dialog를 사용한다. 모바일 레이아웃에서는 하단 탐색을 가리지 않는 쪽에 배치한다. 열릴 때 검색 field로 focus를 옮기고 같은 trigger, `Escape`, 바깥 클릭으로 닫은 뒤 focus를 trigger에 복원한다. Web 검색 입력은 16px UI/Copy/L을 사용해 작은 입력에 focus할 때의 자동 확대 조건을 피한다. 사용자 pinch zoom과 브라우저 기본 확대는 유지한다. Native 입력은 기존 UI/Copy/M을 유지한다.
-- Mobile은 modal bottom sheet를 사용한다. `Browse`의 initial height는 480, `SearchResults`·`Empty`·`Loading`의 initial height는 720이다. 손잡이를 위로 끌거나 활성화하면 상단 safe area까지 펼치고, 펼친 상태에서 아래로 끌면 초기 높이로 접으며, 접힌 상태에서 아래로 끌면 닫는다. `Scrolled`는 sheet의 runtime scroll 위치 표본이지 별도 source variant가 아니다.
+- Mobile은 modal bottom sheet를 사용한다. `Browse`의 initial height는 480, `SearchResults`·`Empty`·`Loading`의 initial height는 720이다. 손잡이를 위로 끌거나 활성화하면 상단 safe area까지 펼치고, 펼친 상태에서 아래로 끌면 초기 높이로 접으며, 접힌 상태에서 아래로 끌면 닫는다. sheet 상단 모서리 radius는 `BottomSheetSurface` 기본값 16이다. `Scrolled`는 sheet의 runtime scroll 위치 표본이지 별도 source variant가 아니다.
 - Mobile Screens의 [`Post action overlays and picker`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6772-10989)는
   Quick Picker Light/Dark와 Full Picker Browse Light/Dark를 실제 PostMediaViewer Open 위 child overlay로 조립한
   이전 Target evidence다. 현재 게시글 reaction trigger는 Viewer 위 Full Picker Mobile sheet를 바로 연다.
   다른 Full Picker source state를 늘리거나 runtime focus·dismiss·keyboard 동작 완료를 뜻하지 않는다.
 - Mobile은 열릴 때 software keyboard를 자동으로 띄우지 않고 sheet title부터 탐색한다. backdrop tap, 손잡이 drag dismiss, Android back으로 닫고 focus를 원래 trigger로 복원한다. 목록 scroll은 손잡이 drag와 독립적으로 동작한다. iOS·Android의 손잡이 드래그 입력 영역은 보이는 바와 같은 상단 핸들 행의 전체 가용 너비를 포함한다. 중앙 바와 좌우 여백에서 시작한 드래그는 같은 펼치기·접기·닫기·취소 동작을 제공한다. 보이는 바의 크기·위치는 유지하고, 입력 영역을 검색·목록까지 확장하지 않는다(PROD-1175).
 - dialog의 접근성 이름은 `반응 선택`이다. 검색 field, category heading과 Reaction button은 식별 가능한 이름을 제공하고, Reaction button은 selected 상태를 제공한다. 결과 영역은 Loading에서 busy 상태와 시각적으로 숨긴 `반응을 불러오는 중` 문구를 함께 노출한다.
+- 선택된 Reaction button은 `selected` 배경(`stateSelectedSurface`)과 `selected` border(`stateSelectedBorder`)를 표시한다.
 - Web의 미선택 Reaction button은 hover에서 `stateHover`, press에서 `statePressed` 배경을 표시한다. 선택 배경과 pending 표시는 유지한다.
 - spinner는 `motion/duration/loading-cycle` 800ms마다 linear하게 회전한다. reduced motion에서는 회전을 제거하고 정적인 `···`로 대체한다.
 - sticky header·category, grid scroll, safe area, software keyboard, Web keyboard, VoiceOver·TalkBack의 실제 focus·dismiss·reflow는 Production runtime QA에서 검증한다.
@@ -84,7 +85,7 @@ Full Reaction Picker는 게시글 반응 버튼에서 바로 열리며, Emoji 16
 - count는 서버가 확정한 양수 값을 기준으로 표시하고 조회된 Profile 수로 다시 계산하지 않는다. 요청이 끝나기 전에는 사용자의 즉시 선택과 실패 시 복구를 보여 주기 위한 임시 count를 표시할 수 있으며, 요청이 끝나면 서버 count와 순서로 수렴한다. 표시 순서는 Product가 정한 Type 순서를 그대로 사용하며, Design System이나 `ReactionSummary`가 서버 순서와 count 내림차순과 선택 여부 중 하나를 임의로 적용하지 않는다.
 - Figma private source `__ReactionSummaryItem`은 `Platform=Web | iOS | Android`, `Item=Reaction | Selected | Overflow`를 제공한다. Figma 변형별 높이는 Web 32px, iOS 44pt, Android 48dp이며 production은 모든 플랫폼에서 32px을 쓴다. 모두 radius 12, emoji 20px, count 14px, 내부 gap 4px, 좌우 padding 8px을 사용한다. 현재 production runtime 반영은 연결된 Product 이슈가 별도로 소유한다.
 - 요약 row의 token은 Profile 목록을 여는 control이 아니라 해당 Type의 Reaction을 추가·삭제하는 toggle이다. 선택 상태, pending, error와 disabled 상태는 Quick Picker와 같은 기준으로 표시한다.
-- 선택된 token은 Quick Picker와 동일하게 이모지·count와 분리한 `primary` 배경 layer를 70% opacity로 표시하고, pressed 상태에서는 `primaryHover`를 사용한다. 이모지와 count는 100% opacity를 유지한다.
+- 선택된 token은 `selected` 배경(`stateSelectedSurface`)과 `selected` border(`stateSelectedBorder`)로 구분하며, Full Picker의 선택 상태와 같은 표현이다. hover와 pressed는 기본 피드백 layer가 겹친다. 이모지와 count는 100% opacity를 유지한다. count는 `labelM`(600)이다.
 - 이미 다른 사용자가 남겨 둔 token도 선택한 Profile의 Reaction이 없으면 추가하고, 있으면 삭제한다. 조작 직후 선택 상태와 count를 반영하고, 해당 조작이 실패하면 그 조작만 복구한다.
 - 선택한 Profile이 없으면 token은 보이지만 disabled이며 Reaction 추가·삭제 요청을 보내지 않는다.
 - 양수 count Type이 하나라도 있으면 token 뒤에 Reaction People 진입 control을 항상 한 개 표시한다. 모든 Type token과 `Ellipsis`가 한 줄에 완전히 들어가면 canonical `Ellipsis` icon을 사용하고 접근성 이름은 `반응한 프로필 보기`로 제공한다. 이 control의 hover·pressed surface는 바깥 둥근 사각형과 같은 radius를 사용한다. 이 control은 selected Profile이 없어도 사용할 수 있다.
@@ -109,7 +110,7 @@ Full Reaction Picker는 게시글 반응 버튼에서 바로 열리며, Emoji 16
 - collapsed filter는 server 순서의 앞 6개와 같은 줄의 `+N` control을 표시한다. 현재 선택 Type이 앞 6개 밖에 있으면 앞 5개와 현재 선택 Type을 표시해 선택 상태를 숨기지 않는다. `+N`을 펼치면 전체 Type을 wrap해 표시하고 다시 접을 수 있다.
 - Reaction pill 묶음은 접근성 `tablist`, 각 pill은 selected 상태를 가진 `tab`으로 노출한다. `+N`과 접기 control은 tablist 밖의 button이며 각각 `나머지 반응 N개 모두 보기`, `반응 목록 접기`로 이름을 제공한다. Type 전환은 현재 People scroll 위치를 유지하며 목록 갱신을 보조 기술에 알리는 실제 동작은 runtime QA에서 검증한다.
 - 각 pill은 emoji와 count, selected 상태를 표시한다. 각 Profile row 왼쪽에는 해당 Profile이 남긴 Reaction Type을 식별할 수 있는 emoji를 표시하고, Profile 정보 영역은 기존 `ProfileListItem`의 `Bio=False, Action=Follow` 계약을 재사용한다. Follow action은 관계에 따라 `팔로우`, `팔로잉`, `요청됨` 상태를 표시한다.
-- Profile row의 border는 인접한 Profile 사이에만 표시한다. 마지막 row 뒤에는 표시하지 않으므로 Profile이 한 명이면 separator가 없다. pagination 영역의 별도 상단 border는 유지한다.
+- Profile row의 border는 인접한 Profile 사이에만 표시한다. 마지막 row 뒤에는 표시하지 않으므로 Profile이 한 명이면 separator가 없다. 다음 page를 불러오는 중에는 마지막 row 아래에 구분선 한 줄을 표시하고, 그 외에는 마지막 row 뒤에 선을 두지 않는다.
 - Profile 목록의 최초 조회가 실패하면 header와 filter를 유지한 route content 안에 오류와 다시 시도 동작을 표시한다.
 - 목록 끝에 가까워지면 추가 page를 자동으로 불러오고 하단 스피너를 표시한다. 추가 조회가 실패하면 이미 표시한 Profile을 유지하고 지속 토스트의 `다시 시도`로 수동 재요청한다. 성공하거나 화면을 떠나면 해당 토스트를 정리한다.
 - 같은 Type의 화면을 다시 열면 직전에 본 Profile 목록을 먼저 표시하고 뒤에서 최신 목록을 받아 갱신한다. 선택한 Profile을 전환한 뒤에는 이전 Profile에서 본 목록을 다시 쓰지 않는다.
@@ -144,7 +145,7 @@ Full Reaction Picker는 게시글 반응 버튼에서 바로 열리며, Emoji 16
 
 ## 검증
 
-- Storybook interaction에서 Web option의 exact 32×32px, 20px emoji, 16×16px spinner와 2px stroke, 70% selected 배경, 오류 재시도와 disabled 시 미렌더링을 검증한다.
+- Storybook interaction에서 Web option의 exact 32×32px, 20px emoji, 16×16px spinner와 2px stroke, `selected` 배경, 오류 재시도와 disabled 시 미렌더링을 검증한다.
 - Full Picker는 8 source variants, Web dialog와 Mobile 480·720 sheet geometry, 검색 결과 없음과 spinner-only Loading, reduced-motion 정적 대체를 검증한다. 실제 focus·dismiss·safe area·keyboard·screen reader 동작은 Figma 완료와 분리해 runtime에서 검증한다.
 - Reaction 요약은 모든 플랫폼에서 같은 32px item geometry, standalone 제목 제거, Quick Picker와 공유하는 selected·pending·error 상태를 검증한다.
 - 타임라인 `PostListItem`의 실제 content column인 Mobile 298px과 Center Web 524px에서 모든 Type과 `Ellipsis`가 들어가면 전체 token과 `Ellipsis`를 표시하는지, 그렇지 않으면 `+N` 폭을 먼저 예약한 뒤 완전히 들어가는 token만 Product 순서로 표시하는지 검증한다. `N`이 숨겨진 Type 수인지, wrap·horizontal scroll·부분 clipping이 없는지도 함께 확인한다. detail `PostLayout`의 390px·600px full-width row는 별도 화면으로 확인한다. viewer-selected 저빈도 Type 표본은 후보 표시일 뿐 정렬 규칙이나 표시 상한으로 해석하지 않는다.
