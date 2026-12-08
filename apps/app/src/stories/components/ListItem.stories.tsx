@@ -68,43 +68,10 @@ export const States: Story = {
   render: () => (
     <Catalog>
       <Section title="상태">
-        {/* RN Role 타입에 listbox가 없어 웹 role을 직접 넘긴다. */}
-        <View aria-label="상태 선택" {...({ role: 'listbox' } as Record<string, unknown>)}>
-          <ListItem divider selected itemRole="option" title="선택됨" onPress={fn()} />
-        </View>
+        <ListItem divider selected title="선택됨" onPress={fn()} />
         <ListItem divider highlighted title="강조됨" onPress={fn()} />
         <ListItem divider disabled title="비활성" onPress={fn()} />
         <ListItem title="기본" onPress={fn()} />
-      </Section>
-    </Catalog>
-  ),
-};
-
-export const MenuItems: Story = {
-  args: { title: '메뉴 항목', variant: 'menuitem' },
-  render: () => (
-    <Catalog>
-      <Section title="메뉴 항목">
-        <View role="menu">
-          <ListItem divider dividerEdge="top" title="기본" variant="menuitem" onPress={fn()} />
-          <ListItem
-            divider
-            dividerEdge="top"
-            title="삭제"
-            tone="danger"
-            variant="menuitem"
-            onPress={fn()}
-          />
-          <ListItem
-            divider
-            dividerEdge="top"
-            disabled
-            title="비활성"
-            variant="menuitem"
-            onPress={fn()}
-          />
-          <ListItem busy dividerEdge="top" title="처리 중" variant="menuitem" onPress={fn()} />
-        </View>
       </Section>
     </Catalog>
   ),
