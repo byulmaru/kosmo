@@ -260,16 +260,9 @@ input EditPostInput {
   bodyText: String!
   contentWarning: String
   id: ID!
-  media: [ID!]!
+  media: [CreatePostMediaInput!]!
   mentions: [CreatePostMentionInput!]
-  newMedia: [EditPostNewMediaInput!]
   sensitiveMedia: Boolean!
-}
-
-input EditPostNewMediaInput {
-  altText: String
-  mediaId: ID!
-  rights: CreatePostMediaRightsInput
 }
 
 type EditPostPayload {

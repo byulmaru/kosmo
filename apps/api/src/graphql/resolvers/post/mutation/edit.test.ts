@@ -4,6 +4,7 @@ import { db, Instances, Media, Posts, Profiles } from '@kosmo/core/db';
 import { InstanceKind, InstanceState, MediaSource, MediaState } from '@kosmo/core/enums';
 import { MediaProcessingError, ValidationError } from '@kosmo/core/error';
 import { encodeGlobalId } from '@kosmo/core/global-id';
+import { postContentDocumentFromTextAndMedia } from '@kosmo/core/post-content/server';
 import { temporalClient } from '@kosmo/core/temporal/client';
 import { MEDIA_UPLOAD_METADATA_PUBLISH_UPDATE_NAME } from '@kosmo/core/temporal/media-upload';
 import { postEditWorkflow } from '@kosmo/core/temporal/post';
@@ -81,11 +82,12 @@ const setupMediaStorageHead = (t: TestContext) => {
   );
 };
 
-// Publication lookups only: Media rows, the author Profile, the local Instance, and the response Post.
-// The workflow persists publication metadata, which the stored-rights re-check reads back.
-const postLoaderQuery = () => ({
+// Post reads: the current revision lookup (innerJoin -> where) and the response Post loader
+// (innerJoin -> innerJoin -> where). Both come from the same Posts table.
+const postQuery = (revisionRows: { document: unknown; profileId: string }[]) => ({
   innerJoin: () => ({
     innerJoin: () => ({ where: async () => [{ id: postId }] }),
+    where: async () => revisionRows,
   }),
 });
 
@@ -97,9 +99,19 @@ const realDbSelect = db.select.bind(db) as unknown as (...args: unknown[]) => {
 const isDirectReadTable = (table: unknown) =>
   [Media, Posts, Profiles, Instances].some((directTable) => directTable === table);
 
-const setupPublicationLookups = (
+type MediaRow = {
+  id: string;
+  source: MediaSource;
+  state: MediaState;
+  storageReference: string | null;
+  altText: string | null;
+};
+
+// Revision: the current Post revision contains `revisionMediaIds`. Rows: Media rows the edit reads.
+const setupEditDatabase = (
   t: TestContext,
-  rows: { id: string; source: MediaSource; state: MediaState; storageReference: string | null }[],
+  rows: MediaRow[],
+  revisionMediaIds: readonly string[],
 ) => {
   const publicationMetadataByMediaId = new Map<string, MediaPublicationMetadata>();
   const previousOrigin = process.env.PUBLIC_ORIGIN;
@@ -112,6 +124,15 @@ const setupPublicationLookups = (
     }
   });
 
+  const revisionRows = [
+    {
+      document: postContentDocumentFromTextAndMedia(
+        'edited body',
+        revisionMediaIds.map((mediaId) => ({ mediaId })),
+      ),
+      profileId,
+    },
+  ];
   const publicationAuthor = {
     displayName: 'Public author',
     domain: 'kosmo.example',
@@ -128,7 +149,7 @@ const setupPublicationLookups = (
     state: InstanceState.ACTIVE,
     updatedAt: new Date('2026-01-01T00:00:00.000Z'),
   };
-  t.mock.method(
+  const select = t.mock.method(
     db,
     'select',
     (...args: unknown[]) =>
@@ -158,7 +179,7 @@ const setupPublicationLookups = (
             };
           }
           if (table === Posts) {
-            return postLoaderQuery();
+            return postQuery(revisionRows);
           }
           if (table === Profiles) {
             return {
@@ -173,6 +194,7 @@ const setupPublicationLookups = (
       }) as never,
   );
   return {
+    select,
     persistPublicationMetadata: (
       mediaId: string,
       publicationMetadata: MediaPublicationMetadata,
@@ -246,38 +268,56 @@ const editPost = (input: Record<string, unknown>) =>
     },
   }) as Promise<ExecutionResult<EditPostResult>>;
 
-test('editPost rejects a newMedia ID that is not listed in media', async (t) => {
-  const select = t.mock.method(db, 'select', () => {
-    throw new Error('Unexpected Media lookup');
-  });
-  const { editInputs, executeUpdateWithStart } = setupWorkflowUpdates(t, new Map());
+const existingMediaRow = (altText: string | null = null): MediaRow => ({
+  id: existingMediaId,
+  source: MediaSource.LOCAL,
+  state: MediaState.READY,
+  storageReference: null,
+  altText,
+});
+
+const newMediaRow = (): MediaRow => ({
+  id: newMediaId,
+  source: MediaSource.LOCAL,
+  state: MediaState.UPLOADING,
+  storageReference: 'nexus:v1:' + newUploadId,
+  altText: null,
+});
+
+test('editPost rejects a new item with applyAiProhibitFilter before any workflow starts', async (t) => {
+  setupMediaStorageHead(t);
+  setupEditDatabase(t, [existingMediaRow()], [existingMediaId]);
+  const { editInputs, executeUpdateWithStart, publishInputs } = setupWorkflowUpdates(t, new Map());
+
   const result = await editPost({
-    media: [encodeGlobalId('Media', existingMediaId)],
-    newMedia: [{ mediaId: encodeGlobalId('Media', newMediaId) }],
+    media: [
+      {
+        applyAiProhibitFilter: true,
+        mediaId: encodeGlobalId('Media', newMediaId),
+      },
+    ],
   });
 
   const error = result.errors?.[0]?.originalError;
   assert.ok(error instanceof ValidationError);
-  assert.equal(error.field, 'newMedia.0');
-  assert.equal(select.mock.callCount(), 0);
+  assert.equal(error.field, 'media.0.applyAiProhibitFilter');
+  assert.equal(publishInputs.length, 0);
   assert.equal(executeUpdateWithStart.mock.callCount(), 0);
   assert.equal(editInputs.length, 0);
 });
 
-test('editPost rejects duplicate newMedia IDs', async (t) => {
-  const select = t.mock.method(db, 'select', () => {
-    throw new Error('Unexpected Media lookup');
-  });
+test('editPost rejects duplicate media IDs before reading any Media', async (t) => {
+  const { select } = setupEditDatabase(t, [], []);
   const { editInputs, executeUpdateWithStart } = setupWorkflowUpdates(t, new Map());
-  const newMediaGlobalId = encodeGlobalId('Media', newMediaId);
+  const mediaGlobalId = encodeGlobalId('Media', newMediaId);
+
   const result = await editPost({
-    media: [newMediaGlobalId],
-    newMedia: [{ mediaId: newMediaGlobalId }, { mediaId: newMediaGlobalId }],
+    media: [{ mediaId: mediaGlobalId }, { mediaId: mediaGlobalId }],
   });
 
   const error = result.errors?.[0]?.originalError;
   assert.ok(error instanceof ValidationError);
-  assert.equal(error.field, 'newMedia.1');
+  assert.equal(error.field, 'media');
   assert.equal(select.mock.callCount(), 0);
   assert.equal(executeUpdateWithStart.mock.callCount(), 0);
   assert.equal(editInputs.length, 0);
@@ -285,14 +325,7 @@ test('editPost rejects duplicate newMedia IDs', async (t) => {
 
 test('editPost rejects with MEDIA_PROCESSING and skips the edit workflow while new Media is processing', async (t) => {
   setupMediaStorageHead(t);
-  const { persistPublicationMetadata } = setupPublicationLookups(t, [
-    {
-      id: newMediaId,
-      source: MediaSource.LOCAL,
-      state: MediaState.UPLOADING,
-      storageReference: 'nexus:v1:' + newUploadId,
-    },
-  ]);
+  const { persistPublicationMetadata } = setupEditDatabase(t, [newMediaRow()], [existingMediaId]);
   const { editInputs, publishInputs } = setupWorkflowUpdates(
     t,
     new Map<string, MediaUploadPublishResult>([
@@ -305,8 +338,7 @@ test('editPost rejects with MEDIA_PROCESSING and skips the edit workflow while n
   mockTemporalDeadline(t);
 
   const result = await editPost({
-    media: [encodeGlobalId('Media', newMediaId)],
-    newMedia: [{ mediaId: encodeGlobalId('Media', newMediaId) }],
+    media: [{ mediaId: encodeGlobalId('Media', newMediaId) }],
   });
 
   const error = result.errors?.[0]?.originalError;
@@ -320,14 +352,7 @@ test('editPost rejects with MEDIA_PROCESSING and skips the edit workflow while n
 
 test('editPost publishes new Media without the AI prohibit filter and passes it to the edit workflow', async (t) => {
   setupMediaStorageHead(t);
-  const { persistPublicationMetadata } = setupPublicationLookups(t, [
-    {
-      id: newMediaId,
-      source: MediaSource.LOCAL,
-      state: MediaState.UPLOADING,
-      storageReference: 'nexus:v1:' + newUploadId,
-    },
-  ]);
+  const { persistPublicationMetadata } = setupEditDatabase(t, [newMediaRow()], [existingMediaId]);
   const { editInputs, executeUpdateWithStart, publishInputs, publishWorkflowInputs } =
     setupWorkflowUpdates(
       t,
@@ -347,8 +372,10 @@ test('editPost publishes new Media without the AI prohibit filter and passes it 
   mockTemporalDeadline(t);
 
   const result = await editPost({
-    media: [encodeGlobalId('Media', newMediaId)],
-    newMedia: [{ altText: 'new alt', mediaId: encodeGlobalId('Media', newMediaId) }],
+    media: [
+      { mediaId: encodeGlobalId('Media', existingMediaId) },
+      { altText: 'new alt', mediaId: encodeGlobalId('Media', newMediaId) },
+    ],
   });
 
   assert.deepEqual(result.errors, undefined);
@@ -358,35 +385,19 @@ test('editPost publishes new Media without the AI prohibit filter and passes it 
   assert.equal(publishWorkflowInputs[0]?.applyAiProhibitFilter, false);
   assert.equal(editInputs.length, 1);
   assert.deepEqual(editInputs[0]?.newMedia, [{ altText: 'new alt', mediaId: newMediaId }]);
-  assert.deepEqual(editInputs[0]?.mediaIds, [newMediaId]);
+  assert.deepEqual(editInputs[0]?.mediaIds, [existingMediaId, newMediaId]);
   assert.equal(editInputs[0]?.postId, postId);
   assert.equal(executeUpdateWithStart.mock.callCount(), 2);
 });
 
-test('editPost without newMedia omits the newMedia workflow argument and skips media publication', async (t) => {
-  // Only the response Post loader may read a direct table; visibility subqueries stay unexecuted SQL.
-  const postReads: unknown[] = [];
-  t.mock.method(
-    db,
-    'select',
-    (...args: unknown[]) =>
-      ({
-        from: (table: unknown) => {
-          if (!isDirectReadTable(table)) {
-            return realDbSelect(...args).from(table);
-          }
-          assert.equal(table, Posts, 'Only the response Post may be read');
-          postReads.push(table);
-          return postLoaderQuery();
-        },
-      }) as never,
-  );
+test('editPost with only existing Media keeps unchanged Alt Text, skips publication, and omits newMedia', async (t) => {
+  setupEditDatabase(t, [existingMediaRow(null)], [existingMediaId]);
   const { editInputs, executeUpdateWithStart, publishInputs } = setupWorkflowUpdates(t, new Map());
   mockTemporalDeadline(t);
 
   const result = await editPost({
     bodyText: 'text only edit',
-    media: [encodeGlobalId('Media', existingMediaId)],
+    media: [{ altText: '   ', mediaId: encodeGlobalId('Media', existingMediaId) }],
   });
 
   assert.deepEqual(result.errors, undefined);
@@ -396,6 +407,42 @@ test('editPost without newMedia omits the newMedia workflow argument and skips m
   assert.equal(Object.hasOwn(args, 'newMedia'), false);
   assert.deepEqual(args.mediaIds, [existingMediaId]);
   assert.equal(publishInputs.length, 0);
-  assert.deepEqual(postReads, [Posts]);
   assert.equal(executeUpdateWithStart.mock.callCount(), 1);
+});
+
+test('editPost rejects a changed Alt Text on existing Media', async (t) => {
+  setupEditDatabase(t, [existingMediaRow('before')], [existingMediaId]);
+  const { editInputs, executeUpdateWithStart, publishInputs } = setupWorkflowUpdates(t, new Map());
+
+  const result = await editPost({
+    media: [{ altText: 'after', mediaId: encodeGlobalId('Media', existingMediaId) }],
+  });
+
+  const error = result.errors?.[0]?.originalError;
+  assert.ok(error instanceof ValidationError);
+  assert.equal(error.field, 'media.0.altText');
+  assert.equal(publishInputs.length, 0);
+  assert.equal(executeUpdateWithStart.mock.callCount(), 0);
+  assert.equal(editInputs.length, 0);
+});
+
+test('editPost rejects rights on existing Media', async (t) => {
+  setupEditDatabase(t, [existingMediaRow()], [existingMediaId]);
+  const { editInputs, executeUpdateWithStart, publishInputs } = setupWorkflowUpdates(t, new Map());
+
+  const result = await editPost({
+    media: [
+      {
+        mediaId: encodeGlobalId('Media', existingMediaId),
+        rights: { commercial: 'ORIGINAL', noncommercial: 'ORIGINAL', personal: 'ORIGINAL' },
+      },
+    ],
+  });
+
+  const error = result.errors?.[0]?.originalError;
+  assert.ok(error instanceof ValidationError);
+  assert.equal(error.field, 'media.0.rights');
+  assert.equal(publishInputs.length, 0);
+  assert.equal(executeUpdateWithStart.mock.callCount(), 0);
+  assert.equal(editInputs.length, 0);
 });

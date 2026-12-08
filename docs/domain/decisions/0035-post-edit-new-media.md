@@ -16,18 +16,23 @@ Accepted
 
 ## 결정
 
-- 작성자 Post 수정은 새 Local Media를 첨부할 수 있다. 새로 첨부하는 Media는 요청 Account가 업로드했고, Source가 Local이며, State가 Ready여야 한다. 새 Post 작성의 Media 조건과 같다.
-- 현재 revision이 이미 참조하는 Media에는 Upload Account 조건을 다시 적용하지 않는다. Upload Account 조건은 새로 첨부하는 Media에만 적용한다([ADR 0033](./0033-author-post-content-edit-update-note.md)과 같다).
-- 수정으로 새로 첨부하는 Media에는 AI 학습 방지 픽셀 필터를 적용하지 않는다. 수정 입력에는 필터 선택이 없으며 새 Media는 항상 필터 없이 게시한다. AI 학습 거부 file metadata와 Use Rights publication metadata는 새 Post 작성과 같이 적용한다.
-- 새로 첨부한 Media 중 게시 처리 결과가 아직 처리 중인 것이 있으면 수정을 거부하고 `MEDIA_PROCESSING` 오류를 반환한다. 처리가 끝난 뒤 자동으로 수정을 이어 가지 않으며, 사용자가 잠시 뒤 다시 수정을 요청한다.
+- 작성자 Post 수정의 `EditPostInput.media`는 새 Post 작성과 같은 `[CreatePostMediaInput!]!` 항목 목록이다. 목록은 최종 순서 전체를 뜻하며 현재 revision의 Media와 새로 첨부하는 Media를 함께 담는다. 별도의 새 Media 입력 필드는 두지 않는다.
+- 서버는 각 항목을 현재 revision이 이미 참조하는 Media id와 비교해 기존 Media와 새 Media로 나눈다. 클라이언트가 종류를 지정하지 않는다.
+- 새 Media는 요청 Account가 업로드했고, Source가 Local이며, State가 Ready여야 한다. 새 Post 작성의 Media 조건과 같다. AI 학습 거부 file metadata와 Use Rights publication metadata는 새 Post 작성과 같이 적용한다.
+- 새 Media에는 AI 학습 방지 픽셀 필터를 적용하지 않는다. `applyAiProhibitFilter: true`인 새 Media 항목은 `media.<i>.applyAiProhibitFilter` 검증 오류로 거부한다.
+- 새로 첨부한 Media 중 게시 처리 결과가 아직 처리 중인 것이 있으면 수정을 거부하고 `MEDIA_PROCESSING` 오류를 반환한다. 처리가 끝난 뒤 자동으로 수정을 이어 가지 않으며, 사용자가 잠시 뒤 다시 수정을 요청한다. 게시 검증 오류는 원래 `media` 항목의 index로 `media.<i>`에 매핑한다.
 - 이 처리 중 거부는 2026-12-08 결정의 임시 조치다. 나중에 비동기 수정 요청이 도입되면 이 거부 방식을 대체할 수 있다.
-- 새로 첨부하는 Media의 Alt Text는 새 revision 저장과 같은 트랜잭션에서 Media에 저장한다. 현재 revision이 이미 참조하는 Media의 Alt Text 수정은 이 ADR의 범위 밖이다.
-- 수정 입력의 Media 목록은 기존과 같이 최종 순서 전체를 뜻하며, 현재 revision의 Media와 새로 첨부하는 Media를 함께 담는다.
+- 새로 첨부하는 Media의 Alt Text는 새 revision 저장과 같은 트랜잭션에서 Media에 저장한다. Alt Text가 생략되거나 null이거나 공백만 있는 값은 같은 것으로 본다.
+- 현재 revision이 이미 참조하는 Media에는 Upload Account 조건을 다시 적용하지 않는다([ADR 0033](./0033-author-post-content-edit-update-note.md)과 같다). 대신 기존 Media 항목에서 다음 변경을 거부한다.
+  - Alt Text 변경은 `media.<i>.altText` 검증 오류로 거부한다. 생략, null, 공백만 있는 값은 모두 같은 값으로 본다.
+  - `rights` 입력은 `media.<i>.rights` 검증 오류로 거부한다.
+  - `applyAiProhibitFilter: true`는 `media.<i>.applyAiProhibitFilter` 검증 오류로 거부한다.
 
 ## 범위 밖
 
-- 현재 revision이 이미 참조하는 Media의 Alt Text 수정.
-- 수정 요청에서 AI 학습 방지 픽셀 필터를 선택하는 것.
+- 현재 revision이 이미 참조하는 Media의 Alt Text 수정. 현재는 거부하며, 바꾸려면 새 revision으로 다루는 별도 결정이 필요하다.
+- 현재 revision이 이미 참조하는 Media의 `rights` 변경과 AI 학습 방지 필터 적용. 현재는 거부한다.
+- 수정 요청에서 AI 학습 방지 픽셀 필터를 선택하는 것. 새 Media에서도 `true`는 거부한다.
 - 처리 중인 새 Media가 끝나기를 기다렸다가 수정을 자동으로 완료하는 것.
 - 과거 revision 조회와 복원과 수정 이력 표시.
 

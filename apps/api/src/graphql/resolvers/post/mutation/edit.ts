@@ -1,30 +1,88 @@
 import { randomUUID } from 'node:crypto';
+import { db, Media as MediaTable, PostContents, Posts } from '@kosmo/core/db';
 import { AccountProfileRole } from '@kosmo/core/enums';
-import { MediaProcessingError, ValidationError } from '@kosmo/core/error';
+import {
+  MediaProcessingError,
+  NotFoundError,
+  PermissionDeniedError,
+  ValidationError,
+} from '@kosmo/core/error';
 import { isValidMediaPublicationRights } from '@kosmo/core/media-metadata';
-import { normalizePostContentPlainText } from '@kosmo/core/post-content';
+import {
+  getPostContentMediaIds,
+  normalizePostContentPlainText,
+  readPostContentDocumentV1,
+} from '@kosmo/core/post-content';
 import { runWorkflow } from '@kosmo/core/temporal/client';
 import { postEditWorkflow, unwrapPostTransition } from '@kosmo/core/temporal/post';
 import { postBodyTextOrEmptySchema } from '@kosmo/core/validation';
+import { eq, inArray } from 'drizzle-orm';
 import { builder } from '@/graphql/builder';
-import { Media } from '../../media/ref';
 import { publishLocalPostMedia } from '../../post-request/mutation/submit';
 import { Post } from '../ref';
 import {
-  CreatePostMediaRightsInput,
+  CreatePostMediaInput,
   CreatePostMentionInput,
   localPostCreateInputSchema,
   localPostMediaArraySchema,
   resolveLocalPostMentionReferences,
 } from './prepare-local-input';
 
-const EditPostNewMediaInput = builder.inputType('EditPostNewMediaInput', {
-  fields: (t) => ({
-    altText: t.string({ required: false }),
-    mediaId: t.globalID({ for: Media }),
-    rights: t.field({ type: CreatePostMediaRightsInput, required: false }),
-  }),
-});
+type EditPostMediaItem = {
+  altText?: string | null;
+  applyAiProhibitFilter?: boolean | null;
+  mediaId: { readonly id: string };
+  rights?: Parameters<typeof isValidMediaPublicationRights>[0] | null;
+};
+type IndexedEditPostMedia = { readonly index: number; readonly item: EditPostMediaItem };
+
+const normalizeAltText = (altText: string | null | undefined) => altText?.trim() || null;
+
+// 현재 revision에 없는 media만 새 첨부로 본다. 작성자가 아니면 워크플로 권한 검사와 같은 오류를 낸다.
+const loadCurrentRevisionMediaIds = async (postId: string, actorProfileId: string) => {
+  const [current] = await db
+    .select({ document: PostContents.document, profileId: Posts.profileId })
+    .from(Posts)
+    .innerJoin(PostContents, eq(PostContents.id, Posts.currentContentId))
+    .where(eq(Posts.id, postId));
+  if (!current) {
+    throw new NotFoundError('Post not found');
+  }
+  if (current.profileId !== actorProfileId) {
+    throw new PermissionDeniedError('Post author permission is required');
+  }
+  const document = readPostContentDocumentV1(current.document);
+  if (!document) {
+    throw new Error('Post content document is invalid');
+  }
+  return new Set(getPostContentMediaIds(document));
+};
+
+// 기존 media의 Alt Text 변경은 ADR 0035에 따라 아직 받지 않는다.
+const assertExistingMediaUnchanged = async (existingMedia: readonly IndexedEditPostMedia[]) => {
+  if (existingMedia.length === 0) {
+    return;
+  }
+  const storedRows = await db
+    .select({ altText: MediaTable.altText, id: MediaTable.id })
+    .from(MediaTable)
+    .where(
+      inArray(
+        MediaTable.id,
+        existingMedia.map(({ item }) => item.mediaId.id),
+      ),
+    );
+  const storedAltTextByMediaId = new Map(
+    storedRows.map(({ altText, id }) => [id, normalizeAltText(altText)]),
+  );
+  for (const { index, item } of existingMedia) {
+    if (normalizeAltText(item.altText) !== storedAltTextByMediaId.get(item.mediaId.id)) {
+      throw new ValidationError('Alt Text of existing Media cannot be changed yet', {
+        field: `media.${index}.altText`,
+      });
+    }
+  }
+};
 
 builder.mutationField('editPost', (t) =>
   t.withAuth({ profileRole: AccountProfileRole.MEMBER }).fieldWithInput({
@@ -43,13 +101,9 @@ builder.mutationField('editPost', (t) =>
         required: false,
       }),
       sensitiveMedia: t.input.boolean(),
-      media: t.input.globalIDList({
-        for: Media,
+      media: t.input.field({
+        type: [CreatePostMediaInput],
         validate: localPostMediaArraySchema,
-      }),
-      newMedia: t.input.field({
-        type: [EditPostNewMediaInput],
-        required: false,
       }),
       mentions: t.input.field({
         type: [CreatePostMentionInput],
@@ -67,29 +121,44 @@ builder.mutationField('editPost', (t) =>
         rawBodyText: input.bodyText,
       });
 
-      const newMedia = input.newMedia ?? [];
-      const requestedMediaIds = new Set(input.media.map(({ id }) => id));
-      const seenNewMediaIds = new Set<string>();
-      for (const [index, item] of newMedia.entries()) {
-        if (seenNewMediaIds.has(item.mediaId.id) || !requestedMediaIds.has(item.mediaId.id)) {
-          throw new ValidationError('New Media must be unique and listed in media', {
-            field: `newMedia.${index}`,
+      const mediaIds = input.media.map(({ mediaId }) => mediaId.id);
+      if (new Set(mediaIds).size !== mediaIds.length) {
+        throw new ValidationError('Post edit media must be unique', { field: 'media' });
+      }
+
+      const currentMediaIds = await loadCurrentRevisionMediaIds(input.id.id, actorProfileId);
+      const newMedia: IndexedEditPostMedia[] = [];
+      const existingMedia: IndexedEditPostMedia[] = [];
+      for (const [index, item] of input.media.entries()) {
+        if (item.applyAiProhibitFilter) {
+          throw new ValidationError('AI prohibit filter cannot be applied in a Post edit', {
+            field: `media.${index}.applyAiProhibitFilter`,
           });
         }
-        seenNewMediaIds.add(item.mediaId.id);
+        if (currentMediaIds.has(item.mediaId.id)) {
+          if (item.rights != null) {
+            throw new ValidationError('Use Rights of existing Media cannot be changed yet', {
+              field: `media.${index}.rights`,
+            });
+          }
+          existingMedia.push({ index, item });
+          continue;
+        }
         if (item.rights && !isValidMediaPublicationRights(item.rights)) {
           throw new ValidationError('Media use permissions are invalid', {
-            field: `newMedia.${index}.rights`,
+            field: `media.${index}.rights`,
           });
         }
+        newMedia.push({ index, item });
       }
+      await assertExistingMediaUnchanged(existingMedia);
 
       if (newMedia.length > 0) {
         let publications;
         try {
           publications = await publishLocalPostMedia({
             accountId: ctx.session.accountId,
-            media: newMedia.map((item) => ({
+            media: newMedia.map(({ item }) => ({
               altText: item.altText ?? null,
               applyAiProhibitFilter: false,
               mediaId: item.mediaId.id,
@@ -98,9 +167,14 @@ builder.mutationField('editPost', (t) =>
             profileId: actorProfileId,
           });
         } catch (error) {
-          if (error instanceof ValidationError && error.field?.startsWith('media.')) {
+          // publishLocalPostMedia는 새 media 목록 기준 index를 쓰므로 원래 입력 index로 되돌린다.
+          const fieldMatch = /^media\.(\d+)(.*)$/.exec(
+            error instanceof ValidationError ? (error.field ?? '') : '',
+          );
+          const originalIndex = fieldMatch ? newMedia[Number(fieldMatch[1])]?.index : undefined;
+          if (error instanceof ValidationError && fieldMatch && originalIndex !== undefined) {
             throw new ValidationError(error.message, {
-              field: error.field.replace(/^media\./, 'newMedia.'),
+              field: `media.${originalIndex}${fieldMatch[2]}`,
             });
           }
           throw error;
@@ -119,11 +193,11 @@ builder.mutationField('editPost', (t) =>
               bodyText,
               contentWarning,
               editId: randomUUID(),
-              mediaIds: input.media.map((media) => media.id),
+              mediaIds,
               ...(newMedia.length === 0
                 ? {}
                 : {
-                    newMedia: newMedia.map((item) => ({
+                    newMedia: newMedia.map(({ item }) => ({
                       altText: item.altText ?? null,
                       mediaId: item.mediaId.id,
                     })),
