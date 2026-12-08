@@ -535,7 +535,7 @@ function MobileToolSheet(
       testID="mobile-composer-media-editor-tool-sheet"
     >
       {props.tool === 'alt' && props.selected?.kind === 'existing' ? (
-        <ExistingAltToolContent altText={props.selected.altText} compact />
+        <ExistingAltToolContent altText={props.selected.altText} />
       ) : props.tool === 'alt' ? (
         <AltToolContent
           altText={props.selected?.altText ?? ''}
@@ -700,13 +700,7 @@ function SensitiveToolContent({
   );
 }
 
-function ExistingAltToolContent({
-  altText,
-  compact = false,
-}: {
-  readonly altText: string;
-  readonly compact?: boolean;
-}) {
+function ExistingAltToolContent({ altText }: { readonly altText: string }) {
   const trimmed = altText.trim();
 
   return (
@@ -717,11 +711,9 @@ function ExistingAltToolContent({
       <UiText accessibilityLabel="이미지 설명" variant="copyM">
         {trimmed || '대체 텍스트가 없습니다.'}
       </UiText>
-      {!compact ? (
-        <UiText tone="secondary" variant="copyS">
-          이미 올린 이미지의 대체 텍스트 수정은 곧 지원할 예정이에요.
-        </UiText>
-      ) : null}
+      <UiText tone="secondary" variant="copyS">
+        이미 올린 이미지의 대체 텍스트 수정은 곧 지원할 예정이에요.
+      </UiText>
     </>
   );
 }
