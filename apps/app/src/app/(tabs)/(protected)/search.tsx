@@ -2,7 +2,7 @@ import { parseSearchTab, SearchTab } from '@kosmo/core/search';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { History, X } from 'lucide-react-native';
 import { cloneElement, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { graphql, useFragment, useLazyLoadQuery, usePaginationFragment } from 'react-relay';
 import { trackAnalytics } from '@/analytics/client';
 import { PageHeader } from '@/components/PageHeader';
@@ -18,15 +18,18 @@ import { NavigationLink } from '@/components/shell/NavigationLink';
 import { usePrimaryNavigationScroll } from '@/components/shell/PrimaryNavigationScrollContext';
 import { useShellChrome } from '@/components/shell/ShellChromeContext';
 import { getShellLayout } from '@/components/shell/shellLayout';
+import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
+import { PressableSurface } from '@/components/ui/PressableSurface';
 import { RouteTabList } from '@/components/ui/RouteTabList';
 import { SearchToolbar } from '@/components/ui/SearchToolbar';
+import { Separator } from '@/components/ui/Separator';
 import { StateView } from '@/components/ui/StateView';
 import { Tab } from '@/components/ui/Tabs';
+import { Text } from '@/components/ui/Text';
 import { addRecentSearch, readRecentSearches, writeRecentSearches } from '@/lib/recentSearches';
 import { withActorRoute } from '@/relay/ActorRouteBoundary';
-import { useTheme } from '@/theme/ThemeProvider';
-import { fontFamilies, spacing, typography } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import type { Href, LinkProps } from 'expo-router';
 import type { ReactElement } from 'react';
 import type { TextInput } from 'react-native';
@@ -219,7 +222,6 @@ function isPrimarySearchLinkActivation(event: unknown) {
 }
 
 function SearchScreen() {
-  const theme = useTheme();
   const router = useRouter();
   const shellChrome = useShellChrome();
   const { width } = useWindowDimensions();
@@ -444,12 +446,14 @@ function SearchScreen() {
 
         {phase === 'input' ? (
           <View style={styles.recent}>
-            <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>최근 검색</Text>
+            <Text style={styles.sectionTitle} tone="secondary" variant="labelS">
+              최근 검색
+            </Text>
             {recent.length ? (
               recent.map((term) => (
-                <View key={term} style={[styles.recentItem, { borderColor: theme.border }]}>
+                <View key={term} style={styles.recentItem}>
                   <NavigationLink href={searchHref(term, activeTab)}>
-                    <Pressable
+                    <PressableSurface
                       accessibilityRole="link"
                       onPress={(event) => {
                         const currentTarget = isCurrentSearchTarget(term, activeTab);
@@ -464,26 +468,13 @@ function SearchScreen() {
                         trackAnalytics('search_submitted', { source: 'recent', tab: activeTab });
                       }}
                       onPressIn={keepSearchFocused}
-                      style={(state) => {
-                        const hovered = (state as { hovered?: boolean }).hovered;
-                        return [
-                          styles.recentTerm,
-                          state.pressed || (Platform.OS === 'web' && hovered)
-                            ? {
-                                backgroundColor:
-                                  state.pressed || Platform.OS !== 'web'
-                                    ? theme.statePressed
-                                    : theme.stateHover,
-                              }
-                            : null,
-                        ];
-                      }}
+                      style={styles.recentTerm}
                     >
-                      <History color={theme.textSecondary} size={16} strokeWidth={2} />
-                      <Text numberOfLines={1} style={[styles.recentText, { color: theme.text }]}>
+                      <Icon icon={History} size={16} tone="secondary" />
+                      <Text numberOfLines={1} variant="copyM">
                         {term}
                       </Text>
-                    </Pressable>
+                    </PressableSurface>
                   </NavigationLink>
                   <IconButton
                     accessibilityLabel={`최근 검색 '${term}' 삭제`}
@@ -497,14 +488,17 @@ function SearchScreen() {
                     style={styles.deleteButton}
                     size={44}
                   >
-                    <X color={theme.textSecondary} size={16} strokeWidth={2} />
+                    <Icon icon={X} size={16} tone="secondary" />
                   </IconButton>
+                  <Separator style={styles.divider} tone="default" />
                 </View>
               ))
             ) : (
-              <Text style={[styles.help, { color: theme.textSecondary }]}>
-                아직 최근 검색이 없어요.
-              </Text>
+              <View style={styles.help}>
+                <Text tone="secondary" variant="copyM">
+                  아직 최근 검색이 없어요.
+                </Text>
+              </View>
             )}
           </View>
         ) : null}
@@ -570,19 +564,19 @@ const styles = StyleSheet.create({
   },
   recent: { width: '100%' },
   sectionTitle: {
-    fontFamily: fontFamilies.ui,
-    fontWeight: '600',
     paddingBottom: spacing.xs,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
-    ...typography.xsm,
   },
+  // 선을 absolute로 겹치므로 예전 테두리가 차지하던 한 줄 높이를 패딩으로 남긴다.
   recentItem: {
     alignItems: 'center',
-    borderBottomWidth: 1,
     flexDirection: 'row',
     minHeight: 48,
+    paddingBottom: 1,
+    position: 'relative',
   },
+  divider: { bottom: 0, left: 0, position: 'absolute', right: 0 },
   recentTerm: {
     alignItems: 'center',
     flex: 1,
@@ -591,14 +585,11 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: spacing.lg,
   },
-  recentText: { fontFamily: fontFamilies.ui, ...typography.sm },
   deleteButton: { alignItems: 'center', height: 44, justifyContent: 'center', width: 44 },
   help: {
-    fontFamily: fontFamilies.ui,
+    alignItems: 'center',
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.xxxl,
-    textAlign: 'center',
-    ...typography.sm,
   },
   pagination: {
     alignItems: 'center',
