@@ -7,11 +7,6 @@
     "apps/app/src/app/(tabs)/(profile)/hashtags/[hashtagId]/posts.tsx": {
       "raw-icon": 1
     },
-    "apps/app/src/app/(tabs)/(protected)/search.tsx": {
-      "raw-primitive": 4,
-      "visual-style": 10,
-      "raw-icon": 2
-    },
     "apps/app/src/components/notification/NotificationLinkTarget.tsx": {
       "raw-primitive": 1,
       "visual-style": 5
