@@ -916,6 +916,7 @@ export const MobileSubmittedRightsLockedContract: Story = {
   ...MobileRights,
   args: {
     ...MobileRights.args,
+    allowAiProhibitFilter: false,
     rightsLockedMediaIds: new Set(['media-2']),
     selectedKey: 'media-2',
   },
@@ -926,5 +927,6 @@ export const MobileSubmittedRightsLockedContract: Story = {
       canvas.getByText('게시 처리를 시작한 이미지의 이용조건은 수정할 수 없습니다.'),
     ).toBeVisible();
     expect(canvas.queryByRole('switch', { name: '라이센스 설정' })).toBeNull();
+    expect(canvas.queryByRole('button', { name: 'AI 학습 방지 필터(베타)' })).toBeNull();
   },
 };
