@@ -6,6 +6,7 @@ import type { StyleProp, ViewStyle } from 'react-native';
 import type { ProfileListItem_profile$key } from './__generated__/ProfileListItem_profile.graphql';
 
 type ProfileListItemProps = {
+  divider?: 'default' | 'subtle' | 'none';
   linked?: boolean;
   onPress?: () => void;
   onNavigate?: () => void;
@@ -23,6 +24,7 @@ const profileListItemFragment = graphql`
 `;
 
 export function ProfileListItem({
+  divider,
   linked = false,
   onPress,
   onNavigate,
@@ -33,6 +35,7 @@ export function ProfileListItem({
   const data = useFragment(profileListItemFragment, profile);
   return (
     <ProfileListItemRow
+      divider={divider}
       href={linked ? (`/${data.relativeHandle}` as Href) : undefined}
       onPress={onPress}
       onNavigate={onNavigate}

@@ -19,6 +19,7 @@ const borders = [
   'default',
   'strong',
   'disabled',
+  'selected',
 ] as const satisfies readonly SurfaceBorder[];
 const elevations = ['flat', 'raised', 'floating', 'overlay'] as const;
 const paddings = [0, 4, 8, 12, 16, 24, 32, 48] as const;
