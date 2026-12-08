@@ -1,3 +1,4 @@
+import { trackDatabaseSpan } from '@kosmo/core/db/span-diagnostics';
 import { scrubTransaction } from '@kosmo/core/sentry-trace';
 import * as Sentry from '@sentry/node';
 import { nodeProfilingIntegration } from '@sentry/profiling-node';
@@ -15,9 +16,13 @@ if (enabled) {
     dsn,
     environment,
     integrations: (integrations) => [
-      ...integrations.filter(({ name }) => name !== 'Graphql' && name !== 'Http'),
+      ...integrations.filter(
+        ({ name }) => name !== 'Graphql' && name !== 'Http' && name !== 'PostgresJs',
+      ),
       // Liveness probes would otherwise outnumber real requests among sampled traces.
       Sentry.httpIntegration({ ignoreIncomingRequests: (urlPath) => urlPath === '/health' }),
+      // Replaces the default PostgresJs integration to attach connection-wait and event-loop timings to db spans.
+      Sentry.postgresJsIntegration({ requestHook: trackDatabaseSpan }),
       nodeProfilingIntegration(),
     ],
     initialScope: { tags: { runtime: 'api' } },
