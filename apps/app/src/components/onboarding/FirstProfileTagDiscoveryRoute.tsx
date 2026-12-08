@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { graphql, useFragment, useLazyLoadQuery, usePaginationFragment } from 'react-relay';
 import { PaginationSurface } from '@/components/pagination/PaginationSurface';
 import { useAutomaticPagination } from '@/components/pagination/useAutomaticPagination';
@@ -7,9 +7,10 @@ import { ProfileListItem } from '@/components/profile/ProfileListItem';
 import { RouteBoundary, useRouteBoundary } from '@/components/RouteBoundary';
 import { Button } from '@/components/ui/Button';
 import { StateView } from '@/components/ui/StateView';
+import { Surface } from '@/components/ui/Surface';
+import { Text } from '@/components/ui/Text';
 import { useSafeAreaPadding } from '@/components/ui/useSafeAreaPadding';
-import { useTheme } from '@/theme/ThemeProvider';
-import { spacing, textStyles } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import { FirstProfileOnboardingFrame } from './FirstProfileOnboardingFrame';
 import type { ComponentProps, ReactNode } from 'react';
 import type { FirstProfileTagDiscovery_profile$key } from './__generated__/FirstProfileTagDiscovery_profile.graphql';
@@ -72,10 +73,9 @@ type Props = {
 };
 
 export function FirstProfileTagDiscoveryRoute({ empty, onContinue, profileId }: Props) {
-  const theme = useTheme();
   const safeArea = useSafeAreaPadding();
   return (
-    <View style={[styles.root, safeArea, { backgroundColor: theme.backgroundCanvas }]}>
+    <Surface style={[styles.root, safeArea]} tone="canvas">
       <FirstProfileOnboardingFrame
         title={'관심사가 같은 사람을\n만나보세요'}
         description="나와 취향이 같은 사람들을 둘러보고, 마음에 드는 사람을 팔로우해 보세요."
@@ -99,7 +99,7 @@ export function FirstProfileTagDiscoveryRoute({ empty, onContinue, profileId }: 
           </RouteBoundary>
         </View>
       </FirstProfileOnboardingFrame>
-    </View>
+    </Surface>
   );
 }
 
@@ -134,7 +134,6 @@ function SavedTags({
 }) {
   const { tags } = useFragment(profileFragment, profile);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const theme = useTheme();
 
   if (tags == null) {
     return (
@@ -170,10 +169,7 @@ function SavedTags({
           </Button>
         ))}
       </ScrollView>
-      <Text
-        accessibilityRole="header"
-        style={[styles.listTitle, { color: theme.foregroundPrimary }]}
-      >
+      <Text style={styles.listTitle} variant="headingS">
         #{selected.name} 관련 프로필
       </Text>
       <RouteBoundary
@@ -274,10 +270,7 @@ const styles = StyleSheet.create({
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   tagSelector: { flexGrow: 0, flexShrink: 1, maxHeight: '40%' },
   tag: { maxWidth: '100%' },
-  listTitle: {
-    ...textStyles.uiHeadingS,
-    paddingVertical: spacing.sm,
-  },
+  listTitle: { paddingVertical: spacing.sm },
   list: { flexGrow: 1 },
   pagination: { alignItems: 'center', padding: spacing.lg },
 });

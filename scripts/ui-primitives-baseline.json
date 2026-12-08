@@ -22,18 +22,6 @@
       "raw-primitive": 3,
       "visual-style": 3
     },
-    "apps/app/src/components/onboarding/FirstProfileOnboardingFrame.tsx": {
-      "raw-primitive": 2,
-      "visual-style": 2
-    },
-    "apps/app/src/components/onboarding/FirstProfileOnboardingScreen.tsx": {
-      "raw-primitive": 19,
-      "visual-style": 24
-    },
-    "apps/app/src/components/onboarding/FirstProfileTagDiscoveryRoute.tsx": {
-      "visual-style": 2,
-      "raw-primitive": 1
-    },
     "apps/app/src/components/post/ComposerMediaEditor.tsx": {
       "visual-style": 68,
       "raw-primitive": 32,

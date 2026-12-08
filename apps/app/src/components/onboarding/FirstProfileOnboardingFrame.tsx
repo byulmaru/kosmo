@@ -1,9 +1,10 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { BrandLogo } from '@/components/BrandLogo';
-import { useTheme } from '@/theme/ThemeProvider';
-import { breakpoints, space, textStyles } from '@/theme/tokens';
+import { Text } from '@/components/ui/Text';
+import { breakpoints, space } from '@/theme/tokens';
 import type { ReactNode } from 'react';
-import type { StyleProp, ViewStyle } from 'react-native';
+import type { StyleProp } from 'react-native';
+import type { LayoutStyle } from '@/theme/layoutStyle';
 
 export function FirstProfileOnboardingFrame({
   actions,
@@ -19,10 +20,9 @@ export function FirstProfileOnboardingFrame({
   description?: string;
   headerAction?: ReactNode;
   progress?: ReactNode;
-  style?: StyleProp<ViewStyle>;
+  style?: StyleProp<LayoutStyle>;
   title: string;
 }) {
-  const theme = useTheme();
   return (
     <View style={[styles.content, style]}>
       <View style={styles.header}>
@@ -32,14 +32,9 @@ export function FirstProfileOnboardingFrame({
       </View>
       {progress}
       <View style={styles.heading}>
-        <Text
-          accessibilityRole="header"
-          style={[textStyles.uiHeadingM, { color: theme.foregroundPrimary }]}
-        >
-          {title}
-        </Text>
+        <Text variant="headingM">{title}</Text>
         {description ? (
-          <Text style={[textStyles.uiCopyL, { color: theme.foregroundSecondary }]}>
+          <Text tone="secondary" variant="copyL">
             {description}
           </Text>
         ) : null}
