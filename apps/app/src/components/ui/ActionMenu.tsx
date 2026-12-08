@@ -11,8 +11,8 @@ import {
 import { Animated, Platform, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Dropdown } from '@/components/ui/Dropdown';
-import { ListItem } from '@/components/ui/ListItem';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
+import { MenuItem } from '@/components/ui/MenuItem';
 import { useElevation, useTheme } from '@/theme/ThemeProvider';
 import { borderWidths, iconSizes, layoutRecipes, radius, space, textStyles } from '@/theme/tokens';
 import { useOverlayMotion } from '@/theme/useOverlayMotion';
@@ -346,10 +346,9 @@ export function ActionMenu({
                         ? theme.feedbackDangerText
                         : theme.foregroundPrimary;
                     const control = (
-                      <ListItem
+                      <MenuItem
                         accessibilityLabel={item.accessibilityLabel ?? item.label}
                         busy={item.busy}
-                        dividerEdge="top"
                         divider={index > 0}
                         disabled={item.disabled}
                         extendedHitArea={index === 0}
@@ -366,9 +365,9 @@ export function ActionMenu({
                         }
                         onPress={() => select(item)}
                         style={styles.webMenuItem}
+                        presentation="popover"
                         title={item.label}
                         tone={item.tone}
-                        variant="menuitem"
                       />
                     );
                     return renderItem
@@ -439,7 +438,7 @@ export function ActionMenu({
                   ? theme.feedbackDangerText
                   : theme.foregroundPrimary;
               const control = (
-                <ListItem
+                <MenuItem
                   accessibilityLabel={item.accessibilityLabel ?? item.label}
                   busy={item.busy}
                   disabled={item.disabled}
@@ -453,7 +452,6 @@ export function ActionMenu({
                   onPress={() => select(item)}
                   title={item.label}
                   tone={item.tone}
-                  variant="menuitem"
                 />
               );
               return (

@@ -1,4 +1,4 @@
-import { ListItem } from './ListItem';
+import { MenuItem } from './MenuItem';
 import type { StyleProp } from 'react-native';
 import type { LayoutStyle } from '@/theme/layoutStyle';
 
@@ -26,12 +26,11 @@ export function ListboxOption({
   const accessibilityLabel = description ? `${label}: ${description}` : label;
 
   return (
-    <ListItem
+    <MenuItem
       accessibilityLabel={accessibilityLabel}
       description={description}
       disabled={disabled}
       highlighted={active}
-      itemRole="option"
       nativeID={nativeID}
       onPress={() => {
         if (!disabled) {
@@ -42,7 +41,7 @@ export function ListboxOption({
       selected={selected}
       style={style}
       title={label}
-      variant="option"
+      role="option"
     />
   );
 }

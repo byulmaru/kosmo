@@ -364,7 +364,7 @@ export const SurfaceAndDismissContract: Story = {
       );
       expect(getComputedStyle(copyLabel).textAlign).toBe('left');
       // 메뉴 위쪽 구분선은 항목 자신의 테두리다. 절대 위치 막대로 그리면 여백이 넓어져 글자 위치가 밀린다.
-      // 눌림, 호버, 비활성 배경은 ListItem이 메뉴 항목 자신이 아니라 첫 번째 자식 오버레이에 그린다.
+      // 눌림, 호버, 비활성 배경은 MenuItem이 메뉴 항목 자신이 아니라 첫 번째 자식 오버레이에 그린다.
       const feedbackOf = (item: HTMLElement) => item.firstElementChild as HTMLElement;
       expect(getComputedStyle(copyItem).borderTopWidth).toBe('0px');
       expect(getComputedStyle(deleteItem).borderTopWidth).toBe('1px');
