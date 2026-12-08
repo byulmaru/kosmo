@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { db, Instances, Media, Posts, Profiles } from '@kosmo/core/db';
-import { InstanceKind, InstanceState, MediaSource, MediaState } from '@kosmo/core/enums';
+import {
+  InstanceKind,
+  InstanceState,
+  MediaSource,
+  MediaState,
+  MediaUsePermission,
+} from '@kosmo/core/enums';
 import { MediaProcessingError, ValidationError } from '@kosmo/core/error';
 import { encodeGlobalId } from '@kosmo/core/global-id';
 import { postContentDocumentFromTextAndMedia } from '@kosmo/core/post-content/server';
@@ -12,7 +18,7 @@ import { PgDialect } from 'drizzle-orm/pg-core';
 import { graphql } from 'graphql';
 import { schema } from '@/graphql/schema';
 import type { TestContext } from 'node:test';
-import type { MediaPublicationMetadata } from '@kosmo/core/media-metadata';
+import type { MediaPublicationMetadata, MediaPublicationRights } from '@kosmo/core/media-metadata';
 import type {
   MediaUploadPublishInput,
   MediaUploadPublishResult,
@@ -101,10 +107,13 @@ const isDirectReadTable = (table: unknown) =>
 
 type MediaRow = {
   id: string;
+  accountId: string;
   source: MediaSource;
   state: MediaState;
   storageReference: string | null;
   altText: string | null;
+  publicationMetadata?: MediaPublicationMetadata | null;
+  url?: string | null;
 };
 
 // Revision: the current Post revision contains `revisionMediaIds`. Rows: Media rows the edit reads.
@@ -165,9 +174,10 @@ const setupEditDatabase = (
                 const matchingRows = rows
                   .filter(({ id }) => params.includes(id))
                   .map((row) => ({
-                    ...row,
-                    publicationMetadata: publicationMetadataByMediaId.get(row.id) ?? null,
                     url: null,
+                    ...row,
+                    publicationMetadata:
+                      publicationMetadataByMediaId.get(row.id) ?? row.publicationMetadata ?? null,
                   }));
                 return Object.assign(Promise.resolve(matchingRows), {
                   limit: async (limit: number) => {
@@ -268,21 +278,40 @@ const editPost = (input: Record<string, unknown>) =>
     },
   }) as Promise<ExecutionResult<EditPostResult>>;
 
-const existingMediaRow = (altText: string | null = null): MediaRow => ({
+const existingMediaRow = (
+  altText: string | null = null,
+  publicationMetadata: MediaPublicationMetadata | null = null,
+): MediaRow => ({
   id: existingMediaId,
+  accountId,
   source: MediaSource.LOCAL,
   state: MediaState.READY,
   storageReference: null,
   altText,
+  publicationMetadata,
 });
 
-const newMediaRow = (): MediaRow => ({
+const newMediaRow = (overrides: Partial<MediaRow> = {}): MediaRow => ({
   id: newMediaId,
+  accountId,
   source: MediaSource.LOCAL,
   state: MediaState.UPLOADING,
   storageReference: 'nexus:v1:' + newUploadId,
   altText: null,
+  ...overrides,
 });
+
+const storedRights: MediaPublicationRights = {
+  commercial: MediaUsePermission.DENY,
+  noncommercial: MediaUsePermission.ORIGINAL,
+  personal: MediaUsePermission.EDIT,
+};
+
+const storedPublicationMetadata: MediaPublicationMetadata = {
+  attributionName: '@author@kosmo.example',
+  attributionUrl: 'https://kosmo.example/@author',
+  rights: storedRights,
+};
 
 test('editPost rejects a new item with applyAiProhibitFilter before any workflow starts', async (t) => {
   setupMediaStorageHead(t);
@@ -428,6 +457,101 @@ test('editPost rejects a changed Alt Text on existing Media', async (t) => {
   assert.equal(publishInputs.length, 0);
   assert.equal(executeUpdateWithStart.mock.callCount(), 0);
   assert.equal(editInputs.length, 0);
+});
+
+test('editPost treats the stored rights on existing Media as an unchanged retry', async (t) => {
+  setupEditDatabase(t, [existingMediaRow(null, storedPublicationMetadata)], [existingMediaId]);
+  const { editInputs, executeUpdateWithStart, publishInputs } = setupWorkflowUpdates(t, new Map());
+  mockTemporalDeadline(t);
+
+  const result = await editPost({
+    media: [
+      {
+        mediaId: encodeGlobalId('Media', existingMediaId),
+        rights: { commercial: 'DENY', noncommercial: 'ORIGINAL', personal: 'EDIT' },
+      },
+    ],
+  });
+
+  assert.deepEqual(result.errors, undefined);
+  assert.equal(editInputs.length, 1);
+  const [args] = editInputs;
+  assert.ok(args);
+  assert.equal(Object.hasOwn(args, 'newMedia'), false);
+  assert.deepEqual(args.mediaIds, [existingMediaId]);
+  assert.equal(publishInputs.length, 0);
+  assert.equal(executeUpdateWithStart.mock.callCount(), 1);
+});
+
+test('editPost rejects rights that differ from the published rights of new Media before publication', async (t) => {
+  setupEditDatabase(
+    t,
+    [
+      newMediaRow({
+        publicationMetadata: storedPublicationMetadata,
+        state: MediaState.READY,
+        storageReference: null,
+        url: 'https://media.example/ready.webp',
+      }),
+    ],
+    [existingMediaId],
+  );
+  const { editInputs, executeUpdateWithStart, publishInputs } = setupWorkflowUpdates(t, new Map());
+
+  const result = await editPost({
+    media: [
+      {
+        mediaId: encodeGlobalId('Media', newMediaId),
+        rights: { commercial: 'ORIGINAL', noncommercial: 'ORIGINAL', personal: 'ORIGINAL' },
+      },
+    ],
+  });
+
+  const error = result.errors?.[0]?.originalError;
+  assert.ok(error instanceof ValidationError);
+  assert.equal(error.field, 'media.0.rights');
+  assert.equal(publishInputs.length, 0);
+  assert.equal(executeUpdateWithStart.mock.callCount(), 0);
+  assert.equal(editInputs.length, 0);
+});
+
+test('editPost accepts the same rights as the published new Media and passes it to the edit workflow', async (t) => {
+  setupMediaStorageHead(t);
+  setupEditDatabase(
+    t,
+    [
+      newMediaRow({
+        publicationMetadata: storedPublicationMetadata,
+        state: MediaState.READY,
+        storageReference: null,
+        url: 'https://media.example/ready.webp',
+      }),
+    ],
+    [existingMediaId],
+  );
+  t.mock.method(
+    temporalClient.workflow,
+    'getHandle',
+    () => ({ executeUpdate: async () => ({ status: 'completed', id: newMediaId }) }) as never,
+  );
+  const { editInputs, executeUpdateWithStart, publishInputs } = setupWorkflowUpdates(t, new Map());
+  mockTemporalDeadline(t);
+
+  const result = await editPost({
+    media: [
+      {
+        mediaId: encodeGlobalId('Media', newMediaId),
+        rights: { commercial: 'DENY', noncommercial: 'ORIGINAL', personal: 'EDIT' },
+      },
+    ],
+  });
+
+  assert.deepEqual(result.errors, undefined);
+  assert.equal(publishInputs.length, 0);
+  assert.equal(editInputs.length, 1);
+  assert.deepEqual(editInputs[0]?.newMedia, [{ altText: null, mediaId: newMediaId }]);
+  assert.deepEqual(editInputs[0]?.mediaIds, [newMediaId]);
+  assert.equal(executeUpdateWithStart.mock.callCount(), 1);
 });
 
 test('editPost rejects rights on existing Media', async (t) => {

@@ -23,9 +23,10 @@ Accepted
 - 새로 첨부한 Media 중 게시 처리 결과가 아직 처리 중인 것이 있으면 수정을 거부하고 `MEDIA_PROCESSING` 오류를 반환한다. 처리가 끝난 뒤 자동으로 수정을 이어 가지 않으며, 사용자가 잠시 뒤 다시 수정을 요청한다. 게시 검증 오류는 원래 `media` 항목의 index로 `media.<i>`에 매핑한다.
 - 이 처리 중 거부는 2026-12-08 결정의 임시 조치다. 나중에 비동기 수정 요청이 도입되면 이 거부 방식을 대체할 수 있다.
 - 새로 첨부하는 Media의 Alt Text는 새 revision 저장과 같은 트랜잭션에서 Media에 저장한다. Alt Text가 생략되거나 null이거나 공백만 있는 값은 같은 것으로 본다.
+- 이미 publication metadata가 저장된 새 Media에 다른 `rights`를 보내면 `media.<i>.rights` 검증 오류로 거부한다. Use Rights는 최초 공개 처리에서 확정되며, 수정은 `MEDIA_PROCESSING` 뒤 Composer를 연 채 다시 시도하므로 다른 값을 조용히 무시하지 않는다. 새 Post 작성은 기존처럼 저장된 값을 유지한다.
 - 현재 revision이 이미 참조하는 Media에는 Upload Account 조건을 다시 적용하지 않는다([ADR 0033](./0033-author-post-content-edit-update-note.md)과 같다). 대신 기존 Media 항목에서 다음 변경을 거부한다.
   - Alt Text 변경은 `media.<i>.altText` 검증 오류로 거부한다. 생략, null, 공백만 있는 값은 모두 같은 값으로 본다.
-  - `rights` 입력은 `media.<i>.rights` 검증 오류로 거부한다.
+  - 저장된 Use Rights와 다른 `rights` 입력은 `media.<i>.rights` 검증 오류로 거부한다. 같은 값은 받아서, 응답을 받지 못한 클라이언트가 이미 반영된 수정을 다시 보내도 변경 없는 수정으로 끝난다.
   - `applyAiProhibitFilter: true`는 `media.<i>.applyAiProhibitFilter` 검증 오류로 거부한다.
 
 ## 범위 밖

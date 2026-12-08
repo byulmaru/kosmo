@@ -18,7 +18,7 @@ import { postEditWorkflow, unwrapPostTransition } from '@kosmo/core/temporal/pos
 import { postBodyTextOrEmptySchema } from '@kosmo/core/validation';
 import { eq, inArray } from 'drizzle-orm';
 import { builder } from '@/graphql/builder';
-import { publishLocalPostMedia } from '../../post-request/mutation/submit';
+import { publishLocalPostMedia, samePublicationRights } from '../../post-request/mutation/submit';
 import { Post } from '../ref';
 import {
   CreatePostMediaInput,
@@ -61,28 +61,61 @@ const loadCurrentRevisionMediaIds = async (postId: string, actorProfileId: strin
 };
 
 // 기존 media의 Alt Text 변경은 ADR 0035에 따라 아직 받지 않는다.
-const assertExistingMediaUnchanged = async (existingMedia: readonly IndexedEditPostMedia[]) => {
-  if (existingMedia.length === 0) {
+// 기존 media의 rights는 같은 값만 받는다. 응답을 못 받은 클라이언트가 이미 반영된 수정을
+// 다시 보내도 no-op이 되게 하기 위해서다.
+// 수정은 Composer를 연 채 재시도하므로, 이미 확정된 publication rights와 다른 요청은
+// 조용히 무시하지 않고 거부한다.
+const assertMediaMetadataUnchanged = async (
+  accountId: string,
+  existingMedia: readonly IndexedEditPostMedia[],
+  newMedia: readonly IndexedEditPostMedia[],
+) => {
+  const submittedMedia = [...existingMedia, ...newMedia];
+  if (submittedMedia.length === 0) {
     return;
   }
   const storedRows = await withPrimaryDatabase(async () =>
     db
-      .select({ altText: MediaTable.altText, id: MediaTable.id })
+      .select({
+        accountId: MediaTable.accountId,
+        altText: MediaTable.altText,
+        id: MediaTable.id,
+        publicationMetadata: MediaTable.publicationMetadata,
+      })
       .from(MediaTable)
       .where(
         inArray(
           MediaTable.id,
-          existingMedia.map(({ item }) => item.mediaId.id),
+          submittedMedia.map(({ item }) => item.mediaId.id),
         ),
       ),
   );
-  const storedAltTextByMediaId = new Map(
-    storedRows.map(({ altText, id }) => [id, normalizeAltText(altText)]),
-  );
+  const storedByMediaId = new Map(storedRows.map((row) => [row.id, row]));
   for (const { index, item } of existingMedia) {
-    if (normalizeAltText(item.altText) !== storedAltTextByMediaId.get(item.mediaId.id)) {
+    const stored = storedByMediaId.get(item.mediaId.id);
+    if (!stored || normalizeAltText(item.altText) !== normalizeAltText(stored.altText)) {
       throw new ValidationError('Alt Text of existing Media cannot be changed yet', {
         field: `media.${index}.altText`,
+      });
+    }
+    if (
+      item.rights != null &&
+      !samePublicationRights(stored.publicationMetadata?.rights, item.rights)
+    ) {
+      throw new ValidationError('Use Rights of existing Media cannot be changed yet', {
+        field: `media.${index}.rights`,
+      });
+    }
+  }
+  for (const { index, item } of newMedia) {
+    const stored = storedByMediaId.get(item.mediaId.id);
+    // 공개 처리 전이거나 다른 Account의 Media는 publishLocalPostMedia가 검증한다.
+    if (!stored || stored.accountId !== accountId || stored.publicationMetadata === null) {
+      continue;
+    }
+    if (!samePublicationRights(stored.publicationMetadata.rights, item.rights ?? undefined)) {
+      throw new ValidationError('Use Rights of published Media cannot be changed', {
+        field: `media.${index}.rights`,
       });
     }
   }
@@ -140,11 +173,6 @@ builder.mutationField('editPost', (t) =>
           });
         }
         if (currentMediaIds.has(item.mediaId.id)) {
-          if (item.rights != null) {
-            throw new ValidationError('Use Rights of existing Media cannot be changed yet', {
-              field: `media.${index}.rights`,
-            });
-          }
           existingMedia.push({ index, item });
           continue;
         }
@@ -155,7 +183,7 @@ builder.mutationField('editPost', (t) =>
         }
         newMedia.push({ index, item });
       }
-      await assertExistingMediaUnchanged(existingMedia);
+      await assertMediaMetadataUnchanged(ctx.session.accountId, existingMedia, newMedia);
 
       if (newMedia.length > 0) {
         let publications;

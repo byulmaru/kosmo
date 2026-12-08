@@ -112,7 +112,7 @@ const hasCompatibleMediaUploadFilter = (
   );
 };
 
-const samePublicationRights = (
+export const samePublicationRights = (
   left: MediaPublicationRights | undefined,
   right: MediaPublicationRights | undefined,
 ): boolean =>
