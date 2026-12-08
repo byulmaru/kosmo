@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { db, Media as MediaTable, PostContents, Posts } from '@kosmo/core/db';
+import { db, Media as MediaTable, PostContents, Posts, withPrimaryDatabase } from '@kosmo/core/db';
 import { AccountProfileRole } from '@kosmo/core/enums';
 import {
   MediaProcessingError,
@@ -38,13 +38,15 @@ type IndexedEditPostMedia = { readonly index: number; readonly item: EditPostMed
 
 const normalizeAltText = (altText: string | null | undefined) => altText?.trim() || null;
 
-// 현재 revision에 없는 media만 새 첨부로 본다. 작성자가 아니면 워크플로 권한 검사와 같은 오류를 낸다.
+// replica 지연이 있으면 직전 edit이 추가한 media를 새 첨부로 잘못 분류하므로 primary에서 읽는다.
 const loadCurrentRevisionMediaIds = async (postId: string, actorProfileId: string) => {
-  const [current] = await db
-    .select({ document: PostContents.document, profileId: Posts.profileId })
-    .from(Posts)
-    .innerJoin(PostContents, eq(PostContents.id, Posts.currentContentId))
-    .where(eq(Posts.id, postId));
+  const [current] = await withPrimaryDatabase(async () =>
+    db
+      .select({ document: PostContents.document, profileId: Posts.profileId })
+      .from(Posts)
+      .innerJoin(PostContents, eq(PostContents.id, Posts.currentContentId))
+      .where(eq(Posts.id, postId)),
+  );
   if (!current) {
     throw new NotFoundError('Post not found');
   }
@@ -63,15 +65,17 @@ const assertExistingMediaUnchanged = async (existingMedia: readonly IndexedEditP
   if (existingMedia.length === 0) {
     return;
   }
-  const storedRows = await db
-    .select({ altText: MediaTable.altText, id: MediaTable.id })
-    .from(MediaTable)
-    .where(
-      inArray(
-        MediaTable.id,
-        existingMedia.map(({ item }) => item.mediaId.id),
+  const storedRows = await withPrimaryDatabase(async () =>
+    db
+      .select({ altText: MediaTable.altText, id: MediaTable.id })
+      .from(MediaTable)
+      .where(
+        inArray(
+          MediaTable.id,
+          existingMedia.map(({ item }) => item.mediaId.id),
+        ),
       ),
-    );
+  );
   const storedAltTextByMediaId = new Map(
     storedRows.map(({ altText, id }) => [id, normalizeAltText(altText)]),
   );
