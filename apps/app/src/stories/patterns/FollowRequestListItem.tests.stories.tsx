@@ -1,5 +1,5 @@
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
-import { colors } from '@/theme/tokens';
+import { borderWidths, colors } from '@/theme/tokens';
 import appleTouchIconUrl from '../../../public/apple-touch-icon.png?url';
 import baseMeta, {
   RepresentativeStates as representativeStates,
@@ -62,11 +62,10 @@ export const LayoutContract: Story = {
     }
     const rowBounds = row.getBoundingClientRect();
     const requesterLinkBounds = requesterLink.getBoundingClientRect();
-    const rowBorderBottom = Number.parseFloat(getComputedStyle(row).borderBottomWidth);
     expect(rowBounds.height).toBe(64);
     expect(requesterLinkBounds.left).toBeCloseTo(rowBounds.left);
     expect(requesterLinkBounds.top).toBeCloseTo(rowBounds.top);
-    expect(requesterLinkBounds.bottom).toBeCloseTo(rowBounds.bottom - rowBorderBottom);
+    expect(requesterLinkBounds.bottom).toBeCloseTo(rowBounds.bottom - borderWidths[1]);
     expect(requesterLinkBounds.right).toBeLessThanOrEqual(actionArea.getBoundingClientRect().left);
     expect(canvas.getByLabelText('별빛 여행자 프로필 이미지').querySelector('img')).toHaveAttribute(
       'src',
