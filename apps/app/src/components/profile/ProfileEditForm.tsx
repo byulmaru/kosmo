@@ -1,6 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '@/theme/ThemeProvider';
-import { layoutRecipes, space, textStyles } from '@/theme/tokens';
+import { StyleSheet, View } from 'react-native';
+import { layoutRecipes, space } from '@/theme/tokens';
+import { Text } from '../ui/Text';
 import { TextArea, TextField } from '../ui/TextField';
 import { ProfileEditImageFields } from './ProfileEditImageFields';
 import { validateProfileEditDraft } from './profileEditState';
@@ -30,14 +30,12 @@ function resolveFieldError(local?: string, server?: string): string | undefined 
 }
 
 function FieldError({ message }: { message?: string }) {
-  const theme = useTheme();
-
   if (!message) {
     return null;
   }
 
   return (
-    <Text accessibilityRole="alert" style={[styles.error, { color: theme.feedbackDangerText }]}>
+    <Text accessibilityRole="alert" tone="danger" variant="copyS">
       {message}
     </Text>
   );
@@ -56,7 +54,6 @@ export function ProfileEditForm({
   serverErrors,
   value,
 }: ProfileEditFormProps) {
-  const theme = useTheme();
   const localErrors = validateProfileEditDraft(value, initialValue);
   const displayNameError = resolveFieldError(localErrors.displayName, serverErrors?.displayName);
   const bioError = resolveFieldError(localErrors.bio, serverErrors?.bio);
@@ -82,7 +79,7 @@ export function ProfileEditForm({
 
       <View style={styles.fields}>
         <View style={styles.field}>
-          <Text style={[styles.label, { color: theme.foregroundPrimary }]}>표시 이름</Text>
+          <Text variant="labelL">표시 이름</Text>
           <View style={styles.fieldControlSupport}>
             <TextField
               accessibilityLabel="표시 이름"
@@ -93,14 +90,14 @@ export function ProfileEditForm({
               variant="copyL"
               value={value.displayName}
             />
-            <Text style={[styles.counter, { color: theme.foregroundSecondary }]}>
+            <Text style={styles.counter} tone="secondary" variant="copyS">
               {countCodePoints(value.displayName.trim())}/40
             </Text>
           </View>
         </View>
 
         <View style={styles.field}>
-          <Text style={[styles.label, { color: theme.foregroundPrimary }]}>소개</Text>
+          <Text variant="labelL">소개</Text>
           <View style={styles.fieldControlSupport}>
             <TextArea
               accessibilityLabel="소개"
@@ -111,7 +108,7 @@ export function ProfileEditForm({
               variant="copyL"
               value={value.bio}
             />
-            <Text style={[styles.counter, { color: theme.foregroundSecondary }]}>
+            <Text style={styles.counter} tone="secondary" variant="copyS">
               {countCodePoints(value.bio.trim())}/500
             </Text>
           </View>
@@ -150,11 +147,5 @@ const styles = StyleSheet.create({
     gap: space[8],
   },
   controlSupport: { ...layoutRecipes.labelSupportStack },
-  label: textStyles.uiLabelL,
-  counter: {
-    alignSelf: 'flex-end',
-    ...textStyles.uiCopyS,
-    lineHeight: 16,
-  },
-  error: textStyles.uiCopyS,
+  counter: { alignSelf: 'flex-end' },
 });

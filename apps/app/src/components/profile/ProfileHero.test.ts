@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { afterEach, before, describe, it, mock } from 'node:test';
 import { createElement } from 'react';
 import { act, create } from 'react-test-renderer';
+import { colors, elevations } from '@/theme/tokens';
 import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import type { ProfileHero as ProfileHeroExport } from './ProfileHero';
 
@@ -62,7 +63,6 @@ mockModule(new URL('../../session/SessionProvider.tsx', import.meta.url), {
 mockModule('react-native', {
   Image: 'Image',
   Platform: platform,
-  Pressable: 'Pressable',
   StyleSheet: {
     absoluteFillObject: {},
     create: <T>(styles: T) => styles,
@@ -77,16 +77,12 @@ mockModule('react-relay', {
   useFragment: () => fragmentData,
 });
 mockModule(new URL('../../theme/ThemeProvider.tsx', import.meta.url), {
-  useTheme: () => ({
-    background: '#legacy-background',
-    backgroundCanvas: '#semantic-canvas',
-    backgroundSurface: '#semantic-surface',
-    border: '#dddddd',
-    primary: '#ffee99',
-    surface: '#eeeeee',
-    text: '#111111',
-    textSecondary: '#666666',
-  }),
+  useElevation: () => elevations.light,
+  useTheme: () => colors.light,
+  useThemeMode: () => 'light',
+});
+mockModule(new URL('../ui/PressableSurface.tsx', import.meta.url), {
+  PressableSurface: 'PressableSurface',
 });
 mockModule(new URL('../ui/StateView.tsx', import.meta.url), {
   Skeleton: (props: object) =>
@@ -166,13 +162,29 @@ const baseProfile: ProfileData = {
   viewerState: { blockedBy: false, isSelf: false, profileBlock: null, profileMute: null },
 };
 
+const textContent = (node: ReactTestInstance | string): string =>
+  typeof node === 'string' ? node : node.children.map(textContent).join('');
+const flattenStyle = (style: unknown): Record<string, unknown> =>
+  Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
+
+// Skeleton mock은 함수 컴포넌트라 바로 위 부모가 아니라 캔버스 링 Surface까지 올라가서 찾는다.
+const ringOf = (skeleton: ReactTestInstance) => {
+  let ancestor = skeleton.parent;
+  while (ancestor && ancestor.props.tone !== 'canvas') {
+    ancestor = ancestor.parent;
+  }
+  assert.ok(ancestor);
+  return ancestor;
+};
+
 const findCoverStyle = () => {
   const cover = renderer!.root.find(
     (node) =>
       ['View', 'Skeleton'].includes(node.type as string) &&
-      (Array.isArray(node.props.style) ? node.props.style[0] : node.props.style)?.aspectRatio === 3,
+      flattenStyle(node.props.style).aspectRatio === 3,
   );
-  return Array.isArray(cover.props.style) ? cover.props.style[0] : cover.props.style;
+  const { aspectRatio, width } = flattenStyle(cover.props.style);
+  return { aspectRatio, width };
 };
 
 for (const [os, targetHeight, inset] of [
@@ -279,7 +291,7 @@ describe('ProfileHero cover geometry', () => {
 
     assert.equal(cover.props.height, 'auto');
     assert.equal(cover.props.borderRadius, 0);
-    assert.equal(avatar.props.style[1].borderColor, '#semantic-canvas');
+    assert.equal(ringOf(avatar).props.tone, 'canvas');
   });
 
   it('center와 mobile에서 Figma Avatar 크기를 사용한다', async () => {
@@ -302,14 +314,18 @@ describe('ProfileHero cover geometry', () => {
   });
 
   it('loading Avatar도 center와 mobile 외곽 크기를 유지한다', async () => {
+    const ringSize = (skeleton: ReactTestInstance) =>
+      skeleton.props.width + 2 * (ringOf(skeleton).props.padding as number);
     await act(async () => {
       renderer = create(createElement(ProfileHero, { loading: true }));
     });
     assert.ok(renderer);
     assert.equal(
-      renderer.root.find(
-        (node) => (node.type as unknown) === 'Skeleton' && node.props.circular === true,
-      ).props.width,
+      ringSize(
+        renderer.root.find(
+          (node) => (node.type as unknown) === 'Skeleton' && node.props.circular === true,
+        ),
+      ),
       128,
     );
 
@@ -318,9 +334,11 @@ describe('ProfileHero cover geometry', () => {
       renderer!.update(createElement(ProfileHero, { loading: true }));
     });
     assert.equal(
-      renderer.root.find(
-        (node) => (node.type as unknown) === 'Skeleton' && node.props.circular === true,
-      ).props.width,
+      ringSize(
+        renderer.root.find(
+          (node) => (node.type as unknown) === 'Skeleton' && node.props.circular === true,
+        ),
+      ),
       96,
     );
   });
@@ -476,11 +494,11 @@ describe('ProfileHero Profile Tag presentation', () => {
       const tagList = renderer!.root.findByProps({ testID: 'profile-tag-list' });
       assert.deepEqual(
         tagList
-          .findAll((node) => (node.type as unknown) === 'Pressable')
+          .findAll((node) => (node.type as unknown) === 'PressableSurface')
           .map((node) => ({
             role: node.props.accessibilityRole,
-            minHeight: node.props.style.minHeight,
-            minWidth: node.props.style.minWidth,
+            minHeight: flattenStyle(node.props.style).minHeight,
+            minWidth: flattenStyle(node.props.style).minWidth,
           })),
         [
           { role: 'link', minHeight: targetSize, minWidth: targetSize },
@@ -494,10 +512,10 @@ describe('ProfileHero Profile Tag presentation', () => {
     await renderProfile(profileWithTags);
 
     const tagList = renderer!.root.findByProps({ testID: 'profile-tag-list' });
-    assert.equal(tagList.props.style.flexDirection, 'row');
-    assert.equal(tagList.props.style.flexWrap, 'wrap');
+    assert.equal(flattenStyle(tagList.props.style).flexDirection, 'row');
+    assert.equal(flattenStyle(tagList.props.style).flexWrap, 'wrap');
     const links = tagList.findAll((node) => (node.type as unknown) === 'NavigationLink');
-    const targets = tagList.findAll((node) => (node.type as unknown) === 'Pressable');
+    const targets = tagList.findAll((node) => (node.type as unknown) === 'PressableSurface');
     assert.deepEqual(
       links.map((node) => node.props.href),
       [
@@ -526,8 +544,8 @@ describe('ProfileHero Profile Tag presentation', () => {
         label: node.props.accessibilityLabel,
         role: node.props.accessibilityRole,
         target: {
-          height: node.props.style.minHeight,
-          width: node.props.style.minWidth,
+          height: flattenStyle(node.props.style).minHeight,
+          width: flattenStyle(node.props.style).minWidth,
         },
       })),
       [
@@ -545,7 +563,7 @@ describe('ProfileHero Profile Tag presentation', () => {
     );
     const text = renderer!.root
       .findAll((node) => (node.type as unknown) === 'Text')
-      .map((node) => node.children.join(''));
+      .map(textContent);
     const bioIndex = text.indexOf('소개');
     const fediverseIndex = text.indexOf('#Fediverse');
     const developmentIndex = text.indexOf('#개발');

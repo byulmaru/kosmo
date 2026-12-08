@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, before, describe, it, mock } from 'node:test';
 import { createElement, useState } from 'react';
 import { act, create } from 'react-test-renderer';
+import { colors, elevations } from '@/theme/tokens';
 import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import type { ProfileMigrationSourceControl as ProfileMigrationSourceControlExport } from './ProfileMigrationSourceControl';
 
@@ -87,18 +88,9 @@ mockModule(new URL('../ui/TextField.tsx', import.meta.url), {
   TextField: (props: Record<string, unknown>) => createElement('TextField', props),
 });
 mockModule('@/theme/ThemeProvider', {
-  useTheme: () => ({
-    danger: '#a00',
-    divider: '#ddd',
-    text: '#111',
-    textSecondary: '#666',
-  }),
-});
-mockModule('@/theme/tokens', {
-  borderWidths: { 1: 1 },
-  breakpoints: { compact: 768 },
-  space: { 4: 4, 8: 8, 12: 12, 16: 16, 24: 24 },
-  textStyles: { uiCopyM: { fontSize: 14 }, uiLabelM: { fontSize: 14 } },
+  useElevation: () => elevations.light,
+  useTheme: () => colors.light,
+  useThemeMode: () => 'light',
 });
 
 let ProfileMigrationSourceControl: typeof ProfileMigrationSourceControlExport;
@@ -138,7 +130,7 @@ describe('ProfileMigrationSourceControl', () => {
     assert.equal(
       rendered('Text').some(
         (node) =>
-          node.children.join('') ===
+          textContent(node) ===
           '등록을 해제하면 남은 팔로워 이전이 중단될 수 있어요. 이미 옮겨온 팔로워는 유지돼요.',
       ),
       false,
@@ -184,14 +176,13 @@ describe('ProfileMigrationSourceControl', () => {
     assert.equal(
       rendered('Text').some(
         (node) =>
-          node.children.join('') ===
+          textContent(node) ===
           '등록을 해제하면 남은 팔로워 이전이 중단될 수 있어요. 이미 옮겨온 팔로워는 유지돼요.',
       ),
       true,
     );
     assert.equal(
-      rendered('Text').filter((node) => node.children.join('') === '기존 계정을 등록했어요.')
-        .length,
+      rendered('Text').filter((node) => textContent(node) === '기존 계정을 등록했어요.').length,
       1,
     );
     assert.equal(
@@ -202,12 +193,12 @@ describe('ProfileMigrationSourceControl', () => {
     );
     assert.equal(
       rendered('Text').some(
-        (node) => node.children.join('') === '이제 기존 서비스에서 아래 주소로 이전을 시작하세요.',
+        (node) => textContent(node) === '이제 기존 서비스에서 아래 주소로 이전을 시작하세요.',
       ),
       true,
     );
     assert.equal(
-      rendered('Text').some((node) => node.children.join('') === '@target@target-origin.example'),
+      rendered('Text').some((node) => textContent(node) === '@target@target-origin.example'),
       true,
     );
     assert.equal(
@@ -235,7 +226,7 @@ describe('ProfileMigrationSourceControl', () => {
       true,
     );
     assert.equal(
-      rendered('Text').some((node) => node.children.join('') === '주소를 확인할 수 없어요.'),
+      rendered('Text').some((node) => textContent(node) === '주소를 확인할 수 없어요.'),
       true,
     );
     assert.equal(rendered('TextField').length, 0);
@@ -260,7 +251,7 @@ describe('ProfileMigrationSourceControl', () => {
     );
 
     assert.equal(
-      rendered('Text').some((node) => node.children.join('') === '기존 계정을 등록했어요.'),
+      rendered('Text').some((node) => textContent(node) === '기존 계정을 등록했어요.'),
       true,
     );
 
@@ -284,7 +275,7 @@ describe('ProfileMigrationSourceControl', () => {
     assert.equal(
       rendered('Text').some(
         (node) =>
-          node.children.join('') ===
+          textContent(node) ===
           '등록을 해제하면 남은 팔로워 이전이 중단될 수 있어요. 이미 옮겨온 팔로워는 유지돼요.',
       ),
       false,
@@ -319,7 +310,7 @@ describe('ProfileMigrationSourceControl', () => {
       rendered('Text').some(
         (node) =>
           node.props.accessibilityRole === 'alert' &&
-          node.children.join('') === '이전 원본을 등록하지 못했어요.',
+          textContent(node) === '이전 원본을 등록하지 못했어요.',
       ),
       true,
     );
@@ -343,13 +334,13 @@ describe('ProfileMigrationSourceControl', () => {
     assert.equal(rendered('Button').length, 0);
     assert.equal(
       rendered('Text').some(
-        (node) => node.children.join('') === '프로필 소유자만 원본을 변경할 수 있어요.',
+        (node) => textContent(node) === '프로필 소유자만 원본을 변경할 수 있어요.',
       ),
       true,
     );
     assert.equal(
       rendered('Text').filter(
-        (node) => node.children.join('') === '프로필 소유자만 원본을 변경할 수 있어요.',
+        (node) => textContent(node) === '프로필 소유자만 원본을 변경할 수 있어요.',
       ).length,
       1,
     );
@@ -372,7 +363,7 @@ describe('ProfileMigrationSourceControl', () => {
     assert.equal(rendered('Button').length, 0);
     assert.equal(
       rendered('Text').filter(
-        (node) => node.children.join('') === '프로필 소유자만 원본을 변경할 수 있어요.',
+        (node) => textContent(node) === '프로필 소유자만 원본을 변경할 수 있어요.',
       ).length,
       1,
     );
@@ -393,7 +384,7 @@ describe('ProfileMigrationSourceControl', () => {
     assert.equal(
       rendered('Text').some(
         (node) =>
-          node.children.join('') ===
+          textContent(node) ===
           '등록을 해제하면 남은 팔로워 이전이 중단될 수 있어요. 이미 옮겨온 팔로워는 유지돼요.',
       ),
       true,
@@ -437,7 +428,7 @@ describe('ProfileMigrationSourceControl', () => {
     assert.equal(rendered('Button')[0].props.accessibilityLabel, '기존 계정 등록');
     assert.equal(rendered('Button').length, 1);
     assert.equal(
-      rendered('Text').some((node) => node.children.join('') === '등록한 계정'),
+      rendered('Text').some((node) => textContent(node) === '등록한 계정'),
       false,
     );
   });
@@ -459,7 +450,7 @@ describe('ProfileMigrationSourceControl', () => {
     assert.equal(
       rendered('Text').some(
         (node) =>
-          node.children.join('') ===
+          textContent(node) ===
           '등록을 해제하면 남은 팔로워 이전이 중단될 수 있어요. 이미 옮겨온 팔로워는 유지돼요.',
       ),
       true,
@@ -468,7 +459,7 @@ describe('ProfileMigrationSourceControl', () => {
       rendered('Text').some(
         (node) =>
           node.props.accessibilityRole === 'alert' &&
-          node.children.join('') === '기존 계정 등록을 해제하지 못했어요.',
+          textContent(node) === '기존 계정 등록을 해제하지 못했어요.',
       ),
       true,
     );
@@ -499,7 +490,7 @@ describe('ProfileMigrationSourceControl', () => {
       rendered('Text').some(
         (node) =>
           node.props.accessibilityRole === 'alert' &&
-          node.children.join('') === '기존 계정 등록을 해제하지 못했어요.',
+          textContent(node) === '기존 계정 등록을 해제하지 못했어요.',
       ),
       true,
     );
@@ -533,7 +524,7 @@ describe('ProfileMigrationSourceControl', () => {
 
     assert.equal(rendered('TextField')[0].props.value, '');
     assert.equal(
-      rendered('Text').some((node) => node.children.join('') === '기존 계정을 등록했어요.'),
+      rendered('Text').some((node) => textContent(node) === '기존 계정을 등록했어요.'),
       false,
     );
   });
@@ -550,14 +541,14 @@ describe('ProfileMigrationSourceControl', () => {
     assert.equal(
       rendered('Text').some(
         (node) =>
-          node.children.join('') ===
+          textContent(node) ===
           '등록을 해제하면 남은 팔로워 이전이 중단될 수 있어요. 이미 옮겨온 팔로워는 유지돼요.',
       ),
       true,
     );
     assert.equal(
       rendered('Text').some(
-        (node) => node.children.join('') === '이제 기존 서비스에서 아래 주소로 이전을 시작하세요.',
+        (node) => textContent(node) === '이제 기존 서비스에서 아래 주소로 이전을 시작하세요.',
       ),
       false,
     );
@@ -581,7 +572,7 @@ describe('ProfileMigrationSourceControl', () => {
       await render(true, `owner-unknown-${index}`);
 
       const alert = rendered('Text').find((node) => node.props.accessibilityRole === 'alert');
-      assert.equal(alert?.children.join(''), '이전 설정을 확인하지 못했어요.');
+      assert.equal(alert ? textContent(alert) : undefined, '이전 설정을 확인하지 못했어요.');
       assert.equal(rendered('Text').length, 1);
       assert.equal(rendered('TextField').length, 0);
       assert.equal(rendered('Button').length, 0);
@@ -611,3 +602,7 @@ function rendered(type: string): ReactTestInstance[] {
   assert.ok(renderer);
   return renderer.root.findAll((node) => node.type === type);
 }
+
+// ui Text는 children을 TextNestingBoundary 요소로 감싸므로 host Text의 children이 문자열이 아니다.
+const textContent = (node: ReactTestInstance | string): string =>
+  typeof node === 'string' ? node : node.children.map(textContent).join('');

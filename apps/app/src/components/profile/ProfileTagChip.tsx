@@ -1,8 +1,10 @@
 import { XIcon } from 'lucide-react-native';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Icon } from '@/components/ui/Icon';
 import { ICON_BUTTON_TARGET_SIZE, IconButton } from '@/components/ui/IconButton';
-import { useTheme } from '@/theme/ThemeProvider';
-import { fontFamilies, iconSizes, radii, space, typography } from '@/theme/tokens';
+import { Surface } from '@/components/ui/Surface';
+import { Text } from '@/components/ui/Text';
+import { space } from '@/theme/tokens';
 
 export const PROFILE_TAG_CHIP_VISUAL_SIZE = 32;
 
@@ -24,26 +26,25 @@ export type ProfileTagChipProps =
 
 export function ProfileTagChip(props: ProfileTagChipProps) {
   const { label, name, removable } = props;
-  const theme = useTheme();
   const displayLabel = label ?? `#${name}`;
   const chip = (
-    <View
-      style={[
-        styles.root,
-        { backgroundColor: theme.backgroundSurface, borderColor: theme.borderDefault },
-        removable && styles.removableChip,
-      ]}
+    <Surface
+      border="default"
+      radius="full"
+      style={[styles.root, removable && styles.removableChip]}
       testID="profile-tag-chip"
+      tone="surface"
     >
       <Text
         accessibilityLabel={displayLabel}
         ellipsizeMode="tail"
         numberOfLines={1}
-        style={[styles.text, { color: theme.foregroundPrimary }]}
+        style={styles.text}
+        variant="copyM"
       >
         {displayLabel}
       </Text>
-    </View>
+    </Surface>
   );
 
   if (!removable) {
@@ -69,7 +70,7 @@ export function ProfileTagChip(props: ProfileTagChipProps) {
         size={PROFILE_TAG_CHIP_VISUAL_SIZE}
         testID="profile-tag-remove-button"
       >
-        <XIcon color={theme.foregroundPrimary} size={iconSizes[20]} strokeWidth={2} />
+        <Icon icon={XIcon} size={20} />
       </IconButton>
     </View>
   );
@@ -78,8 +79,6 @@ export function ProfileTagChip(props: ProfileTagChipProps) {
 const styles = StyleSheet.create({
   root: {
     alignItems: 'center',
-    borderRadius: radii.full,
-    borderWidth: 1,
     flexDirection: 'row',
     height: PROFILE_TAG_CHIP_VISUAL_SIZE,
     maxWidth: '100%',
@@ -100,9 +99,5 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 0,
   },
-  text: {
-    flexShrink: 1,
-    fontFamily: fontFamilies.ui,
-    ...typography.sm,
-  },
+  text: { flexShrink: 1 },
 });

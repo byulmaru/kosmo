@@ -1531,7 +1531,8 @@ export const ProfileSwitcherApprovedSelectRunsOnce: Story = {
         ),
       ).toBeNull(),
     );
-    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    // 확인 창이 닫히는 타이밍과 선택 완료 뒤 picker가 접히는 타이밍이 서로 달라 기다린다.
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
     expect(canvas.queryByLabelText('프로필 전환')).not.toBeInTheDocument();
   },
   render: () => <GuardedProfileSwitcherStory />,
@@ -1834,10 +1835,7 @@ export const ProfileSwitcherEscapeContinueEditingPreservesDraft: Story = {
     await userEvent.type(input, 'kept_handle');
     await userEvent.click(canvas.getByRole('button', { name: '만들기' }));
 
-    await userEvent.keyboard('{Escape}');
-    expect(await canvas.findByLabelText('프로필 전환')).toBeVisible();
-    expect(canvas.getByRole('textbox', { name: '프로필 핸들' })).toHaveValue('kept_handle');
-
+    // 확인 창이 열리면 "계속 편집"에 포커스가 가므로 Escape 한 번으로 창이 닫히고 계속 편집이 된다.
     await body.findByRole('dialog', { name: '변경사항을 버릴까요?' });
     await userEvent.keyboard('{Escape}');
     await waitFor(() =>

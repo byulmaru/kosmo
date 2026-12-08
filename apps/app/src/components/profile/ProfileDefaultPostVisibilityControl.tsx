@@ -1,13 +1,14 @@
 import { PostVisibility } from '@kosmo/core/enums';
 import { useCallback, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { graphql, useFragment, useMutation, useRelayEnvironment } from 'react-relay';
 import { ProfileNameBlock } from '@/components/profile/ProfileNameBlock';
 import { Button } from '@/components/ui/Button';
 import { RadioGroup, RadioOption } from '@/components/ui/RadioGroup';
+import { Surface } from '@/components/ui/Surface';
+import { Text } from '@/components/ui/Text';
 import { useRelayEnvironmentGeneration } from '@/relay/RelayEnvironmentBoundary';
-import { useTheme } from '@/theme/ThemeProvider';
-import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import { postVisibilityPresentation } from '../post/postVisibilityPresentation';
 import { resolveProfileDefaultVisibility } from './profileDefaultPostVisibilityState';
 import type {
@@ -93,7 +94,6 @@ function ProfileDefaultPostVisibilityControlContents({
   profile: ProfileDefaultPostVisibilityControl_profile$data;
   showTitle: boolean;
 }) {
-  const theme = useTheme();
   const environmentGenerationRef = useRelayEnvironmentGeneration();
 
   const savedFromRelay = resolveProfileDefaultVisibility(profile.private?.defaultPostVisibility);
@@ -155,13 +155,17 @@ function ProfileDefaultPostVisibilityControlContents({
   const saving = saveState === 'saving';
 
   return (
-    <View
+    <Surface
       accessibilityLabel={label}
-      style={[styles.root, { backgroundColor: theme.card, borderColor: theme.border }]}
+      border="default"
+      padding={16}
+      radius={12}
+      style={styles.root}
       testID="profile-default-post-visibility-control"
+      tone="surface"
     >
       {showTitle ? (
-        <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
+        <Text accessibilityRole="header" variant="headingS">
           기본 게시 공개 범위
         </Text>
       ) : null}
@@ -183,15 +187,12 @@ function ProfileDefaultPostVisibilityControlContents({
         })}
       </RadioGroup>
       {saveState === 'error' ? (
-        <Text accessibilityRole="alert" style={[styles.error, { color: theme.danger }]}>
+        <Text accessibilityRole="alert" tone="danger" variant="copyM">
           기본 공개 범위를 저장하지 못했어요.
         </Text>
       ) : null}
       {saveState === 'success' ? (
-        <Text
-          accessibilityLiveRegion="polite"
-          style={[styles.success, { color: theme.textSecondary }]}
-        >
+        <Text accessibilityLiveRegion="polite" tone="secondary" variant="copyM">
           저장했어요.
         </Text>
       ) : null}
@@ -208,7 +209,7 @@ function ProfileDefaultPostVisibilityControlContents({
           저장
         </Button>
       ) : (
-        <Text style={[styles.memberNote, { color: theme.textSecondary }]}>
+        <Text tone="secondary" variant="copyM">
           Profile Member는 조회만 할 수 있어요.
         </Text>
       )}
@@ -217,17 +218,13 @@ function ProfileDefaultPostVisibilityControlContents({
           다시 시도
         </Button>
       ) : null}
-    </View>
+    </Surface>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { borderRadius: radii.md, borderWidth: 1, gap: spacing.md, padding: spacing.lg },
-  title: { fontFamily: fontFamilies.ui, fontWeight: '700', ...typography.lg },
+  root: { gap: spacing.md },
   target: { paddingVertical: spacing.xs },
   options: { gap: spacing.sm },
-  error: { fontFamily: fontFamilies.ui, ...typography.sm },
-  success: { fontFamily: fontFamilies.ui, ...typography.sm },
-  memberNote: { fontFamily: fontFamilies.ui, ...typography.sm },
   save: { alignSelf: 'flex-start' },
 });

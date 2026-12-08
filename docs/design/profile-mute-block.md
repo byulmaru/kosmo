@@ -36,7 +36,7 @@ Profile에서 Mute·Block·해제를 실행하고 관리 목록과 제한된 Pro
   일으킨 새로고침·화면 이동·새 조회에서 서버 후보 정책으로 수렴한다. 클라이언트에서 Mute 대상을 별도로
   걸러내지 않는다.
 - Mute가 확정된 직접 Profile은 기존 Profile 내용과 Post를 유지한다. 팔로잉·팔로워 수치 아래에는 canonical
-  `VolumeOff`, `이 사용자의 게시글은 뮤트되어 있습니다.`, link-colored text action `뮤트 해제`를 한
+  `VolumeOff`, `이 사용자의 게시글은 뮤트되어 있습니다.`, 보조 compact Button `뮤트 해제`를 한
   상태·action 행으로 표시한다. 상단 Action SLOT에는 현재 관계 상태에 맞는 기존 `FollowButton`의 `팔로우`
   또는 `팔로우 해제` action을 그대로 표시하며, Mute 상태를 경고 banner나 safety panel로 확장하지 않는다.
 - 직접 방문한 Profile만 Mute 예외로 허용하고, 다른 Mute Target의 Post를 direct Source로 가진
@@ -182,21 +182,20 @@ viewer 방향별 콘텐츠 정책은 위 계약을 따르며, 실제 화면에�
   label을 유지한다.
 - Mute 상태·action 행은 `ProfileHero` 내부 sublayer로 유지하고 Profile hashtag 의미를 가진
   `ProfileTagChip`이나 새 범용 Badge로 승격하지 않는다. 팔로잉·팔로워 아래 `space/8`을 두고, canonical
-  `VolumeOff` `icon/size/16`, secondary 상태 문구와 `UI/Label/M` text action을 `space/8` 간격으로 배치한다.
-  text action은 내용 너비를 HUG하고 시각 높이 `32`를 유지하며 별도 surface fill, border, radius를 추가하지
-  않는다. 이 전용 sublayer를 새 범용 TextAction component로 승격하지 않는다.
-- `뮤트 해제`의 Rest는 `color/action/link/base`, Hover는 `color/action/link/hover`, Pressed는
-  `color/action/link/pressed`를 사용한다. 정보 상태 행 안에 있지만 Info Purple을 링크처럼 사용하지 않으며,
+  `VolumeOff` `icon/size/16`, secondary 상태 문구와 보조 compact Button `뮤트 해제`를 `space/8` 간격으로 배치한다.
+  Button은 기존 `tone="secondary"`와 `size="compact"`(최소 높이 `32`)를 그대로 쓰고 내용 너비로 HUG한다.
+  이 행 전용 action component나 link 색 text action을 새로 만들지 않는다.
+- `뮤트 해제`의 색과 상태는 기존 secondary Button 계약을 따른다. 링크 색(`color/action/link/*`)을 쓰지 않으며,
   FocusVisible은 기존 `color/state/focus-ring` 계약을 따른다.
 - Center에서는 상태 문구와 `뮤트 해제`를 내용 너비로 바로 이어 붙이고, Mobile에서는 상태 문구가 남은 너비를
-  사용하며 text action은 HUG해 서로 침범하지 않게 한다. 표시 이름은 상태 행과 별도 행에서 전체 너비를
+  사용하며 버튼은 HUG해 서로 침범하지 않게 한다. 표시 이름은 상태 행과 별도 행에서 전체 너비를
   사용하고 길어지면 기존 Profile typography의 줄바꿈·높이 확장 동작을 유지한다.
 - 수정하는 텍스트는 기존 typography variable 또는 binding을 유지한다. raw font size·weight·line height 값을
   새로 입력하지 않는다.
 - `VolumeOff`는 보이는 Mute 상태 문장을 보조하는 장식 아이콘이다. production runtime은 같은 Mute 상태를
   보조 기술에 프로그램적으로 전달하고 아이콘에 중복 이름을 부여하지 않는다. `뮤트 해제`는 navigation
   Link가 아닌 local button action으로 구현하고 그 이름을 그대로 제공한다. Web 시각 target은 내용 너비와
-  높이 `32`를 사용하며, Native 실제 입력 target도 같은 크기를 쓰며
+  최소 높이 `32`를 사용하며, Native 실제 입력 target도 같은 크기를 쓰며
   인접한 Connections action과 겹치지 않게 한다.
 - 확인 UI는 제목, 결과 설명, `취소`와 확정 action, 안전한 초기 focus, modal 의미와 Web `Escape`·Native back
   동작을 제공한다.

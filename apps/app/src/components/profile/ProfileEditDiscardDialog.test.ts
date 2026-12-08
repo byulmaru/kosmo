@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, before, mock, test } from 'node:test';
 import { createElement } from 'react';
 import { act, create } from 'react-test-renderer';
+import type { ReactNode } from 'react';
 import type { ReactTestRenderer } from 'react-test-renderer';
 import type { ProfileEditDiscardDialog as ProfileEditDiscardDialogExport } from './ProfileEditDiscardDialog';
 
@@ -12,24 +13,13 @@ const mockModule = (specifier: string | URL, exports: object) =>
     exports,
   } as unknown as Parameters<typeof mock.module>[1]);
 
-mockModule('react-native', {
-  Modal: (props: object) => createElement('Modal', props),
-  Platform: { OS: 'web' },
-  StyleSheet: { create: (styles: object) => styles },
-  Text: (props: object) => createElement('Text', props),
-  View: (props: object) => createElement('View', props),
+mockModule('react-native', { Platform: { OS: 'web' } });
+mockModule(new URL('../ui/ModalSheet.tsx', import.meta.url), {
+  ModalSheet: ({ children, ...props }: { children?: ReactNode }) =>
+    createElement('ModalSheet', props, children),
 });
-mockModule(new URL('../../theme/ThemeProvider.tsx', import.meta.url), {
-  useTheme: () => ({
-    backgroundElevated: '#elevated',
-    borderDefault: '#border',
-    foregroundPrimary: '#primary',
-    foregroundSecondary: '#secondary',
-    overlayScrim: '#scrim',
-  }),
-});
-mockModule(new URL('../ui/Button.tsx', import.meta.url), {
-  Button: (props: object) => createElement('Button', props),
+mockModule(new URL('../ui/ConfirmationContent.tsx', import.meta.url), {
+  ConfirmationContent: (props: object) => createElement('ConfirmationContent', props),
 });
 
 let ProfileEditDiscardDialog: typeof ProfileEditDiscardDialogExport;
@@ -57,19 +47,21 @@ test('이탈 확인 dialog에서 계속 편집과 버리기를 실행한다', as
   });
   assert.ok(renderer);
 
-  const dialogs = renderer.root.findAll(
-    (node) => (node.type as unknown) === 'Modal' && node.props.role === 'dialog',
-  );
-  assert.equal(dialogs.length, 1);
-  const buttons = renderer.root.findAll((node) => (node.type as unknown) === 'Button');
+  const dialog = renderer.root.findByType('ModalSheet' as never);
+  assert.equal(dialog.props.title, '변경사항을 버릴까요?');
+  assert.equal(dialog.props.visible, true);
+  const content = renderer.root.findByType('ConfirmationContent' as never);
+  assert.equal(content.props.cancelLabel, '계속 편집');
+  assert.equal(content.props.confirmLabel, '버리기');
+  assert.equal(content.props.tone, 'danger');
 
-  await act(async () => buttons[0]?.props.onPress());
-  await act(async () => buttons[1]?.props.onPress());
+  await act(async () => content.props.onCancel());
+  await act(async () => content.props.onConfirm());
   assert.equal(onContinue.mock.callCount(), 1);
   assert.equal(onDiscard.mock.callCount(), 1);
 });
 
-test('platform modal 닫기 요청은 계속 편집으로 처리한다', async () => {
+test('배경 탭 같은 닫기 요청은 계속 편집으로 처리한다', async () => {
   const onContinue = mock.fn();
   await act(async () => {
     renderer = create(
@@ -82,8 +74,7 @@ test('platform modal 닫기 요청은 계속 편집으로 처리한다', async (
   });
   assert.ok(renderer);
 
-  const modal = renderer.root.findAll((node) => (node.type as unknown) === 'Modal')[0];
-  assert.ok(modal);
-  await act(async () => modal.props.onRequestClose());
+  const modal = renderer.root.findByType('ModalSheet' as never);
+  await act(async () => modal.props.onClose());
   assert.equal(onContinue.mock.callCount(), 1);
 });

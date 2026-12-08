@@ -1,23 +1,27 @@
-import { Camera } from 'lucide-react-native';
-import {
-  Image,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Image, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import {
   formatImageUploadFailureMessage,
   formatImageUploadRetryLabel,
 } from '@/components/media/imageUploadErrors';
 import { ActionMenu } from '@/components/ui/ActionMenu';
-import { useTheme } from '@/theme/ThemeProvider';
-import { borderWidths, breakpoints, iconSizes, radius, space, textStyles } from '@/theme/tokens';
+import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Separator } from '@/components/ui/Separator';
+import { Surface } from '@/components/ui/Surface';
+import { Text } from '@/components/ui/Text';
+import { breakpoints, space } from '@/theme/tokens';
+import cameraAffordanceAsset from '../../../assets/profile/profile-edit-camera.png';
+import cameraAffordanceDisabledAsset from '../../../assets/profile/profile-edit-camera-disabled.png';
 import type { Ref } from 'react';
-import type { StyleProp, ViewStyle } from 'react-native';
+import type { ImageSourcePropType } from 'react-native';
+import type { SurfaceTone } from '@/components/ui/Surface';
+import type { LayoutStyle } from '@/theme/layoutStyle';
 import type { ProfileEditImageDraft } from './profileEditState';
+
+// 번들러에 따라 정적 이미지가 URL 문자열이나 source 객체로 들어온다.
+const toImageSource = (asset: unknown): ImageSourcePropType =>
+  typeof asset === 'string' ? { uri: asset } : (asset as ImageSourcePropType);
+const cameraAffordanceSource = toImageSource(cameraAffordanceAsset);
+const cameraAffordanceDisabledSource = toImageSource(cameraAffordanceDisabledAsset);
 
 type ProfileEditImageFieldsProps = {
   avatar: ProfileEditImageDraft;
@@ -74,8 +78,6 @@ function ImageStatus({
   onRetry?: () => void;
   status: ImageFieldStatus | null;
 }) {
-  const theme = useTheme();
-
   if (!status) {
     return null;
   }
@@ -85,71 +87,52 @@ function ImageStatus({
       <Text
         accessibilityLiveRegion={status.kind === 'error' ? undefined : 'polite'}
         accessibilityRole={status.kind === 'error' ? 'alert' : undefined}
-        style={[
-          styles.status,
-          {
-            color: status.kind === 'error' ? theme.feedbackDangerText : theme.feedbackInfoOnSubtle,
-          },
-        ]}
+        style={styles.status}
+        tone={status.kind === 'error' ? 'danger' : 'secondary'}
+        variant="copyS"
       >
         {status.message}
       </Text>
       {status.kind === 'error' && onRetry ? (
-        <Pressable
+        <PressableSurface
           accessibilityLabel={formatImageUploadRetryLabel(subject)}
           accessibilityRole="button"
           onPress={onRetry}
-          style={({ pressed }) => [styles.retry, { opacity: pressed ? 0.7 : 1 }]}
+          radius={8}
+          style={styles.retry}
         >
-          <Text style={[styles.retryLabel, { color: theme.foregroundPrimary }]}>다시 시도</Text>
-        </Pressable>
+          <Text variant="labelS">다시 시도</Text>
+        </PressableSurface>
       ) : null}
     </View>
   );
 }
 
-function CameraAffordance({ disabled }: { disabled: boolean }) {
-  const theme = useTheme();
-
-  return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={[styles.cameraAffordance, { opacity: disabled ? 0.45 : 1 }]}
-      testID="profile-edit-camera-affordance"
-    >
-      <View
-        style={[
-          StyleSheet.absoluteFill,
-          styles.cameraScrim,
-          { backgroundColor: theme.overlayScrim },
-        ]}
-      />
-      <Camera color={theme.fixedWhite} size={iconSizes[20]} strokeWidth={2} />
-    </View>
-  );
-}
-
+// 눌림 피드백은 PressableSurface가 사진 위에 겹쳐 그려야 보인다. 그래서 사진은 눌리는 영역 뒤에
+// 깔고, 눌리는 영역(absoluteFill)이 카메라 표식과 안쪽 테두리를 안에 담는다.
+// 포커스 링은 바깥으로 그려지므로 눌리는 영역은 overflow hidden 조상 밖에 두고, 사진만 잘라 낸다.
 function ImageEditControl({
   accessibilityLabel,
   disabled,
   draft,
-  innerBorderColor,
+  frameStyle,
+  frameTone,
+  innerBorder = false,
   onEdit,
   onRemove,
-  style,
   testID,
 }: {
   accessibilityLabel: string;
   disabled: boolean;
   draft: ProfileEditImageDraft;
-  innerBorderColor?: string;
+  frameStyle: LayoutStyle;
+  frameTone: SurfaceTone;
+  innerBorder?: boolean;
   onEdit?: () => void;
   onRemove?: () => void;
-  style: StyleProp<ViewStyle>;
   testID: string;
 }) {
-  const theme = useTheme();
+  const circular = innerBorder;
   const renderTrigger = ({
     expanded,
     onPress,
@@ -159,57 +142,58 @@ function ImageEditControl({
     onPress: () => void;
     ref: Ref<View>;
   }) => (
-    <Pressable
-      accessibilityLabel={accessibilityLabel}
-      accessibilityRole="button"
-      accessibilityState={{ disabled, expanded }}
-      disabled={disabled}
-      onPress={onPress}
-      ref={ref}
-      style={style}
-      testID={testID}
-    >
-      {({ pressed }) => (
-        <>
-          {draft.previewUri ? (
-            <Image
-              accessibilityIgnoresInvertColors
-              fadeDuration={0}
-              resizeMode="cover"
-              source={{ uri: draft.previewUri }}
-              style={StyleSheet.absoluteFill}
-              testID={`${testID}-content`}
-            />
-          ) : (
-            <View
-              style={[styles.imagePlaceholder, { backgroundColor: theme.actionPrimarySubtle }]}
-              testID={`${testID}-content`}
-            />
-          )}
-          {innerBorderColor ? (
-            <View
-              pointerEvents="none"
-              style={[
-                StyleSheet.absoluteFill,
-                styles.innerBorder,
-                { borderColor: innerBorderColor },
-              ]}
-              testID={`${testID}-inner-border`}
-            />
-          ) : null}
-          {pressed ? (
-            <View
-              style={[
-                StyleSheet.absoluteFill,
-                styles.pressedVeil,
-                { backgroundColor: theme.overlayScrim },
-              ]}
-            />
-          ) : null}
-          <CameraAffordance disabled={disabled} />
-        </>
-      )}
-    </Pressable>
+    <View style={[frameStyle, styles.frame]}>
+      <Surface
+        radius={circular ? 'full' : undefined}
+        style={[styles.fill, styles.clip]}
+        tone={frameTone}
+      >
+        {draft.previewUri ? (
+          <Image
+            accessibilityIgnoresInvertColors
+            fadeDuration={0}
+            resizeMode="cover"
+            source={{ uri: draft.previewUri }}
+            style={styles.fill}
+            testID={`${testID}-content`}
+          />
+        ) : (
+          <Surface style={styles.fill} testID={`${testID}-content`} tone="selected" />
+        )}
+      </Surface>
+      <PressableSurface
+        accessibilityLabel={accessibilityLabel}
+        accessibilityRole="button"
+        accessibilityState={{ disabled, expanded }}
+        disabled={disabled}
+        disabledAppearance="none"
+        onPress={onPress}
+        radius={circular ? 'full' : 0}
+        ref={ref}
+        style={styles.fill}
+        testID={testID}
+      >
+        {innerBorder ? (
+          <Surface
+            border="default"
+            pointerEvents="none"
+            radius="full"
+            style={styles.fill}
+            testID={`${testID}-inner-border`}
+          />
+        ) : null}
+        <Image
+          accessibilityElementsHidden
+          accessibilityIgnoresInvertColors
+          fadeDuration={0}
+          importantForAccessibility="no-hide-descendants"
+          source={disabled ? cameraAffordanceDisabledSource : cameraAffordanceSource}
+          style={styles.cameraAffordance}
+          testID="profile-edit-camera-affordance"
+        />
+      </PressableSurface>
+      {circular ? null : <Separator style={styles.headerDivider} tone="default" />}
+    </View>
   );
 
   if (!draft.previewUri || !onRemove) {
@@ -241,7 +225,6 @@ export function ProfileEditImageFields({
   onHeaderRemove,
   onHeaderRetry,
 }: ProfileEditImageFieldsProps) {
-  const theme = useTheme();
   const { width } = useWindowDimensions();
   const mobile = Platform.OS !== 'web' || width < breakpoints.compact;
   const avatarFrameSize = mobile ? 96 : 128;
@@ -256,10 +239,8 @@ export function ProfileEditImageFields({
         draft={header}
         onEdit={onHeaderEdit}
         onRemove={onHeaderRemove}
-        style={[
-          styles.headerPreview,
-          { backgroundColor: theme.actionPrimarySubtle, borderColor: theme.borderDefault },
-        ]}
+        frameStyle={styles.headerPreview}
+        frameTone="selected"
         testID="profile-edit-header-preview"
       />
 
@@ -267,24 +248,29 @@ export function ProfileEditImageFields({
         style={[styles.avatarRow, { minHeight: mobile ? 64 : 80 }]}
         testID="profile-edit-avatar-row"
       >
-        <ImageEditControl
-          accessibilityLabel="아바타 이미지 편집"
-          disabled={disabled || !onAvatarEdit}
-          draft={avatar}
-          innerBorderColor={theme.borderDefault}
-          onEdit={onAvatarEdit}
-          onRemove={onAvatarRemove}
-          style={[
-            styles.avatarPreview,
-            {
-              height: avatarFrameSize,
-              marginTop: -avatarFrameSize / 2,
-              width: avatarFrameSize,
-            },
-            { backgroundColor: theme.backgroundSurface, borderColor: theme.backgroundCanvas },
-          ]}
-          testID="profile-edit-avatar-preview"
-        />
+        <Surface
+          padding={4}
+          radius="full"
+          style={{
+            height: avatarFrameSize,
+            marginTop: -avatarFrameSize / 2,
+            width: avatarFrameSize,
+          }}
+          testID="profile-edit-avatar-preview-frame"
+          tone="canvas"
+        >
+          <ImageEditControl
+            accessibilityLabel="아바타 이미지 편집"
+            disabled={disabled || !onAvatarEdit}
+            draft={avatar}
+            frameStyle={{ height: avatarFrameSize - 8, width: avatarFrameSize - 8 }}
+            frameTone="surface"
+            innerBorder
+            onEdit={onAvatarEdit}
+            onRemove={onAvatarRemove}
+            testID="profile-edit-avatar-preview"
+          />
+        </Surface>
       </View>
 
       <View style={[styles.statuses, (headerStatus || avatarStatus) && styles.statusesWithStatus]}>
@@ -297,29 +283,13 @@ export function ProfileEditImageFields({
 
 const styles = StyleSheet.create({
   root: { width: '100%' },
-  headerPreview: {
-    aspectRatio: 3,
-    borderBottomWidth: borderWidths[1],
-    overflow: 'hidden',
-    position: 'relative',
-    width: '100%',
-  },
-  imagePlaceholder: {
-    bottom: 0,
-    left: 0,
-    opacity: 0.55,
-    position: 'absolute',
-    right: 0,
-    top: 0,
-  },
-  innerBorder: {
-    borderRadius: radius.full,
-    borderWidth: borderWidths[1],
-  },
+  fill: { bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 },
+  frame: { position: 'relative' },
+  clip: { overflow: 'hidden' },
+  headerPreview: { aspectRatio: 3, width: '100%' },
+  headerDivider: { bottom: 0, left: 0, position: 'absolute', right: 0 },
   cameraAffordance: {
-    alignItems: 'center',
     height: 40,
-    justifyContent: 'center',
     left: '50%',
     marginLeft: -20,
     marginTop: -20,
@@ -328,21 +298,8 @@ const styles = StyleSheet.create({
     top: '50%',
     width: 40,
   },
-  cameraScrim: {
-    borderRadius: radius.full,
-  },
-  pressedVeil: {
-    opacity: 0.16,
-    pointerEvents: 'none',
-  },
   avatarRow: {
     paddingHorizontal: space[16],
-  },
-  avatarPreview: {
-    borderRadius: radius.full,
-    borderWidth: 4,
-    overflow: 'hidden',
-    position: 'relative',
   },
   statuses: {
     gap: space[4],
@@ -351,11 +308,7 @@ const styles = StyleSheet.create({
   statusesWithStatus: {
     paddingBottom: space[16],
   },
-  status: {
-    flex: 1,
-    ...textStyles.uiCopyS,
-  },
+  status: { flex: 1 },
   statusRow: { alignItems: 'center', flexDirection: 'row', gap: space[8] },
-  retry: { minHeight: 36, justifyContent: 'center', paddingHorizontal: space[8] },
-  retryLabel: textStyles.uiLabelS,
+  retry: { justifyContent: 'center', minHeight: 36, paddingHorizontal: space[8] },
 });

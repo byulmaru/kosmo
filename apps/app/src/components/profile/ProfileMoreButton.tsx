@@ -1,7 +1,6 @@
 import { MoreHorizontal } from 'lucide-react-native';
+import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
-import { useTheme } from '@/theme/ThemeProvider';
-import { iconSizes } from '@/theme/tokens';
 import type { Ref } from 'react';
 import type { View } from 'react-native';
 
@@ -13,8 +12,6 @@ type Props = {
 };
 
 export function ProfileMoreButton({ controlRef, disabled, expanded, onPress }: Props) {
-  const theme = useTheme();
-
   return (
     <IconButton
       accessibilityLabel="더보기"
@@ -29,10 +26,7 @@ export function ProfileMoreButton({ controlRef, disabled, expanded, onPress }: P
       onPress={onPress}
       size={40}
     >
-      <MoreHorizontal
-        color={disabled ? theme.stateDisabledForeground : theme.foregroundPrimary}
-        size={iconSizes[20]}
-      />
+      <Icon icon={MoreHorizontal} size={20} tone={disabled ? 'disabled' : 'default'} />
     </IconButton>
   );
 }

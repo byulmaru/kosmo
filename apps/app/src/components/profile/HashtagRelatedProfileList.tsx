@@ -7,8 +7,8 @@ import { PaginationSurface } from '@/components/pagination/PaginationSurface';
 import { useAutomaticPagination } from '@/components/pagination/useAutomaticPagination';
 import { ProfileListItem } from '@/components/profile/ProfileListItem';
 import { ProfileTagMuteAction } from '@/components/profile/ProfileTagMuteAction';
+import { Separator } from '@/components/ui/Separator';
 import { StateView } from '@/components/ui/StateView';
-import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
 import type { ReactNode } from 'react';
 import type { HashtagRelatedProfileList_hashtag$key } from './__generated__/HashtagRelatedProfileList_hashtag.graphql';
@@ -50,7 +50,6 @@ export function HashtagRelatedProfileList({
     HashtagRelatedProfilesNextPageQuery,
     HashtagRelatedProfileList_hashtag$key
   >(hashtagRelatedProfileListFragment, hashtag);
-  const theme = useTheme();
   const profiles = pagination.data.relatedProfiles.edges;
   const { endRef, loadError, loadNextPage, nativeScrollProps } = useAutomaticPagination({
     hasNext: pagination.hasNext,
@@ -92,6 +91,7 @@ export function HashtagRelatedProfileList({
           title="관련 프로필이 없어요"
         />
       )}
+      {pagination.hasNext && pagination.isLoadingNext ? <Separator tone="default" /> : null}
       <PaginationSurface
         endRef={endRef}
         error={loadError}
@@ -100,7 +100,7 @@ export function HashtagRelatedProfileList({
         isLoading={pagination.isLoadingNext}
         loadingLabel="관련 프로필을 더 불러오는 중"
         onRetry={loadNextPage}
-        style={[styles.pagination, { borderColor: theme.border }]}
+        style={styles.pagination}
       />
     </ScrollView>
   );
@@ -140,5 +140,5 @@ export function HashtagRelatedProfileListState({
 
 const styles = StyleSheet.create({
   root: { flexGrow: 1, paddingBottom: spacing.xxxl },
-  pagination: { alignItems: 'center', borderTopWidth: 1, padding: spacing.lg },
+  pagination: { alignItems: 'center', padding: spacing.lg },
 });

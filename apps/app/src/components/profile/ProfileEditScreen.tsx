@@ -1,11 +1,13 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '@/theme/ThemeProvider';
-import { space, textStyles } from '@/theme/tokens';
+import { StyleSheet } from 'react-native';
+import { space } from '@/theme/tokens';
 import { RouteScrollContainer } from '../ui/RouteScrollContainer';
+import { Surface } from '../ui/Surface';
+import { Text } from '../ui/Text';
 import { ProfileEditForm } from './ProfileEditForm';
 import { ProfileEditHeader } from './ProfileEditHeader';
 import { canSubmitProfileEdit, validateProfileEditDraft } from './profileEditState';
 import type { RefObject } from 'react';
+import type { Text as NativeText } from 'react-native';
 import type { ProfileEditFormProps } from './ProfileEditForm';
 import type {
   ProfileEditDraft,
@@ -14,7 +16,7 @@ import type {
 } from './profileEditState';
 
 export type ProfileEditScreenProps = ProfileEditFormProps & {
-  headingRef?: RefObject<Text | null>;
+  headingRef?: RefObject<NativeText | null>;
   initialValue: ProfileEditDraft;
   onBack?: () => void;
   onSubmit?: (draft: ProfileEditDraft) => void;
@@ -35,17 +37,12 @@ function mergeFieldErrors(
 }
 
 function SubmitStatus({ state }: { state: ProfileEditSubmitState }) {
-  const theme = useTheme();
-
   if (state.kind !== 'error') {
     return null;
   }
 
   return (
-    <Text
-      accessibilityRole="alert"
-      style={[styles.submitStatus, { color: theme.feedbackDangerText }]}
-    >
+    <Text accessibilityRole="alert" style={styles.submitStatus} tone="danger" variant="copyM">
       {state.message}
     </Text>
   );
@@ -68,7 +65,6 @@ export function ProfileEditScreen({
   submitState = { kind: 'idle' },
   value,
 }: ProfileEditScreenProps) {
-  const theme = useTheme();
   const errors = mergeFieldErrors(validateProfileEditDraft(value, initialValue), serverErrors);
   const saving = submitState.kind === 'saving';
   const canSubmit =
@@ -100,15 +96,7 @@ export function ProfileEditScreen({
     </>
   );
   return (
-    <View
-      testID="profile-edit-screen"
-      style={[
-        styles.root,
-        {
-          backgroundColor: theme.backgroundCanvas,
-        },
-      ]}
-    >
+    <Surface style={styles.root} testID="profile-edit-screen" tone="canvas">
       <ProfileEditHeader
         headingRef={headingRef}
         onBack={onBack}
@@ -128,7 +116,7 @@ export function ProfileEditScreen({
       >
         {content}
       </RouteScrollContainer>
-    </View>
+    </Surface>
   );
 }
 
@@ -145,6 +133,5 @@ const styles = StyleSheet.create({
   submitStatus: {
     marginBottom: space[24],
     paddingHorizontal: space[16],
-    ...textStyles.uiCopyM,
   },
 });

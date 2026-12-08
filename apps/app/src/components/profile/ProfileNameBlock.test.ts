@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { afterEach, before, mock, test } from 'node:test';
 import { createElement } from 'react';
 import { act, create } from 'react-test-renderer';
-import type { ReactTestRenderer } from 'react-test-renderer';
+import { colors } from '@/theme/tokens';
+import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import type { ProfileNameBlock as ProfileNameBlockExport } from './ProfileNameBlock';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -14,7 +15,6 @@ const mockModule = (specifier: string | URL, exports: object) =>
 
 mockModule('expo-router', { Link: 'Link' });
 mockModule('react-native', {
-  Pressable: 'Pressable',
   StyleSheet: { create: <T>(styles: T) => styles },
   Text: 'Text',
   View: 'View',
@@ -26,14 +26,10 @@ mockModule('react-relay', {
     relativeHandle: '@very-long-relative-handle-that-must-stay-on-one-line',
   }),
 });
-mockModule('@/theme/ThemeProvider', {
-  useTheme: () => ({
-    text: '#111111',
-    textSecondary: '#666666',
-    foregroundPrimary: '#1a1a1a',
-    foregroundSecondary: '#64646f',
-  }),
-});
+mockModule('@/theme/ThemeProvider', { useTheme: () => colors.light });
+mockModule('@/components/ui/PressableSurface', { PressableSurface: 'PressableSurface' });
+const textContent = (node: ReactTestInstance | string): string =>
+  typeof node === 'string' ? node : node.children.map(textContent).join('');
 let ProfileNameBlock: typeof ProfileNameBlockExport;
 let renderer: ReactTestRenderer | null = null;
 
@@ -62,7 +58,7 @@ for (const variant of ['default', 'compact', 'inline', 'hero'] as const) {
       textNodes.map((node) => ({
         numberOfLines: node.props.numberOfLines,
         role: node.props.accessibilityRole,
-        value: node.children.join(''),
+        value: textContent(node),
       })),
       [
         {
@@ -92,5 +88,5 @@ test('hero can keep its typography without exposing a heading', async () => {
   assert.ok(name);
   assert.equal(name.props.accessibilityRole, undefined);
   assert.equal(name.props.numberOfLines, undefined);
-  assert.equal(name.children.join(''), '아주 긴 표시 이름이 한 줄을 넘을 수 있습니다');
+  assert.equal(textContent(name), '아주 긴 표시 이름이 한 줄을 넘을 수 있습니다');
 });

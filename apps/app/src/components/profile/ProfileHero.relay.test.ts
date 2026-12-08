@@ -13,8 +13,9 @@ import {
   RecordSource,
   Store,
 } from 'relay-runtime';
+import { colors, elevations } from '@/theme/tokens';
 import type { ReactNode } from 'react';
-import type { ReactTestRenderer } from 'react-test-renderer';
+import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import type { GraphQLResponse } from 'relay-runtime';
 import type { ProfileHeroRelayTestQuery } from './__generated__/ProfileHeroRelayTestQuery.graphql';
 import type { ProfileHero as ProfileHeroExport } from './ProfileHero';
@@ -52,7 +53,6 @@ mockModule('react-native', {
     OS: 'web',
     select: (options: Record<string, unknown>) => options.web ?? options.default,
   },
-  Pressable: 'Pressable',
   StyleSheet: {
     create: <T>(styles: T) => styles,
     flatten: (styles: ReadonlyArray<Record<string, unknown>>) =>
@@ -75,20 +75,11 @@ mockModule('@/components/ui/ToastProvider', { useToast: () => ({ showToast: () =
 mockModule('@/config/origin', { getPublicWebOrigin: () => 'https://kosmo.example' });
 mockModule('@/session/SessionProvider', { useSession: () => ({ accountId: null }) });
 mockModule('@/theme/ThemeProvider', {
-  useTheme: () => ({
-    actionPrimaryBase: '#111111',
-    backgroundCanvas: '#ffffff',
-    foregroundPrimary: '#111111',
-    foregroundSecondary: '#666666',
-  }),
+  useElevation: () => elevations.light,
+  useTheme: () => colors.light,
+  useThemeMode: () => 'light',
 });
-mockModule('@/theme/tokens', {
-  breakpoints: { compact: 1_024 },
-  radius: { 12: 12, full: 999 },
-  radii: { md: 8 },
-  space: { 4: 4, 8: 8, 12: 12, 16: 16, 24: 24 },
-  textStyles: { uiCopyM: {}, uiCopyS: {}, uiHeadingM: {}, uiLabelM: {} },
-});
+mockModule('@/components/ui/PressableSurface', { PressableSurface: 'PressableSurface' });
 mockModule(new URL('./ProfileBioPrivacyBoundary.tsx', import.meta.url), {
   ProfileBioPrivacyBoundary: ({ children }: { children?: ReactNode }) => children,
 });
@@ -182,11 +173,12 @@ async function respond(request: Request, profile: Record<string, unknown>) {
   });
 }
 
+const textContent = (node: ReactTestInstance | string): string =>
+  typeof node === 'string' ? node : node.children.map(textContent).join('');
+
 function renderedText() {
   assert.ok(renderer);
-  return renderer.root
-    .findAll((node) => (node.type as unknown) === 'Text')
-    .map((node) => node.children.join(''));
+  return renderer.root.findAll((node) => (node.type as unknown) === 'Text').map(textContent);
 }
 
 it('updates the same normalized Profile when selected fields become null', async () => {

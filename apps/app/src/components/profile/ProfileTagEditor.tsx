@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '@/theme/ThemeProvider';
-import { space, textStyles } from '@/theme/tokens';
+import { StyleSheet, View } from 'react-native';
+import { space } from '@/theme/tokens';
 import { Button } from '../ui/Button';
+import { Text } from '../ui/Text';
 import { TextField } from '../ui/TextField';
 import { validateProfileTagDraftInput } from './profileEditState';
 import { ProfileTagChip } from './ProfileTagChip';
@@ -26,7 +26,6 @@ export function ProfileTagEditor({
   onChange,
   tags,
 }: ProfileTagEditorProps) {
-  const theme = useTheme();
   const [localInput, setLocalInput] = useState('');
   const input = draftInput?.value ?? localInput;
   const setInput = draftInput?.onChange ?? setLocalInput;
@@ -51,10 +50,10 @@ export function ProfileTagEditor({
 
   return (
     <View style={styles.root}>
-      <Text style={[styles.label, { color: theme.foregroundPrimary }]}>프로필 태그</Text>
+      <Text variant="labelL">프로필 태그</Text>
 
       {description ? (
-        <Text style={[textStyles.uiCopyM, { color: theme.foregroundSecondary }]}>
+        <Text tone="secondary" variant="copyM">
           {description}
         </Text>
       ) : null}
@@ -108,7 +107,6 @@ const styles = StyleSheet.create({
   root: {
     gap: space[12],
   },
-  label: textStyles.uiLabelL,
   chips: {
     flexDirection: 'row',
     flexWrap: 'wrap',

@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { afterEach, before, mock, test } from 'node:test';
 import { Component, createElement, createRef } from 'react';
 import { act, create } from 'react-test-renderer';
+import { colors, elevations } from '@/theme/tokens';
 import type { ReactNode } from 'react';
 import type { Text } from 'react-native';
 import type { ReactTestRenderer } from 'react-test-renderer';
@@ -47,19 +48,11 @@ mockModule('react-native', {
 mockModule('react-native-safe-area-context', {
   useSafeAreaInsets: () => safeAreaInsets,
 });
-const theme = {
-  backgroundCanvas: '#fff',
-  feedbackDangerOnSubtle: '#c00',
-  feedbackDangerText: '#c00',
-  foregroundPrimary: '#111',
-};
-const tokens = {
-  iconSizes: { 24: 24 },
-  space: { 16: 16, 24: 24 },
-  textStyles: { uiCopyM: {}, uiHeadingM: {} },
-};
-mockModule('@/theme/ThemeProvider', { useTheme: () => theme });
-mockModule('@/theme/tokens', tokens);
+mockModule('@/theme/ThemeProvider', {
+  useElevation: () => elevations.light,
+  useTheme: () => colors.light,
+  useThemeMode: () => 'light',
+});
 
 mockModule(new URL('../PageHeader.tsx', import.meta.url), {
   PageHeader: ({ children }: { children: ReactNode }) =>

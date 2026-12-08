@@ -72,7 +72,8 @@ export const HitAreaContract: Story = {
     try {
       const rowBounds = row.getBoundingClientRect();
       const linkBounds = link.getBoundingClientRect();
-      const rowBorderBottom = Number.parseFloat(getComputedStyle(row).borderBottomWidth);
+      // 구분선은 테두리가 아니라 행 맨 아래에 겹친 Separator이고, 그 한 줄 높이를 패딩으로 남겨 둔다.
+      const rowBorderBottom = row.lastElementChild?.getBoundingClientRect().height ?? 0;
       expect(linkBounds.left).toBeCloseTo(rowBounds.left);
       expect(linkBounds.top).toBeCloseTo(rowBounds.top);
       expect(linkBounds.bottom).toBeCloseTo(rowBounds.bottom - rowBorderBottom);
@@ -86,7 +87,7 @@ export const HitAreaContract: Story = {
       for (const targetKind of ['left', 'top', 'bottom'] as const) {
         const currentRowBounds = row.getBoundingClientRect();
         const currentLinkBounds = link.getBoundingClientRect();
-        const currentBorderBottom = Number.parseFloat(getComputedStyle(row).borderBottomWidth);
+        const currentBorderBottom = rowBorderBottom;
         const [x, y] =
           targetKind === 'left'
             ? [currentRowBounds.left + 2, currentLinkBounds.top + currentLinkBounds.height / 2]

@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { graphql, useFragment, useMutation } from 'react-relay';
 import { Button } from '@/components/ui/Button';
+import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
-import { useTheme } from '@/theme/ThemeProvider';
-import { breakpoints, space, textStyles } from '@/theme/tokens';
+import { breakpoints, space } from '@/theme/tokens';
 import type {
   ProfileMigrationSourceControl_profile$data,
   ProfileMigrationSourceControl_profile$key,
@@ -65,7 +65,6 @@ export function ProfileMigrationSourceControl({
   profile: profileKey,
 }: ProfileMigrationSourceControlProps) {
   const profile = useFragment(ProfileFragment, profileKey);
-  const theme = useTheme();
   const { width } = useWindowDimensions();
   const wideWeb = Platform.OS === 'web' && width >= breakpoints.compact;
   const [sourceHandle, setSourceHandle] = useState('');
@@ -90,7 +89,7 @@ export function ProfileMigrationSourceControl({
         style={styles.root}
         testID="profile-migration-source-control"
       >
-        <Text accessibilityRole="alert" style={[styles.copy, { color: theme.danger }]}>
+        <Text accessibilityRole="alert" tone="danger" variant="copyM">
           이전 설정을 확인하지 못했어요.
         </Text>
       </View>
@@ -168,7 +167,7 @@ export function ProfileMigrationSourceControl({
     >
       {canRegister || (!editable && !hasRegisteredSource) ? (
         <>
-          <Text style={[styles.copy, { color: theme.textSecondary }]}>
+          <Text tone="secondary" variant="copyM">
             먼저 기존 연합우주 계정을 등록한 뒤, 기존 계정에서 이전을 시작하세요.
           </Text>
           <View style={[styles.form, wideWeb ? styles.wideForm : undefined]}>
@@ -211,28 +210,26 @@ export function ProfileMigrationSourceControl({
             role="group"
             style={styles.accountGroup}
           >
-            <Text style={[styles.copy, { color: theme.textSecondary }]}>등록한 계정</Text>
-            <Text style={[styles.account, { color: theme.text }]}>
-              {preparedSource.relativeHandle}
+            <Text tone="secondary" variant="copyM">
+              등록한 계정
             </Text>
+            <Text variant="labelM">{preparedSource.relativeHandle}</Text>
           </View>
           <View
             accessibilityLabel={`이전할 Kosmo 프로필 ${destinationHandle ?? '주소를 확인할 수 없어요.'}`}
             role="group"
             style={styles.nextTask}
           >
-            <Text style={[styles.copy, { color: theme.textSecondary }]}>
+            <Text tone="secondary" variant="copyM">
               이제 기존 서비스에서 아래 주소로 이전을 시작하세요.
             </Text>
-            <Text style={[styles.account, { color: theme.text }]}>
-              {destinationHandle ?? '주소를 확인할 수 없어요.'}
-            </Text>
+            <Text variant="labelM">{destinationHandle ?? '주소를 확인할 수 없어요.'}</Text>
           </View>
         </>
       ) : null}
       {canUnregister ? (
         <View style={styles.footer}>
-          <Text style={[styles.copy, { color: theme.textSecondary }]}>
+          <Text tone="secondary" variant="copyM">
             등록을 해제하면 남은 팔로워 이전이 중단될 수 있어요. 이미 옮겨온 팔로워는 유지돼요.
           </Text>
           <Button
@@ -249,22 +246,24 @@ export function ProfileMigrationSourceControl({
           </Button>
         </View>
       ) : !editable ? (
-        <Text style={[styles.copy, { color: theme.textSecondary }]}>
+        <Text tone="secondary" variant="copyM">
           프로필 소유자만 원본을 변경할 수 있어요.
         </Text>
       ) : null}
       {registerState === 'error' && canRegister ? (
-        <Text accessibilityRole="alert" style={[styles.copy, { color: theme.danger }]}>
+        <Text accessibilityRole="alert" tone="danger" variant="copyM">
           이전 원본을 등록하지 못했어요.
         </Text>
       ) : null}
       {registerState === 'success' && preparedSource ? (
         <View accessibilityLiveRegion="polite" role="status">
-          <Text style={[styles.copy, { color: theme.textSecondary }]}>기존 계정을 등록했어요.</Text>
+          <Text tone="secondary" variant="copyM">
+            기존 계정을 등록했어요.
+          </Text>
         </View>
       ) : null}
       {unregisterState === 'error' ? (
-        <Text accessibilityRole="alert" style={[styles.copy, { color: theme.danger }]}>
+        <Text accessibilityRole="alert" tone="danger" variant="copyM">
           기존 계정 등록을 해제하지 못했어요.
         </Text>
       ) : null}
@@ -285,9 +284,7 @@ function getQualifiedDestinationHandle(
 
 const styles = StyleSheet.create({
   root: { gap: space[24] },
-  account: textStyles.uiLabelM,
   accountGroup: { gap: space[4] },
-  copy: textStyles.uiCopyM,
   footer: {
     gap: space[12],
     paddingTop: space[16],
