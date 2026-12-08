@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Easing, Platform, StyleSheet, Text } from 'react-native';
+import { Animated, Easing, Platform, StyleSheet } from 'react-native';
 import { Path, Svg } from 'react-native-svg';
+import { Text } from '@/components/ui/Text';
 import { useReducedMotion, useTheme } from '@/theme/ThemeProvider';
-import { motion, textStyles } from '@/theme/tokens';
+import { motion } from '@/theme/tokens';
 import type React from 'react';
 
 const SIZE = Platform.OS === 'web' ? 16 : 24;
@@ -70,11 +71,7 @@ export function ReactionPendingSpinner(): React.ReactElement {
   });
 
   return reducedMotion ? (
-    <Text
-      accessible={false}
-      aria-hidden
-      style={[styles.fallback, { color: theme.foregroundSecondary }]}
-    >
+    <Text accessible={false} aria-hidden tone="secondary" variant="labelS">
       ···
     </Text>
   ) : (
@@ -100,7 +97,6 @@ export function ReactionPendingSpinner(): React.ReactElement {
 }
 
 const styles = StyleSheet.create({
-  fallback: textStyles.uiLabelS,
   spinner: {
     height: SIZE,
     width: SIZE,

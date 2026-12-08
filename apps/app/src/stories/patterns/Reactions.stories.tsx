@@ -152,13 +152,7 @@ function ReactionProfileConnectionStory() {
   if (data.node?.__typename !== 'Post' || !data.node.reactionProfileConnection) {
     throw new Error('Missing Reaction Profile connection Post fixture.');
   }
-  return (
-    <ReactionProfileConnection
-      post={data.node.reactionProfileConnection}
-      presentation="route"
-      reactionType="❤️"
-    />
-  );
+  return <ReactionProfileConnection post={data.node.reactionProfileConnection} reactionType="❤️" />;
 }
 
 function PostReactionSummaryStory({ postId = 'reaction-post' }: { postId?: string }) {
@@ -186,32 +180,31 @@ function ReactionProfileListCatalog() {
   return (
     <Catalog>
       <Section title="Loading">
-        <ReactionProfileList loading presentation="route" reactionType="❤️" />
+        <ReactionProfileList loading reactionType="❤️" />
       </Section>
       <Section title="Initial error and retry">
         <ReactionProfileList
           error
           loading
           onRetry={() => setInitialRetryCount((count) => count + 1)}
-          presentation="route"
           reactionType="❤️"
         />
         <Text>{`초기 재시도: ${initialRetryCount}`}</Text>
       </Section>
       <Section title="Idle without data">
-        <ReactionProfileList loading={false} presentation="route" reactionType="❤️" />
+        <ReactionProfileList loading={false} reactionType="❤️" />
       </Section>
       <Section title="Empty">
-        <ReactionProfileList items={[]} loading presentation="route" reactionType="❤️" />
+        <ReactionProfileList items={[]} loading reactionType="❤️" />
       </Section>
       <Section title="Populated">
-        <ReactionProfileList items={items} loading presentation="route" reactionType="❤️" />
+        <ReactionProfileList items={items} loading reactionType="❤️" />
       </Section>
       <Section title="Single profile">
-        <ReactionProfileList items={items.slice(0, 1)} presentation="route" reactionType="❤️" />
+        <ReactionProfileList items={items.slice(0, 1)} reactionType="❤️" />
       </Section>
       <Section title="Pagination">
-        <ReactionProfileList hasNext items={items} presentation="route" reactionType="❤️" />
+        <ReactionProfileList hasNext items={items} reactionType="❤️" />
         <Text>{`더 불러오기: ${loadMoreCount}`}</Text>
       </Section>
       <Section title="Pagination error retry">
@@ -220,18 +213,11 @@ function ReactionProfileListCatalog() {
           items={items}
           loadMoreError
           onLoadMore={() => setLoadMoreCount((count) => count + 1)}
-          presentation="route"
           reactionType="❤️"
         />
       </Section>
       <Section title="Loading more">
-        <ReactionProfileList
-          hasNext
-          isLoadingMore
-          items={items}
-          presentation="route"
-          reactionType="❤️"
-        />
+        <ReactionProfileList hasNext isLoadingMore items={items} reactionType="❤️" />
       </Section>
     </Catalog>
   );
@@ -377,9 +363,14 @@ export const ProfileListStates: Story = {
       .getAllByLabelText('❤️ 반응')
       .map((reaction) => reaction.parentElement!);
     const singleProfileRow = singleProfileSection.getByLabelText('❤️ 반응').parentElement!;
-    expect(getComputedStyle(populatedRows[0]!).borderBottomWidth).toBe('1px');
-    expect(getComputedStyle(populatedRows[1]!).borderBottomWidth).toBe('0px');
-    expect(getComputedStyle(singleProfileRow).borderBottomWidth).toBe('0px');
+    // 구분선은 행 사이에만 한 줄 그린다. 마지막 행과 한 명뿐인 목록은 아래에 선이 없다.
+    const dividerBelow = (row: HTMLElement) => row.nextElementSibling as HTMLElement | null;
+    for (const row of populatedRows.slice(0, -1)) {
+      expect(row.parentElement!.children).toHaveLength(2);
+      expect(getComputedStyle(dividerBelow(row)!).height).toBe('1px');
+    }
+    expect(dividerBelow(populatedRows[populatedRows.length - 1]!)).toBeNull();
+    expect(dividerBelow(singleProfileRow)).toBeNull();
 
     await userEvent.click(canvas.getAllByRole('button', { name: '다시 시도' })[0]!);
     expect(canvas.getByText('초기 재시도: 1')).toBeVisible();
@@ -463,15 +454,15 @@ export const QuickPickerInteraction: Story = {
     const heart = canvas.getByRole('button', { name: '❤️ 반응' });
     const party = canvas.getByRole('button', { name: '🎉 반응' });
     const eyes = canvas.getByRole('button', { name: '👀 반응' });
-    const heartBackground = heart.querySelector('[data-testid="reaction-selected-background"]');
     const heartEmoji = heart.querySelector('[data-testid="reaction-emoji"]');
 
-    expect(heartBackground).not.toBeNull();
-    expect(getComputedStyle(heartBackground!).opacity).toBe('0.7');
+    expect(getComputedStyle(heart).backgroundColor).not.toBe(
+      getComputedStyle(party).backgroundColor,
+    );
+    expect(getComputedStyle(heart).borderTopWidth).toBe('0px');
     expect(heartEmoji).not.toBeNull();
     expect(getComputedStyle(heartEmoji!).opacity).toBe('1');
     expect(getComputedStyle(heartEmoji!).fontSize).toBe('20px');
-    expect(party.querySelector('[data-testid="reaction-selected-background"]')).toBeNull();
 
     expect(heart).toHaveAttribute('aria-pressed', 'true');
     expect(eyes).toHaveAttribute('aria-pressed', 'true');

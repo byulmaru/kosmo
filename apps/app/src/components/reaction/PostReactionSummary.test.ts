@@ -3,6 +3,7 @@ import { before, describe, it, mock } from 'node:test';
 import { createElement } from 'react';
 import { act, create } from 'react-test-renderer';
 import { PostMediaViewerNavigationCloseContext } from '@/components/post/PostMediaViewerContext';
+import { colors, elevations } from '@/theme/tokens';
 import type { ElementType, ReactNode } from 'react';
 import type { ReactTestRenderer } from 'react-test-renderer';
 import type { PostReactionSummary as PostReactionSummaryComponent } from './PostReactionSummary';
@@ -51,22 +52,11 @@ mockModule('@/components/shell/NavigationLink', {
 mockModule('@/components/ui/IconButton', { IconButton: 'IconButton' });
 mockModule('@/components/ui/interactionTarget', { INTERACTION_TARGET_SIZE: 32 });
 mockModule('@/components/ui/StateView', { StateView: () => null });
+mockModule('@/components/ui/PressableSurface', { PressableSurface: 'PressableSurface' });
 mockModule('@/theme/ThemeProvider', {
-  useElevation: () => ({ overlay: {} }),
-  useTheme: () => ({
-    border: '#000',
-    card: '#fff',
-    primary: '#00f',
-    primaryHover: '#00e',
-    text: '#000',
-  }),
-});
-mockModule('@/theme/tokens', {
-  borderWidths: { 1: 1, 2: 2 },
-  fontFamilies: { ui: 'SUIT' },
-  radii: { md: 8 },
-  radius: { 12: 12, md: 8 },
-  spacing: { sm: 8, xs: 4 },
+  useElevation: () => elevations.light,
+  useTheme: () => colors.light,
+  useThemeMode: () => 'light',
 });
 
 let PostReactionSummary: typeof PostReactionSummaryComponent;

@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Button } from '@/components/ui/Button';
 import { INTERACTION_TARGET_SIZE } from '@/components/ui/interactionTarget';
 import { Tab, TabList } from '@/components/ui/Tabs';
-import { useTheme } from '@/theme/ThemeProvider';
-import { borderWidths, fontFamilies, radius, space, textStyles } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 import type React from 'react';
 import type { ReactionSummaryEntry } from './ReactionSummary';
 
@@ -20,7 +20,6 @@ export function ReactionPeopleFilter({
   onValueChange,
   value,
 }: ReactionPeopleFilterProps): React.ReactElement | null {
-  const theme = useTheme();
   const [expanded, setExpanded] = useState(false);
   const positiveEntries = entries.filter((entry) => entry.count > 0);
 
@@ -61,27 +60,19 @@ export function ReactionPeopleFilter({
           </TabList>
         </View>
         {hasOverflow ? (
-          <Pressable
+          <Button
             accessibilityLabel={
               expanded ? '반응 목록 접기' : `나머지 반응 ${hiddenCount}개 모두 보기`
             }
-            accessibilityRole="button"
             accessibilityState={{ expanded }}
             aria-expanded={expanded}
             onPress={() => setExpanded((current) => !current)}
-            style={({ pressed }) => [
-              styles.toggle,
-              {
-                backgroundColor: theme.card,
-                borderColor: theme.border,
-                opacity: pressed ? 0.85 : 1,
-              },
-            ]}
+            size="compact"
+            style={styles.toggle}
+            tone="secondary"
           >
-            <Text style={[styles.toggleLabel, { color: theme.text }]}>
-              {expanded ? '−' : `+${hiddenCount}`}
-            </Text>
-          </Pressable>
+            {expanded ? '−' : `+${hiddenCount}`}
+          </Button>
         ) : null}
       </View>
     </View>
@@ -92,19 +83,5 @@ const styles = StyleSheet.create({
   root: { width: '100%' },
   filterRow: { alignItems: 'flex-start', flexDirection: 'row', gap: space[4], width: '100%' },
   tabs: { flex: 1, minWidth: 0 },
-  toggle: {
-    alignItems: 'center',
-    borderRadius: radius[8],
-    borderWidth: borderWidths[1],
-    flexShrink: 0,
-    height: INTERACTION_TARGET_SIZE,
-    justifyContent: 'center',
-    minWidth: INTERACTION_TARGET_SIZE,
-    paddingHorizontal: space[8],
-  },
-  toggleLabel: {
-    fontFamily: fontFamilies.ui,
-    fontWeight: '700',
-    ...textStyles.uiLabelM,
-  },
+  toggle: { flexShrink: 0, minWidth: INTERACTION_TARGET_SIZE },
 });
