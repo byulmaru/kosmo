@@ -20,7 +20,7 @@ import { useShellChrome } from '@/components/shell/ShellChromeContext';
 import { getShellLayout } from '@/components/shell/shellLayout';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
-import { PressableSurface } from '@/components/ui/PressableSurface';
+import { ListItem } from '@/components/ui/ListItem';
 import { RouteTabList } from '@/components/ui/RouteTabList';
 import { SearchToolbar } from '@/components/ui/SearchToolbar';
 import { Separator } from '@/components/ui/Separator';
@@ -451,46 +451,47 @@ function SearchScreen() {
             </Text>
             {recent.length ? (
               recent.map((term) => (
-                <View key={term} style={styles.recentItem}>
-                  <NavigationLink href={searchHref(term, activeTab)}>
-                    <PressableSurface
-                      accessibilityRole="link"
-                      onPress={(event) => {
-                        const currentTarget = isCurrentSearchTarget(term, activeTab);
-                        const primaryActivation = isPrimarySearchLinkActivation(event);
-                        if (currentTarget && primaryActivation) {
-                          event.preventDefault();
-                        } else if (primaryActivation) {
-                          preserveQueryNavigationPosition();
-                        }
-                        setFocused(false);
-                        remember(term);
-                        trackAnalytics('search_submitted', { source: 'recent', tab: activeTab });
+                <View key={term}>
+                  <View style={styles.recentRow}>
+                    <NavigationLink href={searchHref(term, activeTab)}>
+                      <ListItem
+                        density="compact"
+                        itemRole="link"
+                        leading={<Icon icon={History} size={16} tone="secondary" />}
+                        onPress={(event) => {
+                          const currentTarget = isCurrentSearchTarget(term, activeTab);
+                          const primaryActivation = isPrimarySearchLinkActivation(event);
+                          if (currentTarget && primaryActivation) {
+                            event.preventDefault();
+                          } else if (primaryActivation) {
+                            preserveQueryNavigationPosition();
+                          }
+                          setFocused(false);
+                          remember(term);
+                          trackAnalytics('search_submitted', { source: 'recent', tab: activeTab });
+                        }}
+                        onPressIn={keepSearchFocused}
+                        style={styles.recentTerm}
+                        title={term}
+                        variant="link"
+                      />
+                    </NavigationLink>
+                    <IconButton
+                      accessibilityLabel={`최근 검색 '${term}' 삭제`}
+                      onPress={() => {
+                        const next = recent.filter((item) => item !== term);
+                        setRecent(next);
+                        void writeRecentSearches(next);
+                        inputRef.current?.focus();
                       }}
                       onPressIn={keepSearchFocused}
-                      style={styles.recentTerm}
+                      style={styles.deleteButton}
+                      size={44}
                     >
-                      <Icon icon={History} size={16} tone="secondary" />
-                      <Text numberOfLines={1} variant="copyM">
-                        {term}
-                      </Text>
-                    </PressableSurface>
-                  </NavigationLink>
-                  <IconButton
-                    accessibilityLabel={`최근 검색 '${term}' 삭제`}
-                    onPress={() => {
-                      const next = recent.filter((item) => item !== term);
-                      setRecent(next);
-                      void writeRecentSearches(next);
-                      inputRef.current?.focus();
-                    }}
-                    onPressIn={keepSearchFocused}
-                    style={styles.deleteButton}
-                    size={44}
-                  >
-                    <Icon icon={X} size={16} tone="secondary" />
-                  </IconButton>
-                  <Separator style={styles.divider} tone="default" />
+                      <Icon icon={X} size={16} tone="secondary" />
+                    </IconButton>
+                  </View>
+                  <Separator tone="subtle" />
                 </View>
               ))
             ) : (
@@ -568,23 +569,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
   },
-  // 선을 absolute로 겹치므로 예전 테두리가 차지하던 한 줄 높이를 패딩으로 남긴다.
-  recentItem: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    minHeight: 48,
-    paddingBottom: 1,
-    position: 'relative',
-  },
-  divider: { bottom: 0, left: 0, position: 'absolute', right: 0 },
-  recentTerm: {
-    alignItems: 'center',
-    flex: 1,
-    flexDirection: 'row',
-    gap: spacing.sm,
-    minHeight: 48,
-    paddingHorizontal: spacing.lg,
-  },
+  recentRow: { alignItems: 'center', flexDirection: 'row' },
+  recentTerm: { flex: 1, width: 'auto' },
   deleteButton: { alignItems: 'center', height: 44, justifyContent: 'center', width: 44 },
   help: {
     alignItems: 'center',
