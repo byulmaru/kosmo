@@ -37,6 +37,11 @@ export const watchEventLoopDelay = (): (() => number) => {
   return () => {
     watchers.delete(watcher);
     // The beat that would record a stall ending right now has not run yet, so read the open gap too.
-    return Math.max(watcher.maxMs, stallInWindow(watcher, performance.now()));
+    const stalledMs = Math.max(watcher.maxMs, stallInWindow(watcher, performance.now()));
+    if (watchers.size === 0) {
+      clearInterval(timer);
+      timer = undefined;
+    }
+    return stalledMs;
   };
 };

@@ -63,6 +63,16 @@ describe('event loop delay watcher', () => {
     assert.ok(first() >= 180);
   });
 
+  it('measures a stall for a watch started after every earlier watch stopped', () => {
+    const first = watchEventLoopDelay();
+    first();
+
+    const second = watchEventLoopDelay();
+    busyWait(150);
+
+    assert.ok(second() >= 100);
+  });
+
   it('returns a number without throwing when stopped twice', () => {
     const stop = watchEventLoopDelay();
 

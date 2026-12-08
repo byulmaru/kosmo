@@ -25,11 +25,8 @@ const releaseInFlight = (key: string): void => {
   inFlightByPool.set(key, count);
 };
 
-// postgres.js has no public hook for connection setup, and its onparameter callback did not fire per connection when tested. A socket is created when a connection starts, so the listener does work only while a sampled span is watching a port. Matching by port alone can also count connections to another server on the same port, or connections another overlapping query opened.
+// postgres.js has no public hook for connection setup, and its onparameter callback did not fire per connection when tested. A socket is created when a connection starts, so the connect handler counts only for ports a sampled span is watching. Matching by port alone can also count connections to another server on the same port, or connections another overlapping query opened.
 const onClientSocket = (message: unknown): void => {
-  if (connectionWatches.size === 0) {
-    return;
-  }
   const { socket } = message as { socket: Socket };
   const createdAt = performance.now();
   socket.once('connect', () => {
