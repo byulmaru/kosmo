@@ -7,7 +7,7 @@ import { Icon } from '@/components/ui/Icon';
 import { PressableSurface } from '@/components/ui/PressableSurface';
 import { Surface } from '@/components/ui/Surface';
 import { Text } from '@/components/ui/Text';
-import { TextInput } from '@/components/ui/TextInput';
+import { TextField } from '@/components/ui/TextField';
 import { borderWidths, breakpoints, space, textStyles } from '@/theme/tokens';
 import { getMobileReactionGridLayout } from './reactionGridLayout';
 import { ReactionPendingSpinner } from './ReactionPendingSpinner';
@@ -267,22 +267,19 @@ export function FullReactionPicker({
 
 function SearchField({ onChange, value }: { onChange: (value: string) => void; value: string }) {
   return (
-    <Surface border="default" radius={12} style={styles.search} tone="surface">
-      <Icon icon={Search} size={20} tone="secondary" />
-      <TextInput
-        accessibilityLabel="반응 검색"
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoFocus={Platform.OS === 'web'}
-        onChangeText={onChange}
-        placeholder="반응 검색"
-        role={Platform.OS === 'web' ? 'searchbox' : undefined}
-        style={styles.searchInput}
-        value={value}
-        // Keep focused Web inputs at 16px to avoid iPhone browser auto-zoom.
-        variant={Platform.OS === 'web' ? 'copyL' : 'copyM'}
-      />
-    </Surface>
+    <TextField
+      accessibilityLabel="반응 검색"
+      autoCapitalize="none"
+      autoCorrect={false}
+      autoFocus={Platform.OS === 'web'}
+      leading={<Icon icon={Search} size={20} tone="secondary" />}
+      onChangeText={onChange}
+      placeholder="반응 검색"
+      role={Platform.OS === 'web' ? 'searchbox' : undefined}
+      value={value}
+      // Keep focused Web inputs at 16px to avoid iPhone browser auto-zoom.
+      variant={Platform.OS === 'web' ? 'copyL' : 'copyM'}
+    />
   );
 }
 
@@ -451,14 +448,6 @@ const styles = StyleSheet.create({
   reaction: { alignItems: 'center', justifyContent: 'center' },
   finalRowPadding: { paddingBottom: space[8] },
   resultCountSpacing: { marginBottom: space[16] },
-  search: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: space[8],
-    height: 44,
-    paddingHorizontal: space[12],
-  },
-  searchInput: { flex: 1, padding: 0 },
   sectionHeading: { marginBottom: space[8] },
   sectionSpacing: { marginTop: space[16] },
   state: { alignItems: 'center', flex: 1, gap: space[8], justifyContent: 'center' },

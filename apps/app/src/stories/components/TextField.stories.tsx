@@ -1,5 +1,7 @@
+import { Search } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 import { expect, fn, userEvent, within } from 'storybook/test';
+import { Icon } from '@/components/ui/Icon';
 import { TextArea, TextField } from '@/components/ui/TextField';
 import { space } from '@/theme/tokens';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -94,6 +96,18 @@ export const RepresentativeStates: Story = {
       <TextField editable={false} label="비활성" value="수정할 수 없는 값" />
       <TextField label="보조 값" tone="muted" value="흐린 색 값" />
       <TextArea label="여러 줄 입력" placeholder="본문을 입력하세요." />
+    </View>
+  ),
+};
+
+export const LeadingSlot: Story = {
+  render: () => (
+    <View style={styles.catalog}>
+      <TextField
+        accessibilityLabel="반응 검색"
+        leading={<Icon icon={Search} size={20} tone="secondary" />}
+        placeholder="반응 검색"
+      />
     </View>
   ),
 };

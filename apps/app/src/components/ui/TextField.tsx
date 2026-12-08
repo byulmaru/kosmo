@@ -3,12 +3,15 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@/theme/ThemeProvider';
 import { borderWidths, layoutRecipes, radius, space, textStyles } from '@/theme/tokens';
 import { TextInput } from './TextInput';
+import type { ReactNode } from 'react';
 import type { TextInput as NativeTextInput, TextStyle } from 'react-native';
 import type { TextInputProps } from './TextInput';
 
 type TextFieldProps = TextInputProps & {
   error?: string;
   label?: string;
+  // 입력 앞에 붙는 기본 요소(예: 검색 아이콘). 상자를 가로 줄로 바꾼다.
+  leading?: ReactNode;
 };
 
 export const TextField = forwardRef<NativeTextInput, TextFieldProps>(function TextField(
@@ -17,6 +20,7 @@ export const TextField = forwardRef<NativeTextInput, TextFieldProps>(function Te
     editable = true,
     error,
     label,
+    leading,
     multiline = false,
     onBlur,
     onFocus,
@@ -35,6 +39,7 @@ export const TextField = forwardRef<NativeTextInput, TextFieldProps>(function Te
     Platform.OS === 'web'
       ? { 'aria-describedby': error ? errorId : undefined, 'aria-invalid': Boolean(error) }
       : {};
+  // leading 아이콘은 포커스 전후 같은 자리에 있어야 하므로 현재 테두리 두께만큼 여백을 보정한다.
 
   return (
     <View style={styles.wrapper}>
@@ -44,6 +49,7 @@ export const TextField = forwardRef<NativeTextInput, TextFieldProps>(function Te
       <View
         style={[
           styles.box,
+          leading ? styles.boxWithLeading : undefined,
           {
             backgroundColor: editable ? theme.backgroundSurface : theme.stateDisabledSurface,
             borderColor: focused
@@ -65,6 +71,9 @@ export const TextField = forwardRef<NativeTextInput, TextFieldProps>(function Te
           },
         ]}
       >
+        {leading ? (
+          <View style={{ paddingLeft: space[12] + borderWidths[1] - borderWidth }}>{leading}</View>
+        ) : null}
         <TextInput
           ref={ref}
           accessibilityHint={accessibilityHint}
@@ -88,6 +97,7 @@ export const TextField = forwardRef<NativeTextInput, TextFieldProps>(function Te
               paddingHorizontal: space[12] + borderWidth,
               paddingVertical: space[8] + borderWidth,
             },
+            leading ? styles.leadingInput : undefined,
             multiline && styles.multilineInput,
             style,
           ]}
@@ -117,8 +127,19 @@ const styles = StyleSheet.create({
     borderRadius: radius[12],
     flexDirection: 'column',
   },
+  boxWithLeading: {
+    alignItems: 'center',
+    flexDirection: 'row',
+  },
   input: {
     minHeight: 44,
+  },
+  // 앞쪽 음수 여백을 쓰면 테두리 두께에 따라 글자 위치가 달라지므로 leading이 있을 때만 0으로 되돌린다.
+  // 아이콘에서 글자까지 간격은 여백 8이다. 아이콘 위치는 leading 여백이 테두리 차이만큼 보정한다.
+  leadingInput: {
+    flex: 1,
+    marginLeft: 0,
+    paddingLeft: space[8],
   },
   multilineInput: {
     minHeight: 160,
