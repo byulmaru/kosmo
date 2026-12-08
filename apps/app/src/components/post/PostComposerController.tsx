@@ -564,10 +564,20 @@ function PostComposerContents({
       }
       let editInput: PostEditMutationInput;
       try {
+        // 서버가 기존 Media의 altText 변경을 거부하므로 로드된 저장값을 그대로 보낸다.
+        const storedAltTextByMediaId = new Map(
+          (initialMedia ?? []).map((item) => [item.mediaId, item.altText?.trim() || null]),
+        );
         editInput = createPostEditMutationInput({
           bodyText,
           contentWarning: contentWarningText,
-          mediaIds: media.getPostRequestMedia().map((item) => item.mediaId),
+          media: media.getPostRequestMedia().map((item) => {
+            const altText = storedAltTextByMediaId.get(item.mediaId);
+            if (altText === undefined) {
+              throw new Error('Edit media is not in the loaded post');
+            }
+            return { altText, mediaId: item.mediaId };
+          }),
           mentions,
           postId: editPostId,
           sensitiveMedia: media.sensitiveMedia,

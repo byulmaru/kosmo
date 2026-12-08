@@ -352,7 +352,11 @@ test('editPost rejects with MEDIA_PROCESSING and skips the edit workflow while n
 
 test('editPost publishes new Media without the AI prohibit filter and passes it to the edit workflow', async (t) => {
   setupMediaStorageHead(t);
-  const { persistPublicationMetadata } = setupEditDatabase(t, [newMediaRow()], [existingMediaId]);
+  const { persistPublicationMetadata } = setupEditDatabase(
+    t,
+    [existingMediaRow(), newMediaRow()],
+    [existingMediaId],
+  );
   const { editInputs, executeUpdateWithStart, publishInputs, publishWorkflowInputs } =
     setupWorkflowUpdates(
       t,
