@@ -12,6 +12,18 @@ import type { PropsWithChildren } from 'react';
 import type { ComposerMediaEditorProps } from '@/components/post/ComposerMediaEditor';
 import type { ComposerMediaItem } from '@/components/post/PostComposerMediaControls';
 
+const editModeMedia: readonly ComposerMediaItem[] = [
+  {
+    altText: '이미 게시된 노을 사진',
+    key: 'existing-1',
+    kind: 'existing',
+    mediaId: 'existing-media-1',
+    state: 'ready',
+    thumbhash: null,
+    url: ogImage,
+  },
+];
+
 export const editorMedia: readonly ComposerMediaItem[] = [
   {
     applyAiProhibitFilter: false,
@@ -92,6 +104,8 @@ const meta = {
     'StaleFeatureFlagDropContract',
     'MobileStaleFeatureFlagDropContract',
     'AltTextCodePointLimitContract',
+    'EditModeContract',
+    'editModeMedia',
     'editorMedia',
   ],
   parameters: {
@@ -842,4 +856,37 @@ export const PlaygroundMobileViewportContract: Story = {
     expect(canvas.getByTestId('mobile-composer-media-editor')).toBeVisible();
     expect(canvas.queryByTestId('web-composer-media-editor')).toBeNull();
   },
+};
+
+export const EditModeContract: Story = {
+  args: {
+    allowAiProhibitFilter: false,
+    media: editModeMedia,
+    selectedKey: 'existing-1',
+    tool: 'alt',
+  },
+  play: async ({ args, canvasElement }) => {
+    args.onSensitiveMediaChange.mockClear();
+    const canvas = within(canvasElement);
+
+    expect(canvas.queryByRole('tab', { name: 'AI 학습 방지 필터(베타)' })).toBeNull();
+    expect(canvas.queryByRole('textbox', { name: '이미지 설명' })).toBeNull();
+    expect(canvas.getByText('이미 게시된 노을 사진')).toBeVisible();
+    expect(
+      canvas.getByText('이미 게시된 이미지의 대체 텍스트는 수정할 수 없습니다.'),
+    ).toBeVisible();
+
+    await userEvent.click(canvas.getByRole('tab', { name: '이용조건' }));
+    expect(canvas.queryByRole('radiogroup', { name: '개인적 이용' })).toBeNull();
+    expect(
+      canvas.getByText('이미 게시된 이미지의 이용조건은 이 화면에서 수정할 수 없습니다.'),
+    ).toBeVisible();
+
+    await userEvent.click(canvas.getByRole('tab', { name: '민감도' }));
+    const sensitiveMedia = canvas.getByRole('switch', { name: '민감한 이미지' });
+    await userEvent.click(sensitiveMedia);
+    expect(args.onSensitiveMediaChange).toHaveBeenCalledWith(true);
+    expect(sensitiveMedia).toBeChecked();
+  },
+  render: (args) => <WebEditorStory {...args} />,
 };

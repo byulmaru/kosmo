@@ -21,6 +21,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import { RadioGroup, RadioOption } from '@/components/ui/RadioGroup';
 import { Switch } from '@/components/ui/Switch';
 import { Tab, TabList } from '@/components/ui/Tabs';
+import { Text as UiText } from '@/components/ui/Text';
 import { TextArea } from '@/components/ui/TextField';
 import { getPublicWebOrigin } from '@/config/origin';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -41,6 +42,7 @@ export type ComposerMediaEditorMobileState =
   | 'sensitive';
 
 export type ComposerMediaEditorProps = {
+  readonly allowAiProhibitFilter?: boolean;
   readonly media: readonly ComposerMediaItem[];
   readonly mobileState?: ComposerMediaEditorMobileState;
   readonly onAltTextChange: (key: string, altText: string) => void;
@@ -94,10 +96,11 @@ export function ComposerMediaEditor(props: ComposerMediaEditorProps) {
   );
   const selected = props.media[selectedIndex];
   const mobile = props.presentation === 'mobile';
-  const tool = !nightshadeEnabled && props.tool === 'nightshade' ? 'alt' : props.tool;
+  const aiProhibitFilterAvailable = nightshadeEnabled && (props.allowAiProhibitFilter ?? true);
+  const tool = !aiProhibitFilterAvailable && props.tool === 'nightshade' ? 'alt' : props.tool;
   const mobileState = props.mobileState ?? props.tool;
   const mobileTool =
-    mobileState === 'default' || (!nightshadeEnabled && mobileState === 'nightshade')
+    mobileState === 'default' || (!aiProhibitFilterAvailable && mobileState === 'nightshade')
       ? null
       : mobileState === 'alt' || mobileState === 'altKeyboard'
         ? 'alt'
@@ -162,7 +165,7 @@ export function ComposerMediaEditor(props: ComposerMediaEditorProps) {
                 onPress={() => props.onToolChange('sensitive')}
                 selected={mobileTool === 'sensitive'}
               />
-              {nightshadeEnabled ? (
+              {aiProhibitFilterAvailable ? (
                 <MobileToolButton
                   icon={(color) => <Text style={[styles.altToolLabel, { color }]}>AI</Text>}
                   label="AI 학습 방지 필터(베타)"
@@ -191,7 +194,7 @@ export function ComposerMediaEditor(props: ComposerMediaEditorProps) {
       ) : (
         <>
           <EditorTabs
-            nightshadeEnabled={nightshadeEnabled}
+            nightshadeEnabled={aiProhibitFilterAvailable}
             onToolChange={props.onToolChange}
             showImageEditPreview={props.showImageEditPreview ?? false}
             tool={tool}
@@ -456,7 +459,9 @@ function WebToolPanel(
       style={[styles.webToolPanel, { borderColor: theme.borderSubtle }]}
       testID="composer-media-editor-tool-panel"
     >
-      {props.tool === 'alt' ? (
+      {props.tool === 'alt' && props.selected?.kind === 'existing' ? (
+        <ExistingAltToolContent altText={props.selected.altText} />
+      ) : props.tool === 'alt' ? (
         <AltToolContent
           altText={props.selected?.altText ?? ''}
           itemNumber={props.selectedIndex + 1}
@@ -468,10 +473,11 @@ function WebToolPanel(
         />
       ) : props.tool === 'sensitive' ? (
         <SensitiveToolContent
-          itemNumber={props.selectedIndex + 1}
           onSensitiveMediaChange={props.onSensitiveMediaChange}
           sensitiveMedia={props.sensitiveMedia}
         />
+      ) : props.tool === 'rights' && props.selected?.kind === 'existing' ? (
+        <ExistingRightsToolContent />
       ) : props.tool === 'rights' ? (
         <RightsToolContent
           itemNumber={props.selectedIndex + 1}
@@ -514,7 +520,9 @@ function MobileToolSheet(
       ]}
       testID="mobile-composer-media-editor-tool-sheet"
     >
-      {props.tool === 'alt' ? (
+      {props.tool === 'alt' && props.selected?.kind === 'existing' ? (
+        <ExistingAltToolContent altText={props.selected.altText} compact />
+      ) : props.tool === 'alt' ? (
         <AltToolContent
           altText={props.selected?.altText ?? ''}
           compact
@@ -527,11 +535,11 @@ function MobileToolSheet(
         />
       ) : props.tool === 'sensitive' ? (
         <SensitiveToolContent
-          compact
-          itemNumber={props.selectedIndex + 1}
           onSensitiveMediaChange={props.onSensitiveMediaChange}
           sensitiveMedia={props.sensitiveMedia}
         />
+      ) : props.tool === 'rights' && props.selected?.kind === 'existing' ? (
+        <ExistingRightsToolContent compact />
       ) : props.tool === 'rights' ? (
         <RightsToolContent
           compact
@@ -640,13 +648,9 @@ function AltToolContent({
 }
 
 function SensitiveToolContent({
-  compact = false,
-  itemNumber,
   onSensitiveMediaChange,
   sensitiveMedia,
 }: {
-  readonly compact?: boolean;
-  readonly itemNumber: number;
   readonly onSensitiveMediaChange: (value: boolean) => void;
   readonly sensitiveMedia: boolean;
 }) {
@@ -654,11 +658,6 @@ function SensitiveToolContent({
 
   return (
     <>
-      {!compact ? (
-        <Text style={[styles.eyebrow, { color: theme.foregroundSecondary }]}>
-          이미지 {itemNumber}에서 진입 · 전체 적용
-        </Text>
-      ) : null}
       <Text style={[styles.toolTitle, { color: theme.foregroundPrimary }]}>민감도</Text>
       <Text style={[styles.toolDescription, { color: theme.foregroundSecondary }]}>
         이 설정은 게시물에 첨부한 모든 이미지에 함께 적용됩니다.
@@ -683,14 +682,47 @@ function SensitiveToolContent({
           value={sensitiveMedia}
         />
       </View>
+    </>
+  );
+}
+
+function ExistingAltToolContent({
+  altText,
+  compact = false,
+}: {
+  readonly altText: string;
+  readonly compact?: boolean;
+}) {
+  const trimmed = altText.trim();
+
+  return (
+    <>
+      <UiText variant="headingS" style={{ textAlign: 'center' }}>
+        대체 텍스트
+      </UiText>
+      <UiText accessibilityLabel="이미지 설명" variant="copyM">
+        {trimmed || '대체 텍스트가 없습니다.'}
+      </UiText>
       {!compact ? (
-        <>
-          <View style={styles.spacer} />
-          <Text style={[styles.helperCopy, { color: theme.foregroundSecondary }]}>
-            Post 단위 설정 · 모든 Flag가 함께 바뀝니다.
-          </Text>
-        </>
+        <UiText tone="secondary" variant="copyS">
+          이미 게시된 이미지의 대체 텍스트는 수정할 수 없습니다.
+        </UiText>
       ) : null}
+    </>
+  );
+}
+
+function ExistingRightsToolContent({ compact = false }: { readonly compact?: boolean }) {
+  return (
+    <>
+      <UiText variant="headingS" style={{ textAlign: 'center' }}>
+        이용조건
+      </UiText>
+      <UiText tone="secondary" variant="copyS">
+        {compact
+          ? '이미 게시된 이미지의 이용조건은 수정할 수 없습니다.'
+          : '이미 게시된 이미지의 이용조건은 이 화면에서 수정할 수 없습니다.'}
+      </UiText>
     </>
   );
 }

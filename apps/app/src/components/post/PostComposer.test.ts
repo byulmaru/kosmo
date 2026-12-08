@@ -92,6 +92,7 @@ let targetProps:
       mentionSearchState?: 'error' | 'loading' | 'ready';
       onBodyChange: (value: string) => void;
       onContentWarningChange: (value: string) => void;
+      onMediaEdit?: (key: string, tool: 'alt' | 'nightshade' | 'rights' | 'sensitive') => void;
       onRetryMentionSearch?: () => void;
       onSelectionChange: (selection: { end: number; start: number }) => void;
       onSelectMention: (
@@ -2430,5 +2431,126 @@ describe('PostComposer mention suggestions', () => {
     assert.equal(mutationCalls[0]?.variables.input.mentions, undefined);
     assert.equal(textInputMountCount, 1);
     assert.equal(textInputUnmountCount, 0);
+  });
+});
+
+describe('PostComposer edit mode', () => {
+  const existingMedia = [
+    {
+      altText: '기존 이미지',
+      mediaId: 'media-1',
+      thumbhash: null,
+      url: 'https://example.com/1.png',
+    },
+    {
+      altText: '둘째 기존 이미지',
+      mediaId: 'media-2',
+      thumbhash: null,
+      url: 'https://example.com/2.png',
+    },
+  ];
+
+  it('saves the remaining existing media ids in order after one is removed', async () => {
+    const editInputs: Array<Record<string, unknown>> = [];
+    submittedMediaItems = [
+      { altText: '편집 중인 값', applyAiProhibitFilter: false, mediaId: 'media-2' },
+    ];
+    await act(async () => {
+      renderer = create(
+        createElement(PostComposer, {
+          editPostId: 'post-1',
+          initialBodyText: '기존 본문',
+          initialMedia: existingMedia,
+          onSubmitEdit: async (input: Record<string, unknown>) => {
+            editInputs.push(input);
+          },
+          profile: profileA as never,
+        }),
+      );
+    });
+    await act(async () => targetProps?.onSubmit());
+
+    assert.equal(editInputs.length, 1);
+    assert.deepEqual(editInputs[0]?.media, [{ altText: '둘째 기존 이미지', mediaId: 'media-2' }]);
+    assert.equal(mutationCalls.length, 0);
+  });
+
+  it('sends a newly added image in final media order with its alt text and no AI prohibit filter field', async () => {
+    const editInputs: Array<Record<string, unknown>> = [];
+    submittedMediaItems = [
+      { altText: '편집 중인 값', applyAiProhibitFilter: false, mediaId: 'media-1' },
+      { altText: '  새 이미지  ', applyAiProhibitFilter: false, mediaId: 'media-3' },
+    ];
+    await act(async () => {
+      renderer = create(
+        createElement(PostComposer, {
+          editPostId: 'post-1',
+          initialBodyText: '기존 본문',
+          initialMedia: existingMedia.slice(0, 1),
+          onSubmitEdit: async (input: Record<string, unknown>) => {
+            editInputs.push(input);
+          },
+          profile: profileA as never,
+        }),
+      );
+    });
+    await act(async () => targetProps?.onSubmit());
+
+    assert.deepEqual(editInputs[0]?.media, [
+      { altText: '기존 이미지', mediaId: 'media-1' },
+      { altText: '새 이미지', mediaId: 'media-3' },
+    ]);
+    assert.equal(JSON.stringify(editInputs[0]).includes('applyAiProhibitFilter'), false);
+  });
+
+  it('shows the media processing toast and keeps the composer open with its input', async () => {
+    const onPostRequestAccepted = mock.fn();
+    const rejection = Object.assign(new Error('media processing'), {
+      extensions: { code: 'MEDIA_PROCESSING', field: 'media' },
+      message: 'media processing',
+    });
+    await act(async () => {
+      renderer = create(
+        createElement(PostComposer, {
+          editPostId: 'post-1',
+          initialBodyText: '기존 본문',
+          initialMedia: existingMedia,
+          onPostRequestAccepted,
+          onSubmitEdit: () => Promise.reject(rejection),
+          profile: profileA as never,
+        }),
+      );
+    });
+    await act(async () => targetProps?.onBodyChange('수정 중인 본문'));
+    await act(async () => targetProps?.onSubmit());
+    await act(async () => undefined);
+
+    assert.deepEqual(toastCalls, [
+      ['이미지를 준비하고 있어요. 잠시 뒤 다시 수정해 주세요.', { tone: 'danger' }],
+    ]);
+    assert.equal(onPostRequestAccepted.mock.callCount(), 0);
+    assert.equal(targetProps?.body, '수정 중인 본문');
+    assert.equal(targetProps?.submitting, false);
+  });
+
+  it('never shows the AI prohibit filter tool for media opened in edit mode', async () => {
+    await act(async () => {
+      renderer = create(
+        createElement(PostComposer, {
+          editPostId: 'post-1',
+          initialBodyText: '기존 본문',
+          initialMedia: existingMedia,
+          onSubmitEdit: async () => undefined,
+          profile: profileA as never,
+        }),
+      );
+    });
+    await act(async () => targetProps?.onMediaEdit?.('media-key-1', 'nightshade'));
+
+    const editors = renderer?.root.findAllByType('ComposerMediaEditor' as never) ?? [];
+    assert.equal(editors.length > 0, true);
+    for (const editor of editors) {
+      assert.equal(editor.props.allowAiProhibitFilter, false);
+    }
   });
 });

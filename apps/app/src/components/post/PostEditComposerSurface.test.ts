@@ -26,14 +26,19 @@ type ControllerProps = {
 };
 
 type MutationConfig = {
-  onCompleted: (response: unknown, errors: { message: string }[] | null) => void;
+  onCompleted: (
+    response: unknown,
+    errors: { extensions?: Record<string, unknown>; message: string }[] | null,
+  ) => void;
+  onError?: (error: unknown) => void;
   variables: unknown;
 };
 
 let controllerProps: ControllerProps | undefined;
 let renderer: ReactTestRenderer | null = null;
 let mutationResponse: unknown = null;
-let mutationErrors: { message: string }[] | null = null;
+let mutationErrors: { extensions?: Record<string, unknown>; message: string }[] | null = null;
+let mutationFailure: unknown = null;
 const mutationVariables: unknown[] = [];
 const closeCalls: string[] = [];
 const toastCalls: { message: string; options: unknown }[] = [];
@@ -63,6 +68,10 @@ mockModule('react-relay', {
   useMutation: () => [
     (config: MutationConfig) => {
       mutationVariables.push(config.variables);
+      if (mutationFailure) {
+        config.onError?.(mutationFailure);
+        return;
+      }
       config.onCompleted(mutationResponse, mutationErrors);
     },
     false,
@@ -101,6 +110,7 @@ afterEach(async () => {
   controllerProps = undefined;
   mutationResponse = null;
   mutationErrors = null;
+  mutationFailure = null;
   mutationVariables.length = 0;
   closeCalls.length = 0;
   toastCalls.length = 0;
@@ -167,7 +177,7 @@ test('수정 제출은 editPost mutation에 입력을 그대로 넘기고 완료
     bodyText: '수정된 본문',
     contentWarning: null,
     id: 'post-1',
-    media: [{ altText: '첫 번째', mediaId: 'media-1' }],
+    media: [{ altText: null, mediaId: 'media-1' }],
     mentions: [],
     sensitiveMedia: false,
   };
@@ -185,6 +195,37 @@ test('수정 응답에 post가 없으면 서버 오류 메시지로 reject한다
   await assert.rejects(
     controllerProps?.onSubmitEdit?.({ id: 'post-1', media: [] }) ?? Promise.resolve(),
     { message: '수정할 수 없어요' },
+  );
+});
+
+test('수정 응답 오류의 extensions를 reject 값에 실어 controller가 오류 코드를 볼 수 있게 한다', async () => {
+  await renderSurface();
+  mutationResponse = { editPost: null };
+  mutationErrors = [
+    { extensions: { code: 'MEDIA_PROCESSING', field: 'media' }, message: '준비 중' },
+  ];
+
+  await assert.rejects(
+    controllerProps?.onSubmitEdit?.({ id: 'post-1', media: [] }) ?? Promise.resolve(),
+    {
+      extensions: { code: 'MEDIA_PROCESSING', field: 'media' },
+      message: '준비 중',
+    },
+  );
+});
+
+test('수정 요청 network 오류도 GraphQL extensions를 reject 값에 실어 보낸다', async () => {
+  await renderSurface();
+  mutationFailure = Object.assign(new Error('network'), {
+    source: { errors: [{ extensions: { code: 'MEDIA_PROCESSING' }, message: '준비 중' }] },
+  });
+
+  await assert.rejects(
+    controllerProps?.onSubmitEdit?.({ id: 'post-1', media: [] }) ?? Promise.resolve(),
+    {
+      extensions: { code: 'MEDIA_PROCESSING' },
+      message: 'network',
+    },
   );
 });
 

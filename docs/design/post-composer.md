@@ -140,7 +140,7 @@ open/close lifecycle만 추가한다. Reply 또는 Quote 전용 Composer를 별�
   공유하는 중앙 영역에서 함께 스크롤하고 고정 footer를 밀어내지 않는다.
 - 기존 `post-composer-nightshade` feature flag는 모든 사용자에게 기본 활성화한다. flag가 켜진 경우 Web에서
   `AI 학습 방지 필터(베타)` tool tab, 모바일에서 같은 이름의 tool button과 tool content를 제공하며, flag가 꺼져 있거나
-  평가되지 않았으면 이를 숨긴다. 선택한 이미지마다 `AI 학습 방지 필터 적용` Switch를 따로 두고 기본값은 off다. Switch label 아래에는
+  평가되지 않았으면 이를 숨긴다. 수정 Composer에서는 flag와 관계없이 필터 control을 숨기며, 새로 추가한 이미지에도 필터를 적용하지 않는다. 선택한 이미지마다 `AI 학습 방지 필터 적용` Switch를 따로 두고 기본값은 off다. Switch label 아래에는
   `실험적인 기능이며 예고 없이 변경될 수 있습니다. 이미지 처리는 10~30분이 소요되며 작업 대기열 상황에 따라 더 오래 지연될 수 있습니다.`를 표시하고 첫 문장 뒤에 줄바꿈을 둔다. 선택 상태는 이미지 선택, editor 닫기와 Composer-local 작성
   Profile 전환을 거쳐 draft에 유지한다. Switch의 accessible name은 `첨부 이미지 N AI 학습 방지 필터 적용`이다.
   처리 결과 미리보기는 제공하지 않는다. 처리 동작과 결과 보장은
@@ -181,9 +181,17 @@ open/close lifecycle만 추가한다. Reply 또는 Quote 전용 Composer를 별�
 - 수정 mode는 Post More menu의 `수정`에서 연다. `수정` 항목은 모든 작성자에게 표시한다. 제목은 `게시글 수정`이며 Web modal과 fullscreen이 같은 규칙을 따른다.
 - 본문, Content Warning, Sensitive Media 표시와 기존 Media를 기존 Post 값으로 미리 채운다. 본문은 저장된 텍스트를 그대로 채우며, 본문에 입력된 Mention handle도 그대로 둔다. 저장할 때 서버가 입력된 handle을 다시 해석한다.
 - 공개 범위 선택과 Profile switcher는 표시하지 않는다.
-- 수정 Composer에서는 기존 Post의 Media를 읽기 전용 썸네일로만 보여 준다. 제거 버튼, 편집 버튼, Alt Text와 Sensitive Media
-  상태를 여는 control, 추가 버튼, drop과 paste 입력을 제공하지 않는다. 제출하면 기존 Media id를 원래 순서대로, Sensitive Media 값은
-  원래 값 그대로 보낸다. 기존 Media의 제거와 편집은 첫 전달 범위 밖이며 후속 작업은 [GitHub #1587](https://github.com/byulmaru/kosmo/issues/1587)에서 다룬다.
+- 수정 Composer에서 기존 Post의 Media는 썸네일로 보여 주며 개별 제거할 수 있다. 기존 Media의 편집 진입은 민감도 편집을 연다.
+  Sensitive Media는 게시물 전체에 적용되는 값이므로 민감도 편집에서 바꾼다. 기존 Media의 Alt Text와 이용조건은 저장된 값을
+  읽기 전용으로만 보여 주며, 두 값을 바꾸는 control은 제공하지 않는다. 기존 Media는 순서를 바꾸지 않는다.
+- 수정 Composer에서도 추가 버튼, 파일 선택, drop과 paste로 새 이미지를 추가할 수 있다. 전체 Media 개수 제한은 기존 Media를 포함해 일반 Composer와 같다.
+  새 이미지는 AI 학습 방지 필터를 적용하지 않으며, 필터 control을 보여 주지 않고 제출 입력에도 필터 값을 넣지 않는다.
+  새 이미지의 Alt Text와 이용조건은 일반 Composer와 같은 control로 편집한다.
+- 제출하면 `media`에 글쓰기와 같은 Media 입력을 최종 순서대로 모두 보낸다. 기존 이미지는 저장된 Alt Text를 그대로 보내고 이용조건은 보내지 않는다.
+  새 이미지는 Alt Text와 이용조건(설정된 경우만)을 보낸다. 필터 값은 어떤 이미지에도 보내지 않는다. 기존 이미지의 Alt Text와 이용조건을 바꾸는 기능은 후속 #1656에서 다룬다.
+  Sensitive Media 값은 편집한 값을 보낸다.
+- Media 처리가 끝나지 않은 새 이미지가 있으면 저장을 막는다. 서버가 Media 처리 중임을 알리면 toast
+  `이미지를 준비하고 있어요. 잠시 뒤 다시 수정해 주세요.`를 danger로 표시하고, Composer를 닫지 않으며 입력한 본문, 경고, 민감도와 Media 목록을 모두 보존한다.
 - 제출 버튼 label은 `수정`이다. 시작 값과 같은지 비교하지 않고 항상 활성화하며, 바뀐 내용이 없으면 서버가 수정 없이 그대로 처리한다. 본문 길이 제한과 Media 업로드 중 차단 등 기존 제출 차단 조건은 그대로 적용한다.
 - 제출은 `editPost` mutation을 사용한다. 성공하면 Composer를 닫고 toast `게시글을 수정했어요`를 표시한다. 실패하면 Composer를 유지하고 입력값과 Media 목록을 보존하며 `게시글을 수정하지 못했어요. 내용을 확인하고 다시 시도해 주세요.`를 표시한다.
 - 수정 mode에서는 `X`, backdrop, `Escape`와 platform back에서 항상 기존 폐기 확인을 표시한다.

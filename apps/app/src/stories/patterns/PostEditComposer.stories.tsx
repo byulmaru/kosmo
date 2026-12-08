@@ -189,8 +189,10 @@ export const Prefilled: Story = {
     expect(dialogScope.getByRole('textbox', { name: '게시글 본문' })).toHaveTextContent(
       '수정할 본문',
     );
+    expect(dialogScope.getByRole('button', { name: '첨부 이미지 1 제거' })).toBeEnabled();
+    expect(dialogScope.getByRole('button', { name: '첨부 이미지 2 제거' })).toBeEnabled();
     expect(dialogScope.queryAllByRole('button', { name: /^첨부 이미지 \d+ 제거$/ })).toHaveLength(
-      0,
+      2,
     );
     expect(dialogScope.getByRole('button', { name: '수정' })).toBeEnabled();
   },

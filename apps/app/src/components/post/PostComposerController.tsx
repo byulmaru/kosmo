@@ -58,6 +58,7 @@ import type {
   PostComposerMentionQuery,
   PostComposerMentionSearchState,
   PostComposerTextSelection,
+  PostEditMediaInput,
   PostEditMutationInput,
 } from './postComposerState';
 
@@ -82,6 +83,7 @@ function postRequestSubmissionError(error: unknown): { code: string; field?: str
   };
 }
 const editSubmitFailureMessage = '게시글을 수정하지 못했어요. 내용을 확인하고 다시 시도해 주세요.';
+const editMediaProcessingMessage = '이미지를 준비하고 있어요. 잠시 뒤 다시 수정해 주세요.';
 const quoteSubmitUncertainMessage =
   '인용 게시 결과를 확인하지 못했습니다. 같은 내용으로 다시 시도해 주세요.';
 const quoteAdmissionConflictMessage =
@@ -358,6 +360,9 @@ function PostComposerContents({
   const globalProfile = useFragment(PostComposerFragment, profileKey);
   const profile = useFragment(PostComposerFragment, selectedProfileKey ?? profileKey);
   const editMode = Boolean(editPostId);
+  const storedAltTextByMediaId = new Map(
+    (initialMedia ?? []).map((item) => [item.mediaId, item.altText ?? null] as const),
+  );
   const replyMode = Boolean(replyParentId);
   const quoteMode = Boolean(repostSourceId);
   const onSelectProfile = useCallback((_id: string, profileRef: PostComposerProfileRef) => {
@@ -564,19 +569,19 @@ function PostComposerContents({
       }
       let editInput: PostEditMutationInput;
       try {
-        // 서버가 기존 Media의 altText 변경을 거부하므로 로드된 저장값을 그대로 보낸다.
-        const storedAltTextByMediaId = new Map(
-          (initialMedia ?? []).map((item) => [item.mediaId, item.altText?.trim() || null]),
-        );
         editInput = createPostEditMutationInput({
           bodyText,
           contentWarning: contentWarningText,
-          media: media.getPostRequestMedia().map((item) => {
-            const altText = storedAltTextByMediaId.get(item.mediaId);
-            if (altText === undefined) {
-              throw new Error('Edit media is not in the loaded post');
-            }
-            return { altText, mediaId: item.mediaId };
+          media: media.getPostRequestMedia().map((item): PostEditMediaInput => {
+            const storedAltText = storedAltTextByMediaId.get(item.mediaId);
+            return storedAltText !== undefined
+              ? { isExisting: true, mediaId: item.mediaId, storedAltText }
+              : {
+                  altText: item.altText,
+                  isExisting: false,
+                  mediaId: item.mediaId,
+                  ...(item.rights ? { rights: item.rights } : {}),
+                };
           }),
           mentions,
           postId: editPostId,
@@ -599,12 +604,16 @@ function PostComposerContents({
           }
           submittedCallback?.();
         },
-        () => {
+        (error: unknown) => {
           if (mountedRef.current) {
             setEditSubmitting(false);
           }
           if (isCurrentSubmission()) {
-            showToast(editSubmitFailureMessage, { tone: 'danger' });
+            const message =
+              postRequestSubmissionError(error)?.code === 'MEDIA_PROCESSING'
+                ? editMediaProcessingMessage
+                : editSubmitFailureMessage;
+            showToast(message, { tone: 'danger' });
           }
         },
       );
@@ -845,7 +854,7 @@ function PostComposerContents({
         return (
           <PostComposerMediaControls
             actions={null}
-            allowMediaAdd={!editMode}
+            allowMediaAdd
             disabled={submitting}
             dropTargetRef={dropTargetRef}
             editorRef={editor}
@@ -895,6 +904,7 @@ function PostComposerContents({
                 <ComposerMediaEditor
                   media={items}
                   mobileState={mediaEditor.tool}
+                  allowAiProhibitFilter={!editMode}
                   onAltTextChange={onAltTextChange}
                   onApplyAiProhibitFilterChange={onApplyAiProhibitFilterChange}
                   onRightsChange={onRightsChange}
@@ -964,8 +974,7 @@ function PostComposerContents({
                 remaining,
                 sensitiveMedia,
                 showEmojiAction: false,
-                mediaReadOnly: editMode,
-                showMediaAction: !editMode && items.length < 4,
+                showMediaAction: items.length < 4,
                 showPollAction: false,
                 submitting,
                 visibility: productionSurface,

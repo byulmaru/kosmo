@@ -12,6 +12,11 @@ import type { ReplyComposerSurface_profile$key } from './__generated__/ReplyComp
 import type { ComposerSurfaceControls, ComposerSurfaceHandle } from './ComposerSurfaceShell';
 import type { PostEditMutationInput } from './postComposerState';
 
+type EditPostErrorLike = Readonly<{
+  extensions?: Readonly<Record<string, unknown>>;
+  message: string;
+}>;
+
 const postEditComposerSurfacePostFragment = graphql`
   fragment PostEditComposerSurface_post on Post {
     id
@@ -124,15 +129,24 @@ function PostEditComposerBody({
         commitEdit({
           onCompleted: (
             response: PostEditComposerSurfaceEditPostMutation['response'],
-            errors: ReadonlyArray<{ message: string }> | null | undefined,
+            errors: ReadonlyArray<EditPostErrorLike> | null | undefined,
           ) => {
             if (!response?.editPost?.post) {
-              reject(new Error(errors?.[0]?.message ?? '게시글을 수정하지 못했어요.'));
+              reject(
+                Object.assign(new Error(errors?.[0]?.message ?? '게시글을 수정하지 못했어요.'), {
+                  extensions: errors?.[0]?.extensions,
+                }),
+              );
               return;
             }
             resolve();
           },
-          onError: reject,
+          onError: (error: Error & { source?: { errors?: ReadonlyArray<EditPostErrorLike> } }) =>
+            reject(
+              Object.assign(error, {
+                extensions: error.source?.errors?.[0]?.extensions,
+              }),
+            ),
           variables: { input },
         });
       }),

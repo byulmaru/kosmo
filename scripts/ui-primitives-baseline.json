@@ -43,8 +43,8 @@
       "raw-primitive": 1
     },
     "apps/app/src/components/post/ComposerMediaEditor.tsx": {
-      "visual-style": 68,
-      "raw-primitive": 32,
+      "visual-style": 66,
+      "raw-primitive": 30,
       "raw-icon": 6
     },
     "apps/app/src/components/post/ComposerSurfaceShell.tsx": {
