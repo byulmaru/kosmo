@@ -1,13 +1,5 @@
 import { localProfileHandleSchema } from '@kosmo/core/validation';
-import {
-  Image,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { ProfileEditImageFields } from '@/components/profile/ProfileEditImageFields';
 import { ProfileTagChip } from '@/components/profile/ProfileTagChip';
 import { ProfileTagEditor } from '@/components/profile/ProfileTagEditor';
@@ -16,11 +8,12 @@ import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import { Progress } from '@/components/ui/Progress';
 import { RadioGroup, RadioOption } from '@/components/ui/RadioGroup';
+import { Surface } from '@/components/ui/Surface';
 import { Switch } from '@/components/ui/Switch';
+import { Text } from '@/components/ui/Text';
 import { TextArea, TextField } from '@/components/ui/TextField';
 import { useSafeAreaPadding } from '@/components/ui/useSafeAreaPadding';
-import { useTheme } from '@/theme/ThemeProvider';
-import { radius, space, textStyles } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 import { FirstProfileOnboardingFrame } from './FirstProfileOnboardingFrame';
 import { firstProfileSteps } from './firstProfileOnboardingState';
 import type { ProfileEditImageDraft } from '@/components/profile/profileEditState';
@@ -96,7 +89,6 @@ export function FirstProfileOnboardingScreen(props: FirstProfileOnboardingScreen
     result,
     step,
   } = props;
-  const theme = useTheme();
   const safeArea = useSafeAreaPadding();
   const summaryDraft = props.summary?.draft ?? draft;
   const summaryAvatar = props.summary?.avatar ?? avatar;
@@ -113,268 +105,254 @@ export function FirstProfileOnboardingScreen(props: FirstProfileOnboardingScreen
   );
   const summary =
     props.summary === null ? (
-      <Text
-        accessibilityRole="alert"
-        style={[textStyles.uiCopyM, { color: theme.foregroundSecondary }]}
-      >
+      <Text accessibilityRole="alert" tone="secondary" variant="copyM">
         프로필 요약을 불러오지 못했어요. 저장한 프로필로 시작할 수 있어요.
       </Text>
     ) : (
-      <View style={[styles.summary, { borderColor: theme.borderDefault }]}>
+      <Surface border="default" padding={16} radius={16} style={styles.summary}>
         {summaryHeader.previewUri ? (
-          <Image
-            accessible={false}
-            resizeMode="cover"
-            source={{ uri: summaryHeader.previewUri }}
-            style={styles.summaryHeader}
-          />
+          <Surface radius={12} style={styles.summaryHeader}>
+            <Image
+              accessible={false}
+              resizeMode="cover"
+              source={{ uri: summaryHeader.previewUri }}
+              style={styles.summaryHeaderImage}
+            />
+          </Surface>
         ) : null}
         <Avatar
           imageUri={summaryAvatar.previewUri}
           label={summaryDraft.displayName.trim() || summaryDraft.handle}
           size={64}
         />
-        <Text style={[textStyles.uiHeadingS, { color: theme.foregroundPrimary }]}>
+        <Text variant="headingS">
           {summaryDraft.displayName.trim() || summaryDraft.handle.trim()}
         </Text>
-        <Text style={[textStyles.uiCopyM, { color: theme.foregroundSecondary }]}>
+        <Text tone="secondary" variant="copyM">
           @{summaryDraft.handle.trim()}
         </Text>
-        {summaryDraft.bio.trim() ? (
-          <Text style={[textStyles.contentM, { color: theme.foregroundPrimary }]}>
-            {summaryDraft.bio.trim()}
-          </Text>
-        ) : null}
+        {summaryDraft.bio.trim() ? <Text variant="contentM">{summaryDraft.bio.trim()}</Text> : null}
         <View style={styles.tags}>
           {summaryDraft.tags.map((name) => (
             <ProfileTagChip key={name} name={name} removable={false} />
           ))}
         </View>
-        <Text style={[textStyles.uiCopyM, { color: theme.foregroundPrimary }]}>
+        <Text variant="copyM">
           게시물 기본 공개 범위:{' '}
           {
             visibilityOptions.find((option) => option.value === summaryDraft.defaultPostVisibility)
               ?.label
           }
         </Text>
-        <Text style={[textStyles.uiCopyM, { color: theme.foregroundPrimary }]}>
+        <Text variant="copyM">
           팔로우 요청 자동 승인: {summaryDraft.followPolicy === 'OPEN' ? '켜짐' : '꺼짐'}
         </Text>
-      </View>
+      </Surface>
     );
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={[styles.root, safeArea, { backgroundColor: theme.backgroundCanvas }]}
-    >
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-        <FirstProfileOnboardingFrame
-          title={title}
-          description={description}
-          headerAction={
-            step !== 'review' ? (
-              <Button
-                disabled={busy || !localProfileHandleSchema.safeParse(draft.handle).success}
-                onPress={onComplete}
-                size="compact"
-                tone="secondary"
-              >
-                바로 시작
-              </Button>
-            ) : null
-          }
-          progress={
-            <View style={styles.progress}>
-              <Progress
-                accessibilityLabel={`${firstProfileSteps.indexOf(step) + 1} / 5단계`}
-                style={styles.progressTrack}
-                total={firstProfileSteps.length}
-                value={firstProfileSteps.indexOf(step) + 1}
-              />
-              <Text style={[textStyles.uiCopyS, { color: theme.foregroundSecondary }]}>
-                {firstProfileSteps.indexOf(step) + 1} / 5
-              </Text>
-            </View>
-          }
-          actions={
-            <>
-              <Button
-                disabled={busy || !localProfileHandleSchema.safeParse(draft.handle).success}
-                loading={busy}
-                onPress={step === 'review' ? onComplete : onNext}
-              >
-                다음
-              </Button>
-              {step !== 'handle' && step !== 'review' ? (
-                <Button disabled={busy} onPress={onSkip} tone="secondary">
-                  지금은 건너뛰기
-                </Button>
-              ) : null}
-            </>
-          }
+    <Surface style={styles.root} tone="canvas">
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={[styles.root, safeArea]}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
         >
-          {step === 'handle' ? (
-            <View style={styles.fields}>
-              <Text style={[textStyles.uiLabelL, { color: theme.foregroundPrimary }]}>핸들</Text>
-              <View style={styles.handleField}>
-                <Text
-                  accessible={false}
-                  style={[textStyles.uiCopyL, { color: theme.foregroundSecondary }]}
+          <FirstProfileOnboardingFrame
+            title={title}
+            description={description}
+            headerAction={
+              step !== 'review' ? (
+                <Button
+                  disabled={busy || !localProfileHandleSchema.safeParse(draft.handle).success}
+                  onPress={onComplete}
+                  size="compact"
+                  tone="secondary"
                 >
-                  @
-                </Text>
-                <View style={styles.spacer}>
-                  <TextField
-                    accessibilityLabel="핸들"
-                    accessibilityHint={
-                      created ? '생성한 프로필의 핸들은 변경할 수 없어요.' : undefined
-                    }
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    editable={!busy && !created}
-                    error={handleError || undefined}
-                    onChangeText={(handle) => onChange({ ...draft, handle })}
-                    placeholder="예: kosmo"
-                    value={draft.handle}
-                  />
-                </View>
-              </View>
-              <Text style={[textStyles.uiCopyM, { color: theme.foregroundSecondary }]}>
-                영문, 숫자, 밑줄(_)만 사용할 수 있어요.
-              </Text>
-            </View>
-          ) : null}
-          {step === 'details' ? (
-            <View style={styles.fields}>
-              <ProfileEditImageFields
-                avatar={avatar}
-                header={header}
-                disabled={busy}
-                onAvatarEdit={props.onAvatarEdit}
-                onAvatarRemove={props.onAvatarRemove}
-                onAvatarRetry={props.onAvatarRetry}
-                onHeaderEdit={props.onHeaderEdit}
-                onHeaderRemove={props.onHeaderRemove}
-                onHeaderRetry={props.onHeaderRetry}
-              />
-              <TextField
-                label="표시 이름"
-                accessibilityHint="다른 사람들에게 보이는 닉네임이에요."
-                editable={!busy}
-                error={errors.displayName}
-                onChangeText={(displayName) => onChange({ ...draft, displayName })}
-                placeholder="사람들에게 보일 이름"
-                value={draft.displayName}
-              />
-              <Text style={[textStyles.uiCopyM, { color: theme.foregroundSecondary }]}>
-                다른 사람들에게 보이는 닉네임이에요.
-              </Text>
-              <Text style={[styles.counter, { color: theme.foregroundSecondary }]}>
-                {[...draft.displayName.trim()].length}/40
-              </Text>
-              <TextArea
-                label="소개"
-                accessibilityHint="당신이 어떤 사람인지 알려주세요."
-                editable={!busy}
-                error={errors.bio}
-                onChangeText={(bio) => onChange({ ...draft, bio })}
-                placeholder="예: 책과 애니메이션 이야기를 좋아해요."
-                value={draft.bio}
-              />
-              <Text style={[textStyles.uiCopyM, { color: theme.foregroundSecondary }]}>
-                당신이 어떤 사람인지 알려주세요.
-              </Text>
-              <Text style={[styles.counter, { color: theme.foregroundSecondary }]}>
-                {[...draft.bio.trim()].length}/500
-              </Text>
-            </View>
-          ) : null}
-          {step === 'tags' ? (
-            <View style={styles.fields}>
-              <ProfileTagEditor
-                addLabel="추가"
-                description="태그를 달면 내 프로필에 표시돼요. 취향이 맞는 사람들과 교류할 기회를 늘려 보세요."
-                disabled={busy}
-                draftInput={{
-                  value: draft.tagInput,
-                  onChange: (tagInput) => onChange({ ...draft, tagInput }),
-                  onAdd: (tag) => onChange({ ...draft, tags: [...draft.tags, tag], tagInput: '' }),
-                }}
-                onChange={(tags) => onChange({ ...draft, tags })}
-                placeholder="예: 애니메이션"
-                tags={draft.tags}
-              />
-              {errors.tags ? (
-                <Text
-                  accessibilityRole="alert"
-                  style={[textStyles.uiCopyM, { color: theme.feedbackDangerText }]}
-                >
-                  {errors.tags}
-                </Text>
-              ) : null}
-            </View>
-          ) : null}
-          {step === 'posting' ? (
-            <View style={styles.fields}>
-              <Text style={[textStyles.uiLabelL, { color: theme.foregroundPrimary }]}>
-                게시물 기본 공개 범위
-              </Text>
-              <Text style={[textStyles.uiCopyM, { color: theme.foregroundSecondary }]}>
-                내 작성글이 노출되는 기본 범위를 정할 수 있어요. 게시글을 작성할 때 개별적으로
-                변경할 수도 있어요.
-              </Text>
-              <RadioGroup
-                accessibilityLabel="게시물 기본 공개 범위"
-                disabled={busy}
-                onChange={(defaultPostVisibility: FirstProfileDraft['defaultPostVisibility']) =>
-                  onChange({ ...draft, defaultPostVisibility })
-                }
-                value={draft.defaultPostVisibility}
-              >
-                {visibilityOptions.map((option) => (
-                  <RadioOption key={option.value} option={option} />
-                ))}
-              </RadioGroup>
-              <Field
-                controlPosition="end"
-                description="설정을 끄면 팔로우 요청을 확인하고 원하는 사람만 수락할 수 있어요."
-                disabled={busy}
-                label="팔로우 요청 자동 승인"
-              >
-                <Switch
-                  onValueChange={(enabled) =>
-                    onChange({ ...draft, followPolicy: enabled ? 'OPEN' : 'APPROVAL_REQUIRED' })
-                  }
-                  value={draft.followPolicy === 'OPEN'}
+                  바로 시작
+                </Button>
+              ) : null
+            }
+            progress={
+              <View style={styles.progress}>
+                <Progress
+                  accessibilityLabel={`${firstProfileSteps.indexOf(step) + 1} / 5단계`}
+                  style={styles.progressTrack}
+                  total={firstProfileSteps.length}
+                  value={firstProfileSteps.indexOf(step) + 1}
                 />
-              </Field>
-            </View>
-          ) : null}
-          {step === 'review' ? summary : null}
-          {result.kind === 'error' && !(step === 'details' && hasImageError) ? (
-            <Text
-              accessibilityRole="alert"
-              style={[textStyles.uiCopyM, { color: theme.feedbackDangerText }]}
-            >
-              {result.message}
-            </Text>
-          ) : null}
-          {step === 'review' && Object.keys(errors).length ? (
-            <View>
-              {Object.values(errors).map((error) => (
-                <Text
-                  key={error}
-                  accessibilityRole="alert"
-                  style={[textStyles.uiCopyM, { color: theme.feedbackDangerText }]}
-                >
-                  {error}
+                <Text tone="secondary" variant="copyS">
+                  {firstProfileSteps.indexOf(step) + 1} / 5
                 </Text>
-              ))}
-            </View>
-          ) : null}
-        </FirstProfileOnboardingFrame>
-      </ScrollView>
-    </KeyboardAvoidingView>
+              </View>
+            }
+            actions={
+              <>
+                <Button
+                  disabled={busy || !localProfileHandleSchema.safeParse(draft.handle).success}
+                  loading={busy}
+                  onPress={step === 'review' ? onComplete : onNext}
+                >
+                  다음
+                </Button>
+                {step !== 'handle' && step !== 'review' ? (
+                  <Button disabled={busy} onPress={onSkip} tone="secondary">
+                    지금은 건너뛰기
+                  </Button>
+                ) : null}
+              </>
+            }
+          >
+            {step === 'handle' ? (
+              <View style={styles.fields}>
+                <Text variant="labelL">핸들</Text>
+                <View style={styles.handleField}>
+                  <Text accessible={false} tone="secondary" variant="copyL">
+                    @
+                  </Text>
+                  <View style={styles.spacer}>
+                    <TextField
+                      accessibilityLabel="핸들"
+                      accessibilityHint={
+                        created ? '생성한 프로필의 핸들은 변경할 수 없어요.' : undefined
+                      }
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      editable={!busy && !created}
+                      error={handleError || undefined}
+                      onChangeText={(handle) => onChange({ ...draft, handle })}
+                      placeholder="예: kosmo"
+                      value={draft.handle}
+                    />
+                  </View>
+                </View>
+                <Text tone="secondary" variant="copyM">
+                  영문, 숫자, 밑줄(_)만 사용할 수 있어요.
+                </Text>
+              </View>
+            ) : null}
+            {step === 'details' ? (
+              <View style={styles.fields}>
+                <ProfileEditImageFields
+                  avatar={avatar}
+                  header={header}
+                  disabled={busy}
+                  onAvatarEdit={props.onAvatarEdit}
+                  onAvatarRemove={props.onAvatarRemove}
+                  onAvatarRetry={props.onAvatarRetry}
+                  onHeaderEdit={props.onHeaderEdit}
+                  onHeaderRemove={props.onHeaderRemove}
+                  onHeaderRetry={props.onHeaderRetry}
+                />
+                <TextField
+                  label="표시 이름"
+                  accessibilityHint="다른 사람들에게 보이는 닉네임이에요."
+                  editable={!busy}
+                  error={errors.displayName}
+                  onChangeText={(displayName) => onChange({ ...draft, displayName })}
+                  placeholder="사람들에게 보일 이름"
+                  value={draft.displayName}
+                />
+                <Text tone="secondary" variant="copyM">
+                  다른 사람들에게 보이는 닉네임이에요.
+                </Text>
+                <Text style={styles.counter} tone="secondary" variant="copyS">
+                  {[...draft.displayName.trim()].length}/40
+                </Text>
+                <TextArea
+                  label="소개"
+                  accessibilityHint="당신이 어떤 사람인지 알려주세요."
+                  editable={!busy}
+                  error={errors.bio}
+                  onChangeText={(bio) => onChange({ ...draft, bio })}
+                  placeholder="예: 책과 애니메이션 이야기를 좋아해요."
+                  value={draft.bio}
+                />
+                <Text tone="secondary" variant="copyM">
+                  당신이 어떤 사람인지 알려주세요.
+                </Text>
+                <Text style={styles.counter} tone="secondary" variant="copyS">
+                  {[...draft.bio.trim()].length}/500
+                </Text>
+              </View>
+            ) : null}
+            {step === 'tags' ? (
+              <View style={styles.fields}>
+                <ProfileTagEditor
+                  addLabel="추가"
+                  description="태그를 달면 내 프로필에 표시돼요. 취향이 맞는 사람들과 교류할 기회를 늘려 보세요."
+                  disabled={busy}
+                  draftInput={{
+                    value: draft.tagInput,
+                    onChange: (tagInput) => onChange({ ...draft, tagInput }),
+                    onAdd: (tag) =>
+                      onChange({ ...draft, tags: [...draft.tags, tag], tagInput: '' }),
+                  }}
+                  onChange={(tags) => onChange({ ...draft, tags })}
+                  placeholder="예: 애니메이션"
+                  tags={draft.tags}
+                />
+                {errors.tags ? (
+                  <Text accessibilityRole="alert" tone="danger" variant="copyM">
+                    {errors.tags}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
+            {step === 'posting' ? (
+              <View style={styles.fields}>
+                <Text variant="labelL">게시물 기본 공개 범위</Text>
+                <Text tone="secondary" variant="copyM">
+                  내 작성글이 노출되는 기본 범위를 정할 수 있어요. 게시글을 작성할 때 개별적으로
+                  변경할 수도 있어요.
+                </Text>
+                <RadioGroup
+                  accessibilityLabel="게시물 기본 공개 범위"
+                  disabled={busy}
+                  onChange={(defaultPostVisibility: FirstProfileDraft['defaultPostVisibility']) =>
+                    onChange({ ...draft, defaultPostVisibility })
+                  }
+                  value={draft.defaultPostVisibility}
+                >
+                  {visibilityOptions.map((option) => (
+                    <RadioOption key={option.value} option={option} />
+                  ))}
+                </RadioGroup>
+                <Field
+                  controlPosition="end"
+                  description="설정을 끄면 팔로우 요청을 확인하고 원하는 사람만 수락할 수 있어요."
+                  disabled={busy}
+                  label="팔로우 요청 자동 승인"
+                >
+                  <Switch
+                    onValueChange={(enabled) =>
+                      onChange({ ...draft, followPolicy: enabled ? 'OPEN' : 'APPROVAL_REQUIRED' })
+                    }
+                    value={draft.followPolicy === 'OPEN'}
+                  />
+                </Field>
+              </View>
+            ) : null}
+            {step === 'review' ? summary : null}
+            {result.kind === 'error' && !(step === 'details' && hasImageError) ? (
+              <Text accessibilityRole="alert" tone="danger" variant="copyM">
+                {result.message}
+              </Text>
+            ) : null}
+            {step === 'review' && Object.keys(errors).length ? (
+              <View>
+                {Object.values(errors).map((error) => (
+                  <Text key={error} accessibilityRole="alert" tone="danger" variant="copyM">
+                    {error}
+                  </Text>
+                ))}
+              </View>
+            ) : null}
+          </FirstProfileOnboardingFrame>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </Surface>
   );
 }
 
@@ -386,8 +364,9 @@ const styles = StyleSheet.create({
   spacer: { flex: 1, minWidth: 0 },
   fields: { gap: space[12] },
   handleField: { alignItems: 'center', flexDirection: 'row', gap: space[8] },
-  counter: { alignSelf: 'flex-end', ...textStyles.uiCopyS },
-  summary: { borderRadius: radius[16], borderWidth: 1, gap: space[12], padding: space[16] },
-  summaryHeader: { aspectRatio: 3, borderRadius: radius[12], width: '100%' },
+  counter: { alignSelf: 'flex-end' },
+  summary: { gap: space[12] },
+  summaryHeader: { aspectRatio: 3, overflow: 'hidden', width: '100%' },
+  summaryHeaderImage: { height: '100%', width: '100%' },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8] },
 });

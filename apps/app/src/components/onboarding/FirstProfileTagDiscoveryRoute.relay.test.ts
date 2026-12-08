@@ -5,6 +5,7 @@ import { createElement, useState } from 'react';
 import * as ReactRelay from 'react-relay';
 import { act, create } from 'react-test-renderer';
 import { Environment, Network, Observable, RecordSource, Store } from 'relay-runtime';
+import { colors, elevations } from '@/theme/tokens';
 import type { ReactNode } from 'react';
 import type {
   ReactTestInstance,
@@ -59,13 +60,10 @@ mockModule('@/components/profile/ProfileListItemContent', {
 mockModule('@/components/profile/ProfileBlockAction', { ProfileBlockAction: 'ProfileBlockAction' });
 mockModule('@/analytics/client', { trackAnalytics: () => undefined });
 mockModule('@/theme/ThemeProvider', {
+  useElevation: () => elevations.light,
   useReducedMotion: () => false,
-  useTheme: () => ({
-    background: '#fff',
-    foregroundPrimary: '#111',
-    foregroundSecondary: '#666',
-    border: '#ddd',
-  }),
+  useTheme: () => colors.light,
+  useThemeMode: () => 'light',
 });
 const selectedProfileId = 'owner';
 mockModule('@/session/SessionProvider', { useSession: () => ({ selectedProfileId }) });
