@@ -105,6 +105,8 @@ const meta = {
     'MobileStaleFeatureFlagDropContract',
     'AltTextCodePointLimitContract',
     'EditModeContract',
+    'SubmittedRightsLockedContract',
+    'MobileSubmittedRightsLockedContract',
     'editModeMedia',
     'editorMedia',
   ],
@@ -889,4 +891,40 @@ export const EditModeContract: Story = {
     expect(sensitiveMedia).toBeChecked();
   },
   render: (args) => <WebEditorStory {...args} />,
+};
+
+export const SubmittedRightsLockedContract: Story = {
+  args: {
+    allowAiProhibitFilter: false,
+    rightsLockedMediaIds: new Set(['media-2']),
+    selectedKey: 'media-2',
+    tool: 'rights',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    expect(
+      canvas.getByText('게시 처리를 시작한 이미지의 이용조건은 이 화면에서 수정할 수 없습니다.'),
+    ).toBeVisible();
+    expect(canvas.queryByRole('switch', { name: '라이센스 설정' })).toBeNull();
+    expect(canvas.queryByRole('radiogroup', { name: '개인적 이용' })).toBeNull();
+  },
+  render: (args) => <WebEditorStory {...args} />,
+};
+
+export const MobileSubmittedRightsLockedContract: Story = {
+  ...MobileRights,
+  args: {
+    ...MobileRights.args,
+    rightsLockedMediaIds: new Set(['media-2']),
+    selectedKey: 'media-2',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    expect(
+      canvas.getByText('게시 처리를 시작한 이미지의 이용조건은 수정할 수 없습니다.'),
+    ).toBeVisible();
+    expect(canvas.queryByRole('switch', { name: '라이센스 설정' })).toBeNull();
+  },
 };

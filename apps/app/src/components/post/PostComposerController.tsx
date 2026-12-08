@@ -474,6 +474,10 @@ function PostComposerContents({
   const [mediaGeneration, setMediaGeneration] = useState(0);
   const [commit, commitPending] = useMutation<PostComposerCreatePostMutation>(CreatePostMutation);
   const [editSubmitting, setEditSubmitting] = useState(false);
+  // Use Rights는 서버가 처음 게시 처리할 때 확정하므로, 저장이 실패해도 그 새 이미지는 이후 재시도에서 이용조건을 바꾸지 못하게 잠근다.
+  const [rightsLockedMediaIds, setRightsLockedMediaIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   const submitting = commitPending || editSubmitting;
   const quoteAdmissionIdRef = useRef<string | null>(null);
   const { showToast } = useToast();
@@ -568,11 +572,16 @@ function PostComposerContents({
         return;
       }
       let editInput: PostEditMutationInput;
+      let submittedNewMediaIds: readonly string[] = [];
       try {
+        const editMedia = media.getPostRequestMedia();
+        submittedNewMediaIds = editMedia
+          .filter((item) => !storedAltTextByMediaId.has(item.mediaId))
+          .map((item) => item.mediaId);
         editInput = createPostEditMutationInput({
           bodyText,
           contentWarning: contentWarningText,
-          media: media.getPostRequestMedia().map((item): PostEditMediaInput => {
+          media: editMedia.map((item): PostEditMediaInput => {
             const storedAltText = storedAltTextByMediaId.get(item.mediaId);
             return storedAltText !== undefined
               ? { isExisting: true, mediaId: item.mediaId, storedAltText }
@@ -609,6 +618,9 @@ function PostComposerContents({
             setEditSubmitting(false);
           }
           if (isCurrentSubmission()) {
+            if (submittedNewMediaIds.length > 0) {
+              setRightsLockedMediaIds((current) => new Set([...current, ...submittedNewMediaIds]));
+            }
             const message =
               postRequestSubmissionError(error)?.code === 'MEDIA_PROCESSING'
                 ? editMediaProcessingMessage
@@ -919,6 +931,7 @@ function PostComposerContents({
                   onToolChange={(tool) => setMediaEditor({ key: mediaEditor.key, tool })}
                   presentation={resolvedPresentation === 'mobile' ? 'mobile' : 'web'}
                   selectedKey={mediaEditor.key}
+                  rightsLockedMediaIds={rightsLockedMediaIds}
                   sensitiveMedia={sensitiveMedia}
                   tool={mediaEditor.tool}
                 />
