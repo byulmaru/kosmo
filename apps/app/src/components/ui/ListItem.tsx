@@ -158,10 +158,7 @@ function ListItemContent({
       {divider ? (
         <View
           pointerEvents="none"
-          style={[
-            styles.divider,
-            { backgroundColor: theme.borderSubtle },
-          ]}
+          style={[styles.divider, { backgroundColor: theme.borderSubtle }]}
         />
       ) : null}
     </>
@@ -291,7 +288,7 @@ export function ListItem({
         return (
           <ListItemContent
             description={description}
-              disabled={disabled}
+            disabled={disabled}
             divider={divider}
             feedback={
               <Feedback
@@ -307,7 +304,7 @@ export function ListItem({
             }
             leading={leading}
             title={title}
-              tone={tone}
+            tone={tone}
             trailing={trailing}
           />
         );
