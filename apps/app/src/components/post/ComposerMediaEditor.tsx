@@ -445,20 +445,15 @@ function MediaGallery({
   );
 }
 
-type RightsLockReason = 'published' | 'submitted';
-
-// 게시된 기존 이미지와 저장을 시도해 실패한 새 이미지는 이용조건을 바꿀 수 없다.
-function getRightsLockReason(
+// Use Rights는 최초 게시 처리에서 확정되므로, 게시된 이미지와 저장을 시도해 실패한 새 이미지는 바꾸지 못하게 잠근다.
+function isRightsLocked(
   item: ComposerMediaItem | undefined,
   lockedMediaIds: ReadonlySet<string> | undefined,
-): RightsLockReason | null {
+): boolean {
   if (item?.kind === 'existing') {
-    return 'published';
+    return true;
   }
-  if (item?.mediaId !== undefined && lockedMediaIds?.has(item.mediaId)) {
-    return 'submitted';
-  }
-  return null;
+  return item?.mediaId !== undefined && (lockedMediaIds?.has(item.mediaId) ?? false);
 }
 
 function WebToolPanel(
@@ -468,7 +463,7 @@ function WebToolPanel(
   },
 ) {
   const theme = useTheme();
-  const rightsLockReason = getRightsLockReason(props.selected, props.rightsLockedMediaIds);
+  const rightsLocked = isRightsLocked(props.selected, props.rightsLockedMediaIds);
 
   return (
     <ScrollView
@@ -494,8 +489,8 @@ function WebToolPanel(
           onSensitiveMediaChange={props.onSensitiveMediaChange}
           sensitiveMedia={props.sensitiveMedia}
         />
-      ) : props.tool === 'rights' && rightsLockReason ? (
-        <ExistingRightsToolContent lockReason={rightsLockReason} />
+      ) : props.tool === 'rights' && rightsLocked ? (
+        <ExistingRightsToolContent />
       ) : props.tool === 'rights' ? (
         <RightsToolContent
           itemNumber={props.selectedIndex + 1}
@@ -528,7 +523,7 @@ function MobileToolSheet(
   },
 ) {
   const theme = useTheme();
-  const rightsLockReason = getRightsLockReason(props.selected, props.rightsLockedMediaIds);
+  const rightsLocked = isRightsLocked(props.selected, props.rightsLockedMediaIds);
 
   return (
     <View
@@ -557,8 +552,8 @@ function MobileToolSheet(
           onSensitiveMediaChange={props.onSensitiveMediaChange}
           sensitiveMedia={props.sensitiveMedia}
         />
-      ) : props.tool === 'rights' && rightsLockReason ? (
-        <ExistingRightsToolContent compact lockReason={rightsLockReason} />
+      ) : props.tool === 'rights' && rightsLocked ? (
+        <ExistingRightsToolContent />
       ) : props.tool === 'rights' ? (
         <RightsToolContent
           compact
@@ -724,35 +719,21 @@ function ExistingAltToolContent({
       </UiText>
       {!compact ? (
         <UiText tone="secondary" variant="copyS">
-          이미 게시된 이미지의 대체 텍스트는 수정할 수 없습니다.
+          이미 올린 이미지의 대체 텍스트 수정은 곧 지원할 예정이에요.
         </UiText>
       ) : null}
     </>
   );
 }
 
-function ExistingRightsToolContent({
-  compact = false,
-  lockReason = 'published',
-}: {
-  readonly compact?: boolean;
-  readonly lockReason?: RightsLockReason;
-}) {
-  const message =
-    lockReason === 'submitted'
-      ? compact
-        ? '게시 처리를 시작한 이미지의 이용조건은 수정할 수 없습니다.'
-        : '게시 처리를 시작한 이미지의 이용조건은 이 화면에서 수정할 수 없습니다.'
-      : compact
-        ? '이미 게시된 이미지의 이용조건은 수정할 수 없습니다.'
-        : '이미 게시된 이미지의 이용조건은 이 화면에서 수정할 수 없습니다.';
+function ExistingRightsToolContent() {
   return (
     <>
       <UiText variant="headingS" style={{ textAlign: 'center' }}>
         이용조건
       </UiText>
       <UiText tone="secondary" variant="copyS">
-        {message}
+        이미 올린 이미지의 이용조건 수정은 곧 지원할 예정이에요.
       </UiText>
     </>
   );

@@ -875,13 +875,13 @@ export const EditModeContract: Story = {
     expect(canvas.queryByRole('textbox', { name: '이미지 설명' })).toBeNull();
     expect(canvas.getByText('이미 게시된 노을 사진')).toBeVisible();
     expect(
-      canvas.getByText('이미 게시된 이미지의 대체 텍스트는 수정할 수 없습니다.'),
+      canvas.getByText('이미 올린 이미지의 대체 텍스트 수정은 곧 지원할 예정이에요.'),
     ).toBeVisible();
 
     await userEvent.click(canvas.getByRole('tab', { name: '이용조건' }));
     expect(canvas.queryByRole('radiogroup', { name: '개인적 이용' })).toBeNull();
     expect(
-      canvas.getByText('이미 게시된 이미지의 이용조건은 이 화면에서 수정할 수 없습니다.'),
+      canvas.getByText('이미 올린 이미지의 이용조건 수정은 곧 지원할 예정이에요.'),
     ).toBeVisible();
 
     await userEvent.click(canvas.getByRole('tab', { name: '민감도' }));
@@ -904,7 +904,7 @@ export const SubmittedRightsLockedContract: Story = {
     const canvas = within(canvasElement);
 
     expect(
-      canvas.getByText('게시 처리를 시작한 이미지의 이용조건은 이 화면에서 수정할 수 없습니다.'),
+      canvas.getByText('이미 올린 이미지의 이용조건 수정은 곧 지원할 예정이에요.'),
     ).toBeVisible();
     expect(canvas.queryByRole('switch', { name: '라이센스 설정' })).toBeNull();
     expect(canvas.queryByRole('radiogroup', { name: '개인적 이용' })).toBeNull();
@@ -924,7 +924,7 @@ export const MobileSubmittedRightsLockedContract: Story = {
     const canvas = within(canvasElement);
 
     expect(
-      canvas.getByText('게시 처리를 시작한 이미지의 이용조건은 수정할 수 없습니다.'),
+      canvas.getByText('이미 올린 이미지의 이용조건 수정은 곧 지원할 예정이에요.'),
     ).toBeVisible();
     expect(canvas.queryByRole('switch', { name: '라이센스 설정' })).toBeNull();
     expect(canvas.queryByRole('button', { name: 'AI 학습 방지 필터(베타)' })).toBeNull();
