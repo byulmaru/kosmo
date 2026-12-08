@@ -347,7 +347,7 @@ export function ProfileHero({
                 }
               }}
               profile={data}
-              surface="text"
+              surface="compact"
             />
           </View>
         ) : null}

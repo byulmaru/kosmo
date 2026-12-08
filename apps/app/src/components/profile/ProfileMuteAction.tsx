@@ -1,13 +1,10 @@
 import { Volume2, VolumeOff } from 'lucide-react-native';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { StyleSheet } from 'react-native';
 import { graphql, useFragment } from 'react-relay';
 import { useProfileMuteMutations } from '@/components/profile/ProfileMuteController';
 import { Button } from '@/components/ui/Button';
 import { ConfirmationContent } from '@/components/ui/ConfirmationContent';
 import { ModalSheet } from '@/components/ui/ModalSheet';
-import { PressableSurface } from '@/components/ui/PressableSurface';
-import { Text } from '@/components/ui/Text';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useSession } from '@/session/SessionProvider';
 import type { ReactNode, RefObject } from 'react';
@@ -44,7 +41,7 @@ type ProfileMuteActionProps = {
       renderMenuItem: (props: ProfileMuteMenuItemRenderProps) => ReactNode;
       surface?: 'menu';
     }
-  | { renderMenuItem?: never; surface: 'button' | 'text' }
+  | { renderMenuItem?: never; surface: 'button' | 'compact' }
 );
 
 export type ProfileMuteMenuItemRenderProps = Readonly<{
@@ -115,14 +112,14 @@ type Props = {
   onChangeMuted: (muted: boolean) => Promise<void>;
   onFeedback?: (feedback: ProfileMuteFeedback) => void;
   profileId: string;
-  /** Menu on the profile, button in management, text in the ProfileHero status row. */
+  /** Menu on the profile, button in management, compact button in the ProfileHero status row. */
 } & (
   | {
       renderMenuItem: (props: ProfileMuteMenuItemRenderProps) => ReactNode;
       surface?: 'menu';
       muted: boolean;
     }
-  | { surface: 'button' | 'text'; muted: true; renderMenuItem?: never }
+  | { surface: 'button' | 'compact'; muted: true; renderMenuItem?: never }
 );
 
 type CommittedProfileTarget = Readonly<{
@@ -261,21 +258,18 @@ function ProfileMuteActionContent({
           focusTriggerRef: focusTrigger,
           item: { icon: muted ? Volume2 : VolumeOff, key: 'mute', label, onSelect: activate },
         })
-      ) : surface === 'text' ? (
-        <PressableSurface
-          ref={actionRef}
+      ) : surface === 'compact' ? (
+        <Button
+          controlRef={actionRef}
           accessibilityLabel={label}
-          accessibilityRole="button"
           accessibilityState={{ busy: pending, disabled: pending }}
-          disabled={pending}
+          loading={pending}
           onPress={activate}
-          radius={4}
-          style={styles.textAction}
+          size="compact"
+          tone="secondary"
         >
-          <Text tone="link" variant="labelM">
-            {label}
-          </Text>
-        </PressableSurface>
+          {label}
+        </Button>
       ) : (
         <Button
           controlRef={actionRef}
@@ -323,6 +317,3 @@ function ProfileMuteActionContent({
     </>
   );
 }
-const styles = StyleSheet.create({
-  textAction: { alignItems: 'center', flexShrink: 0, justifyContent: 'center', minHeight: 32 },
-});
