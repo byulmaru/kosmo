@@ -99,6 +99,7 @@ export type PostComposerMediaControlsRenderProps = {
   readonly onApplyAiProhibitFilterChange: (key: string, value: boolean) => void;
   readonly onRightsChange: (key: string, rights: MediaPublicationRights | undefined) => void;
   readonly onMediaAction: () => void;
+  readonly onMediaMove: (key: string, toIndex: number) => void;
   readonly onMediaRemove: (key: string) => void;
   readonly onMediaRetry: (item: ComposerMediaItem) => void;
   readonly onSensitiveMediaChange: (value: boolean) => void;
@@ -275,6 +276,8 @@ export function PostComposerMediaControls({
 
   const addClipboardMediaFilesRef = useRef(addClipboardMediaFiles);
   addClipboardMediaFilesRef.current = addClipboardMediaFiles;
+  const disabledRef = useRef(disabled);
+  disabledRef.current = disabled;
 
   useEffect(() => {
     if (Platform.OS !== 'web' || !allowMediaAdd) {
@@ -411,6 +414,29 @@ export function PostComposerMediaControls({
     }
   };
 
+  const moveMedia = (key: string, toIndex: number) => {
+    // 끌기 드롭 애니메이션은 놓은 시점의 콜백을 잡고 있어서 제출이 시작된 뒤에도 호출될 수 있다.
+    if (disabledRef.current) {
+      return;
+    }
+    const fromIndex = mediaRef.current.findIndex((item) => item.key === key);
+    if (fromIndex < 0) {
+      return;
+    }
+    const targetIndex = Math.max(0, Math.min(mediaRef.current.length - 1, toIndex));
+    if (targetIndex === fromIndex) {
+      return;
+    }
+    updateMedia((items) => {
+      const next = [...items];
+      const [moved] = next.splice(fromIndex, 1);
+      if (moved) {
+        next.splice(targetIndex, 0, moved);
+      }
+      return next;
+    });
+  };
+
   const retryMedia = (item: ComposerMediaItem) => {
     if (item.kind === 'existing') {
       return;
@@ -512,6 +538,7 @@ export function PostComposerMediaControls({
         );
       },
       onMediaAction: () => void selectMedia(),
+      onMediaMove: moveMedia,
       onMediaRemove: removeMedia,
       onMediaRetry: retryMedia,
       onSensitiveMediaChange: (value) => {

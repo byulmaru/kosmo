@@ -7,7 +7,7 @@ import {
   XIcon,
 } from 'lucide-react-native';
 import { useRef, useState } from 'react';
-import { Image, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Platform, StyleSheet, View } from 'react-native';
 import { Badge } from '@/components/ui/Badge';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
@@ -17,6 +17,8 @@ import { Surface } from '@/components/ui/Surface';
 import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
+import { MediaReorderGallery, MediaReorderItem } from './PostComposerMediaReorder';
+import type { ScrollView } from 'react-native';
 import type { ComposerMediaItem, ComposerUploadMediaItem } from './PostComposerMediaControls';
 
 type PostComposerMediaEditTool = 'alt' | 'sensitive';
@@ -35,12 +37,14 @@ export type PostComposerSelectedMediaItem = Omit<ComposerUploadMediaItem, 'state
 export type PostComposerUploadedMediaItemsTargetProps = PostComposerMediaItemsTargetBaseProps & {
   readonly media: readonly ComposerMediaItem[];
   readonly onEdit: (key: string, tool: PostComposerMediaEditTool) => void;
+  readonly onMove?: (key: string, toIndex: number) => void;
   readonly onRetry: (item: ComposerMediaItem) => void;
 };
 
 type SelectedMediaItemsTargetProps = PostComposerMediaItemsTargetBaseProps & {
   readonly media: readonly PostComposerSelectedMediaItem[];
   readonly onEdit?: never;
+  readonly onMove?: never;
   readonly onRetry?: never;
   readonly sensitiveMedia: false;
 };
@@ -58,6 +62,7 @@ export function PostComposerMediaItemsTarget({
   disabled,
   media,
   onEdit,
+  onMove,
   onRemove,
   onRetry,
   sensitiveMedia,
@@ -86,7 +91,7 @@ export function PostComposerMediaItemsTarget({
 
   return (
     <View style={[styles.galleryShell, { height: resolvedItemSize }]}>
-      <ScrollView
+      <MediaReorderGallery
         accessibilityLabel={`첨부 이미지 갤러리, ${media.length}개`}
         contentContainerStyle={styles.galleryContent}
         horizontal
@@ -117,7 +122,7 @@ export function PostComposerMediaItemsTarget({
           );
 
           return (
-            <Surface
+            <MediaReorderItem
               accessibilityLabel={`첨부 이미지 ${itemNumber}, ${
                 item.requiresReselection
                   ? '원본 다시 선택 필요'
@@ -129,121 +134,131 @@ export function PostComposerMediaItemsTarget({
                         ? '업로드 실패'
                         : '선택됨'
               }`}
-              border={failed ? 'danger' : 'subtle'}
+              count={media.length}
+              disabled={disabled}
+              index={index}
+              itemKey={item.key}
               key={item.key}
-              radius={12}
-              style={[styles.item, { height: resolvedItemSize, width: resolvedItemSize }]}
-              tone={failed ? 'dangerSubtle' : 'elevated'}
+              onMove={onMove}
+              step={resolvedItemSize + space[8]}
+              style={{ height: resolvedItemSize, width: resolvedItemSize }}
             >
-              {canEdit && onEdit && item.kind !== 'existing' ? (
-                <PressableSurface
-                  accessibilityLabel={`첨부 이미지 ${itemNumber} 대체 텍스트 편집`}
-                  accessibilityRole="button"
-                  accessibilityState={{ disabled }}
-                  disabled={disabled}
-                  disabledAppearance="none"
-                  onPress={() => onEdit(item.key, 'alt')}
-                  style={styles.previewTarget}
-                >
-                  {preview}
-                </PressableSurface>
-              ) : (
-                preview
-              )}
-
-              {item.state === 'uploading' ? (
-                <Surface pointerEvents="none" style={styles.fill} tone="scrim" />
-              ) : null}
-
-              <IconButton
-                accessibilityLabel={`첨부 이미지 ${itemNumber} 제거`}
-                disabled={disabled}
-                onPress={() => onRemove(item.key)}
-                background="surface"
-                border="subtle"
-                size={actionVisualSize}
-                style={styles.removeAction}
+              <Surface
+                border={failed ? 'danger' : 'subtle'}
+                radius={12}
+                style={[styles.item, styles.fillItem]}
+                tone={failed ? 'dangerSubtle' : 'elevated'}
               >
-                <Icon icon={XIcon} size={20} />
-              </IconButton>
+                {canEdit && onEdit && item.kind !== 'existing' ? (
+                  <PressableSurface
+                    accessibilityLabel={`첨부 이미지 ${itemNumber} 대체 텍스트 편집`}
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled }}
+                    disabled={disabled}
+                    disabledAppearance="none"
+                    onPress={() => onEdit(item.key, 'alt')}
+                    style={styles.previewTarget}
+                  >
+                    {preview}
+                  </PressableSurface>
+                ) : (
+                  preview
+                )}
 
-              {canEdit && onEdit ? (
+                {item.state === 'uploading' ? (
+                  <Surface pointerEvents="none" style={styles.fill} tone="scrim" />
+                ) : null}
+
                 <IconButton
-                  accessibilityLabel={`첨부 이미지 ${itemNumber} 편집`}
+                  accessibilityLabel={`첨부 이미지 ${itemNumber} 제거`}
                   disabled={disabled}
-                  onPress={() => onEdit(item.key, primaryEditTool)}
+                  onPress={() => onRemove(item.key)}
                   background="surface"
                   border="subtle"
                   size={actionVisualSize}
-                  style={styles.editAction}
+                  style={styles.removeAction}
                 >
-                  <Icon icon={PenIcon} size={20} />
+                  <Icon icon={XIcon} size={20} />
                 </IconButton>
-              ) : item.state === 'uploading' ? (
-                <Surface radius="full" style={styles.uploadingIndicator} tone="surface">
-                  <LoadingIndicator
-                    accessibilityLabel={`첨부 이미지 ${itemNumber} 업로드 중`}
-                    color={theme.foregroundPrimary}
-                  />
-                </Surface>
-              ) : null}
 
-              {failed && onRetry ? (
-                <IconButton
-                  accessibilityLabel={
-                    item.requiresReselection
-                      ? `첨부 이미지 ${itemNumber} 다시 선택`
-                      : `${itemNumber}번째 이미지 업로드 다시 시도`
-                  }
-                  disabled={disabled}
-                  onPress={() => onRetry(item)}
-                  background="surface"
-                  border="subtle"
-                  size={actionVisualSize}
-                  style={styles.retryAction}
-                >
-                  <Icon icon={RefreshCwIcon} size={20} />
-                </IconButton>
-              ) : null}
+                {canEdit && onEdit ? (
+                  <IconButton
+                    accessibilityLabel={`첨부 이미지 ${itemNumber} 편집`}
+                    disabled={disabled}
+                    onPress={() => onEdit(item.key, primaryEditTool)}
+                    background="surface"
+                    border="subtle"
+                    size={actionVisualSize}
+                    style={styles.editAction}
+                  >
+                    <Icon icon={PenIcon} size={20} />
+                  </IconButton>
+                ) : item.state === 'uploading' ? (
+                  <Surface radius="full" style={styles.uploadingIndicator} tone="surface">
+                    <LoadingIndicator
+                      accessibilityLabel={`첨부 이미지 ${itemNumber} 업로드 중`}
+                      color={theme.foregroundPrimary}
+                    />
+                  </Surface>
+                ) : null}
 
-              {canEdit && (item.altText.trim() || sensitiveMedia) ? (
-                <View style={styles.statuses}>
-                  {item.altText.trim() ? (
-                    <StatusButton
-                      accessibilityLabel={`첨부 이미지 ${itemNumber} ALT 편집`}
-                      disabled={disabled}
-                      onPress={statusEditable ? () => statusEditable(item.key, 'alt') : undefined}
-                    >
-                      <Text variant="copyM">ALT</Text>
-                    </StatusButton>
-                  ) : null}
-                  {sensitiveMedia ? (
-                    <StatusButton
-                      accessibilityLabel={`첨부 이미지 ${itemNumber} 민감한 이미지 설정 편집`}
-                      disabled={disabled}
-                      onPress={
-                        statusEditable ? () => statusEditable(item.key, 'sensitive') : undefined
-                      }
-                    >
-                      <Icon icon={FlagIcon} size={16} />
-                      <Text variant="copyM">민감</Text>
-                    </StatusButton>
-                  ) : null}
-                </View>
-              ) : null}
+                {failed && onRetry ? (
+                  <IconButton
+                    accessibilityLabel={
+                      item.requiresReselection
+                        ? `첨부 이미지 ${itemNumber} 다시 선택`
+                        : `${itemNumber}번째 이미지 업로드 다시 시도`
+                    }
+                    disabled={disabled}
+                    onPress={() => onRetry(item)}
+                    background="surface"
+                    border="subtle"
+                    size={actionVisualSize}
+                    style={styles.retryAction}
+                  >
+                    <Icon icon={RefreshCwIcon} size={20} />
+                  </IconButton>
+                ) : null}
 
-              {failed ? (
-                <View style={styles.failureBadge}>
-                  <Badge
-                    label={item.requiresReselection ? '원본 다시 선택 필요' : '업로드 실패'}
-                    tone="danger"
-                  />
-                </View>
-              ) : null}
-            </Surface>
+                {canEdit && (item.altText.trim() || sensitiveMedia) ? (
+                  <View style={styles.statuses}>
+                    {item.altText.trim() ? (
+                      <StatusButton
+                        accessibilityLabel={`첨부 이미지 ${itemNumber} ALT 편집`}
+                        disabled={disabled}
+                        onPress={statusEditable ? () => statusEditable(item.key, 'alt') : undefined}
+                      >
+                        <Text variant="copyM">ALT</Text>
+                      </StatusButton>
+                    ) : null}
+                    {sensitiveMedia ? (
+                      <StatusButton
+                        accessibilityLabel={`첨부 이미지 ${itemNumber} 민감한 이미지 설정 편집`}
+                        disabled={disabled}
+                        onPress={
+                          statusEditable ? () => statusEditable(item.key, 'sensitive') : undefined
+                        }
+                      >
+                        <Icon icon={FlagIcon} size={16} />
+                        <Text variant="copyM">민감</Text>
+                      </StatusButton>
+                    ) : null}
+                  </View>
+                ) : null}
+
+                {failed ? (
+                  <View style={styles.failureBadge}>
+                    <Badge
+                      label={item.requiresReselection ? '원본 다시 선택 필요' : '업로드 실패'}
+                      tone="danger"
+                    />
+                  </View>
+                ) : null}
+              </Surface>
+            </MediaReorderItem>
           );
         })}
-      </ScrollView>
+      </MediaReorderGallery>
       {showNavigation ? (
         <>
           <IconButton
@@ -317,6 +332,7 @@ const styles = StyleSheet.create({
   gallery: { width: '100%' },
   galleryContent: { gap: space[8] },
   item: { overflow: 'hidden', position: 'relative' },
+  fillItem: { height: '100%', width: '100%' },
   previewTarget: { height: '100%', width: '100%' },
   preview: { height: '100%', width: '100%' },
   removeAction: {

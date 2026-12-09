@@ -7,6 +7,8 @@ import {
 import { Link } from 'expo-router';
 import {
   ArrowLeftIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
   CopyrightIcon,
   ExternalLinkIcon,
   FlagIcon,
@@ -54,6 +56,7 @@ export type ComposerMediaEditorProps = {
   readonly onBack: () => void;
   readonly onClose: () => void;
   readonly onDone: () => void;
+  readonly onMoveMedia?: (key: string, toIndex: number) => void;
   readonly onSelectMedia: (key: string) => void;
   readonly onSensitiveMediaChange: (value: boolean) => void;
   readonly onToolChange: (tool: ComposerMediaEditorTool) => void;
@@ -137,6 +140,14 @@ export function ComposerMediaEditor(props: ComposerMediaEditorProps) {
               onSelectMedia={props.onSelectMedia}
               selectedKey={selected?.key}
             />
+            {props.onMoveMedia && selected && props.media.length > 1 ? (
+              <MediaOrderControls
+                mediaCount={props.media.length}
+                onMoveMedia={props.onMoveMedia}
+                selected={selected}
+                selectedIndex={selectedIndex}
+              />
+            ) : null}
             <View style={styles.mobilePreview}>
               <MediaPreview
                 mediaCount={props.media.length}
@@ -211,6 +222,14 @@ export function ComposerMediaEditor(props: ComposerMediaEditorProps) {
                 onSelectMedia={props.onSelectMedia}
                 selectedKey={selected?.key}
               />
+              {props.onMoveMedia && selected && props.media.length > 1 ? (
+                <MediaOrderControls
+                  mediaCount={props.media.length}
+                  onMoveMedia={props.onMoveMedia}
+                  selected={selected}
+                  selectedIndex={selectedIndex}
+                />
+              ) : null}
             </View>
             <WebToolPanel
               {...props}
@@ -419,6 +438,41 @@ function MediaGallery({
         })}
       </ScrollView>
     </>
+  );
+}
+
+function MediaOrderControls({
+  mediaCount,
+  onMoveMedia,
+  selected,
+  selectedIndex,
+}: {
+  readonly mediaCount: number;
+  readonly onMoveMedia: (key: string, toIndex: number) => void;
+  readonly selected: ComposerMediaItem;
+  readonly selectedIndex: number;
+}) {
+  return (
+    <View style={styles.mediaOrderControls}>
+      <IconButton
+        accessibilityLabel="앞으로 이동"
+        disabled={selectedIndex === 0}
+        onPress={() => onMoveMedia(selected.key, selectedIndex - 1)}
+        size={32}
+        touchTarget={44}
+      >
+        <Icon icon={ChevronLeftIcon} size={20} />
+      </IconButton>
+      <IconButton
+        accessibilityLabel="뒤로 이동"
+        disabled={selectedIndex === mediaCount - 1}
+        onPress={() => onMoveMedia(selected.key, selectedIndex + 1)}
+        size={32}
+        touchTarget={44}
+      >
+        <Icon icon={ChevronRightIcon} size={20} />
+      </IconButton>
+    </View>
   );
 }
 
@@ -959,6 +1013,13 @@ const styles = StyleSheet.create({
   thumbnail: { height: 44, overflow: 'hidden', width: 44 },
   // 위 구분선 1을 더해 이전 높이 76을 유지한다.
   mobileMediaGallery: { height: 75 },
+  mediaOrderControls: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: space[8],
+    justifyContent: 'center',
+    paddingVertical: space[4],
+  },
   mobileGalleryContent: { paddingVertical: 11 },
   mobileThumbnailTarget: { height: 54, width: 54 },
   mobileThumbnail: { height: 50, width: 50 },
