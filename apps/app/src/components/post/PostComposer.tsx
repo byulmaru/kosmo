@@ -10,14 +10,23 @@ import {
   XIcon,
 } from 'lucide-react-native';
 import { useEffect, useId, useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { Circle, Svg } from 'react-native-svg';
 import { Button } from '@/components/ui/Button';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { MenuItem } from '@/components/ui/MenuItem';
+import { ModalSheet } from '@/components/ui/ModalSheet';
 import { PressableSurface } from '@/components/ui/PressableSurface';
+import { RadioGroup, RadioOption } from '@/components/ui/RadioGroup';
 import { Separator } from '@/components/ui/Separator';
 import { Surface } from '@/components/ui/Surface';
 import { Text } from '@/components/ui/Text';
@@ -133,6 +142,15 @@ function useVisibilityMenu(
     }
     const items = Array.from(menu.querySelectorAll<HTMLElement>('[role="option"]'));
     (items.find((item) => item.getAttribute('aria-selected') === 'true') ?? items[0])?.focus();
+    const dismissOutside = (event: Event) => {
+      const target = event.target as Node;
+      if (
+        !menu.contains(target) &&
+        !(triggerRef.current as unknown as HTMLElement)?.contains(target)
+      ) {
+        setVisibilityOpen(false);
+      }
+    };
     // Escape은 Dropdown이 keyup에서 처리한다. 여기서 먼저 닫으면 keyup이 부모 모달까지 닫는다.
     const onKeyDown = (event: KeyboardEvent) => {
       if (!menu.contains(document.activeElement)) {
@@ -168,8 +186,12 @@ function useVisibilityMenu(
         onVisibilityChange(option.value);
       }
     };
+    document.addEventListener('focusin', dismissOutside);
     document.addEventListener('keydown', onKeyDown, true);
-    return () => document.removeEventListener('keydown', onKeyDown, true);
+    return () => {
+      document.removeEventListener('focusin', dismissOutside);
+      document.removeEventListener('keydown', onKeyDown, true);
+    };
   }, [onVisibilityChange, visibilityOpen]);
   return { menuRef, setVisibilityOpen, triggerRef, visibilityOpen };
 }
@@ -414,26 +436,25 @@ export function PostComposer({
         )}
       </PressableSurface>
       {surface === 'overlay' ? <Separator /> : null}
-      {visibilityOpen && !submitting ? (
-        <VisibilityMenu
-          alignRight={surface === 'overlay'}
-          openAbove={surface === 'overlay'}
-          menuRef={menuRef}
-          triggerRef={triggerRef}
-          onDismiss={(restoreFocus) => {
-            setVisibilityOpen(false);
-            if (restoreFocus) {
-              triggerRef.current?.focus();
-            }
-          }}
-          onChange={(value) => {
-            onVisibilityChange(value);
-            setVisibilityOpen(false);
+      <VisibilityMenu
+        open={visibilityOpen && !submitting}
+        alignRight={surface === 'overlay'}
+        openAbove={surface === 'overlay'}
+        menuRef={menuRef}
+        triggerRef={triggerRef}
+        onDismiss={(restoreFocus) => {
+          setVisibilityOpen(false);
+          if (restoreFocus) {
             triggerRef.current?.focus();
-          }}
-          value={visibility}
-        />
-      ) : null}
+          }
+        }}
+        onChange={(value) => {
+          onVisibilityChange(value);
+          setVisibilityOpen(false);
+          triggerRef.current?.focus();
+        }}
+        value={visibility}
+      />
     </View>
   );
   const editorFooter = (
@@ -904,25 +925,24 @@ export function MobileFullscreenComposerShellCandidate({
         </View>
       </PressableSurface>
       <Separator />
-      {visibilityOpen && !submitting ? (
-        <VisibilityMenu
-          alignRight
-          menuRef={menuRef}
-          triggerRef={triggerRef}
-          onDismiss={(restoreFocus) => {
-            setVisibilityOpen(false);
-            if (restoreFocus) {
-              triggerRef.current?.focus();
-            }
-          }}
-          onChange={(value) => {
-            onVisibilityChange(value);
-            setVisibilityOpen(false);
+      <VisibilityMenu
+        open={visibilityOpen && !submitting}
+        alignRight
+        menuRef={menuRef}
+        triggerRef={triggerRef}
+        onDismiss={(restoreFocus) => {
+          setVisibilityOpen(false);
+          if (restoreFocus) {
             triggerRef.current?.focus();
-          }}
-          value={visibility}
-        />
-      ) : null}
+          }
+        }}
+        onChange={(value) => {
+          onVisibilityChange(value);
+          setVisibilityOpen(false);
+          triggerRef.current?.focus();
+        }}
+        value={visibility}
+      />
     </View>
   );
   const mediaShelf = hasMedia ? (
@@ -1147,8 +1167,11 @@ function ProgressRing({ remaining }: { remaining: number }) {
   );
 }
 
+const visibilityMenuWidth = 280;
+
 function VisibilityMenu({
   alignRight = false,
+  open,
   openAbove = false,
   menuRef,
   onChange,
@@ -1157,6 +1180,7 @@ function VisibilityMenu({
   value,
 }: {
   alignRight?: boolean;
+  open: boolean;
   openAbove?: boolean;
   menuRef: RefObject<View | null>;
   onChange: (value: PostComposerVisibility) => void;
@@ -1164,16 +1188,31 @@ function VisibilityMenu({
   triggerRef: RefObject<View | null>;
   value: PostComposerVisibility;
 }) {
+  const { width: windowWidth } = useWindowDimensions();
+  if (Platform.OS !== 'web') {
+    return (
+      <VisibilitySheet
+        open={open}
+        triggerRef={triggerRef}
+        value={value}
+        onChange={onChange}
+        onDismiss={onDismiss}
+      />
+    );
+  }
+  // 가장 긴 설명이 한 줄에 들어가는 너비다. 좁은 화면에서는 뷰포트 안으로 줄인다.
+  const menuWidth = Math.min(visibilityMenuWidth, windowWidth - space[8] * 2);
   return (
     <Dropdown
       accessibilityLabel="공개 범위 선택"
       anchorInset={alignRight ? -space[16] : 0}
       horizontalPlacement={alignRight ? 'end' : 'start'}
-      minWidth={240}
+      minWidth={menuWidth}
       onRequestClose={(reason) => onDismiss(reason === 'escape')}
-      open
+      open={open}
       triggerRef={triggerRef}
-      verticalPlacement={openAbove ? 'auto' : 'after'}
+      verticalOffset={openAbove ? borderWidths[1] : space[4]}
+      verticalPlacement={openAbove ? 'before' : 'after'}
     >
       {(maxHeight) => (
         <Surface
@@ -1182,11 +1221,9 @@ function VisibilityMenu({
           elevation="floating"
           radius={12}
           ref={menuRef}
-          style={[styles.visibilityMenu, { maxHeight }]}
+          style={[styles.visibilityMenu, { maxHeight, width: menuWidth }]}
           tone="elevated"
-          {...(Platform.OS === 'web'
-            ? ({ role: 'listbox' } as unknown as Pick<ViewProps, 'role'>)
-            : undefined)}
+          {...({ role: 'listbox' } as unknown as Pick<ViewProps, 'role'>)}
         >
           <ScrollView keyboardShouldPersistTaps="handled">
             {visibilityOptions.map((option) => (
@@ -1210,6 +1247,59 @@ function VisibilityMenu({
         </Surface>
       )}
     </Dropdown>
+  );
+}
+
+function VisibilitySheet({
+  onChange,
+  onDismiss,
+  open,
+  triggerRef,
+  value,
+}: {
+  onChange: (value: PostComposerVisibility) => void;
+  onDismiss: (restoreFocus: boolean) => void;
+  open: boolean;
+  triggerRef: RefObject<View | null>;
+  value: PostComposerVisibility;
+}) {
+  const sheetId = useId();
+  return (
+    <ModalSheet
+      title="공개 범위"
+      visible={open}
+      nativeID={sheetId}
+      dismissDisabled={!open}
+      onClose={() => onDismiss(false)}
+      // 시트가 닫힌 뒤 스크린 리더 포커스를 열었던 트리거로 돌려보낸다.
+      onDismiss={() => {
+        if (triggerRef.current) {
+          AccessibilityInfo.sendAccessibilityEvent(triggerRef.current, 'focus');
+        }
+      }}
+    >
+      <RadioGroup
+        accessibilityLabel="공개 범위 선택"
+        disabled={!open}
+        value={value}
+        onChange={(next) => {
+          if (open) {
+            onChange(next);
+          }
+        }}
+      >
+        {visibilityOptions.map((option) => (
+          <RadioOption
+            key={option.value}
+            option={{
+              description: option.description,
+              label: option.label,
+              value: option.value,
+            }}
+          />
+        ))}
+      </RadioGroup>
+    </ModalSheet>
   );
 }
 
@@ -1387,7 +1477,7 @@ const styles = StyleSheet.create({
   trailingContentBody: { minHeight: 44 },
   tools: { alignItems: 'center', flexDirection: 'row', gap: space[4] },
   visibilityControl: { position: 'relative', zIndex: 12 },
-  visibilityMenu: { overflow: 'hidden', width: 240 },
+  visibilityMenu: { overflow: 'hidden' },
   visibilityOptionIcon: { marginRight: space[8] },
   webOverlay: { maxHeight: 'calc(100dvh - 160px)' as never },
   visibilityTrigger: {

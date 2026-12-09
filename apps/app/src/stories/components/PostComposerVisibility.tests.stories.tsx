@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import {
   MobileFullscreenComposerShellCandidate,
   PostComposer,
@@ -170,6 +170,20 @@ export const KeyboardSelection: Story = {
     expect(canvas.getByRole('button', { name: '공개 범위: 조용한 공개' })).toHaveFocus();
     expect(args.onVisibilityChange).toHaveBeenLastCalledWith('UNLISTED');
     expect(page.queryByRole('listbox', { name: '공개 범위 선택' })).toBeNull();
+  },
+};
+
+export const FocusOutsideCloses: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    const trigger = canvas.getByRole('button', { name: '공개 범위: 조용한 공개' });
+    await userEvent.click(trigger);
+    expect(page.getByRole('listbox', { name: '공개 범위 선택' })).toBeVisible();
+    canvas.getByRole('button', { name: 'Composer 확장' }).focus();
+    await waitFor(() => expect(page.queryByRole('listbox', { name: '공개 범위 선택' })).toBeNull());
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(canvas.getByRole('button', { name: 'Composer 확장' })).toHaveFocus();
   },
 };
 

@@ -164,3 +164,23 @@ test('exiting content stays rendered without accepting dismissal events', async 
   assert.equal(data.documentListeners.has('pointerdown'), false);
   assert.deepEqual(reasons, []);
 });
+
+test('before placement puts the content above the trigger by the given offset', async () => {
+  const data = fixture();
+  await act(async () => {
+    renderer = create(
+      createElement(Dropdown, {
+        accessibilityLabel: 'profiles',
+        open: true,
+        triggerRef: { current: data.trigger } as never,
+        onRequestClose() {},
+        verticalPlacement: 'before',
+        verticalOffset: 1,
+        children: () => null,
+      }),
+      { createNodeMock: () => data.content },
+    );
+  });
+  const style = Object.assign({}, ...renderer!.root.findByType('View' as never).props.style);
+  assert.equal(style.top, 250 - 1 - 240);
+});

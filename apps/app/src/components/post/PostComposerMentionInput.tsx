@@ -170,7 +170,13 @@ export function PostComposerMentionInput({
         webProps,
       })}
       {visible ? (
-        <Surface border="default" padding={8} radius={12} tone="elevated">
+        <Surface
+          border="default"
+          padding={8}
+          radius={12}
+          style={styles.suggestions}
+          tone="elevated"
+        >
           {activeQuery?.query.length === 0 ? (
             <Text style={styles.message} tone="secondary" variant="copyM">
               검색어를 입력하세요.
@@ -232,6 +238,7 @@ export function PostComposerMentionInput({
                     : candidate.relativeHandle;
                 return (
                   <MenuItem
+                    aria-selected={active}
                     accessibilityLabel={`${avatarLabel}, ${handleLabel}`}
                     description={handleLabel}
                     disabled={disabled}
@@ -267,6 +274,8 @@ const styles = StyleSheet.create({
   message: { padding: space[12] },
   optionAvatar: { marginRight: space[12] },
   retry: { alignSelf: 'flex-start' },
+  // 후보 글자 길이가 글쓰기 상자의 내재 너비를 밀어내지 않도록 상자 너비에 맞춘다.
+  suggestions: { minWidth: '100%', width: 0 },
   grow: { flex: 1 },
   root: { gap: space[8], position: 'relative', width: '100%' },
 });

@@ -1421,12 +1421,9 @@ export const WebModalLayoutContract: Story = {
     const menu = within(canvasElement.ownerDocument.body).getByRole('listbox', {
       name: '공개 범위 선택',
     });
-    // 메뉴는 공개 범위 행을 가리지 않고 위나 아래에 붙는다.
-    const menuBounds = menu.getBoundingClientRect();
-    const visibilityBounds = visibility.getBoundingClientRect();
-    expect(
-      menuBounds.top >= visibilityBounds.bottom || menuBounds.bottom <= visibilityBounds.top,
-    ).toBe(true);
+    expect(menu.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      visibility.getBoundingClientRect().top,
+    );
     expect(menu.getBoundingClientRect().right).toBeCloseTo(
       visibility.getBoundingClientRect().right - space[16],
       0,

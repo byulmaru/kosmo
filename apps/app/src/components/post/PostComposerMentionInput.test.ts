@@ -22,8 +22,13 @@ const mockModule = (specifier: string | URL, exports: object) =>
   mock.module(specifier, { exports } as unknown as Parameters<typeof mock.module>[1]);
 
 const platform = { OS: 'web' };
+const accessibilityEvents: Array<[unknown, string]> = [];
 
 mockModule(require.resolve('react-native'), {
+  AccessibilityInfo: {
+    sendAccessibilityEvent: (target: unknown, event: string) =>
+      accessibilityEvents.push([target, event]),
+  },
   Modal: 'Modal',
   Platform: platform,
   Pressable: 'Pressable',
@@ -59,6 +64,8 @@ mockModule(new URL('../ui/TextField.tsx', import.meta.url), {
 mockModule('@/components/ui/MenuItem', {
   MenuItem: (props: { [key: string]: unknown }) => createElement('Pressable', props),
 });
+mockModule('@/components/ui/ModalSheet', { ModalSheet: 'ModalSheet' });
+mockModule('@/components/ui/RadioGroup', { RadioGroup: 'RadioGroup', RadioOption: 'RadioOption' });
 mockModule('@/components/ui/PressableSurface', {
   PressableSurface: (props: { [key: string]: unknown }) => createElement('Pressable', props),
 });
@@ -572,5 +579,123 @@ test('keeps the reply parent scroll pending until the Web viewport can reach it'
     platform.OS = originalPlatform;
     globalThis.requestAnimationFrame = originalRequestAnimationFrame;
     globalThis.cancelAnimationFrame = originalCancelAnimationFrame;
+  }
+});
+
+test('marks only the active candidate aria-selected and moves it with the arrow keys', async () => {
+  const profileAlina: PostComposerMentionCandidate = {
+    displayName: '알리나',
+    id: 'profile-alina',
+    relativeHandle: '@alina',
+  };
+  const input = renderMentionInput({ candidates: [profileAlice, profileAlina] });
+  await act(async () => {
+    input.setRenderer(create(input.render()));
+  });
+  const rows = () => input.renderer!.root.findAllByType('Pressable' as never);
+  const state = () => rows().map((row) => [row.props['aria-selected'], row.props.highlighted]);
+  assert.deepEqual(state(), [
+    [true, true],
+    [false, false],
+  ]);
+  assert.equal(
+    rows()[0]?.props.nativeID,
+    input.inputProps['aria-activedescendant'],
+    'aria-activedescendant points at the selected row',
+  );
+
+  await act(async () => {
+    (input.inputProps.onKeyPress as (event: unknown) => void)({
+      nativeEvent: { key: 'ArrowDown' },
+      preventDefault: () => undefined,
+    });
+  });
+  assert.deepEqual(state(), [
+    [false, false],
+    [true, true],
+  ]);
+  assert.equal(rows()[1]?.props.nativeID, input.inputProps['aria-activedescendant']);
+});
+
+test('native visibility picker opens a sheet, applies the chosen option and closes, and dismisses without a change', async () => {
+  const originalPlatform = platform.OS;
+  platform.OS = 'ios';
+  accessibilityEvents.length = 0;
+  const changes: string[] = [];
+  const triggerNode = { focus: () => undefined };
+  let renderer: ReactTestRenderer | null = null;
+  try {
+    await act(async () => {
+      renderer = create(
+        createElement(MobileFullscreenComposerShellCandidate, {
+          author: null,
+          authorProfileId: 'profile-author',
+          body: '',
+          contentWarning: '',
+          contentWarningExpanded: false,
+          items: [],
+          onBodyChange: () => undefined,
+          onContentWarningChange: () => undefined,
+          onContentWarningToggle: () => undefined,
+          onEmojiAction: () => undefined,
+          onMediaAction: () => undefined,
+          onMediaEdit: () => undefined,
+          onMediaRemove: () => undefined,
+          onMediaRetry: () => undefined,
+          onOverlayClose: () => undefined,
+          onPollAction: () => undefined,
+          onSelectionChange: () => undefined,
+          onSubmit: () => undefined,
+          onVisibilityChange: (value) => changes.push(value),
+          remaining: 500,
+          selection: { end: 0, start: 0 },
+          sensitiveMedia: false,
+          visibility: 'UNLISTED',
+        }),
+        {
+          createNodeMock: (element) =>
+            (element.props as Record<string, unknown>).accessibilityLabel ===
+            '공개 범위: 조용한 공개'
+              ? triggerNode
+              : null,
+        },
+      );
+    });
+    const sheet = () => renderer!.root.findByType('ModalSheet' as never);
+    const trigger = () =>
+      renderer!.root.findByProps({ accessibilityLabel: '공개 범위: 조용한 공개' });
+    assert.equal(sheet().props.visible, false);
+
+    await act(async () => trigger().props.onPress());
+    assert.equal(sheet().props.visible, true);
+    const options = sheet()
+      .findAllByType('RadioOption' as never)
+      .map((node) => node.props.option as { description?: string; label: string; value: string });
+    assert.deepEqual(
+      options.map((option) => option.value),
+      ['PUBLIC', 'UNLISTED', 'FOLLOWERS', 'DIRECT'],
+    );
+    assert.ok(options.every((option) => option.label && option.description));
+    assert.equal(sheet().findByType('RadioGroup' as never).props.value, 'UNLISTED');
+
+    await act(async () =>
+      sheet()
+        .findByType('RadioGroup' as never)
+        .props.onChange('DIRECT'),
+    );
+    assert.deepEqual(changes, ['DIRECT']);
+    assert.equal(sheet().props.visible, false);
+
+    await act(async () => trigger().props.onPress());
+    assert.equal(sheet().props.visible, true);
+    await act(async () => sheet().props.onClose());
+    assert.deepEqual(changes, ['DIRECT']);
+    assert.equal(sheet().props.visible, false);
+
+    await act(async () => sheet().props.onDismiss());
+    assert.deepEqual(accessibilityEvents, [[triggerNode, 'focus']]);
+  } finally {
+    await act(async () => renderer?.unmount());
+    platform.OS = originalPlatform;
   }
 });

@@ -20,6 +20,7 @@ export function Dropdown({
   placement,
   horizontalPlacement = 'start',
   verticalPlacement = 'after',
+  verticalOffset = spacing.sm,
 }: DropdownProps) {
   // Geometry and event containment require the actual platform elements.
   const contentRef = useRef<View>(null);
@@ -63,10 +64,12 @@ export function Dropdown({
               ? rect.bottom + spacing.sm
               : rect.top - spacing.sm - height
             : verticalPlacement === 'after'
-              ? rect.bottom + spacing.sm
-              : verticalPlacement === 'end'
-                ? rect.bottom - height
-                : rect.top - anchorInset;
+              ? rect.bottom + verticalOffset
+              : verticalPlacement === 'before'
+                ? rect.top - verticalOffset - height
+                : verticalPlacement === 'end'
+                  ? rect.bottom - height
+                  : rect.top - anchorInset;
       const availableHeight = Math.max(0, Math.min(maxHeight, bottomEdge - topEdge - inset * 2));
       const top = Math.max(
         topEdge + inset,
@@ -112,6 +115,7 @@ export function Dropdown({
     open,
     placement,
     triggerRef,
+    verticalOffset,
     verticalPlacement,
     viewportInset,
   ]);

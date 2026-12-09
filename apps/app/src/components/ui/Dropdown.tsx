@@ -18,7 +18,9 @@ export type DropdownProps = {
   maxHeight?: number;
   placement?: 'overlap-end';
   horizontalPlacement?: 'after' | 'end' | 'start';
-  verticalPlacement?: 'after' | 'auto' | 'end' | 'start';
+  verticalPlacement?: 'after' | 'auto' | 'before' | 'end' | 'start';
+  // after와 before에서 트리거와 메뉴 사이 간격이다. 웹에서만 쓴다.
+  verticalOffset?: number;
 };
 
 export function Dropdown({

@@ -9382,10 +9382,7 @@ export const ReplyModalPresentation: Story = {
     expect(visibilityMenu).toBeVisible();
     const visibilityButtonBounds = visibilityButton.getBoundingClientRect();
     const visibilityMenuBounds = visibilityMenu.getBoundingClientRect();
-    expect(
-      visibilityMenuBounds.bottom <= visibilityButtonBounds.top ||
-        visibilityMenuBounds.top >= visibilityButtonBounds.bottom,
-    ).toBe(true);
+    expect(visibilityMenuBounds.bottom).toBeLessThanOrEqual(visibilityButtonBounds.top);
     expect(visibilityMenuBounds.top).toBeGreaterThanOrEqual(
       modalSurface.getBoundingClientRect().top,
     );
@@ -9709,10 +9706,7 @@ export const QuoteModalFailureLifecycle: Story = {
     });
     const visibilityMenuBounds = visibilityMenu.getBoundingClientRect();
     const visibilityButtonBounds = visibilityButton.getBoundingClientRect();
-    expect(
-      visibilityMenuBounds.bottom <= visibilityButtonBounds.top ||
-        visibilityMenuBounds.top >= visibilityButtonBounds.bottom,
-    ).toBe(true);
+    expect(visibilityMenuBounds.bottom).toBeLessThanOrEqual(visibilityButtonBounds.top);
     await userEvent.keyboard('{Escape}');
     await waitFor(() => {
       expect(within(dialog).queryByRole('listbox', { name: '공개 범위 선택' })).toBeNull();
