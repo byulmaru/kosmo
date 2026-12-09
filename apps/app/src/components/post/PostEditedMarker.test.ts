@@ -3,7 +3,7 @@ import { afterEach, before, mock, test } from 'node:test';
 import { createElement } from 'react';
 import { act, create } from 'react-test-renderer';
 import { colors } from '@/theme/tokens';
-import type { ReactTestRenderer } from 'react-test-renderer';
+import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import type { TimestampText as TimestampTextExport } from '@/components/ui/TimestampText';
 import type { PostEditedMarker as PostEditedMarkerExport } from './PostEditedMarker';
 
@@ -38,6 +38,13 @@ const flatten = (style: unknown): Record<string, unknown> =>
     ? Object.assign({}, ...style.map(flatten))
     : ((style as Record<string, unknown> | null | undefined) ?? {});
 
+const hostText = (root: ReactTestInstance, testID: string): ReactTestInstance => {
+  // 합성 컴포넌트(TimestampText, ui Text)에는 style prop이 없으므로 실제로 그려진 host Text를 본다.
+  const matches = root.findAll((node) => node.type === 'Text' && node.props.testID === testID);
+  assert.equal(matches.length, 1, `host Text with testID ${testID}`);
+  return matches[0]!;
+};
+
 test('the edited marker keeps the timestamp size and color inside a raw native timestamp', async () => {
   await act(async () => {
     renderer = create(
@@ -50,9 +57,12 @@ test('the edited marker keeps the timestamp size and color inside a raw native t
     );
   });
 
-  const timestamp = flatten(renderer!.root.findByProps({ testID: 'timestamp' }).props.style);
-  const marker = flatten(renderer!.root.findByProps({ testID: 'post-edited-marker' }).props.style);
+  const root = renderer!.root;
+  const timestamp = flatten(hostText(root, 'timestamp').props.style);
+  const marker = flatten(hostText(root, 'post-edited-marker').props.style);
   for (const key of ['color', 'fontSize', 'lineHeight', 'fontFamily', 'fontWeight']) {
+    assert.notEqual(timestamp[key], undefined, `timestamp ${key} is rendered`);
+    assert.notEqual(marker[key], undefined, `marker ${key} is rendered`);
     assert.equal(marker[key], timestamp[key], key);
   }
 });
