@@ -4,8 +4,8 @@ import { createElement, useContext } from 'react';
 import { act, create } from 'react-test-renderer';
 import type { ElementType, ReactElement, ReactNode } from 'react';
 import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
-import type * as IconButtonModule from './IconButton';
 import type * as IconModule from './Icon';
+import type * as IconButtonModule from './IconButton';
 
 type IconButtonProps = IconButtonModule.IconButtonProps;
 
