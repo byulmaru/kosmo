@@ -21,7 +21,13 @@ const meta = {
     radius: { control: 'select', options: radii },
   },
   component: PressableSurface,
-  excludeStories: ['DisabledContract', 'InteractionContract', 'KeyboardFocusContract'],
+  excludeStories: [
+    'DisabledContract',
+    'DimDisabledContract',
+    'InsetFocusContract',
+    'InteractionContract',
+    'KeyboardFocusContract',
+  ],
   parameters: { controls: { disable: true } },
   title: 'KOSMO/Components/PressableSurface',
 } satisfies Meta<typeof PressableSurface>;
@@ -88,6 +94,32 @@ export const KeyboardFocusContract: Story = {
       expect(style.outlineStyle).toBe('solid');
       expect(style.outlineWidth).toBe('2px');
     });
+  },
+};
+
+export const InsetFocusContract: Story = {
+  args: { focusIndicator: 'inset' },
+  render: InteractionContract.render,
+  play: async ({ canvasElement }) => {
+    const surface = within(canvasElement).getByRole('button', { name: '항목 열기' });
+    await userEvent.tab();
+    await waitFor(() => expect(surface).toHaveFocus());
+    await waitFor(() => {
+      const style = getComputedStyle(surface);
+      expect(style.outlineStyle).toBe('solid');
+      expect(style.outlineWidth).toBe('2px');
+      expect(style.outlineOffset).toBe('-2px');
+    });
+  },
+};
+
+export const DimDisabledContract: Story = {
+  args: { disabled: true, disabledAppearance: 'dim' },
+  render: InteractionContract.render,
+  play: async ({ canvasElement }) => {
+    const surface = within(canvasElement).getByRole('button', { name: '항목 열기' });
+    expect(surface).toBeDisabled();
+    expect(getComputedStyle(surface).opacity).toBe('0.6');
   },
 };
 

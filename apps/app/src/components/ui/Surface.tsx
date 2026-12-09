@@ -14,6 +14,7 @@ export type SurfaceTone =
   | 'disabled'
   | 'selected'
   | 'primary'
+  | 'hover'
   | 'scrim';
 export type SurfaceBorder =
   | 'none'
@@ -47,6 +48,7 @@ export const surfaceToneColorKeys = {
   disabled: 'stateDisabledSurface',
   selected: 'stateSelectedSurface',
   primary: 'actionPrimaryBase',
+  hover: 'stateHover',
   scrim: 'overlayScrim',
 } as const satisfies Record<SurfaceTone, keyof ThemeColors>;
 
