@@ -442,13 +442,12 @@ function WebToolPanel(
   const rightsLocked = isRightsLocked(props.selected, props.rightsLockedMediaIds);
 
   return (
-    <View style={styles.webToolPanel}>
+    <View style={styles.webToolPanel} testID="composer-media-editor-tool-panel">
       <Separator orientation="vertical" />
       <ScrollView
         contentContainerStyle={styles.webToolPanelContent}
         keyboardShouldPersistTaps="handled"
         style={styles.webToolPanelScroll}
-        testID="composer-media-editor-tool-panel"
       >
         {props.tool === 'alt' && props.selected?.kind === 'existing' ? (
           <ExistingAltToolContent altText={props.selected.altText} />
