@@ -8415,7 +8415,8 @@ export const ComposerVisibilityAndSubmitInteraction: Story = {
     await userEvent.click(visibilityButton);
 
     let menu = await page.findByRole('listbox', { name: '공개 범위 선택' });
-    const menuRect = menu.getBoundingClientRect();
+    // listbox는 Surface 테두리 안쪽의 스크롤 영역이라 메뉴 상자는 부모 요소로 잰다.
+    const menuRect = menu.parentElement!.getBoundingClientRect();
     const viewportWidth = canvasElement.ownerDocument.defaultView?.innerWidth;
     expect(viewportWidth).toBeDefined();
     expect(menuRect.width).toBe(280);
@@ -9381,7 +9382,7 @@ export const ReplyModalPresentation: Story = {
     const visibilityMenu = await within(dialog).findByRole('listbox', { name: '공개 범위 선택' });
     expect(visibilityMenu).toBeVisible();
     const visibilityButtonBounds = visibilityButton.getBoundingClientRect();
-    const visibilityMenuBounds = visibilityMenu.getBoundingClientRect();
+    const visibilityMenuBounds = visibilityMenu.parentElement!.getBoundingClientRect();
     expect(visibilityMenuBounds.bottom).toBeLessThanOrEqual(visibilityButtonBounds.top);
     expect(visibilityMenuBounds.top).toBeGreaterThanOrEqual(
       modalSurface.getBoundingClientRect().top,
@@ -9704,7 +9705,7 @@ export const QuoteModalFailureLifecycle: Story = {
     let visibilityMenu = await within(dialog).findByRole('listbox', {
       name: '공개 범위 선택',
     });
-    const visibilityMenuBounds = visibilityMenu.getBoundingClientRect();
+    const visibilityMenuBounds = visibilityMenu.parentElement!.getBoundingClientRect();
     const visibilityButtonBounds = visibilityButton.getBoundingClientRect();
     expect(visibilityMenuBounds.bottom).toBeLessThanOrEqual(visibilityButtonBounds.top);
     await userEvent.keyboard('{Escape}');

@@ -383,7 +383,8 @@ test('compose에서 공개 범위와 500자 제한을 적용해 게시 요청을
   await visibilityTrigger.click();
   const visibilityMenu = page.getByRole('listbox', { name: '공개 범위 선택' });
   await expect(visibilityMenu).toBeVisible();
-  const visibilityMenuBox = await visibilityMenu.boundingBox();
+  // listbox는 Surface 테두리 안쪽의 스크롤 영역이라 메뉴 상자는 부모 요소로 잰다.
+  const visibilityMenuBox = await visibilityMenu.locator('xpath=..').boundingBox();
   const viewport = page.viewportSize();
   expect(visibilityMenuBox).not.toBeNull();
   expect(visibilityMenuBox?.width).toBe(280);

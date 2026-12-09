@@ -1425,10 +1425,11 @@ export const WebModalLayoutContract: Story = {
     const menu = within(canvasElement.ownerDocument.body).getByRole('listbox', {
       name: '공개 범위 선택',
     });
-    expect(menu.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+    // listbox는 Surface 테두리 안쪽의 스크롤 영역이라 메뉴 상자는 부모 요소로 잰다.
+    expect(menu.parentElement!.getBoundingClientRect().bottom).toBeLessThanOrEqual(
       visibility.getBoundingClientRect().top,
     );
-    expect(menu.getBoundingClientRect().right).toBeCloseTo(
+    expect(menu.parentElement!.getBoundingClientRect().right).toBeCloseTo(
       visibility.getBoundingClientRect().right - space[16],
       0,
     );
