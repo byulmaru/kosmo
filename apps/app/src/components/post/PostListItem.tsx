@@ -310,48 +310,50 @@ function PostListItemCard({
   // Only detail-background responders share card press feedback; child controls stay independent.
   return (
     <PostDetailBackgroundFeedbackContext.Provider value={setPressed}>
-      <PostDetailBackground
-        accessible={false}
-        onBackgroundPress={onBackgroundPress}
-        focusable={false}
-        onPointerEnter={(event) => {
-          if (Platform.OS === 'web' && event.nativeEvent.pointerType !== 'touch') {
-            setPointerHovered(true);
-          }
-        }}
-        onPointerLeave={(event) => {
-          if (Platform.OS === 'web' && event.nativeEvent.pointerType !== 'touch') {
-            setPointerHovered(false);
-          }
-        }}
-        role={article ? 'article' : undefined}
-        style={[style, Platform.OS === 'web' ? { cursor: 'pointer' } : undefined]}
-        tabIndex={-1}
-        testID="post-list-item-card"
-      >
-        <Surface
-          pointerEvents="none"
-          style={styles.surfaceFill}
-          testID="post-list-item-canvas"
-          tone="canvas"
-        />
-        <Surface
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          radius={12}
-          style={styles.surfaceFill}
-          testID="post-list-item-feedback"
-          tone={
-            pressed
-              ? 'pressedSubtle'
-              : Platform.OS === 'web' && pointerHovered
-                ? 'hover'
-                : undefined
-          }
-        />
-        {children}
-      </PostDetailBackground>
-      {showDivider ? <Separator /> : null}
+      <View>
+        <PostDetailBackground
+          accessible={false}
+          onBackgroundPress={onBackgroundPress}
+          focusable={false}
+          onPointerEnter={(event) => {
+            if (Platform.OS === 'web' && event.nativeEvent.pointerType !== 'touch') {
+              setPointerHovered(true);
+            }
+          }}
+          onPointerLeave={(event) => {
+            if (Platform.OS === 'web' && event.nativeEvent.pointerType !== 'touch') {
+              setPointerHovered(false);
+            }
+          }}
+          role={article ? 'article' : undefined}
+          style={[style, Platform.OS === 'web' ? { cursor: 'pointer' } : undefined]}
+          tabIndex={-1}
+          testID="post-list-item-card"
+        >
+          <Surface
+            pointerEvents="none"
+            style={styles.surfaceFill}
+            testID="post-list-item-canvas"
+            tone="canvas"
+          />
+          <Surface
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            radius={12}
+            style={styles.surfaceFill}
+            testID="post-list-item-feedback"
+            tone={
+              pressed
+                ? 'pressedSubtle'
+                : Platform.OS === 'web' && pointerHovered
+                  ? 'hover'
+                  : undefined
+            }
+          />
+          {children}
+        </PostDetailBackground>
+        {showDivider ? <Separator /> : null}
+      </View>
     </PostDetailBackgroundFeedbackContext.Provider>
   );
 }
