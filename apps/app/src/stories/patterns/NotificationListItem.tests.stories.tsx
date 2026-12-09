@@ -4,13 +4,13 @@ import baseMeta, {
   CompositionContract as composition,
   OperationalActivationContract as operationalActivation,
   PendingContract as pending,
-  PostNotificationRailActivationContract as postNotificationRailActivation,
+  PostNotificationRowActivationContract as postNotificationRowActivation,
   ProtectionContract as protection,
   ReactionRepostProfileTargetsContract as reactionRepostProfileTargets,
   ReplyActionsContract as replyActions,
   ReplyLayoutContract as replyLayout,
   ReplyQuoteContract as replyQuote,
-  ReplyRailActivationContract as replyRailActivation,
+  ReplyRowActivationContract as replyRowActivation,
 } from './NotificationListItem.stories';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { NotificationStoryArgs } from './NotificationListItem.stories';
@@ -55,6 +55,6 @@ export const ReplyLayoutContract: Story = replyLayout;
 export const ReplyQuoteContract: Story = replyQuote;
 
 export const ReplyActionsContract: Story = replyActions;
-export const ReplyRailActivationContract: Story = replyRailActivation;
+export const ReplyRowActivationContract: Story = replyRowActivation;
 export const ReactionRepostProfileTargetsContract: Story = reactionRepostProfileTargets;
-export const PostNotificationRailActivationContract: Story = postNotificationRailActivation;
+export const PostNotificationRowActivationContract: Story = postNotificationRowActivation;

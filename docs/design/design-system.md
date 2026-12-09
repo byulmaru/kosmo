@@ -69,6 +69,8 @@ React Native 앱 `apps/app`의 UI 구성 규칙 정본이다. 토큰 값은 `app
 | `tone`      | `inverse`                                     | `backgroundInverse`              |
 | `tone`      | `disabled`                                    | `stateDisabledSurface`           |
 | `tone`      | `selected`                                    | `stateSelectedSurface`           |
+| `tone`      | `primary`                                     | `actionPrimaryBase`              |
+| `tone`      | `hover`                                       | `stateHover`                     |
 | `tone`      | `scrim`                                       | `overlayScrim`                   |
 | `border`    | `none`                                        | 색 토큰 없음, `borderWidths` `0` |
 | `border`    | `subtle`                                      | `borderSubtle`                   |
@@ -89,6 +91,16 @@ React Native 앱 `apps/app`의 UI 구성 규칙 정본이다. 토큰 값은 `app
 | `tone` | `default` | `borderDefault` |
 
 `PressableSurface`의 `radius`는 `Surface`의 `radius`와 같은 `radius` 키를 쓴다.
+
+`PressableSurface`의 `focusIndicator`
+
+| 값           | 뜻                                                                                                                           |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `ring`       | 기본값. `stateFocusRing` 링을 요소 바깥으로 2px 띄워 그린다                                                                  |
+| `background` | 링 대신 hover 배경(`stateHover`)으로 키보드 포커스를 보인다                                                                  |
+| `inset`      | 링을 요소 안쪽(`outlineOffset` `-borderWidths[2]`)에 그린다. 잘리는 컨테이너나 서로 맞닿은 링크처럼 바깥 링이 가려질 때 쓴다 |
+
+`feedback="none"`이면 `background`도 링으로 보인다. `disabledAppearance="dim"`은 비활성 컨트롤 전체를 투명도 0.6으로 흐리게 한다.
 
 `Badge`
 

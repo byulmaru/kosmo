@@ -14,7 +14,11 @@ const ViewHost = 'View' as unknown as ElementType;
 mockModule('react-native', { View: 'View' });
 mockModule('@/theme/ThemeProvider', {
   useElevation: () => ({ overlay: { elevation: 8 } }),
-  useTheme: () => ({ backgroundElevated: 'elevated', overlayScrim: 'scrim-color' }),
+  useTheme: () => ({
+    backgroundElevated: 'elevated',
+    overlayScrim: 'scrim-color',
+    stateHover: 'hover-color',
+  }),
 });
 mockModule('@/theme/tokens', {
   borderWidths: { 1: 1 },
@@ -41,6 +45,10 @@ function renderStyle(props: Partial<ComponentProps<typeof SurfaceExport>>) {
 
 test('scrim tone paints the overlay scrim color', () => {
   assert.equal(renderStyle({ tone: 'scrim' }).backgroundColor, 'scrim-color');
+});
+
+test('hover tone paints the state hover color', () => {
+  assert.equal(renderStyle({ tone: 'hover' }).backgroundColor, 'hover-color');
 });
 
 test('right corners round only the right side', () => {

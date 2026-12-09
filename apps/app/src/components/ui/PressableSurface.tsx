@@ -25,7 +25,8 @@ export type PressableSurfaceProps = Omit<PressableProps, 'children' | 'ref' | 's
   // 영역 전체가 눌리는 헤더처럼 hover·pressed 배경이 어색한 곳은 none으로 피드백 층을 뺀다.
   feedback?: 'default' | 'none';
   // 프로필 전환 트리거처럼 테두리 링이 어색한 자리에서 키보드 포커스를 배경으로 보인다.
-  focusIndicator?: 'ring' | 'background';
+  // inset은 잘리는 컨테이너나 맞닿은 이웃 안에서 링이 가려지지 않도록 링을 요소 안쪽에 그린다.
+  focusIndicator?: 'ring' | 'background' | 'inset';
   radius?: keyof typeof radiusTokens;
   ref?: Ref<View>;
   style?: StyleProp<LayoutStyle>;
@@ -83,6 +84,7 @@ export function PressableSurface({
   disabledAppearance = 'overlay',
   feedback = 'default',
   focusIndicator = 'ring',
+  focusable,
   onBlur,
   onFocus,
   radius = 0,
@@ -95,8 +97,12 @@ export function PressableSurface({
   const [focusVisible, setFocusVisible] = useState(false);
   const surfaceDisabled = disabled === true;
   // feedback이 none이면 배경 강조를 그릴 층이 없으므로 background여도 링으로 대신한다.
-  const ringVisible = focusVisible && (focusIndicator === 'ring' || feedback === 'none');
-  const backgroundFocused = focusVisible && focusIndicator === 'background' && feedback !== 'none';
+  // focusable이 false인 누름 대상은 키보드 포커스 정지점이 아니므로 포커스 표시를 그리지 않는다.
+  const focusStop = focusable !== false;
+  const ringVisible =
+    focusStop && focusVisible && (focusIndicator !== 'background' || feedback === 'none');
+  const backgroundFocused =
+    focusStop && focusVisible && focusIndicator === 'background' && feedback !== 'none';
 
   return (
     <Pressable
@@ -106,6 +112,7 @@ export function PressableSurface({
         disabled: surfaceDisabled ? true : accessibilityState?.disabled,
       }}
       disabled={disabled}
+      focusable={focusable}
       onBlur={(event) => {
         setFocusVisible(false);
         onBlur?.(event);
@@ -133,13 +140,13 @@ export function PressableSurface({
         ringVisible
           ? ({
               outlineColor: theme.stateFocusRing,
-              outlineOffset: 2,
+              outlineOffset: focusIndicator === 'inset' ? -borderWidths[2] : 2,
               outlineStyle: 'solid',
               outlineWidth: borderWidths[2],
             } as unknown as ViewStyle)
           : undefined,
-        // 배경으로 포커스를 보일 때는 브라우저 기본 포커스 테두리를 끈다.
-        backgroundFocused
+        // 배경으로 포커스를 보일 때와 포커스 정지점이 아닐 때는 브라우저 기본 포커스 테두리를 끈다.
+        backgroundFocused || !focusStop
           ? ({ outlineStyle: 'none', outlineWidth: 0 } as unknown as ViewStyle)
           : undefined,
       ]}

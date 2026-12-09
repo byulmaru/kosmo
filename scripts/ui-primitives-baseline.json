@@ -7,21 +7,6 @@
     "apps/app/src/app/(tabs)/(profile)/hashtags/[hashtagId]/posts.tsx": {
       "raw-icon": 1
     },
-    "apps/app/src/components/notification/NotificationLinkTarget.tsx": {
-      "raw-primitive": 1,
-      "visual-style": 5
-    },
-    "apps/app/src/components/notification/NotificationList.tsx": {
-      "visual-style": 4
-    },
-    "apps/app/src/components/notification/NotificationListItemView.tsx": {
-      "visual-style": 16,
-      "raw-primitive": 9
-    },
-    "apps/app/src/components/notification/PostNotificationPost.tsx": {
-      "raw-primitive": 3,
-      "visual-style": 3
-    },
     "apps/app/src/components/post/ComposerMediaEditor.tsx": {
       "visual-style": 66,
       "raw-primitive": 30,
