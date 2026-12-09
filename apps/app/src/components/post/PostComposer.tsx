@@ -1225,7 +1225,8 @@ function VisibilityMenu({
           tone="elevated"
           {...({ role: 'listbox' } as unknown as Pick<ViewProps, 'role'>)}
         >
-          <ScrollView keyboardShouldPersistTaps="handled">
+          {/* 위로 열며 높이가 줄면 스크롤되는데, 옵션은 로빙 포커스(tabIndex -1)라 키보드로 닿을 수 없다. 스크롤 영역 자체를 포커스 가능하게 둬 axe scrollable-region-focusable을 만족한다. */}
+          <ScrollView keyboardShouldPersistTaps="handled" tabIndex={0}>
             {visibilityOptions.map((option) => (
               <MenuItem
                 accessibilityLabel={option.label}
