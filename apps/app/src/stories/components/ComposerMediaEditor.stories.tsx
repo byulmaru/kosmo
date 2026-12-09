@@ -12,6 +12,23 @@ import type { PropsWithChildren } from 'react';
 import type { ComposerMediaEditorProps } from '@/components/post/ComposerMediaEditor';
 import type { ComposerMediaItem } from '@/components/post/PostComposerMediaControls';
 
+const editModeMedia: readonly ComposerMediaItem[] = [
+  {
+    altText: '이미 게시된 노을 사진',
+    key: 'existing-1',
+    kind: 'existing',
+    mediaId: 'existing-media-1',
+    rights: {
+      commercial: MediaUsePermission.DENY,
+      noncommercial: MediaUsePermission.ORIGINAL,
+      personal: MediaUsePermission.EDIT,
+    },
+    state: 'ready',
+    thumbhash: null,
+    url: ogImage,
+  },
+];
+
 export const editorMedia: readonly ComposerMediaItem[] = [
   {
     applyAiProhibitFilter: false,
@@ -92,6 +109,10 @@ const meta = {
     'StaleFeatureFlagDropContract',
     'MobileStaleFeatureFlagDropContract',
     'AltTextCodePointLimitContract',
+    'EditModeContract',
+    'SubmittedRightsLockedContract',
+    'MobileSubmittedRightsLockedContract',
+    'editModeMedia',
     'editorMedia',
   ],
   parameters: {
@@ -841,5 +862,79 @@ export const PlaygroundMobileViewportContract: Story = {
     const canvas = within(canvasElement);
     expect(canvas.getByTestId('mobile-composer-media-editor')).toBeVisible();
     expect(canvas.queryByTestId('web-composer-media-editor')).toBeNull();
+  },
+};
+
+export const EditModeContract: Story = {
+  args: {
+    allowAiProhibitFilter: false,
+    media: editModeMedia,
+    selectedKey: 'existing-1',
+    tool: 'alt',
+  },
+  play: async ({ args, canvasElement }) => {
+    args.onSensitiveMediaChange.mockClear();
+    const canvas = within(canvasElement);
+
+    expect(canvas.queryByRole('tab', { name: 'AI 학습 방지 필터(베타)' })).toBeNull();
+    expect(canvas.queryByRole('textbox', { name: '이미지 설명' })).toBeNull();
+    expect(canvas.getByText('이미 게시된 노을 사진')).toBeVisible();
+    expect(
+      canvas.getByText('이미 올린 이미지의 대체 텍스트 수정은 곧 지원할 예정이에요.'),
+    ).toBeVisible();
+
+    await userEvent.click(canvas.getByRole('tab', { name: '이용조건' }));
+    expect(canvas.queryByRole('radiogroup', { name: '개인적 이용' })).toBeNull();
+    expect(canvas.getByText('개인적 이용')).toBeVisible();
+    expect(canvas.getByText('수정 가능')).toBeVisible();
+    expect(
+      canvas.getByText('이미 올린 이미지의 이용조건 수정은 곧 지원할 예정이에요.'),
+    ).toBeVisible();
+
+    await userEvent.click(canvas.getByRole('tab', { name: '민감도' }));
+    const sensitiveMedia = canvas.getByRole('switch', { name: '민감한 이미지' });
+    await userEvent.click(sensitiveMedia);
+    expect(args.onSensitiveMediaChange).toHaveBeenCalledWith(true);
+    expect(sensitiveMedia).toBeChecked();
+  },
+  render: (args) => <WebEditorStory {...args} />,
+};
+
+export const SubmittedRightsLockedContract: Story = {
+  args: {
+    allowAiProhibitFilter: false,
+    rightsLockedMediaIds: new Set(['media-2']),
+    selectedKey: 'media-2',
+    tool: 'rights',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    expect(canvas.getByText('이용조건을 설정하지 않았어요.')).toBeVisible();
+    expect(
+      canvas.getByText('이미 올린 이미지의 이용조건 수정은 곧 지원할 예정이에요.'),
+    ).toBeVisible();
+    expect(canvas.queryByRole('switch', { name: '라이센스 설정' })).toBeNull();
+    expect(canvas.queryByRole('radiogroup', { name: '개인적 이용' })).toBeNull();
+  },
+  render: (args) => <WebEditorStory {...args} />,
+};
+
+export const MobileSubmittedRightsLockedContract: Story = {
+  ...MobileRights,
+  args: {
+    ...MobileRights.args,
+    allowAiProhibitFilter: false,
+    rightsLockedMediaIds: new Set(['media-2']),
+    selectedKey: 'media-2',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    expect(
+      canvas.getByText('이미 올린 이미지의 이용조건 수정은 곧 지원할 예정이에요.'),
+    ).toBeVisible();
+    expect(canvas.queryByRole('switch', { name: '라이센스 설정' })).toBeNull();
+    expect(canvas.queryByRole('button', { name: 'AI 학습 방지 필터(베타)' })).toBeNull();
   },
 };

@@ -439,14 +439,14 @@ describe('post edit composer state', () => {
     );
   });
 
-  it('builds the edit mutation input with an id, nullable content warning, and passthrough media and mentions', async () => {
+  it('builds the edit mutation input with an id, nullable content warning, and passthrough mentions', async () => {
     const { createPostEditMutationInput } = await import('./postComposerState');
 
     assert.deepEqual(
       createPostEditMutationInput({
         bodyText: '@alice 안녕',
         contentWarning: '',
-        media: [{ altText: '대체 텍스트', mediaId: 'media-1' }],
+        media: [{ isExisting: true, mediaId: 'media-1', storedAltText: null }],
         mentions: [{ profileId: 'profile-alice', start: 0, end: 6 }],
         postId: 'post-1',
         sensitiveMedia: true,
@@ -455,7 +455,7 @@ describe('post edit composer state', () => {
         bodyText: '@alice 안녕',
         contentWarning: null,
         id: 'post-1',
-        media: [{ altText: '대체 텍스트', mediaId: 'media-1' }],
+        media: [{ altText: null, mediaId: 'media-1' }],
         mentions: [{ end: 6, profileId: 'profile-alice', start: 0 }],
         sensitiveMedia: true,
       },
@@ -471,5 +471,56 @@ describe('post edit composer state', () => {
       }).contentWarning,
       '스포일러',
     );
+  });
+
+  it('sends every media item in final order with the same per-image input as create', async () => {
+    const { createPostEditMutationInput } = await import('./postComposerState');
+    const rights = { commercial: 'DENY', noncommercial: 'EDIT', personal: 'ORIGINAL' } as const;
+
+    assert.deepEqual(
+      createPostEditMutationInput({
+        bodyText: '본문',
+        contentWarning: null,
+        media: [
+          { isExisting: true, mediaId: 'media-1', storedAltText: '  기존  ' },
+          { altText: '  새 이미지  ', isExisting: false, mediaId: 'media-2' },
+          { altText: '   ', isExisting: false, mediaId: 'media-3', rights },
+          { isExisting: true, mediaId: 'media-4', storedAltText: null },
+        ],
+        mentions: [],
+        postId: 'post-3',
+        sensitiveMedia: false,
+      }),
+      {
+        bodyText: '본문',
+        contentWarning: null,
+        id: 'post-3',
+        media: [
+          { altText: '기존', mediaId: 'media-1' },
+          { altText: '새 이미지', mediaId: 'media-2' },
+          { altText: null, mediaId: 'media-3', rights },
+          { altText: null, mediaId: 'media-4' },
+        ],
+        mentions: [],
+        sensitiveMedia: false,
+      },
+    );
+  });
+
+  it('never sends rights or an AI prohibit filter field for existing media', async () => {
+    const { createPostEditMutationInput } = await import('./postComposerState');
+    const input = createPostEditMutationInput({
+      bodyText: '본문',
+      contentWarning: null,
+      media: [{ isExisting: true, mediaId: 'media-1', storedAltText: '기존' }],
+      mentions: [],
+      postId: 'post-4',
+      sensitiveMedia: false,
+    });
+
+    assert.deepEqual(input.media, [{ altText: '기존', mediaId: 'media-1' }]);
+    assert.equal(JSON.stringify(input).includes('rights'), false);
+    assert.equal(JSON.stringify(input).includes('applyAiProhibitFilter'), false);
+    assert.equal('newMedia' in input, false);
   });
 });

@@ -21,7 +21,6 @@ type PostComposerMediaItemsTargetBaseProps = {
   readonly compact?: boolean;
   readonly disabled: boolean;
   readonly onRemove: (key: string) => void;
-  readonly readOnly?: boolean;
   readonly sensitiveMedia: boolean;
 };
 
@@ -57,7 +56,6 @@ export function PostComposerMediaItemsTarget({
   onEdit,
   onRemove,
   onRetry,
-  readOnly = false,
   sensitiveMedia,
 }: PostComposerMediaItemsTargetProps) {
   const theme = useTheme();
@@ -99,10 +97,10 @@ export function PostComposerMediaItemsTarget({
           const itemNumber = index + 1;
           const ready = item.state === 'ready';
           const failed = item.state === 'failed';
-          const canEdit =
-            !readOnly && item.kind !== 'existing' && (ready || item.requiresReselection);
+          const canEdit = ready || item.requiresReselection;
+          // 기존 이미지는 민감도만 바꿀 수 있어서 미리보기와 편집 버튼이 민감도 편집으로 들어간다.
+          const primaryEditTool = item.kind === 'existing' ? 'sensitive' : 'alt';
           const statusEditable = canEdit && onEdit ? onEdit : undefined;
-          const statusesVisible = readOnly ? ready : canEdit;
           const previewStyle = [
             styles.preview,
             item.state === 'uploading' ? styles.pendingPreview : null,
@@ -141,7 +139,7 @@ export function PostComposerMediaItemsTarget({
                 },
               ]}
             >
-              {canEdit && onEdit ? (
+              {canEdit && onEdit && item.kind !== 'existing' ? (
                 <Pressable
                   accessibilityLabel={`첨부 이미지 ${itemNumber} 대체 텍스트 편집`}
                   accessibilityRole="button"
@@ -156,25 +154,23 @@ export function PostComposerMediaItemsTarget({
                 preview
               )}
 
-              {readOnly ? null : (
-                <IconButton
-                  accessibilityLabel={`첨부 이미지 ${itemNumber} 제거`}
-                  disabled={disabled}
-                  onPress={() => onRemove(item.key)}
-                  background="surface"
-                  border="subtle"
-                  size={actionVisualSize}
-                  style={styles.removeAction}
-                >
-                  <XIcon color={theme.foregroundPrimary} size={iconSizes[20]} />
-                </IconButton>
-              )}
+              <IconButton
+                accessibilityLabel={`첨부 이미지 ${itemNumber} 제거`}
+                disabled={disabled}
+                onPress={() => onRemove(item.key)}
+                background="surface"
+                border="subtle"
+                size={actionVisualSize}
+                style={styles.removeAction}
+              >
+                <XIcon color={theme.foregroundPrimary} size={iconSizes[20]} />
+              </IconButton>
 
               {canEdit && onEdit ? (
                 <IconButton
                   accessibilityLabel={`첨부 이미지 ${itemNumber} 편집`}
                   disabled={disabled}
-                  onPress={() => onEdit(item.key, 'alt')}
+                  onPress={() => onEdit(item.key, primaryEditTool)}
                   background="surface"
                   border="subtle"
                   size={actionVisualSize}
@@ -211,7 +207,7 @@ export function PostComposerMediaItemsTarget({
                 </IconButton>
               ) : null}
 
-              {statusesVisible && (item.altText.trim() || sensitiveMedia) ? (
+              {canEdit && (item.altText.trim() || sensitiveMedia) ? (
                 <View style={styles.statuses}>
                   {item.altText.trim() ? (
                     <StatusButton

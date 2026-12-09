@@ -1,9 +1,11 @@
+import { MediaUsePermission } from '@kosmo/core/media-metadata';
 import { forwardRef, useCallback, useEffect, useRef } from 'react';
 import { graphql, useFragment, useMutation } from 'react-relay';
 import { getDataIDsFromFragment, getFragment } from 'relay-runtime';
 import { ComposerSurfaceShell } from './ComposerSurfaceShell';
 import { PostComposerController } from './PostComposerController';
 import { ReplyComposerSurfaceProfileFragment } from './ReplyComposerSurface';
+import type { MediaPublicationRights } from '@kosmo/core/media-metadata';
 import type { RefObject } from 'react';
 import type { View as NativeView } from 'react-native';
 import type { PostEditComposerSurface_post$key } from './__generated__/PostEditComposerSurface_post.graphql';
@@ -11,6 +13,34 @@ import type { PostEditComposerSurfaceEditPostMutation } from './__generated__/Po
 import type { ReplyComposerSurface_profile$key } from './__generated__/ReplyComposerSurface_profile.graphql';
 import type { ComposerSurfaceControls, ComposerSurfaceHandle } from './ComposerSurfaceShell';
 import type { PostEditMutationInput } from './postComposerState';
+
+type RelayMediaRights = Readonly<{
+  commercial: string;
+  noncommercial: string;
+  personal: string;
+}>;
+
+// Relay 생성 타입에는 서버 enum 확장용 '%future added value'가 섞이므로, 알려진 값만 이용조건으로 받는다.
+const toMediaPublicationRights = (
+  rights: RelayMediaRights | null | undefined,
+): MediaPublicationRights | null => {
+  if (!rights) {
+    return null;
+  }
+  const known = Object.keys(MediaUsePermission);
+  const isKnown = (value: string): value is MediaPublicationRights['personal'] =>
+    known.includes(value);
+  const { commercial, noncommercial, personal } = rights;
+  if (!isKnown(commercial) || !isKnown(noncommercial) || !isKnown(personal)) {
+    return null;
+  }
+  return { commercial, noncommercial, personal };
+};
+
+type EditPostErrorLike = Readonly<{
+  extensions?: Readonly<Record<string, unknown>>;
+  message: string;
+}>;
 
 const postEditComposerSurfacePostFragment = graphql`
   fragment PostEditComposerSurface_post on Post {
@@ -22,6 +52,11 @@ const postEditComposerSurfacePostFragment = graphql`
       media {
         altText
         id
+        rights {
+          commercial
+          noncommercial
+          personal
+        }
         thumbhash
         url
       }
@@ -41,6 +76,11 @@ const editPostMutation = graphql`
           media {
             altText
             id
+            rights {
+              commercial
+              noncommercial
+              personal
+            }
             thumbhash
             url
           }
@@ -124,15 +164,24 @@ function PostEditComposerBody({
         commitEdit({
           onCompleted: (
             response: PostEditComposerSurfaceEditPostMutation['response'],
-            errors: ReadonlyArray<{ message: string }> | null | undefined,
+            errors: ReadonlyArray<EditPostErrorLike> | null | undefined,
           ) => {
             if (!response?.editPost?.post) {
-              reject(new Error(errors?.[0]?.message ?? '게시글을 수정하지 못했어요.'));
+              reject(
+                Object.assign(new Error(errors?.[0]?.message ?? '게시글을 수정하지 못했어요.'), {
+                  extensions: errors?.[0]?.extensions,
+                }),
+              );
               return;
             }
             resolve();
           },
-          onError: reject,
+          onError: (error: Error & { source?: { errors?: ReadonlyArray<EditPostErrorLike> } }) =>
+            reject(
+              Object.assign(error, {
+                extensions: error.source?.errors?.[0]?.extensions,
+              }),
+            ),
           variables: { input },
         });
       }),
@@ -156,6 +205,7 @@ function PostEditComposerBody({
       initialMedia={content.media.map((media) => ({
         altText: media.altText,
         mediaId: media.id,
+        rights: toMediaPublicationRights(media.rights),
         thumbhash: media.thumbhash,
         url: media.url ?? '',
       }))}

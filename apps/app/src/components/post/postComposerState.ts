@@ -3,6 +3,7 @@ import {
   normalizePostContentPlainText,
 } from '@kosmo/core/post-content';
 import type { PostVisibility } from '@kosmo/core/enums';
+import type { MediaPublicationRights } from '@kosmo/core/media-metadata';
 
 export type PostComposerVisibility = 'DIRECT' | 'FOLLOWERS' | 'PUBLIC' | 'UNLISTED';
 
@@ -456,6 +457,19 @@ export function createPostComposerContextKey(
   return `${selectedProfileId}:${replyParentId ?? 'post'}:${repostSourceId ?? 'source-none'}:${editPostId ?? 'edit-none'}`;
 }
 
+export type PostEditMediaInput =
+  | Readonly<{
+      isExisting: true;
+      mediaId: string;
+      storedAltText: string | null;
+    }>
+  | Readonly<{
+      altText: string | null;
+      isExisting: false;
+      mediaId: string;
+      rights?: MediaPublicationRights;
+    }>;
+
 export function createPostEditMutationInput({
   bodyText,
   contentWarning,
@@ -466,7 +480,7 @@ export function createPostEditMutationInput({
 }: Readonly<{
   bodyText: string;
   contentWarning: string | null;
-  media: readonly Readonly<{ altText: string | null; mediaId: string }>[];
+  media: readonly PostEditMediaInput[];
   mentions: readonly PostComposerMentionRange[];
   postId: string;
   sensitiveMedia: boolean;
@@ -477,7 +491,15 @@ export function createPostEditMutationInput({
     bodyText,
     contentWarning: normalizedContentWarning || null,
     id: postId,
-    media: media.map(({ altText, mediaId }) => ({ altText, mediaId })),
+    media: media.map((item) =>
+      item.isExisting
+        ? { altText: item.storedAltText?.trim() || null, mediaId: item.mediaId }
+        : {
+            altText: item.altText?.trim() || null,
+            mediaId: item.mediaId,
+            ...(item.rights ? { rights: item.rights } : {}),
+          },
+    ),
     mentions: mentions.map(({ profileId, start, end }) => ({ end, profileId, start })),
     sensitiveMedia,
   };
