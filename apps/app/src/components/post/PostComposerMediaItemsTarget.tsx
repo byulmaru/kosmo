@@ -7,12 +7,16 @@ import {
   XIcon,
 } from 'lucide-react-native';
 import { useRef, useState } from 'react';
-import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Badge } from '@/components/ui/Badge';
+import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
+import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Surface } from '@/components/ui/Surface';
+import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/theme/ThemeProvider';
-import { borderWidths, iconSizes, radius, space, textStyles } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 import type { ComposerMediaItem, ComposerUploadMediaItem } from './PostComposerMediaControls';
 
 type PostComposerMediaEditTool = 'alt' | 'sensitive';
@@ -101,10 +105,6 @@ export function PostComposerMediaItemsTarget({
           // 기존 이미지는 민감도만 바꿀 수 있어서 미리보기와 편집 버튼이 민감도 편집으로 들어간다.
           const primaryEditTool = item.kind === 'existing' ? 'sensitive' : 'alt';
           const statusEditable = canEdit && onEdit ? onEdit : undefined;
-          const previewStyle = [
-            styles.preview,
-            item.state === 'uploading' ? styles.pendingPreview : null,
-          ];
           const preview = (
             <Image
               accessibilityIgnoresInvertColors
@@ -112,12 +112,12 @@ export function PostComposerMediaItemsTarget({
               accessibilityRole="image"
               fadeDuration={0}
               source={{ uri: item.kind === 'existing' ? item.url : item.asset.uri }}
-              style={previewStyle}
+              style={styles.preview}
             />
           );
 
           return (
-            <View
+            <Surface
               accessibilityLabel={`첨부 이미지 ${itemNumber}, ${
                 item.requiresReselection
                   ? '원본 다시 선택 필요'
@@ -129,30 +129,31 @@ export function PostComposerMediaItemsTarget({
                         ? '업로드 실패'
                         : '선택됨'
               }`}
+              border={failed ? 'danger' : 'subtle'}
               key={item.key}
-              style={[
-                styles.item,
-                { height: resolvedItemSize, width: resolvedItemSize },
-                {
-                  backgroundColor: failed ? theme.feedbackDangerSubtle : theme.backgroundElevated,
-                  borderColor: failed ? theme.feedbackDangerText : theme.borderSubtle,
-                },
-              ]}
+              radius={12}
+              style={[styles.item, { height: resolvedItemSize, width: resolvedItemSize }]}
+              tone={failed ? 'dangerSubtle' : 'elevated'}
             >
               {canEdit && onEdit && item.kind !== 'existing' ? (
-                <Pressable
+                <PressableSurface
                   accessibilityLabel={`첨부 이미지 ${itemNumber} 대체 텍스트 편집`}
                   accessibilityRole="button"
                   accessibilityState={{ disabled }}
                   disabled={disabled}
+                  disabledAppearance="none"
                   onPress={() => onEdit(item.key, 'alt')}
-                  style={({ pressed }) => [styles.previewTarget, pressed && styles.pressed]}
+                  style={styles.previewTarget}
                 >
                   {preview}
-                </Pressable>
+                </PressableSurface>
               ) : (
                 preview
               )}
+
+              {item.state === 'uploading' ? (
+                <Surface pointerEvents="none" style={styles.fill} tone="scrim" />
+              ) : null}
 
               <IconButton
                 accessibilityLabel={`첨부 이미지 ${itemNumber} 제거`}
@@ -163,7 +164,7 @@ export function PostComposerMediaItemsTarget({
                 size={actionVisualSize}
                 style={styles.removeAction}
               >
-                <XIcon color={theme.foregroundPrimary} size={iconSizes[20]} />
+                <Icon icon={XIcon} size={20} />
               </IconButton>
 
               {canEdit && onEdit ? (
@@ -176,17 +177,15 @@ export function PostComposerMediaItemsTarget({
                   size={actionVisualSize}
                   style={styles.editAction}
                 >
-                  <PenIcon color={theme.foregroundPrimary} size={iconSizes[20]} />
+                  <Icon icon={PenIcon} size={20} />
                 </IconButton>
               ) : item.state === 'uploading' ? (
-                <View
-                  style={[styles.uploadingIndicator, { backgroundColor: theme.backgroundSurface }]}
-                >
+                <Surface radius="full" style={styles.uploadingIndicator} tone="surface">
                   <LoadingIndicator
                     accessibilityLabel={`첨부 이미지 ${itemNumber} 업로드 중`}
                     color={theme.foregroundPrimary}
                   />
-                </View>
+                </Surface>
               ) : null}
 
               {failed && onRetry ? (
@@ -203,7 +202,7 @@ export function PostComposerMediaItemsTarget({
                   size={actionVisualSize}
                   style={styles.retryAction}
                 >
-                  <RefreshCwIcon color={theme.foregroundPrimary} size={iconSizes[20]} />
+                  <Icon icon={RefreshCwIcon} size={20} />
                 </IconButton>
               ) : null}
 
@@ -215,9 +214,7 @@ export function PostComposerMediaItemsTarget({
                       disabled={disabled}
                       onPress={statusEditable ? () => statusEditable(item.key, 'alt') : undefined}
                     >
-                      <Text style={[styles.statusText, { color: theme.foregroundPrimary }]}>
-                        ALT
-                      </Text>
+                      <Text variant="copyM">ALT</Text>
                     </StatusButton>
                   ) : null}
                   {sensitiveMedia ? (
@@ -228,10 +225,8 @@ export function PostComposerMediaItemsTarget({
                         statusEditable ? () => statusEditable(item.key, 'sensitive') : undefined
                       }
                     >
-                      <FlagIcon color={theme.foregroundPrimary} size={iconSizes[16]} />
-                      <Text style={[styles.statusText, { color: theme.foregroundPrimary }]}>
-                        민감
-                      </Text>
+                      <Icon icon={FlagIcon} size={16} />
+                      <Text variant="copyM">민감</Text>
                     </StatusButton>
                   ) : null}
                 </View>
@@ -245,7 +240,7 @@ export function PostComposerMediaItemsTarget({
                   />
                 </View>
               ) : null}
-            </View>
+            </Surface>
           );
         })}
       </ScrollView>
@@ -260,7 +255,7 @@ export function PostComposerMediaItemsTarget({
             size={actionVisualSize}
             style={styles.previousAction}
           >
-            <ChevronLeftIcon color={theme.foregroundPrimary} size={iconSizes[20]} />
+            <Icon icon={ChevronLeftIcon} size={20} />
           </IconButton>
           <IconButton
             accessibilityLabel="첨부 이미지 갤러리 다음"
@@ -271,7 +266,7 @@ export function PostComposerMediaItemsTarget({
             size={actionVisualSize}
             style={styles.nextAction}
           >
-            <ChevronRightIcon color={theme.foregroundPrimary} size={iconSizes[20]} />
+            <Icon icon={ChevronRightIcon} size={20} />
           </IconButton>
         </>
       ) : null}
@@ -290,16 +285,10 @@ function StatusButton({
   readonly disabled: boolean;
   readonly onPress?: () => void;
 }) {
-  const theme = useTheme();
   const visual = (
-    <View
-      style={[
-        styles.statusVisual,
-        { backgroundColor: theme.backgroundSurface, borderColor: theme.borderSubtle },
-      ]}
-    >
+    <Surface border="subtle" radius="full" style={styles.statusVisual} tone="surface">
       {children}
-    </View>
+    </Surface>
   );
 
   if (!onPress) {
@@ -307,36 +296,29 @@ function StatusButton({
   }
 
   return (
-    <Pressable
+    <PressableSurface
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       disabled={disabled}
+      disabledAppearance="dim"
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.statusTarget,
-        { opacity: disabled ? 0.45 : pressed ? 0.7 : 1 },
-      ]}
+      radius="full"
+      style={styles.statusTarget}
     >
       {visual}
-    </Pressable>
+    </PressableSurface>
   );
 }
 
 const styles = StyleSheet.create({
+  fill: { bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 },
   galleryShell: { position: 'relative', width: '100%' },
   gallery: { width: '100%' },
   galleryContent: { gap: space[8] },
-  item: {
-    borderRadius: radius[12],
-    borderWidth: borderWidths[1],
-    overflow: 'hidden',
-    position: 'relative',
-  },
+  item: { overflow: 'hidden', position: 'relative' },
   previewTarget: { height: '100%', width: '100%' },
   preview: { height: '100%', width: '100%' },
-  pendingPreview: { opacity: 0.18 },
-  pressed: { opacity: 0.84 },
   removeAction: {
     height: actionVisualSize,
     left: space[4],
@@ -373,7 +355,6 @@ const styles = StyleSheet.create({
   },
   uploadingIndicator: {
     alignItems: 'center',
-    borderRadius: radius.full,
     height: space[48],
     justifyContent: 'center',
     left: '50%',
@@ -407,15 +388,12 @@ const styles = StyleSheet.create({
   },
   statusVisual: {
     alignItems: 'center',
-    borderRadius: radius.full,
-    borderWidth: borderWidths[1],
     flexDirection: 'row',
     gap: space[4],
     height: statusVisualHeight,
     justifyContent: 'center',
     paddingHorizontal: space[8],
   },
-  statusText: textStyles.uiCopyM,
   failureBadge: {
     bottom: space[4],
     left: space[4],

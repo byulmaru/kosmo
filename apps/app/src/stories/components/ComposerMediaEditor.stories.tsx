@@ -5,6 +5,8 @@ import { useArgs } from 'storybook/preview-api';
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test';
 import { FeatureFlagsContext } from '@/components/FeatureFlagsContext';
 import { ComposerMediaEditor } from '@/components/post/ComposerMediaEditor';
+import { useTheme } from '@/theme/ThemeProvider';
+import { borderWidths } from '@/theme/tokens';
 import ogImage from '../../../public/og-default.png?url';
 import type { MediaPublicationRights } from '@kosmo/core/media-metadata';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -58,7 +60,6 @@ const meta = {
     onBack: fn(),
     onClose: fn(),
     onDone: fn(),
-    onPreviewPress: fn(),
     onSelectMedia: fn(),
     onSensitiveMediaChange: fn(),
     onToolChange: fn(),
@@ -72,7 +73,7 @@ const meta = {
     media: { control: 'object' },
     mobileState: {
       control: 'select',
-      options: ['default', 'alt', 'altKeyboard', 'sensitive', 'nightshade', 'rights'],
+      options: ['default', 'alt', 'sensitive', 'nightshade', 'rights'],
     },
     onAltTextChange: { action: 'altTextChange', control: false },
     onApplyAiProhibitFilterChange: { action: 'applyAiProhibitFilterChange', control: false },
@@ -80,7 +81,6 @@ const meta = {
     onBack: { action: 'back', control: false },
     onClose: { action: 'close', control: false },
     onDone: { action: 'done', control: false },
-    onPreviewPress: { action: 'previewPress', control: false },
     onSelectMedia: { action: 'selectMedia', control: false },
     onSensitiveMediaChange: { action: 'sensitiveMediaChange', control: false },
     onToolChange: { action: 'toolChange', control: false },
@@ -139,8 +139,27 @@ type StoryStateArgs = Pick<
   'media' | 'mobileState' | 'selectedKey' | 'sensitiveMedia' | 'tool'
 >;
 type InteractiveEditorProps = ComposerMediaEditorProps & {
+  // 시스템 키보드가 올라온 상황을 스토리가 흉내 낼지 정한다. 컴포넌트는 키보드를 모른다.
+  initialKeyboard?: boolean;
   updateArgs?: (update: Partial<StoryStateArgs>) => void;
 };
+
+// 시스템 키보드가 차지하는 높이만큼 편집기 뷰포트가 줄어드는 상황을 보여 주는 스토리 전용 자리표시다.
+function StoryKeyboardPlaceholder() {
+  const theme = useTheme();
+  return (
+    <View
+      style={{
+        backgroundColor: theme.backgroundSurface,
+        borderColor: theme.borderSubtle,
+        borderTopWidth: borderWidths[1],
+        height: 336,
+        width: '100%',
+      }}
+      testID="story-keyboard-placeholder"
+    />
+  );
+}
 
 function NightshadeFlagScope({
   children,
@@ -204,10 +223,10 @@ export const MobileDefault: Story = {
 };
 
 export const MobileAltKeyboard: Story = {
-  args: { mobileState: 'altKeyboard', presentation: 'mobile' },
+  args: { mobileState: 'alt', presentation: 'mobile' },
   globals: { viewport: { isRotated: false, value: 'kosmoMobile' } },
   parameters: { layout: 'fullscreen' },
-  render: (args) => <InteractiveEditor {...args} />,
+  render: (args) => <InteractiveEditor {...args} initialKeyboard />,
 };
 
 export const MobileSensitive: Story = {
@@ -250,15 +269,19 @@ export const MobileRights: Story = {
 };
 
 function InteractiveEditor(props: InteractiveEditorProps) {
-  const { updateArgs, ...editorProps } = props;
+  const { initialKeyboard = false, updateArgs, ...editorProps } = props;
   const [media, setMedia] = useState(props.media);
+  const [keyboardOpen, setKeyboardOpen] = useState(initialKeyboard);
   const [mobileState, setMobileState] = useState(props.mobileState);
   const [selectedKey, setSelectedKey] = useState(props.selectedKey);
   const [sensitiveMedia, setSensitiveMedia] = useState(props.sensitiveMedia);
   const [tool, setTool] = useState(props.tool);
 
   useEffect(() => setMedia(props.media), [props.media]);
-  useEffect(() => setMobileState(props.mobileState), [props.mobileState]);
+  useEffect(() => {
+    setMobileState(props.mobileState);
+    setKeyboardOpen(initialKeyboard);
+  }, [initialKeyboard, props.mobileState]);
   useEffect(() => setSelectedKey(props.selectedKey), [props.selectedKey]);
   useEffect(() => setSensitiveMedia(props.sensitiveMedia), [props.sensitiveMedia]);
   useEffect(() => setTool(props.tool), [props.tool]);
@@ -295,15 +318,6 @@ function InteractiveEditor(props: InteractiveEditorProps) {
         setSelectedKey(key);
         updateArgs?.({ selectedKey: key });
       }}
-      onPreviewPress={
-        props.presentation === 'mobile' && mobileState === 'altKeyboard'
-          ? () => {
-              setMobileState('default');
-              updateArgs?.({ mobileState: 'default' });
-              props.onPreviewPress?.();
-            }
-          : undefined
-      }
       onSensitiveMediaChange={(value) => {
         props.onSensitiveMediaChange(value);
         setSensitiveMedia(value);
@@ -313,12 +327,9 @@ function InteractiveEditor(props: InteractiveEditorProps) {
         props.onToolChange(value);
         setTool(value);
         if (props.presentation === 'mobile') {
-          const nextMobileState =
-            value === 'alt' && mobileState === 'altKeyboard'
-              ? 'default'
-              : value === 'alt'
-                ? 'altKeyboard'
-                : value;
+          const keyboardWasOpen = value === 'alt' && keyboardOpen;
+          const nextMobileState = keyboardWasOpen ? 'default' : value;
+          setKeyboardOpen(value === 'alt' && !keyboardWasOpen);
           setMobileState(nextMobileState);
           updateArgs?.({ tool: value, mobileState: nextMobileState });
         } else {
@@ -336,7 +347,8 @@ function InteractiveEditor(props: InteractiveEditorProps) {
       style={{ height: '100dvh' as never, width: '100%' }}
       testID="composer-media-editor-story-surface"
     >
-      {editor}
+      <View style={{ flex: 1, minHeight: 0 }}>{editor}</View>
+      {keyboardOpen ? <StoryKeyboardPlaceholder /> : null}
     </View>
   ) : (
     editor
@@ -625,7 +637,7 @@ export const MobileDefaultGeometryContract: Story = {
     expect(canvas.getByRole('button', { name: '완료' })).toBeVisible();
     expect(canvas.getByRole('button', { name: '대체 텍스트 편집' })).toBeVisible();
     expect(canvas.queryByTestId('mobile-composer-media-editor-tool-sheet')).toBeNull();
-    expect(canvas.queryByTestId('mobile-composer-media-editor-keyboard')).toBeNull();
+    expect(canvas.queryByTestId('story-keyboard-placeholder')).toBeNull();
   },
 };
 
@@ -636,7 +648,7 @@ export const MobileAltKeyboardGeometryContract: Story = {
     expect(canvas.getByTestId('mobile-composer-media-editor-tool-sheet')).toHaveStyle({
       height: '176px',
     });
-    expect(canvas.getByTestId('mobile-composer-media-editor-keyboard')).toHaveStyle({
+    expect(canvas.getByTestId('story-keyboard-placeholder')).toHaveStyle({
       height: '336px',
     });
   },
@@ -649,7 +661,7 @@ export const MobileSensitiveGeometryContract: Story = {
     expect(canvas.getByTestId('mobile-composer-media-editor-tool-sheet')).toHaveStyle({
       height: '184px',
     });
-    expect(canvas.queryByTestId('mobile-composer-media-editor-keyboard')).toBeNull();
+    expect(canvas.queryByTestId('story-keyboard-placeholder')).toBeNull();
   },
 };
 
@@ -669,7 +681,6 @@ export const MobileNightshadeGeometryContract: Story = {
 export const MobileToolInteractionContract: Story = {
   ...MobileDefault,
   play: async ({ args, canvasElement }) => {
-    args.onPreviewPress?.mockClear();
     args.onApplyAiProhibitFilterChange.mockClear();
     args.onToolChange.mockClear();
     const canvas = within(canvasElement);
@@ -681,22 +692,21 @@ export const MobileToolInteractionContract: Story = {
     expect(canvas.getByTestId('mobile-composer-media-editor-tool-sheet')).toHaveStyle({
       height: '176px',
     });
-    expect(canvas.getByTestId('mobile-composer-media-editor-keyboard')).toHaveStyle({
+    expect(canvas.getByTestId('story-keyboard-placeholder')).toHaveStyle({
       height: '336px',
     });
 
     const altText = canvas.getByRole('textbox', { name: '이미지 설명' });
     await userEvent.clear(altText);
     await userEvent.type(altText, '작성한 설명');
-    await userEvent.click(canvas.getByRole('button', { name: '선택한 첨부 이미지 1 미리보기' }));
-    expect(args.onPreviewPress).toHaveBeenCalledOnce();
-    expect(canvas.queryByTestId('mobile-composer-media-editor-keyboard')).toBeNull();
+    await userEvent.click(canvas.getByRole('button', { name: '대체 텍스트 편집' }));
+    expect(canvas.queryByTestId('story-keyboard-placeholder')).toBeNull();
 
     await userEvent.click(canvas.getByRole('button', { name: '대체 텍스트 편집' }));
-    expect(canvas.getByTestId('mobile-composer-media-editor-keyboard')).toBeVisible();
+    expect(canvas.getByTestId('story-keyboard-placeholder')).toBeVisible();
     expect(canvas.getByRole('textbox', { name: '이미지 설명' })).toHaveValue('작성한 설명');
     await userEvent.click(canvas.getByRole('button', { name: '대체 텍스트 편집' }));
-    expect(canvas.queryByTestId('mobile-composer-media-editor-keyboard')).toBeNull();
+    expect(canvas.queryByTestId('story-keyboard-placeholder')).toBeNull();
     await userEvent.click(canvas.getByRole('button', { name: '대체 텍스트 편집' }));
     expect(canvas.getByRole('textbox', { name: '이미지 설명' })).toHaveValue('작성한 설명');
 

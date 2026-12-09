@@ -14,28 +14,31 @@ import {
   XIcon,
 } from 'lucide-react-native';
 import { useEffect, useRef } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { useFeatureFlag } from '@/components/FeatureFlagsContext';
 import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
+import { PressableSurface } from '@/components/ui/PressableSurface';
 import { RadioGroup, RadioOption } from '@/components/ui/RadioGroup';
+import { Separator } from '@/components/ui/Separator';
+import { Surface } from '@/components/ui/Surface';
 import { Switch } from '@/components/ui/Switch';
 import { Tab, TabList } from '@/components/ui/Tabs';
-import { Text as UiText } from '@/components/ui/Text';
+import { Text } from '@/components/ui/Text';
 import { TextArea } from '@/components/ui/TextField';
 import { getPublicWebOrigin } from '@/config/origin';
-import { useTheme } from '@/theme/ThemeProvider';
-import { borderWidths, iconSizes, radius, space, textStyles } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 import { getComposerMediaPreviewUri } from './PostComposerMediaControls';
 import type { MediaPublicationRights } from '@kosmo/core/media-metadata';
 import type { Href } from 'expo-router';
 import type { ReactNode, RefObject } from 'react';
+import type { TextTone } from '@/components/ui/Text';
 import type { ComposerMediaItem } from './PostComposerMediaControls';
 
 export type ComposerMediaEditorTool = 'alt' | 'nightshade' | 'rights' | 'sensitive';
 export type ComposerMediaEditorMobileState =
   | 'alt'
-  | 'altKeyboard'
   | 'default'
   | 'nightshade'
   | 'rights'
@@ -51,7 +54,6 @@ export type ComposerMediaEditorProps = {
   readonly onBack: () => void;
   readonly onClose: () => void;
   readonly onDone: () => void;
-  readonly onPreviewPress?: () => void;
   readonly onSelectMedia: (key: string) => void;
   readonly onSensitiveMediaChange: (value: boolean) => void;
   readonly onToolChange: (tool: ComposerMediaEditorTool) => void;
@@ -88,7 +90,6 @@ const mediaPublicationRightPurposes = [
 }[];
 
 export function ComposerMediaEditor(props: ComposerMediaEditorProps) {
-  const theme = useTheme();
   const nightshadeEnabled = useFeatureFlag('post-composer-nightshade');
   const backRef = useRef<View>(null);
   const selectedIndex = Math.max(
@@ -103,23 +104,17 @@ export function ComposerMediaEditor(props: ComposerMediaEditorProps) {
   const mobileTool =
     mobileState === 'default' || (!aiProhibitFilterAvailable && mobileState === 'nightshade')
       ? null
-      : mobileState === 'alt' || mobileState === 'altKeyboard'
-        ? 'alt'
-        : mobileState;
+      : mobileState;
 
   useEffect(() => {
     backRef.current?.focus();
   }, []);
 
   return (
-    <View
-      style={[
-        styles.root,
-        styles.fillContainer,
-        { width: '100%' },
-        { backgroundColor: theme.backgroundSurface },
-      ]}
+    <Surface
+      style={[styles.root, styles.fillContainer, { width: '100%' }]}
       testID={mobile ? 'mobile-composer-media-editor' : 'web-composer-media-editor'}
+      tone="surface"
     >
       <EditorHeader
         backRef={backRef}
@@ -145,37 +140,42 @@ export function ComposerMediaEditor(props: ComposerMediaEditorProps) {
             <View style={styles.mobilePreview}>
               <MediaPreview
                 mediaCount={props.media.length}
-                onPreviewPress={props.onPreviewPress}
                 selected={selected}
                 selectedIndex={selectedIndex}
               />
             </View>
-            <View
-              accessibilityLabel="미디어 편집 도구"
-              style={[styles.mobileActions, { borderColor: theme.borderSubtle }]}
-            >
+            <Separator />
+            <View accessibilityLabel="미디어 편집 도구" style={styles.mobileActions}>
               <MobileToolButton
-                icon={(color) => <Text style={[styles.altToolLabel, { color }]}>ALT</Text>}
+                icon={(tone) => (
+                  <Text tone={tone} variant="labelS">
+                    ALT
+                  </Text>
+                )}
                 label="대체 텍스트 편집"
                 onPress={() => props.onToolChange('alt')}
                 selected={mobileTool === 'alt'}
               />
               <MobileToolButton
-                icon={(color) => <FlagIcon color={color} size={iconSizes[20]} />}
+                icon={(tone) => <Icon icon={FlagIcon} size={20} tone={tone} />}
                 label="민감도 편집"
                 onPress={() => props.onToolChange('sensitive')}
                 selected={mobileTool === 'sensitive'}
               />
               {aiProhibitFilterAvailable ? (
                 <MobileToolButton
-                  icon={(color) => <Text style={[styles.altToolLabel, { color }]}>AI</Text>}
+                  icon={(tone) => (
+                    <Text tone={tone} variant="labelS">
+                      AI
+                    </Text>
+                  )}
                   label="AI 학습 방지 필터(베타)"
                   onPress={() => props.onToolChange('nightshade')}
                   selected={mobileTool === 'nightshade'}
                 />
               ) : null}
               <MobileToolButton
-                icon={(color) => <CopyrightIcon color={color} size={iconSizes[20]} />}
+                icon={(tone) => <Icon icon={CopyrightIcon} size={20} tone={tone} />}
                 label="이용조건"
                 onPress={() => props.onToolChange('rights')}
                 selected={mobileTool === 'rights'}
@@ -190,7 +190,6 @@ export function ComposerMediaEditor(props: ComposerMediaEditorProps) {
               />
             ) : null}
           </ScrollView>
-          {mobileState === 'altKeyboard' ? <IllustrativeKeyboard /> : null}
         </>
       ) : (
         <>
@@ -220,15 +219,12 @@ export function ComposerMediaEditor(props: ComposerMediaEditorProps) {
               tool={tool}
             />
           </View>
-          <View
-            style={[styles.footer, { borderColor: theme.borderSubtle }]}
-            testID="composer-media-editor-footer"
-          >
+          <View style={styles.footer} testID="composer-media-editor-footer">
             <Button onPress={props.onDone}>완료</Button>
           </View>
         </>
       )}
-    </View>
+    </Surface>
   );
 }
 
@@ -245,42 +241,44 @@ function EditorHeader({
   readonly onClose: () => void;
   readonly onDone: () => void;
 }) {
-  const theme = useTheme();
-
   return (
-    <View style={[styles.header, { borderColor: theme.borderSubtle }]}>
-      <IconButton
-        accessibilityLabel="미디어 편집에서 뒤로"
-        controlRef={backRef}
-        onPress={onBack}
-        size={32}
-        touchTarget={44}
-      >
-        <ArrowLeftIcon color={theme.foregroundPrimary} size={iconSizes[20]} />
-      </IconButton>
-      <Text accessibilityRole="header" style={[styles.title, { color: theme.foregroundPrimary }]}>
-        미디어 편집
-      </Text>
-      {mobile ? (
-        <Pressable
-          accessibilityLabel="완료"
-          accessibilityRole="button"
-          onPress={onDone}
-          style={({ pressed }) => [styles.mobileDone, pressed && styles.pressed]}
-        >
-          <Text style={[styles.mobileDoneLabel, { color: theme.foregroundPrimary }]}>완료</Text>
-        </Pressable>
-      ) : (
+    <>
+      <View style={styles.header}>
         <IconButton
-          accessibilityLabel="미디어 편집 닫기"
-          onPress={onClose}
+          accessibilityLabel="미디어 편집에서 뒤로"
+          controlRef={backRef}
+          onPress={onBack}
           size={32}
           touchTarget={44}
         >
-          <XIcon color={theme.foregroundPrimary} size={iconSizes[20]} />
+          <Icon icon={ArrowLeftIcon} size={20} />
         </IconButton>
-      )}
-    </View>
+        <Text style={styles.title} variant="headingS">
+          미디어 편집
+        </Text>
+        {mobile ? (
+          <PressableSurface
+            accessibilityLabel="완료"
+            accessibilityRole="button"
+            onPress={onDone}
+            radius={8}
+            style={styles.mobileDone}
+          >
+            <Text variant="labelM">완료</Text>
+          </PressableSurface>
+        ) : (
+          <IconButton
+            accessibilityLabel="미디어 편집 닫기"
+            onPress={onClose}
+            size={32}
+            touchTarget={44}
+          >
+            <Icon icon={XIcon} size={20} />
+          </IconButton>
+        )}
+      </View>
+      <Separator />
+    </>
   );
 }
 
@@ -336,55 +334,40 @@ function EditorTabs({
 
 function MediaPreview({
   mediaCount,
-  onPreviewPress,
   selected,
   selectedIndex,
 }: {
   readonly mediaCount: number;
-  readonly onPreviewPress?: () => void;
   readonly selected: ComposerMediaItem | undefined;
   readonly selectedIndex: number;
 }) {
-  const theme = useTheme();
-  const selectedPreview = selected ? (
-    <Image
-      accessibilityElementsHidden={Boolean(onPreviewPress)}
-      accessibilityIgnoresInvertColors
-      accessibilityLabel={`선택한 첨부 이미지 ${selectedIndex + 1} 미리보기`}
-      accessibilityRole="image"
-      fadeDuration={0}
-      resizeMode="contain"
-      source={{ uri: getComposerMediaPreviewUri(selected) }}
-      style={styles.selectedPreview}
-    />
-  ) : (
-    <View style={[styles.selectedPreview, { backgroundColor: theme.backgroundElevated }]}>
-      <Text style={[styles.emptyCopy, { color: theme.foregroundSecondary }]}>
-        편집할 미디어가 없습니다.
-      </Text>
-    </View>
-  );
-
   return (
-    <View style={[styles.previewSection, { backgroundColor: theme.backgroundSurface }]}>
-      {selected && onPreviewPress ? (
-        <Pressable
-          accessibilityLabel={`선택한 첨부 이미지 ${selectedIndex + 1} 미리보기`}
-          accessibilityRole="button"
-          onPress={onPreviewPress}
-          style={({ pressed }) => [styles.selectedPreview, pressed && styles.pressed]}
-        >
-          {selectedPreview}
-        </Pressable>
+    <Surface style={styles.previewSection} tone="surface">
+      {selected ? (
+        <Surface radius={12} style={styles.selectedPreview}>
+          <Image
+            accessibilityIgnoresInvertColors
+            accessibilityLabel={`선택한 첨부 이미지 ${selectedIndex + 1} 미리보기`}
+            accessibilityRole="image"
+            fadeDuration={0}
+            resizeMode="contain"
+            source={{ uri: getComposerMediaPreviewUri(selected) }}
+            style={styles.fill}
+          />
+        </Surface>
       ) : (
-        selectedPreview
+        <Surface radius={12} style={styles.selectedPreview} tone="elevated">
+          <Text tone="secondary" variant="copyM">
+            편집할 미디어가 없습니다.
+          </Text>
+        </Surface>
       )}
-      <View style={styles.imageIndex}>
-        <Text style={styles.imageIndexText}>
+      <Surface radius="full" style={styles.imageIndex} tone="scrim">
+        <Text tone="onMedia" variant="labelS">
           {mediaCount === 0 ? '0 / 0' : `${selectedIndex + 1} / ${mediaCount}`}
         </Text>
-      </View>
-    </View>
+      </Surface>
+    </Surface>
   );
 }
 
@@ -399,49 +382,43 @@ function MediaGallery({
   readonly onSelectMedia: (key: string) => void;
   readonly selectedKey: string | undefined;
 }) {
-  const theme = useTheme();
-
   return (
-    <ScrollView
-      accessibilityLabel="편집할 첨부 이미지 선택"
-      contentContainerStyle={[styles.galleryContent, mobile && styles.mobileGalleryContent]}
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      style={[
-        styles.mediaGallery,
-        mobile && styles.mobileMediaGallery,
-        { borderColor: theme.borderSubtle },
-      ]}
-      testID="composer-media-editor-gallery"
-    >
-      {media.map((item, index) => {
-        const selected = item.key === selectedKey;
-        return (
-          <Pressable
-            accessibilityLabel={`첨부 이미지 ${index + 1} 선택`}
-            accessibilityRole="button"
-            accessibilityState={{ selected }}
-            key={item.key}
-            onPress={() => onSelectMedia(item.key)}
-            style={({ pressed }) => [
-              styles.thumbnailTarget,
-              mobile && styles.mobileThumbnailTarget,
-              {
-                backgroundColor: selected ? theme.actionPrimaryBase : theme.borderSubtle,
-                opacity: pressed ? 0.8 : 1,
-              },
-            ]}
-          >
-            <Image
-              accessibilityIgnoresInvertColors
-              fadeDuration={0}
-              source={{ uri: getComposerMediaPreviewUri(item) }}
-              style={[styles.thumbnail, mobile && styles.mobileThumbnail]}
-            />
-          </Pressable>
-        );
-      })}
-    </ScrollView>
+    <>
+      {mobile ? <Separator /> : null}
+      <ScrollView
+        accessibilityLabel="편집할 첨부 이미지 선택"
+        contentContainerStyle={[styles.galleryContent, mobile && styles.mobileGalleryContent]}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={[styles.mediaGallery, mobile && styles.mobileMediaGallery]}
+        testID="composer-media-editor-gallery"
+      >
+        {media.map((item, index) => {
+          const selected = item.key === selectedKey;
+          return (
+            <PressableSurface
+              accessibilityLabel={`첨부 이미지 ${index + 1} 선택`}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+              border={selected ? 'selected' : 'subtle'}
+              key={item.key}
+              onPress={() => onSelectMedia(item.key)}
+              radius={8}
+              style={[styles.thumbnailTarget, mobile && styles.mobileThumbnailTarget]}
+            >
+              <Surface radius={4} style={[styles.thumbnail, mobile && styles.mobileThumbnail]}>
+                <Image
+                  accessibilityIgnoresInvertColors
+                  fadeDuration={0}
+                  source={{ uri: getComposerMediaPreviewUri(item) }}
+                  style={styles.fill}
+                />
+              </Surface>
+            </PressableSurface>
+          );
+        })}
+      </ScrollView>
+    </>
   );
 }
 
@@ -462,57 +439,58 @@ function WebToolPanel(
     readonly selectedIndex: number;
   },
 ) {
-  const theme = useTheme();
   const rightsLocked = isRightsLocked(props.selected, props.rightsLockedMediaIds);
 
   return (
-    <ScrollView
-      contentContainerStyle={styles.webToolPanelContent}
-      keyboardShouldPersistTaps="handled"
-      style={[styles.webToolPanel, { borderColor: theme.borderSubtle }]}
-      testID="composer-media-editor-tool-panel"
-    >
-      {props.tool === 'alt' && props.selected?.kind === 'existing' ? (
-        <ExistingAltToolContent altText={props.selected.altText} />
-      ) : props.tool === 'alt' ? (
-        <AltToolContent
-          altText={props.selected?.altText ?? ''}
-          itemNumber={props.selectedIndex + 1}
-          onAltTextChange={(value) => {
-            if (props.selected) {
-              props.onAltTextChange(props.selected.key, value);
-            }
-          }}
-        />
-      ) : props.tool === 'sensitive' ? (
-        <SensitiveToolContent
-          onSensitiveMediaChange={props.onSensitiveMediaChange}
-          sensitiveMedia={props.sensitiveMedia}
-        />
-      ) : props.tool === 'rights' && rightsLocked ? (
-        <ExistingRightsToolContent rights={props.selected?.rights} />
-      ) : props.tool === 'rights' ? (
-        <RightsToolContent
-          itemNumber={props.selectedIndex + 1}
-          onRightsChange={(rights) => {
-            if (props.selected) {
-              props.onRightsChange(props.selected.key, rights);
-            }
-          }}
-          rights={props.selected?.rights}
-        />
-      ) : (
-        <NightshadeToolContent
-          applyAiProhibitFilter={props.selected?.applyAiProhibitFilter ?? false}
-          itemNumber={props.selectedIndex + 1}
-          onApplyAiProhibitFilterChange={(value) => {
-            if (props.selected) {
-              props.onApplyAiProhibitFilterChange(props.selected.key, value);
-            }
-          }}
-        />
-      )}
-    </ScrollView>
+    <View style={styles.webToolPanel} testID="composer-media-editor-tool-panel">
+      <Separator orientation="vertical" />
+      <ScrollView
+        contentContainerStyle={styles.webToolPanelContent}
+        keyboardShouldPersistTaps="handled"
+        style={styles.webToolPanelScroll}
+      >
+        {props.tool === 'alt' && props.selected?.kind === 'existing' ? (
+          <ExistingAltToolContent altText={props.selected.altText} />
+        ) : props.tool === 'alt' ? (
+          <AltToolContent
+            altText={props.selected?.altText ?? ''}
+            itemNumber={props.selectedIndex + 1}
+            onAltTextChange={(value) => {
+              if (props.selected) {
+                props.onAltTextChange(props.selected.key, value);
+              }
+            }}
+          />
+        ) : props.tool === 'sensitive' ? (
+          <SensitiveToolContent
+            onSensitiveMediaChange={props.onSensitiveMediaChange}
+            sensitiveMedia={props.sensitiveMedia}
+          />
+        ) : props.tool === 'rights' && rightsLocked ? (
+          <ExistingRightsToolContent rights={props.selected?.rights} />
+        ) : props.tool === 'rights' ? (
+          <RightsToolContent
+            itemNumber={props.selectedIndex + 1}
+            onRightsChange={(rights) => {
+              if (props.selected) {
+                props.onRightsChange(props.selected.key, rights);
+              }
+            }}
+            rights={props.selected?.rights}
+          />
+        ) : (
+          <NightshadeToolContent
+            applyAiProhibitFilter={props.selected?.applyAiProhibitFilter ?? false}
+            itemNumber={props.selectedIndex + 1}
+            onApplyAiProhibitFilterChange={(value) => {
+              if (props.selected) {
+                props.onApplyAiProhibitFilterChange(props.selected.key, value);
+              }
+            }}
+          />
+        )}
+      </ScrollView>
+    </View>
   );
 }
 
@@ -522,17 +500,20 @@ function MobileToolSheet(
     readonly selectedIndex: number;
   },
 ) {
-  const theme = useTheme();
   const rightsLocked = isRightsLocked(props.selected, props.rightsLockedMediaIds);
 
   return (
-    <View
+    <Surface
+      border="subtle"
+      corners="top"
+      padding={16}
+      radius={16}
       style={[
         styles.mobileToolSheet,
         props.tool === 'alt' ? styles.mobileAltSheet : styles.mobileSensitiveSheet,
-        { backgroundColor: theme.backgroundElevated, borderColor: theme.borderSubtle },
       ]}
       testID="mobile-composer-media-editor-tool-sheet"
+      tone="elevated"
     >
       {props.tool === 'alt' && props.selected?.kind === 'existing' ? (
         <ExistingAltToolContent altText={props.selected.altText} />
@@ -577,38 +558,7 @@ function MobileToolSheet(
           }}
         />
       )}
-    </View>
-  );
-}
-
-function IllustrativeKeyboard() {
-  const theme = useTheme();
-
-  return (
-    <View
-      accessibilityElementsHidden
-      aria-hidden
-      importantForAccessibility="no-hide-descendants"
-      style={[
-        styles.keyboard,
-        { backgroundColor: theme.backgroundSurface, borderColor: theme.borderSubtle },
-      ]}
-      testID="mobile-composer-media-editor-keyboard"
-    >
-      {[342, 326, 286, 168].map((width) => (
-        <View
-          key={width}
-          style={[
-            styles.keyboardRow,
-            {
-              backgroundColor: theme.backgroundElevated,
-              borderColor: theme.borderSubtle,
-              width,
-            },
-          ]}
-        />
-      ))}
-    </View>
+    </Surface>
   );
 }
 
@@ -623,18 +573,18 @@ function AltToolContent({
   readonly itemNumber: number;
   readonly onAltTextChange: (value: string) => void;
 }) {
-  const theme = useTheme();
-
   return (
     <>
       {!compact ? (
-        <Text style={[styles.eyebrow, { color: theme.foregroundSecondary }]}>
+        <Text tone="secondary" variant="copyS">
           이미지 {itemNumber}
         </Text>
       ) : null}
-      <Text style={[styles.toolTitle, { color: theme.foregroundPrimary }]}>대체 텍스트</Text>
+      <Text style={styles.toolTitle} variant="headingS">
+        대체 텍스트
+      </Text>
       {!compact ? (
-        <Text style={[styles.toolDescription, { color: theme.foregroundSecondary }]}>
+        <Text tone="secondary" variant="copyM">
           이미지를 보지 못하는 사람도 게시물의 맥락을 이해할 수 있게 설명합니다.
         </Text>
       ) : null}
@@ -648,13 +598,13 @@ function AltToolContent({
       />
       {!compact ? (
         <>
-          <Text style={[styles.helperCopy, { color: theme.foregroundSecondary }]}>
+          <Text tone="secondary" variant="copyS">
             안내문은 입력 영역 밖에 유지됩니다.
           </Text>
           <View style={styles.spacer} />
         </>
       ) : null}
-      <Text style={[styles.counter, { color: theme.foregroundSecondary }]}>
+      <Text style={styles.counter} tone="secondary" variant="copyS">
         {[...altText].length} / {altTextLimit}
       </Text>
     </>
@@ -668,25 +618,24 @@ function SensitiveToolContent({
   readonly onSensitiveMediaChange: (value: boolean) => void;
   readonly sensitiveMedia: boolean;
 }) {
-  const theme = useTheme();
-
   return (
     <>
-      <Text style={[styles.toolTitle, { color: theme.foregroundPrimary }]}>민감도</Text>
-      <Text style={[styles.toolDescription, { color: theme.foregroundSecondary }]}>
+      <Text style={styles.toolTitle} variant="headingS">
+        민감도
+      </Text>
+      <Text tone="secondary" variant="copyM">
         이 설정은 게시물에 첨부한 모든 이미지에 함께 적용됩니다.
       </Text>
-      <View
-        style={[
-          styles.sensitiveSetting,
-          { backgroundColor: theme.backgroundElevated, borderColor: theme.borderDefault },
-        ]}
+      <Surface
+        border="default"
+        padding={12}
+        radius={12}
+        style={styles.sensitiveSetting}
+        tone="elevated"
       >
         <View style={styles.sensitiveCopy}>
-          <Text style={[styles.sensitiveLabel, { color: theme.foregroundPrimary }]}>
-            민감한 이미지
-          </Text>
-          <Text style={[styles.helperCopy, { color: theme.foregroundSecondary }]}>
+          <Text variant="labelM">민감한 이미지</Text>
+          <Text tone="secondary" variant="copyS">
             켜면 모든 첨부 이미지를 기본적으로 가립니다.
           </Text>
         </View>
@@ -695,7 +644,7 @@ function SensitiveToolContent({
           onValueChange={onSensitiveMediaChange}
           value={sensitiveMedia}
         />
-      </View>
+      </Surface>
     </>
   );
 }
@@ -705,15 +654,15 @@ function ExistingAltToolContent({ altText }: { readonly altText: string }) {
 
   return (
     <>
-      <UiText variant="headingS" style={{ textAlign: 'center' }}>
+      <Text variant="headingS" style={{ textAlign: 'center' }}>
         대체 텍스트
-      </UiText>
-      <UiText accessibilityLabel="이미지 설명" variant="copyM">
+      </Text>
+      <Text accessibilityLabel="이미지 설명" variant="copyM">
         {trimmed || '대체 텍스트가 없습니다.'}
-      </UiText>
-      <UiText tone="secondary" variant="copyS">
+      </Text>
+      <Text tone="secondary" variant="copyS">
         이미 올린 이미지의 대체 텍스트 수정은 곧 지원할 예정이에요.
-      </UiText>
+      </Text>
     </>
   );
 }
@@ -725,9 +674,9 @@ function ExistingRightsToolContent({
 }) {
   return (
     <>
-      <UiText variant="headingS" style={{ textAlign: 'center' }}>
+      <Text variant="headingS" style={{ textAlign: 'center' }}>
         이용조건
-      </UiText>
+      </Text>
       {rights ? (
         <View style={{ gap: space[4] }}>
           {mediaPublicationRightPurposes.map(({ label, scope }) => (
@@ -739,19 +688,19 @@ function ExistingRightsToolContent({
                 justifyContent: 'space-between',
               }}
             >
-              <UiText variant="copyM">{label}</UiText>
-              <UiText variant="copyM">{MEDIA_USE_PERMISSION_LABELS[rights[scope]]}</UiText>
+              <Text variant="copyM">{label}</Text>
+              <Text variant="copyM">{MEDIA_USE_PERMISSION_LABELS[rights[scope]]}</Text>
             </View>
           ))}
         </View>
       ) : (
-        <UiText tone="secondary" variant="copyM">
+        <Text tone="secondary" variant="copyM">
           이용조건을 설정하지 않았어요.
-        </UiText>
+        </Text>
       )}
-      <UiText tone="secondary" variant="copyS">
+      <Text tone="secondary" variant="copyS">
         이미 올린 이미지의 이용조건 수정은 곧 지원할 예정이에요.
-      </UiText>
+      </Text>
     </>
   );
 }
@@ -767,29 +716,26 @@ function NightshadeToolContent({
   readonly itemNumber: number;
   readonly onApplyAiProhibitFilterChange: (value: boolean) => void;
 }) {
-  const theme = useTheme();
-
   return (
     <>
       {!compact ? (
-        <Text style={[styles.eyebrow, { color: theme.foregroundSecondary }]}>
+        <Text tone="secondary" variant="copyS">
           이미지 {itemNumber}
         </Text>
       ) : null}
-      <Text style={[styles.toolTitle, { color: theme.foregroundPrimary }]}>
+      <Text style={styles.toolTitle} variant="headingS">
         AI 학습 방지 필터(베타)
       </Text>
-      <View
-        style={[
-          styles.sensitiveSetting,
-          { backgroundColor: theme.backgroundElevated, borderColor: theme.borderDefault },
-        ]}
+      <Surface
+        border="default"
+        padding={12}
+        radius={12}
+        style={styles.sensitiveSetting}
+        tone="elevated"
       >
         <View style={styles.sensitiveCopy}>
-          <Text style={[styles.sensitiveLabel, { color: theme.foregroundPrimary }]}>
-            AI 학습 방지 필터 적용
-          </Text>
-          <Text style={[styles.helperCopy, { color: theme.foregroundSecondary }]}>
+          <Text variant="labelM">AI 학습 방지 필터 적용</Text>
+          <Text tone="secondary" variant="copyS">
             실험적인 기능이며 예고 없이 변경될 수 있습니다.
             {'\n'}
             이미지 처리는 10~30분이 소요되며 작업 대기열 상황에 따라 더 오래 지연될 수 있습니다.
@@ -800,7 +746,7 @@ function NightshadeToolContent({
           onValueChange={onApplyAiProhibitFilterChange}
           value={applyAiProhibitFilter}
         />
-      </View>
+      </Surface>
     </>
   );
 }
@@ -816,26 +762,25 @@ function RightsToolContent({
   readonly onRightsChange: (rights: MediaPublicationRights | undefined) => void;
   readonly rights: MediaPublicationRights | undefined;
 }) {
-  const theme = useTheme();
-
   return (
     <>
       {!compact ? (
-        <Text style={[styles.eyebrow, { color: theme.foregroundSecondary }]}>
+        <Text tone="secondary" variant="copyS">
           이미지 {itemNumber}
         </Text>
       ) : null}
-      <Text style={[styles.toolTitle, { color: theme.foregroundPrimary }]}>이용조건</Text>
-      <View
-        style={[
-          styles.sensitiveSetting,
-          { backgroundColor: theme.backgroundElevated, borderColor: theme.borderDefault },
-        ]}
+      <Text style={styles.toolTitle} variant="headingS">
+        이용조건
+      </Text>
+      <Surface
+        border="default"
+        padding={12}
+        radius={12}
+        style={styles.sensitiveSetting}
+        tone="elevated"
       >
         <View style={styles.sensitiveCopy}>
-          <Text style={[styles.sensitiveLabel, { color: theme.foregroundPrimary }]}>
-            라이센스 설정
-          </Text>
+          <Text variant="labelM">라이센스 설정</Text>
         </View>
         <Switch
           accessibilityLabel="라이센스 설정"
@@ -844,12 +789,10 @@ function RightsToolContent({
           }
           value={rights !== undefined}
         />
-      </View>
+      </Surface>
       <View style={styles.rightsNotice}>
-        <View accessibilityElementsHidden pointerEvents="none">
-          <InfoIcon color={theme.foregroundSecondary} size={iconSizes[16]} />
-        </View>
-        <Text style={[styles.rightsNoticeText, { color: theme.foregroundSecondary }]}>
+        <Icon icon={InfoIcon} size={16} tone="secondary" />
+        <Text style={styles.rightsNoticeText} tone="secondary" variant="copyS">
           저작권을 보유한 이미지에만 설정하세요.
         </Text>
       </View>
@@ -862,7 +805,9 @@ function RightsToolContent({
                 {mediaPublicationRightOptions.map((option) => (
                   <Text
                     key={option.value}
-                    style={[styles.rightsColumnHeader, { color: theme.foregroundSecondary }]}
+                    style={styles.rightsColumnHeader}
+                    tone="secondary"
+                    variant="copyS"
                   >
                     {option.label}
                   </Text>
@@ -871,13 +816,7 @@ function RightsToolContent({
             </View>
             {mediaPublicationRightPurposes.map(({ label, rowLabel, scope }) => (
               <View key={scope} style={styles.rightsMatrixRow}>
-                <Text
-                  style={[
-                    styles.rightsRowLabelColumn,
-                    styles.rightsRowLabel,
-                    { color: theme.foregroundPrimary },
-                  ]}
-                >
+                <Text style={styles.rightsRowLabelColumn} variant="labelS">
                   {rowLabel}
                 </Text>
                 <RadioGroup
@@ -916,18 +855,18 @@ function RightsToolContent({
             rel="noopener noreferrer"
             target="_blank"
           >
-            <Pressable
+            <PressableSurface
               accessibilityLabel="이용조건 보기"
               accessibilityRole="link"
+              feedback="none"
+              radius={8}
               style={styles.rightsTermsLink}
             >
-              <Text style={[styles.rightsTermsLinkText, { color: theme.actionLinkBase }]}>
+              <Text tone="link" variant="labelS">
                 이용조건 보기
               </Text>
-              <View accessibilityElementsHidden pointerEvents="none">
-                <ExternalLinkIcon color={theme.actionLinkBase} size={iconSizes[16]} />
-              </View>
-            </Pressable>
+              <Icon icon={ExternalLinkIcon} size={16} tone="link" />
+            </PressableSurface>
           </Link>
         </>
       ) : null}
@@ -941,13 +880,11 @@ function MobileToolButton({
   onPress,
   selected,
 }: {
-  readonly icon: (color: string) => ReactNode;
+  readonly icon: (tone: TextTone) => ReactNode;
   readonly label: string;
   readonly onPress: () => void;
   readonly selected: boolean;
 }) {
-  const theme = useTheme();
-
   return (
     <Button
       accessibilityLabel={label}
@@ -956,7 +893,7 @@ function MobileToolButton({
       style={styles.mobileToolButton}
       tone={selected ? 'primary' : 'secondary'}
     >
-      {icon(selected ? theme.actionPrimaryOnBase : theme.actionSecondaryOnBase)}
+      {icon(selected ? 'onPrimary' : 'default')}
     </Button>
   );
 }
@@ -964,20 +901,19 @@ function MobileToolButton({
 const styles = StyleSheet.create({
   root: { alignSelf: 'center', overflow: 'hidden' },
   fillContainer: { flex: 1, height: '100%', minHeight: 0 },
+  fill: { height: '100%', width: '100%' },
   mobileScroll: { flex: 1, minHeight: 0 },
   mobileScrollContent: { flexGrow: 1 },
   mobilePreview: { flex: 1, minHeight: 120 },
+  // 아래 구분선 1을 더해 이전 높이 64를 유지한다.
   header: {
     alignItems: 'center',
-    borderBottomWidth: borderWidths[1],
     flexDirection: 'row',
-    height: 64,
+    height: 63,
     paddingHorizontal: space[12],
   },
-  title: { flex: 1, textAlign: 'center', ...textStyles.uiHeadingS },
+  title: { flex: 1, textAlign: 'center' },
   mobileDone: { alignItems: 'center', height: 44, justifyContent: 'center', width: 44 },
-  mobileDoneLabel: textStyles.uiLabelM,
-  pressed: { opacity: 0.7 },
   webBody: { flex: 1, flexDirection: 'row', minHeight: 0 },
   webWorkspace: { flex: 1, minWidth: 0 },
   previewSection: {
@@ -988,12 +924,9 @@ const styles = StyleSheet.create({
     padding: space[24],
     position: 'relative',
   },
-  selectedPreview: { borderRadius: radius[12], height: '100%', maxHeight: 390, width: '100%' },
-  emptyCopy: textStyles.uiCopyM,
+  selectedPreview: { height: '100%', maxHeight: 390, overflow: 'hidden', width: '100%' },
   imageIndex: {
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.72)',
-    borderRadius: radius.full,
     height: 24,
     justifyContent: 'center',
     minWidth: 44,
@@ -1002,7 +935,6 @@ const styles = StyleSheet.create({
     right: 34,
     top: 34,
   },
-  imageIndexText: { color: '#ffffff', ...textStyles.uiLabelS },
   mediaGallery: {
     flexGrow: 0,
     height: 68,
@@ -1016,53 +948,43 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 10,
   },
+  // 테두리 1과 안쪽 여백 1을 더해 이전 2 두께 링과 같은 바깥 크기를 맞춘다.
   thumbnailTarget: {
     alignItems: 'center',
-    borderRadius: radius[8],
     height: 48,
     justifyContent: 'center',
-    padding: 2,
+    padding: 1,
     width: 48,
   },
-  thumbnail: { borderRadius: radius[4], height: 44, width: 44 },
-  mobileMediaGallery: { borderTopWidth: borderWidths[1], height: 76 },
+  thumbnail: { height: 44, overflow: 'hidden', width: 44 },
+  // 위 구분선 1을 더해 이전 높이 76을 유지한다.
+  mobileMediaGallery: { height: 75 },
   mobileGalleryContent: { paddingVertical: 11 },
   mobileThumbnailTarget: { height: 54, width: 54 },
   mobileThumbnail: { height: 50, width: 50 },
-  webToolPanel: {
-    borderLeftWidth: borderWidths[1],
-    flexGrow: 0,
-    width: 280,
-  },
+  webToolPanel: { flexDirection: 'row', flexGrow: 0, width: 280 },
+  webToolPanelScroll: { flex: 1 },
   webToolPanelContent: {
     flexGrow: 1,
     gap: space[12],
     padding: 20,
   },
-  eyebrow: textStyles.uiCopyS,
-  toolTitle: { textAlign: 'center', ...textStyles.uiHeadingS },
-  toolDescription: textStyles.uiCopyM,
-  helperCopy: textStyles.uiCopyS,
+  toolTitle: { textAlign: 'center' },
   spacer: { flex: 1 },
-  counter: { textAlign: 'right', ...textStyles.uiCopyS },
+  counter: { textAlign: 'right' },
   sensitiveSetting: {
     alignItems: 'center',
-    borderRadius: radius[12],
-    borderWidth: borderWidths[1],
     flexDirection: 'row',
     minHeight: 72,
-    padding: space[12],
   },
   sensitiveCopy: { flex: 1, gap: space[4] },
-  sensitiveLabel: textStyles.uiLabelM,
   rightsNotice: { alignItems: 'center', flexDirection: 'row', gap: space[4] },
-  rightsNoticeText: { flex: 1, ...textStyles.uiCopyS },
+  rightsNoticeText: { flex: 1 },
   rightsMatrix: { gap: space[4] },
   rightsMatrixHeader: { alignItems: 'center', flexDirection: 'row' },
-  rightsColumnHeader: { flex: 1, textAlign: 'center', ...textStyles.uiCopyS },
+  rightsColumnHeader: { flex: 1, textAlign: 'center' },
   rightsMatrixRow: { alignItems: 'center', flexDirection: 'row' },
   rightsRowLabelColumn: { width: space[48] },
-  rightsRowLabel: textStyles.uiLabelS,
   rightsMatrixOptions: { flex: 1, flexDirection: 'row' },
   rightsMatrixOption: {
     flex: 1,
@@ -1078,8 +1000,6 @@ const styles = StyleSheet.create({
     gap: space[4],
     minHeight: 48,
   },
-  rightsTermsLinkText: { ...textStyles.uiLabelS, textDecorationLine: 'underline' },
-  altToolLabel: textStyles.uiLabelS,
   footer: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -1088,31 +1008,22 @@ const styles = StyleSheet.create({
     paddingRight: 18,
     paddingVertical: 10,
   },
+  // 위 구분선 1을 더해 이전 높이 66을 유지한다.
   mobileActions: {
     alignItems: 'center',
-    borderTopWidth: borderWidths[1],
     flexDirection: 'row',
     gap: space[8],
-    height: 66,
+    height: 65,
     justifyContent: 'center',
   },
   mobileToolButton: { height: 44, minHeight: 44, minWidth: 44, padding: 0, width: 44 },
   mobileAltSheet: { minHeight: 176 },
   mobileSensitiveSheet: { minHeight: 184 },
+  // 전체 테두리 1이 위쪽 선만 보이게 좌우를 화면 밖으로 밀고, 아래 테두리만큼 여백을 줄여 높이를 유지한다.
   mobileToolSheet: {
-    borderTopLeftRadius: radius[16],
-    borderTopRightRadius: radius[16],
-    borderTopWidth: borderWidths[1],
     gap: space[8],
-    padding: space[16],
+    marginHorizontal: -1,
+    paddingBottom: space[16] - 1,
   },
   mobileTextArea: { minHeight: 80 },
-  keyboard: {
-    alignItems: 'center',
-    borderTopWidth: borderWidths[1],
-    gap: space[12],
-    height: 336,
-    justifyContent: 'center',
-  },
-  keyboardRow: { borderRadius: radius[8], borderWidth: borderWidths[1], height: 44 },
 });

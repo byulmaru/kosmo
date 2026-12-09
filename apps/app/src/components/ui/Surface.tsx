@@ -16,7 +16,8 @@ export type SurfaceTone =
   | 'primary'
   | 'hover'
   | 'pressedSubtle'
-  | 'scrim';
+  | 'scrim'
+  | 'dangerSubtle';
 export type SurfaceBorder =
   | 'none'
   | 'subtle'
@@ -24,7 +25,8 @@ export type SurfaceBorder =
   | 'strong'
   | 'disabled'
   | 'selected'
-  | 'primary';
+  | 'primary'
+  | 'danger';
 
 // 모서리 일부만 둥글게 하는 패널(드로어 등)용이다. all이 아니면 지정한 쪽 모서리에만 radius를 준다.
 export type SurfaceCorners = 'all' | 'left' | 'right' | 'top' | 'bottom';
@@ -52,6 +54,7 @@ export const surfaceToneColorKeys = {
   hover: 'stateHover',
   pressedSubtle: 'statePressedSubtle',
   scrim: 'overlayScrim',
+  dangerSubtle: 'feedbackDangerSubtle',
 } as const satisfies Record<SurfaceTone, keyof ThemeColors>;
 
 export const surfaceBorderColorKeys = {
@@ -61,6 +64,7 @@ export const surfaceBorderColorKeys = {
   disabled: 'borderDisabled',
   selected: 'stateSelectedBorder',
   primary: 'actionPrimaryBase',
+  danger: 'feedbackDangerText',
 } as const satisfies Record<Exclude<SurfaceBorder, 'none'>, keyof ThemeColors>;
 
 function cornerRadius(corners: SurfaceCorners, value: number) {
