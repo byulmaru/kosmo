@@ -50,14 +50,14 @@ PROD-911은 Mention 알림을 선택한 Profile의 알림 목록에 연결하고
 
 Quote 작성자 정보는 한 번만 표시한다. 이유 문구에 이름을 반복하거나 별도의 Post 작성자 header를
 덧붙이지 않는다. Source 미리보기 안의 기존 작성자 정보는 유지한다. 종류 아이콘과 이유 문구는
-알림의 의미를 전달한다. 종류 rail은 별도 목적지를 추가하지 않고 Quote 자체의 canonical 상세를 연다.
+알림의 의미를 전달한다. 종류 아이콘 줄은 별도 링크가 아니며, 행의 빈 곳을 누르면 Quote 자체의 canonical 상세를 연다.
 
-알림 본문·시각·종류 rail을 활성화하면 Source가 아닌 Quote 자체의 canonical 상세로 이동한다.
+알림 본문·시각 링크나 행의 빈 곳을 활성화하면 Source가 아닌 Quote 자체의 canonical 상세로 이동한다.
 작성자 링크는 해당 Profile로, Source 미리보기는 기존 Source 상세로 이동한다. 기존 Post Action Bar,
 CW 공개, 미디어와 composer의 독립 동작을 유지하며 내부 action이 알림 상세 이동까지 함께 실행하지 않는다.
 
 읽음/미확인 배경·rail·hover·focus와 Best Effort Read는 공용 Notification 계약을 재사용한다.
-종류 rail·작성자·시각·본문의 link navigation과 미디어 열기는 각각 Best Effort Read를 한 번 시작하고
+행의 빈 곳·작성자·시각·본문의 이동과 미디어 열기는 각각 Best Effort Read를 한 번 시작하고
 이동이나 열기가 읽음 결과를 기다리지 않는다. CW 공개·Action Bar·composer control은 자체 동작만 수행한다.
 모두 읽음, unread indicator, selected Profile 격리와
 조회 불가 알림의 처리도 기존 계약을 따른다.
@@ -248,13 +248,16 @@ Reaction/Repost의 사진을 게시글 이동 영역에서 분리한다.
   `foregroundSecondary`로 표시한다. 작성자 행은 24px Avatar와 `ProfileNameBlock`의
   `inline` variant를 사용한다. 이름과 핸들은 한 줄에 배치하며 이름을 우선한다. 공간이 부족하면 핸들이 먼저
   가려지고, 이름도 가용 폭을 넘으면 말줄임한다. 이 계약을 다른 Profile 표시 전체에 확대하지 않는다.
-- 대상 게시글을 표시하는 Reply/Mention/Quote/Reaction/Repost의 kind rail은 기존 게시글·미리보기 구성의
-  전체 높이로 늘어난 48px 너비의 target이며, 종류 아이콘은 기존 상단 48px × 48px geometry 안에 유지한다.
-  아이콘 아래 빈 rail 영역은 해당 알림의 기존 기본 목적지와 같은 경로를 열고 기존 pending/disabled 상태를
-  따른다. Reply/Mention은 결과 게시글, Quote는 Quote Post, Reaction/Repost는 대상 게시글로 이동한다. 각
-  활성화는 Best Effort Read를 한 번 시작하며, 이동은 읽음 결과를 기다리지 않는다. 이 rail은 기존 행 높이,
-  Web/Native inset, kind/content gap과 내부 여백을 바꾸지 않는다. 대상 게시글을 표시하지 않는 정적 일반 문구
-  행에는 target을 추가하지 않는다.
+- 대상 게시글을 표시하는 Reply/Mention/Quote/Reaction/Repost에서 48px 종류 아이콘 줄은 별도 링크가 아니라
+  장식 아이콘을 담는 레이아웃이다. 종류 아이콘은 기존 상단 48px × 48px geometry를 유지한다. 행에서
+  다른 링크나 컨트롤이 아닌 빈 곳(아이콘 줄 포함)을 마우스나 터치로 누르면 해당 알림의 기본 목적지를
+  기존과 같은 경로로 열고 기존 pending/disabled 상태를 따른다. Reply/Mention은 결과 게시글, Quote는
+  Quote Post, Reaction/Repost는 대상 게시글로 이동한다. 이 행 누름은 포인터 전용이다. 포커스 정지점이나
+  보조 기술 요소가 아니어서 키보드와 스크린리더는 남은 링크로 같은 목적지에 이른다. 그래서 아이콘 줄
+  높이의 긴 포커스 링이 생기지 않는다. 안쪽 링크와 컨트롤을 누르면 그 동작만 실행하고 행 누름은
+  함께 실행하지 않는다. 각 활성화는 Best Effort Read를 한 번 시작하며, 이동은 읽음 결과를 기다리지
+  않는다. 행 높이, Web/Native inset, kind/content gap과 내부 여백은 바꾸지 않는다. 대상 게시글을
+  표시하지 않는 정적 일반 문구 행에는 target을 추가하지 않는다.
 - Reply/Mention에는 별도의 알림 이유 문장을 표시하지 않는다. 이 결정은 Quote의 이유 문구를 정하지 않는다.
   알림 작성자 이름은 `foregroundPrimary`, 종류 아이콘·핸들·시각은
   `foregroundSecondary`를 사용한다. Light `#64646F`, Dark `#A3A3A3`이며 legacy `textSecondary`, Info 색상,
@@ -263,7 +266,7 @@ Reaction/Repost의 사진을 게시글 이동 영역에서 분리한다.
   활성화하면 해당 게시글 상세에서 대화 문맥을 확인한다. 이 제한은 Reaction/Repost의 actionless
   미리보기에는 적용하지 않는다. 수신자별 Reply/Mention 중복 정책은
   [Notification 도메인의 Reply/Mention 분류 계약](../domain/objects/notification.md#replymention-수신자별-분류와-중복-처리)을 따른다.
-- Reply/Mention 알림은 각 종류의 알림 항목이 공용 게시글 구성을 사용해 kind rail·작성자·시각과 게시글
+- Reply/Mention 알림은 각 종류의 알림 항목이 공용 게시글 구성을 사용해 종류 아이콘·작성자·시각과 게시글
   내용을 조립한다. 게시글 본문, Source 미리보기와 Action 영역을 재사용하고, Reply 버튼·composer·focus
   연결은 게시글 목록과 같은 것을 공유한다. Reply 버튼은 게시글 목록에서 열리는 기존 Reply composer의
   popup modal을 열며 Notification 전용 composer나 별도 popup lifecycle을 만들지 않는다. `PostListItem`은
@@ -282,9 +285,9 @@ Reaction/Repost의 사진을 게시글 이동 영역에서 분리한다.
   비워 두지 않고 같은 일반 문구를 표시한다. source가 있으면 기존 종류별 표시와 이동 동작을 유지한다.
 - Reply·Quote·Mention의 Reaction 요약 row에서 새 상세 진입 영역은 마지막 People control 오른쪽의 4px 비대화형 간격을 지난 넓은 여백으로 한정한다. 이 여백을 누르면 해당 Post 상세로 한 번 이동하고 Best Effort Read를 한 번 시작하며, Read 응답의 지연·실패가 이동을 막지 않는다. 반응 칩 사이, 마지막 칩·People control 사이와 People control 오른쪽 4px 간격은 상세 이동이나 Read를 시작하지 않는다. 반응 컨트롤의 기존 독립 동작은 유지하며, 입력 범위는 [Reaction 요약 row 계약](./reactions.md#reaction-요약-row)을 따른다.
 - Notification 활성화에 따른 Best Effort Read는 이동이나 열기를 기다리게 하지 않는다.
-  Follow/FollowRequest는 기존 행 target 활성화에서, Reaction/Repost는 kind rail·사진별 Profile 또는 게시글
-  영역의 활성화에서, Reply/Mention은 kind rail·작성자 Profile·시각·본문의 link navigation과 미디어 열기에서,
-  Quote는 kind rail·작성자 Profile·시각·본문의 link navigation과 미디어 열기에서 각각 한 번 시작한다.
+  Follow/FollowRequest는 기존 행 target 활성화에서, Reaction/Repost는 행의 빈 곳·사진별 Profile 또는 게시글
+  영역의 활성화에서, Reply/Mention은 행의 빈 곳·작성자 Profile·시각·본문의 이동과 미디어 열기에서,
+  Quote는 행의 빈 곳·작성자 Profile·시각·본문의 이동과 미디어 열기에서 각각 한 번 시작한다.
   Reply/Mention/Quote의 Content Warning 공개, Action Bar와 열린 composer의 control은 자체 동작만 수행하며
   item navigation이나 Read를 함께 시작하지 않는다.
 

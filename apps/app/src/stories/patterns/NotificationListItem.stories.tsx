@@ -260,16 +260,18 @@ export function NotificationExample(args: Args) {
   );
 }
 
-async function clickAtBottomOfTarget(target: HTMLElement) {
-  target.scrollIntoView({ block: 'center', inline: 'nearest' });
-  const bounds = target.getBoundingClientRect();
-  const clientX = bounds.left + bounds.width / 2;
-  const clientY = bounds.bottom - 1;
-  const testID = target.getAttribute('data-testid');
-  const hitTarget = target.ownerDocument.elementFromPoint(clientX, clientY);
+// 종류 아이콘 아래 빈 줄 영역을 실제 hit test로 눌러 행 전체가 눌림 대상인지 확인한다.
+function clickEmptyAreaBelowIcon(icon: HTMLElement, row: HTMLElement) {
+  const iconBounds = icon.getBoundingClientRect();
+  const rowBounds = row.getBoundingClientRect();
+  const clientX = iconBounds.left + iconBounds.width / 2;
+  const clientY = rowBounds.bottom - 1;
+  const hitTarget = row.ownerDocument.elementFromPoint(clientX, clientY);
 
+  expect(clientY).toBeGreaterThan(iconBounds.bottom);
   expect(hitTarget).not.toBeNull();
-  expect(hitTarget?.closest(`[data-testid="${testID}"]`)).toBe(target);
+  expect(row.contains(hitTarget)).toBe(true);
+  expect(hitTarget?.closest('a')).toBeNull();
   fireEvent.click(hitTarget!, { clientX, clientY });
 }
 
@@ -342,10 +344,10 @@ const meta = {
     'ReplyLayoutContract',
     'ReplyQuoteContract',
     'ReplyActionsContract',
-    'ReplyRailActivationContract',
+    'ReplyRowActivationContract',
     'ReactionRepostProfileTargetsContract',
     'OperationalActivationContract',
-    'PostNotificationRailActivationContract',
+    'PostNotificationRowActivationContract',
   ],
   parameters: {
     controls: { disable: true },
@@ -579,18 +581,19 @@ export const ReactionRepostProfileTargetsContract: Story = {
         }
       }
 
-      const kindRail = group.getByTestId('notification-kind-target');
-      await expect(kindRail).toHaveAccessibleName(/학습방지 필터 적용됨/);
+      const row = group.getByTestId('notification-row-target');
       const kindIcon = group.getByTestId(`${kind}-notification-kind`);
-      const railBounds = kindRail.getBoundingClientRect();
+      const rowBounds = row.getBoundingClientRect();
       const iconBounds = kindIcon.getBoundingClientRect();
-      expect(railBounds.width).toBe(48);
-      expect(railBounds.height).toBeGreaterThan(iconBounds.height);
       expect(iconBounds.width).toBe(48);
       expect(iconBounds.height).toBe(48);
-      expect(iconBounds.top).toBe(railBounds.top);
+      expect(rowBounds.height).toBeGreaterThan(iconBounds.height);
+      // 행 자체는 포인터 전용이라 포커스 정지점이나 접근성 요소가 아니다.
+      expect(row).not.toHaveAttribute('href');
+      expect(row).not.toHaveAttribute('role');
+      expect(row).toHaveAttribute('tabindex', '-1');
+      expect(group.getAllByRole('link')).toHaveLength(6);
       const postTargets = [
-        kindRail,
         group.getByTestId('notification-post-time-target'),
         group.getByTestId('notification-post-summary-target'),
         group.getByTestId('notification-post-preview-target'),
@@ -603,14 +606,18 @@ export const ReactionRepostProfileTargetsContract: Story = {
           'href',
           '/@notification-post-author/notification-post',
         );
+        await expect(postTarget).toHaveAccessibleName(/학습방지 필터 적용됨/);
       }
       args.onNavigate.mockClear();
       await userEvent.click(profileLinks[0]!);
       await expect(args.onNavigate).toHaveBeenCalledOnce();
       args.onNavigate.mockClear();
-      await clickAtBottomOfTarget(kindRail);
+      clickEmptyAreaBelowIcon(kindIcon, row);
       await expect(args.onNavigate).toHaveBeenCalledOnce();
-      for (const postTarget of postTargets.slice(1)) {
+      args.onNavigate.mockClear();
+      await userEvent.click(kindIcon);
+      await expect(args.onNavigate).toHaveBeenCalledOnce();
+      for (const postTarget of postTargets) {
         args.onNavigate.mockClear();
         await userEvent.click(postTarget);
         await expect(args.onNavigate).toHaveBeenCalledOnce();
@@ -626,7 +633,6 @@ export const ReactionRepostKeyboardContract: Story = {
     for (const kind of ['reaction', 'repost'] as const) {
       const group = within(canvas.getByTestId(`${kind}-profile-targets`));
       const targets = [
-        group.getByTestId('notification-kind-target'),
         ...reactionProfileActors
           .slice(0, 3)
           .map((actor) => group.getByRole('link', { name: `${actor.name} 프로필로 이동` })),
@@ -634,9 +640,12 @@ export const ReactionRepostKeyboardContract: Story = {
         group.getByTestId('notification-post-summary-target'),
         group.getByTestId('notification-post-preview-target'),
       ];
+      const row = group.getByTestId('notification-row-target');
       for (const target of targets) {
         args.onNavigate.mockClear();
         await userEvent.tab();
+        // Tab 순서에 행이나 종류 아이콘 줄이 끼지 않는다.
+        await expect(row).not.toHaveFocus();
         await expect(target).toHaveFocus();
         await expect(target).toHaveStyle({ outlineWidth: '2px', outlineStyle: 'solid' });
         await userEvent.keyboard('{Enter}');
@@ -672,7 +681,7 @@ export const GroupedNotificationsBlockedContract: Story = {
       for (const state of ['pending', 'disabled'] as const) {
         const group = within(canvas.getByTestId(`${kind}-${state}`));
         const targets = group.getAllByRole('link');
-        await expect(targets).toHaveLength(kind === 'reaction' || kind === 'repost' ? 7 : 1);
+        await expect(targets).toHaveLength(kind === 'reaction' || kind === 'repost' ? 6 : 1);
         for (const target of targets) {
           await expect(target).not.toHaveAttribute('href');
           await expect(target).toHaveAttribute('aria-disabled', 'true');
@@ -853,11 +862,10 @@ export const ReplyLayoutContract: Story = {
       author.getBoundingClientRect().right,
     );
     await expect(canvas.getByRole('toolbar', { name: '액션 바' })).toBeVisible();
-    const rail = canvas.getByTestId('reply-notification-rail');
+    const row = canvas.getByTestId('reply-notification-row-target');
+    // 행과 종류 아이콘 줄은 포커스 정지점이 아니므로 첫 Tab이 작성자 링크로 간다.
     await userEvent.tab();
-    await expect(rail).toHaveFocus();
-    await expect(rail).toHaveStyle({ outlineWidth: '2px' });
-    await userEvent.tab();
+    await expect(row).not.toHaveFocus();
     await expect(author).toHaveFocus();
     await userEvent.tab();
     await expect(document.activeElement).toHaveAttribute(
@@ -957,7 +965,7 @@ export const ReplyActionsContract: Story = {
   },
 };
 
-export const ReplyRailActivationContract: Story = {
+export const ReplyRowActivationContract: Story = {
   args: { kind: 'reply', unread: true },
   parameters: {
     controls: { disable: true },
@@ -983,11 +991,12 @@ export const ReplyRailActivationContract: Story = {
   play: async ({ args, canvasElement }) => {
     args.onNavigate.mockClear();
     const canvas = within(canvasElement);
-    const rail = canvas.getByTestId('reply-notification-rail');
+    const row = canvas.getByTestId('reply-notification-row-target');
     const kind = canvas.getByTestId('reply-notification-kind');
-    await expect(rail).toHaveAttribute('href', '/@starlight/notification-reply-post');
+    await expect(row).not.toHaveAttribute('href');
+    await expect(row).toHaveAttribute('tabindex', '-1');
     await expect(kind).toHaveStyle({ height: '48px', width: '48px' });
-    await expect(rail.getBoundingClientRect().height).toBeGreaterThan(
+    await expect(row.getBoundingClientRect().height).toBeGreaterThan(
       kind.getBoundingClientRect().height,
     );
     const warning = canvas.getByRole('button', {
@@ -995,7 +1004,7 @@ export const ReplyRailActivationContract: Story = {
     });
     await expect(warning).toHaveAttribute('aria-expanded', 'false');
 
-    await userEvent.click(rail);
+    clickEmptyAreaBelowIcon(kind, row);
     await expect(args.onNavigate).toHaveBeenCalledOnce();
 
     await userEvent.click(warning);
@@ -1003,18 +1012,18 @@ export const ReplyRailActivationContract: Story = {
     await expect(
       canvas.getByText('코스모에서 함께 나누고 싶은 오늘의 이야기입니다.'),
     ).toBeVisible();
-    await expect(rail.getBoundingClientRect().height).toBeGreaterThan(
+    await expect(row.getBoundingClientRect().height).toBeGreaterThan(
       kind.getBoundingClientRect().height,
     );
     await expect(args.onNavigate).toHaveBeenCalledOnce();
 
-    await userEvent.click(rail);
+    clickEmptyAreaBelowIcon(kind, row);
     await expect(args.onNavigate).toHaveBeenCalledTimes(2);
 
     await userEvent.click(warning);
     await expect(warning).toHaveAttribute('aria-expanded', 'false');
     await expect(args.onNavigate).toHaveBeenCalledTimes(2);
-    await expect(rail.getBoundingClientRect().height).toBeGreaterThan(
+    await expect(row.getBoundingClientRect().height).toBeGreaterThan(
       kind.getBoundingClientRect().height,
     );
 
@@ -1031,7 +1040,7 @@ export const ReplyRailActivationContract: Story = {
   },
 };
 
-export const PostNotificationRailActivationContract: Story = {
+export const PostNotificationRowActivationContract: Story = {
   args: { kind: 'reply', unread: true },
   parameters: {
     controls: { disable: true },
@@ -1073,20 +1082,24 @@ export const PostNotificationRailActivationContract: Story = {
     const canvas = within(canvasElement);
     for (const kind of ['mention', 'postEdited', 'reply', 'quote'] as const) {
       const group = within(canvas.getByTestId(`post-notification-${kind}`));
-      const rail = group.getByTestId(`${kind}-notification-rail`);
+      const row = group.getByTestId(`${kind}-notification-row-target`);
       const icon = group.getByTestId(`${kind}-notification-kind`);
-      const railBounds = rail.getBoundingClientRect();
       const iconBounds = icon.getBoundingClientRect();
 
-      await expect(rail).toHaveAttribute('href', '/@starlight/notification-reply-post');
-      expect(railBounds.width).toBe(48);
-      expect(railBounds.height).toBeGreaterThan(iconBounds.height);
+      await expect(row).not.toHaveAttribute('href');
+      await expect(row).not.toHaveAttribute('role');
+      await expect(row).toHaveAttribute('tabindex', '-1');
+      expect(row.getBoundingClientRect().height).toBeGreaterThan(iconBounds.height);
       expect(iconBounds.width).toBe(48);
       expect(iconBounds.height).toBe(48);
-      expect(iconBounds.top).toBe(railBounds.top);
 
       args.onNavigate.mockClear();
-      await clickAtBottomOfTarget(rail);
+      clickEmptyAreaBelowIcon(icon, row);
+      await expect(args.onNavigate).toHaveBeenCalledOnce();
+
+      // 안쪽 링크를 누르면 행 눌림이 겹쳐 두 번 실행되지 않는다.
+      args.onNavigate.mockClear();
+      await userEvent.click(group.getByTestId('notification-post-author'));
       await expect(args.onNavigate).toHaveBeenCalledOnce();
     }
   },

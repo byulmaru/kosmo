@@ -19,7 +19,7 @@ import { formatTimelineTimestamp } from '@/lib/date';
 import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
 import { notificationKindPresentations } from './notificationKindPresentation';
-import { NotificationKindRail } from './NotificationLinkTarget';
+import { NotificationKindIcon, NotificationRowTarget } from './NotificationLinkTarget';
 import type { PostMediaOpenHandler } from '@/components/post/PostMediaImage';
 import type { PostNotificationPost_post$key } from './__generated__/PostNotificationPost_post.graphql';
 
@@ -96,85 +96,86 @@ export function PostNotificationPost({
 
   return (
     <>
-      <View role="article" style={styles.root} testID={`${kind}-notification-post`}>
-        <VisuallyHidden>{label}</VisuallyHidden>
-        <NotificationKindRail
-          accessibilityLabel={`${label} 게시글로 이동`}
-          href={detailHref}
-          iconTestID={`${kind}-notification-kind`}
-          onActivate={onActivate}
-          testID={`${kind}-notification-rail`}
-        >
-          <Icon color={theme.foregroundSecondary} size={32} />
-        </NotificationKindRail>
-        <View style={styles.content}>
-          <View style={styles.header}>
-            <NavigationLink href={profileHref}>
-              <PressableSurface
-                accessibilityRole="link"
-                feedback="none"
-                focusIndicator="inset"
-                onPress={onActivate}
-                style={styles.author}
-                testID="notification-post-author"
-              >
-                <View
-                  aria-hidden
-                  accessibilityElementsHidden
-                  importantForAccessibility="no-hide-descendants"
-                  style={styles.authorAvatar}
-                  testID="notification-post-avatar"
+      <NotificationRowTarget
+        onPress={openDetail}
+        style={styles.rowTarget}
+        testID={`${kind}-notification-row-target`}
+      >
+        <View role="article" style={styles.root} testID={`${kind}-notification-post`}>
+          <VisuallyHidden>{label}</VisuallyHidden>
+          <NotificationKindIcon testID={`${kind}-notification-kind`}>
+            <Icon color={theme.foregroundSecondary} size={32} />
+          </NotificationKindIcon>
+          <View style={styles.content}>
+            <View style={styles.header}>
+              <NavigationLink href={profileHref}>
+                <PressableSurface
+                  accessibilityRole="link"
+                  feedback="none"
+                  focusIndicator="inset"
+                  onPress={onActivate}
+                  style={styles.author}
+                  testID="notification-post-author"
                 >
-                  <Avatar
-                    imageUri={post.profile.avatar?.url}
-                    label={post.profile.displayName || post.profile.relativeHandle}
-                    size={24}
-                  />
-                </View>
-                <ProfileNameBlock profile={post.profile} variant="inline" />
-              </PressableSurface>
-            </NavigationLink>
-            <NavigationLink href={detailHref}>
-              <PressableSurface
-                accessibilityRole="link"
-                feedback="none"
-                focusIndicator="inset"
-                onPress={onActivate}
-                radius={8}
-                style={styles.timeLink}
-              >
-                <TimestampText style={styles.time}>
-                  {formatTimelineTimestamp(post.createdAt)}
-                </TimestampText>
-              </PressableSurface>
-            </NavigationLink>
+                  <View
+                    aria-hidden
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                    style={styles.authorAvatar}
+                    testID="notification-post-avatar"
+                  >
+                    <Avatar
+                      imageUri={post.profile.avatar?.url}
+                      label={post.profile.displayName || post.profile.relativeHandle}
+                      size={24}
+                    />
+                  </View>
+                  <ProfileNameBlock profile={post.profile} variant="inline" />
+                </PressableSurface>
+              </NavigationLink>
+              <NavigationLink href={detailHref}>
+                <PressableSurface
+                  accessibilityRole="link"
+                  feedback="none"
+                  focusIndicator="inset"
+                  onPress={onActivate}
+                  radius={8}
+                  style={styles.timeLink}
+                >
+                  <TimestampText style={styles.time}>
+                    {formatTimelineTimestamp(post.createdAt)}
+                  </TimestampText>
+                </PressableSurface>
+              </NavigationLink>
+            </View>
+            {reason ? (
+              <Text tone="secondary" variant="copyM" testID="notification-reason">
+                {reason}
+              </Text>
+            ) : null}
+            <View style={styles.bodyLink}>
+              <PostBody onBodyPress={openDetail} onMediaOpen={onMediaOpen} post={post} />
+            </View>
+            {post.repostSource ? <PostSourcePreview source={post.repostSource} /> : null}
+            <PostComposerCoordinatorContext.Provider value={undefined}>
+              <PostActionSurface
+                actionBarStyle={styles.actionBar}
+                onReactionSummaryBackgroundPress={openDetail}
+                reactionSummaryStyle={styles.reactionSummary}
+                reply={reply}
+                socialActionTarget={post.actionSurface!}
+              />
+            </PostComposerCoordinatorContext.Provider>
           </View>
-          {reason ? (
-            <Text tone="secondary" variant="copyM" testID="notification-reason">
-              {reason}
-            </Text>
-          ) : null}
-          <View style={styles.bodyLink}>
-            <PostBody onBodyPress={openDetail} onMediaOpen={onMediaOpen} post={post} />
-          </View>
-          {post.repostSource ? <PostSourcePreview source={post.repostSource} /> : null}
-          <PostComposerCoordinatorContext.Provider value={undefined}>
-            <PostActionSurface
-              actionBarStyle={styles.actionBar}
-              onReactionSummaryBackgroundPress={openDetail}
-              reactionSummaryStyle={styles.reactionSummary}
-              reply={reply}
-              socialActionTarget={post.actionSurface!}
-            />
-          </PostComposerCoordinatorContext.Provider>
         </View>
-      </View>
+      </NotificationRowTarget>
       {replySurface}
     </>
   );
 }
 
 const styles = StyleSheet.create({
+  rowTarget: { minWidth: 0 },
   root: {
     paddingTop: spacing.lg,
     paddingBottom: spacing.sm,

@@ -13,7 +13,12 @@ import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
 import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
 import { notificationKindPresentations } from './notificationKindPresentation';
-import { NotificationKindRail, NotificationLinkTarget } from './NotificationLinkTarget';
+import {
+  NotificationKindIcon,
+  NotificationLinkTarget,
+  NotificationRowTarget,
+  useNotificationRowNavigation,
+} from './NotificationLinkTarget';
 import type { Href } from 'expo-router';
 import type { ReactElement } from 'react';
 import type { PostMediaItem } from '@/components/post/PostMediaImage';
@@ -372,6 +377,11 @@ function ReactionRepostNotificationTargets({
   const KindIcon = notificationKindPresentations[kind].Icon;
   const iconColor = kind === 'reaction' ? theme.actionReactionBase : theme.actionRepostBase;
   const visibleActors = actors.slice(0, 3);
+  const openDefaultDestination = useNotificationRowNavigation({
+    blocked: disabled || pending,
+    href,
+    onActivate: onNavigate,
+  });
   const copy = (
     <Text style={styles.copy} variant="copyL">
       <Text variant="labelL">
@@ -384,18 +394,14 @@ function ReactionRepostNotificationTargets({
   );
 
   return (
-    <View style={[styles.row, styles.postActionRow, Platform.OS === 'web' && styles.webRow]}>
-      <NotificationKindRail
-        accessibilityLabel={label}
-        disabled={disabled}
-        href={href}
-        onActivate={onNavigate}
-        pending={pending}
-        testID="notification-kind-target"
-        iconTestID={`${kind}-notification-kind`}
-      >
+    <NotificationRowTarget
+      onPress={openDefaultDestination}
+      style={[styles.row, styles.postActionRow, Platform.OS === 'web' && styles.webRow]}
+      testID="notification-row-target"
+    >
+      <NotificationKindIcon testID={`${kind}-notification-kind`}>
         <KindIcon color={iconColor} size={32} />
-      </NotificationKindRail>
+      </NotificationKindIcon>
       <View style={styles.summary}>
         <View style={styles.avatarAndTime}>
           <View style={styles.profileAvatars}>
@@ -457,7 +463,7 @@ function ReactionRepostNotificationTargets({
           </>
         </NotificationLinkTarget>
       </View>
-    </View>
+    </NotificationRowTarget>
   );
 }
 
