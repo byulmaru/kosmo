@@ -337,7 +337,10 @@ describe('Post Media Viewer Host production wiring', () => {
         createElement(PostListItem, { post: asListItemKey(post), presentation: 'wide' }),
       );
       assert.equal(
-        flattenStyle(renderer?.root.findByProps({ role: 'article' }).props.style).backgroundColor,
+        flattenStyle(
+          findByTestId('post-list-item-canvas').find((node) => (node.type as unknown) === 'View')
+            ?.props.style,
+        ).backgroundColor,
         '#ffffff',
       );
 

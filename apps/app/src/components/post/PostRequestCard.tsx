@@ -1,14 +1,16 @@
 import { Link, useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Image, Platform, StyleSheet, View } from 'react-native';
 import { graphql, useMutation, useRefetchableFragment } from 'react-relay';
 import { thumbHashToDataURL } from 'thumbhash';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { ConfirmationContent } from '@/components/ui/ConfirmationContent';
 import { ModalSheet } from '@/components/ui/ModalSheet';
-import { useTheme } from '@/theme/ThemeProvider';
-import { borderWidths, radius, space, textStyles } from '@/theme/tokens';
+import { Separator } from '@/components/ui/Separator';
+import { Surface } from '@/components/ui/Surface';
+import { Text } from '@/components/ui/Text';
+import { space } from '@/theme/tokens';
 import { MediaProtectionBadge } from './MediaProtectionBadge';
 import type { PostRequestCard_request$key } from './__generated__/PostRequestCard_request.graphql';
 import type { PostRequestCardCancelMutation } from './__generated__/PostRequestCardCancelMutation.graphql';
@@ -93,7 +95,6 @@ export function PostRequestCard({
   onPublished,
   request: requestKey,
 }: PostRequestCardProps) {
-  const theme = useTheme();
   const [request, refetch] = useRefetchableFragment<
     PostRequestCardRefetchQuery,
     PostRequestCard_request$key
@@ -236,138 +237,130 @@ export function PostRequestCard({
     : undefined;
 
   return (
-    <View
-      style={[
-        styles.card,
-        { backgroundColor: theme.backgroundCanvas, borderColor: theme.borderSubtle },
-      ]}
-    >
-      <View style={styles.header}>
-        {request.authorProfile ? (
-          <>
-            <Avatar
-              imageUri={request.authorProfile.avatar?.url}
-              label={request.authorProfile.displayName || request.authorProfile.handle}
-              size={32}
-            />
-            <View style={styles.author}>
-              <Text
-                numberOfLines={1}
-                style={[styles.authorName, { color: theme.foregroundPrimary }]}
-              >
-                {request.authorProfile.displayName || request.authorProfile.handle}
-              </Text>
-              {request.authorProfile.relativeHandle ? (
-                <Text
-                  numberOfLines={1}
-                  style={[styles.handle, { color: theme.foregroundSecondary }]}
-                >
-                  {request.authorProfile.relativeHandle}
-                </Text>
-              ) : null}
-            </View>
-          </>
-        ) : null}
-        <Text style={[styles.status, { color: theme.foregroundSecondary }]}>{statusLabel}</Text>
-      </View>
-
-      {excerpt || thumbnail ? (
-        <View style={styles.preview}>
-          {excerpt ? (
-            <Text numberOfLines={2} style={[styles.excerpt, { color: theme.foregroundPrimary }]}>
-              {excerpt}
-            </Text>
-          ) : null}
-          {thumbnail ? (
-            <View style={styles.thumbnailFrame}>
-              <Image
-                accessibilityLabel={`${thumbnail.altText || '첨부 이미지'}${thumbnail.aiProhibitFilterApplied ? ', 학습방지 필터 적용됨' : ''}`}
-                resizeMode="cover"
-                source={{ uri: thumbnail.uri }}
-                style={[styles.thumbnail, { backgroundColor: theme.backgroundSurface }]}
+    <View>
+      <Surface style={styles.card} tone="canvas">
+        <View style={styles.header}>
+          {request.authorProfile ? (
+            <>
+              <Avatar
+                imageUri={request.authorProfile.avatar?.url}
+                label={request.authorProfile.displayName || request.authorProfile.handle}
+                size={32}
               />
-              {thumbnail.aiProhibitFilterApplied ? (
-                <View pointerEvents="box-none" style={styles.thumbnailProtectionBadgePosition}>
-                  <MediaProtectionBadge />
-                </View>
-              ) : null}
-            </View>
+              <View style={styles.author}>
+                <Text numberOfLines={1} variant="labelM">
+                  {request.authorProfile.displayName || request.authorProfile.handle}
+                </Text>
+                {request.authorProfile.relativeHandle ? (
+                  <Text numberOfLines={1} tone="secondary" variant="copyS">
+                    {request.authorProfile.relativeHandle}
+                  </Text>
+                ) : null}
+              </View>
+            </>
+          ) : null}
+          <Text style={styles.status} tone="secondary" variant="copyM">
+            {statusLabel}
+          </Text>
+        </View>
+
+        {excerpt || thumbnail ? (
+          <View style={styles.preview}>
+            {excerpt ? (
+              <Text numberOfLines={2} style={styles.excerpt} variant="contentM">
+                {excerpt}
+              </Text>
+            ) : null}
+            {thumbnail ? (
+              <Surface radius={8} style={styles.thumbnailFrame} tone="surface">
+                <Image
+                  accessibilityLabel={`${thumbnail.altText || '첨부 이미지'}${thumbnail.aiProhibitFilterApplied ? ', 학습방지 필터 적용됨' : ''}`}
+                  resizeMode="cover"
+                  source={{ uri: thumbnail.uri }}
+                  style={styles.thumbnail}
+                />
+                {thumbnail.aiProhibitFilterApplied ? (
+                  <View pointerEvents="box-none" style={styles.thumbnailProtectionBadgePosition}>
+                    <MediaProtectionBadge />
+                  </View>
+                ) : null}
+              </Surface>
+            ) : null}
+          </View>
+        ) : null}
+
+        {queryError ? (
+          <View accessibilityRole="alert" style={styles.queryError}>
+            <Text tone="danger" variant="copyM">
+              최신 상태를 확인하지 못했어요.
+            </Text>
+            <Button
+              disabled={refreshing}
+              loading={refreshing}
+              loadingText="확인 중"
+              onPress={refreshRequest}
+              size="compact"
+              tone="secondary"
+            >
+              다시 확인
+            </Button>
+          </View>
+        ) : null}
+
+        <View style={styles.actions}>
+          {canCancel ? (
+            <Button
+              disabled={cancelInFlight}
+              loading={cancelInFlight}
+              loadingText="취소 중"
+              controlRef={cancelTriggerRef}
+              onPress={() => setConfirmationOpen(true)}
+              size="compact"
+              tone="danger"
+            >
+              취소
+            </Button>
+          ) : null}
+          {canCompose && onCompose ? (
+            <Button onPress={onCompose} size="compact" tone="secondary">
+              새 글 작성
+            </Button>
+          ) : null}
+          {request.status === 'PUBLISHED' && publishedHref ? (
+            <Link asChild href={publishedHref}>
+              <Button accessibilityRole="link" size="compact" tone="ghost">
+                게시물 보기
+              </Button>
+            </Link>
           ) : null}
         </View>
-      ) : null}
-
-      {queryError ? (
-        <View accessibilityRole="alert" style={styles.queryError}>
-          <Text style={[styles.queryErrorText, { color: theme.feedbackDangerText }]}>
-            최신 상태를 확인하지 못했어요.
-          </Text>
-          <Button
-            disabled={refreshing}
-            loading={refreshing}
-            loadingText="확인 중"
-            onPress={refreshRequest}
-            size="compact"
-            tone="secondary"
-          >
-            다시 확인
-          </Button>
-        </View>
-      ) : null}
-
-      <View style={styles.actions}>
-        {canCancel ? (
-          <Button
-            disabled={cancelInFlight}
-            loading={cancelInFlight}
-            loadingText="취소 중"
-            controlRef={cancelTriggerRef}
-            onPress={() => setConfirmationOpen(true)}
-            size="compact"
+        <ModalSheet
+          onClose={() => setConfirmationOpen(false)}
+          onShow={() => {
+            if (Platform.OS === 'web') {
+              keepWaitingRef.current?.focus();
+            }
+          }}
+          onDismiss={() => {
+            if (Platform.OS === 'web') {
+              cancelTriggerRef.current?.focus();
+            }
+          }}
+          role="alertdialog"
+          title="게시 요청을 취소할까요?"
+          visible={confirmationOpen && canCancel}
+        >
+          <ConfirmationContent
+            cancelLabel="계속 기다리기"
+            cancelRef={keepWaitingRef}
+            confirmLabel="게시 취소"
+            onCancel={() => setConfirmationOpen(false)}
+            onConfirm={cancel}
             tone="danger"
-          >
-            취소
-          </Button>
-        ) : null}
-        {canCompose && onCompose ? (
-          <Button onPress={onCompose} size="compact" tone="secondary">
-            새 글 작성
-          </Button>
-        ) : null}
-        {request.status === 'PUBLISHED' && publishedHref ? (
-          <Link asChild href={publishedHref}>
-            <Pressable accessibilityRole="link" style={styles.postLink}>
-              <Text style={[styles.postLinkText, { color: theme.actionPrimaryBase }]}>
-                게시물 보기
-              </Text>
-            </Pressable>
-          </Link>
-        ) : null}
-      </View>
-      <ModalSheet
-        onClose={() => setConfirmationOpen(false)}
-        onShow={() => {
-          if (Platform.OS === 'web') {
-            keepWaitingRef.current?.focus();
-          }
-        }}
-        onDismiss={() => {
-          if (Platform.OS === 'web') {
-            cancelTriggerRef.current?.focus();
-          }
-        }}
-        role="alertdialog"
-        title="게시 요청을 취소할까요?"
-        visible={confirmationOpen && canCancel}
-      >
-        <ConfirmationContent
-          cancelLabel="계속 기다리기"
-          cancelRef={keepWaitingRef}
-          confirmLabel="게시 취소"
-          onCancel={() => setConfirmationOpen(false)}
-          onConfirm={cancel}
-          tone="danger"
-        />
-      </ModalSheet>
+          />
+        </ModalSheet>
+      </Surface>
+      <Separator />
     </View>
   );
 }
@@ -395,7 +388,6 @@ function getStatusLabel(status: string) {
 
 const styles = StyleSheet.create({
   card: {
-    borderBottomWidth: borderWidths[1],
     flexDirection: 'column',
     gap: space[12],
     paddingHorizontal: space[16],
@@ -403,12 +395,10 @@ const styles = StyleSheet.create({
   },
   header: { alignItems: 'center', flexDirection: 'row', gap: space[8] },
   author: { flex: 1, minWidth: 0 },
-  authorName: textStyles.uiLabelM,
-  handle: textStyles.uiCopyS,
-  status: { ...textStyles.uiCopyM, marginLeft: 'auto', textAlign: 'right' },
+  status: { marginLeft: 'auto', textAlign: 'right' },
   preview: { alignItems: 'flex-start', flexDirection: 'row', gap: space[12] },
-  excerpt: { ...textStyles.contentM, flex: 1, minWidth: 0 },
-  thumbnailFrame: { borderRadius: radius[8], height: 56, overflow: 'hidden', width: 56 },
+  excerpt: { flex: 1, minWidth: 0 },
+  thumbnailFrame: { height: 56, overflow: 'hidden', width: 56 },
   thumbnail: { height: '100%', width: '100%' },
   thumbnailProtectionBadgePosition: {
     position: 'absolute',
@@ -417,13 +407,5 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   queryError: { alignItems: 'flex-start', gap: space[8] },
-  queryErrorText: textStyles.uiCopyM,
   actions: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: space[8] },
-  postLink: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 48,
-    paddingHorizontal: space[12],
-  },
-  postLinkText: textStyles.uiLabelM,
 });

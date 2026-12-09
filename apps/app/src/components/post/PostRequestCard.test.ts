@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { afterEach, before, describe, it, mock } from 'node:test';
 import { createElement } from 'react';
 import { act, create } from 'react-test-renderer';
-import type { ReactTestRenderer } from 'react-test-renderer';
+import { colors, elevations } from '@/theme/tokens';
+import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import type { PostRequestCard_request$key } from './__generated__/PostRequestCard_request.graphql';
 import type { PostRequestCard as PostRequestCardComponent } from './PostRequestCard';
 
@@ -74,7 +75,6 @@ mockModule('react-native', {
   },
   Image: 'Image',
   Platform: { OS: 'ios' },
-  Pressable: 'Pressable',
   StyleSheet: { create: <T>(styles: T) => styles },
   Text: 'Text',
   View: 'View',
@@ -108,22 +108,10 @@ mockModule('./MediaProtectionBadge', {
   MediaProtectionBadge: () => createElement('MediaProtectionBadge'),
 });
 mockModule('@/theme/ThemeProvider', {
-  useTheme: () => ({
-    actionPrimaryBase: '#1455cc',
-    backgroundCanvas: '#fff',
-    backgroundSurface: '#eee',
-    borderSubtle: '#ddd',
-    feedbackDangerOnSubtle: '#900',
-    feedbackDangerText: '#900',
-    foregroundPrimary: '#111',
-    foregroundSecondary: '#555',
-  }),
-});
-mockModule('@/theme/tokens', {
-  borderWidths: { 1: 1 },
-  radius: { 8: 8 },
-  space: { 8: 8, 12: 12, 16: 16 },
-  textStyles: { contentM: {}, uiCopyM: {}, uiCopyS: {}, uiLabelM: {} },
+  useElevation: () => elevations.light,
+  useTheme: () => colors.light,
+  useThemeMode: () => 'light',
+  useReducedMotion: () => false,
 });
 
 before(async () => {
@@ -190,14 +178,16 @@ function button(label: string) {
   return findAllByType('Button').find((node) => node.props.children === label);
 }
 
+// ui Text가 자식을 감싸 렌더하므로 문자열이 바로 아래 있다고 가정하지 않고 끝까지 모은다.
+function textContent(node: ReactTestInstance | string): string {
+  return typeof node === 'string' ? node : node.children.map(textContent).join('');
+}
+
 function visibleText() {
   if (!renderer) {
     return undefined;
   }
-  return findAllByType('Text')
-    .flatMap((node) => node.children)
-    .filter((child): child is string => typeof child === 'string')
-    .join('');
+  return findAllByType('Text').map(textContent).join('');
 }
 
 describe('PostRequestCard', () => {

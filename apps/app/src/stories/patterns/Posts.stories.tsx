@@ -3910,18 +3910,16 @@ export const ProductionRepostQuoteListIntegration: Story = {
     ] as const) {
       const cardBounds = card.getBoundingClientRect();
       const actionBarBounds = actionBar.getBoundingClientRect();
-      const borderBottomWidth = Number.parseFloat(getComputedStyle(card).borderBottomWidth);
+      const cardDivider = card.nextElementSibling as HTMLElement;
       const cardStyle = getComputedStyle(card);
       const actionBarSlotStyle = getComputedStyle(actionBar.parentElement!);
       expect(cardStyle.paddingTop).toBe(geometry.cardTop);
       expect(cardStyle.paddingBottom).toBe(`${geometry.cardBottom}px`);
       expect(actionBarSlotStyle.paddingTop).toBe(geometry.slotTop);
       expect(actionBarSlotStyle.paddingBottom).toBe(geometry.slotBottom);
-      expect(cardBounds.bottom - borderBottomWidth - actionBarBounds.bottom).toBeCloseTo(
-        geometry.cardBottom,
-        0,
-      );
-      expect(getComputedStyle(card).borderBottomColor).toBe('rgb(236, 236, 240)');
+      expect(cardBounds.bottom - actionBarBounds.bottom).toBeCloseTo(geometry.cardBottom, 0);
+      expect(cardDivider.getBoundingClientRect().height).toBe(1);
+      expect(getComputedStyle(cardDivider).backgroundColor).toBe('rgb(236, 236, 240)');
     }
     for (const actionBar of [
       ordinaryActionBar,
@@ -4716,7 +4714,7 @@ export const PureRepost: Story = {
     expect(article.querySelectorAll('[data-testid="post-list-standard-row"]')).toHaveLength(1);
     expect(article.querySelector('[data-testid="post-source-presentation"]')).toBeNull();
     expect(article.querySelector('[data-testid="source-post-preview"]')).toBeNull();
-    expect(getComputedStyle(article).borderBottomWidth).toBe('1px');
+    expect(article.nextElementSibling?.getBoundingClientRect().height).toBe(1);
     expect(sourceAvatar.querySelector('img')).toHaveAttribute('src', sourceAuthorAvatarUrl);
     expect(sourceAvatar.getBoundingClientRect().width).toBe(48);
     expect(sourceAvatar.getBoundingClientRect().height).toBe(48);
@@ -6047,6 +6045,8 @@ export const PostLayoutOwnsReactionSummary: Story = {
     const actionBar = canvas.getByRole('toolbar', { name: '액션 바' });
     const engagement = canvas.getByTestId('post-layout-engagement');
     const actionBarFrame = actionBar.parentElement!;
+    const topDivider = actionBarFrame.previousElementSibling as HTMLElement;
+    const bottomDivider = actionBarFrame.nextElementSibling as HTMLElement;
     const metadata = engagement.previousElementSibling as HTMLElement;
 
     expect(reactionSummary).toBeVisible();
@@ -6055,11 +6055,11 @@ export const PostLayoutOwnsReactionSummary: Story = {
       reactionSummary.getBoundingClientRect().top - metadata.getBoundingClientRect().bottom,
     ).toBeCloseTo(8, 0);
     expect(
-      actionBarFrame.getBoundingClientRect().top - reactionSummary.getBoundingClientRect().bottom,
+      topDivider.getBoundingClientRect().top - reactionSummary.getBoundingClientRect().bottom,
     ).toBeCloseTo(4, 0);
     expect(actionBarFrame.contains(reactionSummary)).toBe(false);
-    expect(getComputedStyle(actionBarFrame).borderTopWidth).toBe('1px');
-    expect(getComputedStyle(actionBarFrame).borderBottomWidth).toBe('1px');
+    expect(topDivider.getBoundingClientRect().height).toBe(1);
+    expect(bottomDivider.getBoundingClientRect().height).toBe(1);
     expect(getComputedStyle(actionBarFrame).paddingTop).toBe('12px');
     expect(getComputedStyle(actionBarFrame).paddingBottom).toBe('12px');
   },
@@ -6131,7 +6131,9 @@ export const ReplyThreadPresentation: Story = {
       for (const connector of within(row).queryAllByTestId(/^post-thread-connector-/)) {
         expect(connector.getBoundingClientRect().right).toBeLessThan(dividerBounds.left);
       }
-      expect(window.getComputedStyle(divider).backgroundColor).toBe('rgb(236, 236, 240)');
+      expect(window.getComputedStyle(divider.firstElementChild!).backgroundColor).toBe(
+        'rgb(236, 236, 240)',
+      );
     });
     const currentRow = canvas.getByTestId('post-thread-current-thread-current');
     const currentEngagement = within(currentRow).getByTestId('post-layout-engagement');
@@ -6144,11 +6146,15 @@ export const ReplyThreadPresentation: Story = {
     expect(window.getComputedStyle(currentRow).borderBottomWidth).toBe('0px');
     expect(within(currentRow).queryByRole('button', { name: /반응 \d+개/ })).toBeNull();
     expect(
-      currentActionBarFrame.getBoundingClientRect().top -
+      (currentActionBarFrame.previousElementSibling as HTMLElement).getBoundingClientRect().top -
         currentMetadata.getBoundingClientRect().bottom,
     ).toBeCloseTo(8, 0);
-    expect(window.getComputedStyle(currentActionBarFrame).borderTopWidth).toBe('1px');
-    expect(window.getComputedStyle(currentActionBarFrame).borderBottomWidth).toBe('1px');
+    expect(
+      (currentActionBarFrame.previousElementSibling as HTMLElement).getBoundingClientRect().height,
+    ).toBe(1);
+    expect(
+      (currentActionBarFrame.nextElementSibling as HTMLElement).getBoundingClientRect().height,
+    ).toBe(1);
     for (const rowId of [
       'post-thread-item-thread-root',
       'post-thread-item-thread-child',
@@ -6333,11 +6339,15 @@ export const PostDetailThreadRoute: Story = {
     expect(currentEngagement.getBoundingClientRect().left).toBeCloseTo(currentBodyBounds.left, 0);
     expect(currentEngagement.getBoundingClientRect().right).toBeCloseTo(currentBodyBounds.right, 0);
     const currentActionBarFrame = currentActionBar.parentElement!;
-    expect(window.getComputedStyle(currentActionBarFrame).borderTopWidth).toBe('1px');
-    expect(window.getComputedStyle(currentActionBarFrame).borderBottomWidth).toBe('1px');
+    expect(
+      (currentActionBarFrame.previousElementSibling as HTMLElement).getBoundingClientRect().height,
+    ).toBe(1);
+    expect(
+      (currentActionBarFrame.nextElementSibling as HTMLElement).getBoundingClientRect().height,
+    ).toBe(1);
     expect(currentAvatarBounds.top - currentRow.getBoundingClientRect().top).toBeCloseTo(16, 0);
     expect(
-      currentActionBarFrame.getBoundingClientRect().top -
+      (currentActionBarFrame.previousElementSibling as HTMLElement).getBoundingClientRect().top -
         reactionButton.getBoundingClientRect().bottom,
     ).toBeCloseTo(4, 0);
     expect(
@@ -7043,7 +7053,7 @@ export const PostDetailThreadReplyOwnerIntegration: Story = {
     expect(canvas.queryByRole('textbox', { name: '답글 본문' })).toBeNull();
     expect(within(currentRow).queryByRole('button', { name: /반응 \d+개/ })).toBeNull();
     expect(
-      currentActionBarFrame.getBoundingClientRect().top -
+      (currentActionBarFrame.previousElementSibling as HTMLElement).getBoundingClientRect().top -
         currentMetadata.getBoundingClientRect().bottom,
     ).toBeCloseTo(8, 0);
     expect(

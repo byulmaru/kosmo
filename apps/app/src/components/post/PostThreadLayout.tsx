@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { useTheme } from '@/theme/ThemeProvider';
+import { Separator } from '@/components/ui/Separator';
 import { spacing } from '@/theme/tokens';
 import { postListMetrics } from './postListMetrics';
 import { PostThreadConnector } from './PostThreadConnector';
@@ -44,7 +44,6 @@ export function PostThreadLayout<TPost>({
   presentation,
   renderPost,
 }: PostThreadLayoutProps<TPost>): React.ReactElement {
-  const theme = useTheme();
   const metrics = postListMetrics[presentation];
   const rows = [
     ...ancestors.map((item) => ({ item, role: 'ancestor' as const })),
@@ -95,10 +94,9 @@ export function PostThreadLayout<TPost>({
           renderedPost
         )}
         {index < rows.length - 1 && role !== 'current' ? (
-          <View
-            style={[styles.divider, { backgroundColor: theme.borderSubtle }]}
-            testID={`post-thread-divider-${item.id}`}
-          />
+          <View style={styles.divider} testID={`post-thread-divider-${item.id}`}>
+            <Separator />
+          </View>
         ) : null}
       </View>
     );
@@ -126,7 +124,6 @@ const styles = StyleSheet.create({
     paddingTop: spacing.lg,
   },
   divider: {
-    height: 1,
     marginLeft: spacing.xxl * 2,
     marginRight: spacing.sm,
   },

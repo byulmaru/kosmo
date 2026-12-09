@@ -1,5 +1,6 @@
 import { ContentReportTargetType } from '@kosmo/core/enums';
 import { useContext, useId } from 'react';
+import { View } from 'react-native';
 import { graphql, useFragment } from 'react-relay';
 import {
   getContentReportBlockProfile,
@@ -8,6 +9,7 @@ import {
 import { ProfileMoreMenu } from '@/components/profile/ProfileMoreMenu';
 import { ProfileMuteAction } from '@/components/profile/ProfileMuteAction';
 import { PostReactionSummary } from '@/components/reaction/PostReactionSummary';
+import { Separator } from '@/components/ui/Separator';
 import { useSession } from '@/session/SessionProvider';
 import { usePostActionAuthentication } from './PostActionAuthentication';
 import { isRepostTargetEligible } from './postActionAvailability';
@@ -26,6 +28,8 @@ import type { PostActionSurface_post$key } from './__generated__/PostActionSurfa
 import type { MoreActionConfig, PostActionBarProps } from './PostActionBar';
 
 type Props = Readonly<{
+  // 상세 화면처럼 액션 바를 위아래 구분선으로 가를 때 켠다.
+  actionBarDivided?: boolean;
   actionBarStyle?: StyleProp<ViewStyle>;
   onActionBarBackgroundPress?: () => void;
   onDeleted?: () => void;
@@ -61,6 +65,7 @@ const postActionSurfaceFragment = graphql`
 `;
 
 export function PostActionSurface({
+  actionBarDivided = false,
   actionBarStyle,
   onActionBarBackgroundPress,
   onDeleted,
@@ -111,29 +116,40 @@ export function PostActionSurface({
     authentication.selectedProfileId !== target.profile.id &&
     target.profile.displayName != null;
 
-  const renderActions = (more?: MoreActionConfig) => (
-    <PostActionBackgroundPressContext.Provider value={onActionBarBackgroundPress}>
-      <PostActionBackground style={actionBarStyle}>
-        <PostActionBar
-          execution={authentication.execution}
-          more={more}
-          moreItems={moreItems}
-          morePending={profilePinAction.pending || pinOrderMenu?.pending}
-          moreSheetIconSize={profilePinAction.item ? 24 : undefined}
-          onMoreTriggerReady={profilePinAction.onMoreTriggerReady}
-          onBookmarkError={onBookmarkError}
-          onDeleted={onDeleted}
-          onEdit={editBinding?.profile ? () => editBinding.onPress() : undefined}
-          onRepostError={onRepostError}
-          onResolutionRequired={authentication.resolve}
-          post={target.actionBar}
-          reactionController={reactionController}
-          reply={reply}
-          repostExecution={repostAuthentication.execution}
-        />
-      </PostActionBackground>
-    </PostActionBackgroundPressContext.Provider>
-  );
+  const renderActions = (more?: MoreActionConfig) => {
+    const bar = (
+      <PostActionBackgroundPressContext.Provider value={onActionBarBackgroundPress}>
+        <PostActionBackground style={actionBarStyle}>
+          <PostActionBar
+            execution={authentication.execution}
+            more={more}
+            moreItems={moreItems}
+            morePending={profilePinAction.pending || pinOrderMenu?.pending}
+            moreSheetIconSize={profilePinAction.item ? 24 : undefined}
+            onMoreTriggerReady={profilePinAction.onMoreTriggerReady}
+            onBookmarkError={onBookmarkError}
+            onDeleted={onDeleted}
+            onEdit={editBinding?.profile ? () => editBinding.onPress() : undefined}
+            onRepostError={onRepostError}
+            onResolutionRequired={authentication.resolve}
+            post={target.actionBar}
+            reactionController={reactionController}
+            reply={reply}
+            repostExecution={repostAuthentication.execution}
+          />
+        </PostActionBackground>
+      </PostActionBackgroundPressContext.Provider>
+    );
+    return actionBarDivided ? (
+      <View style={{ width: '100%' }}>
+        <Separator />
+        {bar}
+        <Separator />
+      </View>
+    ) : (
+      bar
+    );
+  };
 
   return (
     <>

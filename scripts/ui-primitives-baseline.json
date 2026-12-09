@@ -1,12 +1,6 @@
 {
   "version": 1,
   "files": {
-    "apps/app/src/app/(tabs)/(post)/[profileHandle]/[postId].tsx": {
-      "raw-icon": 1
-    },
-    "apps/app/src/app/(tabs)/(profile)/hashtags/[hashtagId]/posts.tsx": {
-      "raw-icon": 1
-    },
     "apps/app/src/components/post/ComposerMediaEditor.tsx": {
       "visual-style": 66,
       "raw-primitive": 30,
@@ -49,21 +43,6 @@
       "raw-primitive": 4,
       "visual-style": 10
     },
-    "apps/app/src/components/post/PostDetailThread.tsx": {
-      "raw-primitive": 3
-    },
-    "apps/app/src/components/post/PostLayout.tsx": {
-      "visual-style": 14,
-      "raw-primitive": 6
-    },
-    "apps/app/src/components/post/PostList.tsx": {
-      "visual-style": 4
-    },
-    "apps/app/src/components/post/PostListItem.tsx": {
-      "visual-style": 15,
-      "raw-icon": 2,
-      "raw-primitive": 8
-    },
     "apps/app/src/components/post/PostMediaViewer.tsx": {
       "raw-primitive": 5,
       "raw-icon": 1,
@@ -73,17 +52,6 @@
       "raw-primitive": 8,
       "raw-icon": 4,
       "visual-style": 17
-    },
-    "apps/app/src/components/post/PostRequestCard.tsx": {
-      "visual-style": 11,
-      "raw-primitive": 7
-    },
-    "apps/app/src/components/post/PostSourcePresentationView.tsx": {
-      "visual-style": 5,
-      "raw-primitive": 3
-    },
-    "apps/app/src/components/post/PostThreadLayout.tsx": {
-      "visual-style": 1
     },
     "apps/app/src/components/post/ReplyComposerSurface.tsx": {
       "raw-primitive": 2,

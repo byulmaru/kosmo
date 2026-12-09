@@ -6,10 +6,10 @@ import { PageHeader } from '@/components/PageHeader';
 import { PostList } from '@/components/post/PostList';
 import { RouteBoundary, useRouteBoundary } from '@/components/RouteBoundary';
 import { MobileWebRouteMenu } from '@/components/shell/MobileWebRouteMenu';
+import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { StateView } from '@/components/ui/StateView';
 import { withActorRoute } from '@/relay/ActorRouteBoundary';
-import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
 import type { ReactNode } from 'react';
 import type { HashtagPostsPageQuery } from './__generated__/HashtagPostsPageQuery.graphql';
@@ -51,7 +51,6 @@ function HashtagPostsScreenContent({ active }: { active: boolean }) {
   }>();
   const hashtagId = typeof rawHashtagId === 'string' && rawHashtagId ? rawHashtagId : null;
   const router = useRouter();
-  const theme = useTheme();
   const backButton = (
     <IconButton
       accessibilityLabel="뒤로 가기"
@@ -59,7 +58,7 @@ function HashtagPostsScreenContent({ active }: { active: boolean }) {
       style={styles.back}
       size={44}
     >
-      <ArrowLeftIcon color={theme.foregroundPrimary} size={20} />
+      <Icon icon={ArrowLeftIcon} size={20} />
     </IconButton>
   );
 

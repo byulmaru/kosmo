@@ -90,7 +90,7 @@ export const Tones: Story = {
           ))}
         </Row>
       </Section>
-      <Section title="Hover overlay">
+      <Section title="Hover and pressed overlay">
         <Row>
           <View style={{ ...sample, minHeight: 56, position: 'relative' }}>
             <SampleText label="hover 덮개 아래" />
@@ -98,6 +98,14 @@ export const Tones: Story = {
               pointerEvents="none"
               style={{ bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 }}
               tone="hover"
+            />
+          </View>
+          <View style={{ ...sample, minHeight: 56, position: 'relative' }}>
+            <SampleText label="pressedSubtle 덮개 아래" />
+            <Surface
+              pointerEvents="none"
+              style={{ bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 }}
+              tone="pressedSubtle"
             />
           </View>
         </Row>

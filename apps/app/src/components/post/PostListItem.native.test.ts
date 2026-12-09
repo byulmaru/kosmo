@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { after, afterEach, before, mock, test } from 'node:test';
 import { act, createElement, Fragment } from 'react';
+import { colors, elevations } from '@/theme/tokens';
 import type { TestContext } from 'node:test';
 import type { ComponentType, ReactNode } from 'react';
 import type { ActionMenu as ActionMenuExport } from '../ui/ActionMenu';
@@ -77,43 +78,13 @@ mockModule('react-relay', {
   useFragment: (_fragment: unknown, key: unknown) => key,
 });
 
-const theme = {
-  backgroundCanvas: 'canvas',
-  backgroundElevated: 'elevated',
-  borderDefault: 'border-default',
-  borderSubtle: 'border-subtle',
-  borderStrong: 'border-strong',
-  danger: 'danger',
-  feedbackDangerOnSubtle: 'danger-on-subtle',
-  feedbackDangerText: 'danger-text',
-  foregroundPrimary: 'foreground-primary',
-  overlayScrim: 'scrim',
-  stateHover: 'hover',
-  statePressed: 'pressed',
-  statePressedSubtle: pressedColor,
-  textSecondary: 'text-secondary',
-};
+const theme = { ...colors.light, statePressedSubtle: pressedColor };
 
 mockModule('@/theme/ThemeProvider', {
-  useElevation: () => ({ floating: { boxShadow: 'none' }, overlay: {} }),
+  useElevation: () => elevations.light,
   useReducedMotion: () => true,
   useTheme: () => theme,
-});
-mockModule('@/theme/tokens', {
-  borderWidths: { 1: 1 },
-  fontFamilies: { content: 'content', ui: 'ui' },
-  iconSizes: { 18: 18, 20: 20 },
-  layoutRecipes: { actionMenuSurface: {} },
-  motion: {
-    duration: { fast: 0, standard: 0 },
-    easingPoints: { exit: [0, 0, 1, 1], standard: [0, 0, 1, 1] },
-  },
-  radii: { full: 999, md: 8, sm: 4 },
-  radius: { 12: 12, 16: 16, full: 999 },
-  space: { 4: 4, 8: 8, 12: 12, 16: 16 },
-  spacing: { lg: 16, md: 12, sm: 8, xs: 4, xxxl: 24 },
-  textStyles: { uiCopyM: {}, uiCopyS: {}, uiHeadingS: {}, uiLabelL: {} },
-  typography: { md: { fontSize: 16 }, sm: {} },
+  useThemeMode: () => 'light',
 });
 
 mockModule('@/theme/useOverlayMotion', {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { graphql, usePaginationFragment } from 'react-relay';
 import { useAutomaticPagination } from '@/components/pagination/useAutomaticPagination';
@@ -8,6 +8,7 @@ import { PostComposerCoordinatorProvider } from '@/components/post/PostComposerC
 import { PostLayout } from '@/components/post/PostLayout';
 import { PostListItem } from '@/components/post/PostListItem';
 import { Button } from '@/components/ui/Button';
+import { Text } from '@/components/ui/Text';
 import { getShellLayout } from '../shell/shellLayout';
 import { PostThreadLayout } from './PostThreadLayout';
 import type { PropsWithChildren, ReactNode, RefObject } from 'react';
@@ -457,11 +458,13 @@ function PostDetailThreadContent({
         )}
       />
       {isLoadingNext ? (
-        <Text accessibilityLiveRegion="polite">답글을 더 불러오는 중입니다.</Text>
+        <Text accessibilityLiveRegion="polite" variant="copyM">
+          답글을 더 불러오는 중입니다.
+        </Text>
       ) : loadError ? (
         <View accessibilityRole="alert">
-          <Text>답글을 더 불러오지 못했어요</Text>
-          <Text>이미 불러온 답글은 그대로 유지돼요.</Text>
+          <Text variant="copyM">답글을 더 불러오지 못했어요</Text>
+          <Text variant="copyM">이미 불러온 답글은 그대로 유지돼요.</Text>
           <Button onPress={loadNextPage} style={styles.retryButton} tone="secondary">
             답글 다시 불러오기
           </Button>

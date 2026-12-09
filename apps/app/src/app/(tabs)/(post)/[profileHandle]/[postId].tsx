@@ -1,5 +1,5 @@
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
-import { ChevronLeftIcon } from 'lucide-react-native';
+import { ArrowLeftIcon } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, useWindowDimensions } from 'react-native';
 import { graphql, useLazyLoadQuery } from 'react-relay';
@@ -10,11 +10,11 @@ import { RouteBoundary, useRouteBoundary } from '@/components/RouteBoundary';
 import { NavigationDrawerTrigger } from '@/components/shell/NavigationDrawerTrigger';
 import { usePrimaryNavigationScroll } from '@/components/shell/PrimaryNavigationScrollContext';
 import { getShellLayout } from '@/components/shell/shellLayout';
+import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { StateView } from '@/components/ui/StateView';
 import { withActorRoute } from '@/relay/ActorRouteBoundary';
 import { useSession } from '@/session/SessionProvider';
-import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
 import type { Href } from 'expo-router';
 import type { ReactNode } from 'react';
@@ -100,7 +100,6 @@ function PostDetailHeader() {
   const { status } = useSession();
   const { width } = useWindowDimensions();
   const mobileWeb = Platform.OS === 'web' && getShellLayout(true, width) === 'mobile';
-  const theme = useTheme();
   const router = useRouter();
 
   return (
@@ -115,7 +114,7 @@ function PostDetailHeader() {
             style={mobileWeb ? undefined : styles.back}
             size={44}
           >
-            <ChevronLeftIcon color={theme.text} size={20} />
+            <Icon icon={ArrowLeftIcon} size={20} />
           </IconButton>
         )
       }
