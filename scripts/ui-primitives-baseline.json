@@ -1,24 +1,9 @@
 {
   "version": 1,
   "files": {
-    "apps/app/src/components/post/ComposerMediaEditor.tsx": {
-      "visual-style": 66,
-      "raw-primitive": 30,
-      "raw-icon": 6
-    },
     "apps/app/src/components/post/PostActionControl.tsx": {
       "raw-primitive": 2,
       "visual-style": 8
-    },
-    "apps/app/src/components/post/PostComposerMediaControls.tsx": {
-      "raw-icon": 3,
-      "raw-primitive": 3,
-      "visual-style": 8
-    },
-    "apps/app/src/components/post/PostComposerMediaItemsTarget.tsx": {
-      "visual-style": 15,
-      "raw-primitive": 4,
-      "raw-icon": 6
     },
     "apps/app/src/components/post/PostMediaViewer.tsx": {
       "raw-primitive": 5,

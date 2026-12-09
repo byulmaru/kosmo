@@ -411,7 +411,7 @@ function InteractiveComposer({
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [editor, setEditor] = useState<{
     key: string;
-    mobileState: ComposerMediaEditorMobileState;
+    mobileState: ComposerMediaEditorMobileState | 'altKeyboard';
     tool: ComposerMediaEditorTool;
   } | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -598,64 +598,61 @@ function InteractiveComposer({
   if (mobile && editor) {
     return (
       <View style={{ height: '100dvh' as never, width: '100%' }}>
-        <ComposerMediaEditor
-          media={items.filter((item) => item.state === 'ready')}
-          mobileState={editor.mobileState}
-          onApplyAiProhibitFilterChange={(key, value) => {
-            setItems((current) =>
-              current.map((item) =>
-                item.key === key ? { ...item, applyAiProhibitFilter: value } : item,
-              ),
-            );
-          }}
-          onRightsChange={(key, rights) =>
-            setItems((current) =>
-              current.map((item) =>
-                item.key === key ? { ...item, rights: rights ? { ...rights } : undefined } : item,
-              ),
-            )
-          }
-          onAltTextChange={(key, altText) => {
-            setItems((current) =>
-              current.map((item) => (item.key === key ? { ...item, altText } : item)),
-            );
-          }}
-          onBack={() => setEditor(null)}
-          onClose={() => setEditor(null)}
-          onDone={() => setEditor(null)}
-          onPreviewPress={
-            editor.mobileState === 'altKeyboard'
-              ? () =>
-                  setEditor((current) =>
-                    current ? { ...current, mobileState: 'default' } : current,
-                  )
-              : undefined
-          }
-          onSelectMedia={(key) => setEditor((current) => (current ? { ...current, key } : current))}
-          onSensitiveMediaChange={changeSensitiveMedia}
-          onToolChange={(tool) =>
-            setEditor((current) => {
-              if (!current) {
-                return current;
-              }
-              return {
-                ...current,
-                mobileState:
-                  tool === 'alt'
-                    ? current.mobileState === 'altKeyboard'
-                      ? 'default'
-                      : 'altKeyboard'
-                    : tool,
-                tool,
-              };
-            })
-          }
-          presentation="mobile"
-          selectedKey={editor.key}
-          sensitiveMedia={sensitiveMedia}
-          showImageEditPreview={false}
-          tool={editor.tool}
-        />
+        <View style={styles.mobileKeyboardShell}>
+          <ComposerMediaEditor
+            media={items.filter((item) => item.state === 'ready')}
+            mobileState={editor.mobileState === 'altKeyboard' ? 'alt' : editor.mobileState}
+            onApplyAiProhibitFilterChange={(key, value) => {
+              setItems((current) =>
+                current.map((item) =>
+                  item.key === key ? { ...item, applyAiProhibitFilter: value } : item,
+                ),
+              );
+            }}
+            onRightsChange={(key, rights) =>
+              setItems((current) =>
+                current.map((item) =>
+                  item.key === key ? { ...item, rights: rights ? { ...rights } : undefined } : item,
+                ),
+              )
+            }
+            onAltTextChange={(key, altText) => {
+              setItems((current) =>
+                current.map((item) => (item.key === key ? { ...item, altText } : item)),
+              );
+            }}
+            onBack={() => setEditor(null)}
+            onClose={() => setEditor(null)}
+            onDone={() => setEditor(null)}
+            onSelectMedia={(key) =>
+              setEditor((current) => (current ? { ...current, key } : current))
+            }
+            onSensitiveMediaChange={changeSensitiveMedia}
+            onToolChange={(tool) =>
+              setEditor((current) => {
+                if (!current) {
+                  return current;
+                }
+                return {
+                  ...current,
+                  mobileState:
+                    tool === 'alt'
+                      ? current.mobileState === 'altKeyboard'
+                        ? 'default'
+                        : 'altKeyboard'
+                      : tool,
+                  tool,
+                };
+              })
+            }
+            presentation="mobile"
+            selectedKey={editor.key}
+            sensitiveMedia={sensitiveMedia}
+            showImageEditPreview={false}
+            tool={editor.tool}
+          />
+        </View>
+        {editor.mobileState === 'altKeyboard' ? <StoryKeyboardPlaceholder /> : null}
       </View>
     );
   }
@@ -1234,9 +1231,9 @@ export const MobilePlaygroundContract: Story = {
 
     await userEvent.click(canvas.getByRole('button', { name: '첨부 이미지 1 편집' }));
     expect(canvas.getByRole('heading', { name: '미디어 편집' })).toBeVisible();
-    expect(canvas.getByTestId('mobile-composer-media-editor-keyboard')).toBeVisible();
-    await userEvent.click(canvas.getByRole('button', { name: '선택한 첨부 이미지 1 미리보기' }));
-    expect(canvas.queryByTestId('mobile-composer-media-editor-keyboard')).toBeNull();
+    expect(canvas.getByTestId('story-keyboard-placeholder')).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', { name: '대체 텍스트 편집' }));
+    expect(canvas.queryByTestId('story-keyboard-placeholder')).toBeNull();
     await userEvent.click(canvas.getByRole('button', { name: '완료' }));
     expect(canvas.getByRole('heading', { name: '글쓰기' })).toBeVisible();
   },
@@ -1270,7 +1267,7 @@ export const MobileRuntimeAltEditorContract: Story = {
       expect(canvas.getByRole('button', { name: '미디어 편집에서 뒤로' })).toHaveFocus(),
     );
     expect(canvas.getByRole('textbox', { name: '이미지 설명' })).toBeVisible();
-    expect(canvas.queryByTestId('mobile-composer-media-editor-keyboard')).toBeNull();
+    expect(canvas.queryByTestId('story-keyboard-placeholder')).toBeNull();
   },
 };
 

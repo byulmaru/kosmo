@@ -1,7 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { ImagePlusIcon, RefreshCwIcon, XIcon } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, StyleSheet, View } from 'react-native';
 import { graphql, useMutation } from 'react-relay';
 import { releaseImagePreview, uploadImage } from '@/components/media/imageUpload';
 import {
@@ -10,13 +10,16 @@ import {
   formatImageUploadRetryLabel,
   ImageUploadGraphQLError,
 } from '@/components/media/imageUploadErrors';
+import { Icon } from '@/components/ui/Icon';
 import { getIconButtonHitSlop, IconButton } from '@/components/ui/IconButton';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
+import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Surface } from '@/components/ui/Surface';
 import { Switch } from '@/components/ui/Switch';
+import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
 import { useToast } from '@/components/ui/ToastProvider';
-import { useTheme } from '@/theme/ThemeProvider';
-import { colors, fontFamilies, layoutRecipes, radii, spacing, typography } from '@/theme/tokens';
+import { colors, layoutRecipes, spacing } from '@/theme/tokens';
 import {
   createClipboardMediaAsset,
   getClipboardImageFiles,
@@ -146,7 +149,6 @@ export function PostComposerMediaControls({
   readonly onValueChange: (value: PostComposerMediaValue) => void;
   readonly render?: (props: PostComposerMediaControlsRenderProps) => ReactNode;
 }) {
-  const theme = useTheme();
   const { showToast } = useToast();
   const [media, setMedia] = useState<ComposerMediaItem[]>(() =>
     (initialExistingMedia ?? []).map((item) => ({
@@ -544,7 +546,7 @@ export function PostComposerMediaControls({
             size={mediaAddVisualSize}
             style={styles.addMediaTarget}
           >
-            <ImagePlusIcon color={theme.primary} size={24} />
+            <Icon icon={ImagePlusIcon} size={24} />
           </IconButton>
         ) : null}
         {actions}
@@ -570,8 +572,6 @@ export function PostComposerMediaItems({
   readonly onSensitiveMediaChange: (value: boolean) => void;
   readonly sensitiveMedia: boolean;
 }) {
-  const theme = useTheme();
-
   return (
     <View style={styles.mediaSection}>
       {media.map((item, index) => {
@@ -589,7 +589,7 @@ export function PostComposerMediaItems({
             key={item.key}
             style={styles.mediaItem}
           >
-            <View style={styles.mediaPreviewContainer}>
+            <Surface radius={8} style={styles.mediaPreviewContainer}>
               <Image
                 accessibilityIgnoresInvertColors
                 accessibilityLabel={`첨부 이미지 ${index + 1} 미리보기`}
@@ -600,27 +600,29 @@ export function PostComposerMediaItems({
               />
               {item.state !== 'ready' ? (
                 <>
-                  <View style={[StyleSheet.absoluteFill, styles.mediaOverlayBackdrop]} />
+                  <Surface style={styles.fill} tone="scrim" />
                   {item.state === 'uploading' ? (
-                    <View style={[StyleSheet.absoluteFill, styles.mediaOverlay]}>
+                    <View style={[styles.fill, styles.mediaOverlay]}>
                       <LoadingIndicator
                         accessibilityLabel={`첨부 이미지 ${index + 1} 업로드 중`}
                         color={colors.light.fixedWhite}
                       />
                     </View>
                   ) : (
-                    <Pressable
+                    <PressableSurface
                       accessibilityLabel={
                         item.requiresReselection
                           ? `첨부 이미지 ${index + 1} 다시 선택`
                           : formatImageUploadRetryLabel(`${index + 1}번째 이미지`)
                       }
                       accessibilityRole="button"
+                      feedback="none"
+                      focusIndicator="inset"
                       onPress={() => onRetry(item)}
-                      style={[StyleSheet.absoluteFill, styles.mediaOverlay]}
+                      style={[styles.fill, styles.mediaOverlay]}
                     >
-                      <RefreshCwIcon color={colors.light.fixedWhite} size={24} />
-                    </Pressable>
+                      <Icon icon={RefreshCwIcon} size={24} tone="onMedia" />
+                    </PressableSurface>
                   )}
                 </>
               ) : null}
@@ -632,9 +634,9 @@ export function PostComposerMediaItems({
                 style={styles.mediaRemoveTarget}
                 tone="scrim"
               >
-                <XIcon color={colors.light.fixedWhite} size={18} />
+                <Icon icon={XIcon} size={18} />
               </IconButton>
-            </View>
+            </Surface>
             {item.kind !== 'existing' && (item.state === 'ready' || item.requiresReselection) ? (
               <View style={styles.mediaItemBody}>
                 <TextField
@@ -652,8 +654,8 @@ export function PostComposerMediaItems({
       {media.length > 0 ? (
         <View style={styles.sensitiveMedia}>
           <View style={styles.sensitiveMediaCopy}>
-            <Text style={[styles.sensitiveMediaLabel, { color: theme.text }]}>민감한 이미지</Text>
-            <Text style={[styles.sensitiveMediaDescription, { color: theme.textSecondary }]}>
+            <Text variant="labelM">민감한 이미지</Text>
+            <Text tone="secondary" variant="copyS">
               이미지를 기본적으로 가려서 표시합니다.
             </Text>
           </View>
@@ -670,6 +672,7 @@ export function PostComposerMediaItems({
 }
 
 const styles = StyleSheet.create({
+  fill: { bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 },
   mediaSection: { gap: spacing.md },
   footer: {
     alignItems: 'center',
@@ -680,14 +683,12 @@ const styles = StyleSheet.create({
   addMediaTarget: { height: mediaAddVisualSize, width: mediaAddVisualSize },
   mediaItem: { alignItems: 'flex-start', flexDirection: 'row', gap: spacing.md },
   mediaPreviewContainer: {
-    borderRadius: radii.sm,
     height: 96,
     overflow: 'hidden',
     position: 'relative',
     width: 96,
   },
   mediaPreview: { height: 96, width: 96 },
-  mediaOverlayBackdrop: { backgroundColor: colors.light.fixedBlack, opacity: 0.58 },
   mediaOverlay: { alignItems: 'center', justifyContent: 'center' },
   mediaRemoveTarget: {
     position: 'absolute',
@@ -703,6 +704,4 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   sensitiveMediaCopy: { ...layoutRecipes.labelSupportStack, flex: 1 },
-  sensitiveMediaLabel: { fontFamily: fontFamilies.ui, fontWeight: '700', ...typography.sm },
-  sensitiveMediaDescription: { fontFamily: fontFamilies.ui, ...typography.xsm },
 });
