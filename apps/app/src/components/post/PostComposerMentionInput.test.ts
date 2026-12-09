@@ -684,6 +684,9 @@ test('native visibility picker opens a sheet, applies the chosen option and clos
     );
     assert.ok(options.every((option) => option.label && option.description));
     assert.equal(sheet().findByType('RadioGroup' as never).props.value, 'UNLISTED');
+    const list = sheet().findByType('ScrollView' as never);
+    assert.equal(list.props.style.flexShrink, 1);
+    assert.equal(list.findAllByType('RadioGroup' as never).length, 1);
 
     await act(async () =>
       sheet()

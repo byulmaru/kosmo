@@ -1295,27 +1295,30 @@ function VisibilitySheet({
         <Text accessibilityRole="header" style={styles.visibilitySheetTitle} variant="headingS">
           공개 범위
         </Text>
-        <RadioGroup
-          accessibilityLabel="공개 범위 선택"
-          disabled={!open}
-          value={value}
-          onChange={(next) => {
-            if (open) {
-              onChange(next);
-            }
-          }}
-        >
-          {visibilityOptions.map((option) => (
-            <RadioOption
-              key={option.value}
-              option={{
-                description: option.description,
-                label: option.label,
-                value: option.value,
-              }}
-            />
-          ))}
-        </RadioGroup>
+        {/* 시트 높이가 화면으로 제한되므로 큰 글자 크기에서도 아래 항목에 닿도록 목록만 스크롤한다. */}
+        <ScrollView style={styles.visibilitySheetList}>
+          <RadioGroup
+            accessibilityLabel="공개 범위 선택"
+            disabled={!open}
+            value={value}
+            onChange={(next) => {
+              if (open) {
+                onChange(next);
+              }
+            }}
+          >
+            {visibilityOptions.map((option) => (
+              <RadioOption
+                key={option.value}
+                option={{
+                  description: option.description,
+                  label: option.label,
+                  value: option.value,
+                }}
+              />
+            ))}
+          </RadioGroup>
+        </ScrollView>
       </BottomSheetSurface>
     </ModalOverlay>
   );
@@ -1497,6 +1500,7 @@ const styles = StyleSheet.create({
   visibilityControl: { position: 'relative', zIndex: 12 },
   visibilityMenu: { overflow: 'hidden' },
   visibilityOptionIcon: { marginRight: space[8] },
+  visibilitySheetList: { flexShrink: 1 },
   visibilitySheetTitle: { paddingBottom: space[8], paddingHorizontal: space[16] },
   webOverlay: { maxHeight: 'calc(100dvh - 160px)' as never },
   visibilityTrigger: {
