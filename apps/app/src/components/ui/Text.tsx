@@ -16,7 +16,8 @@ export type TextVariant =
   | 'labelL'
   | 'labelM'
   | 'labelS'
-  | 'contentM';
+  | 'contentM'
+  | 'contentL';
 
 export type TextTone =
   | 'default'
@@ -25,7 +26,8 @@ export type TextTone =
   | 'disabled'
   | 'inverse'
   | 'danger'
-  | 'link';
+  | 'link'
+  | 'onMedia';
 
 const variantStyles = {
   headingM: textStyles.uiHeadingM,
@@ -37,6 +39,7 @@ const variantStyles = {
   labelM: textStyles.uiLabelM,
   labelS: textStyles.uiLabelS,
   contentM: textStyles.contentM,
+  contentL: textStyles.contentL,
 } as const satisfies Record<TextVariant, TextStyle>;
 
 const toneColorKeys = {
@@ -47,6 +50,7 @@ const toneColorKeys = {
   inverse: 'foregroundInverse',
   danger: 'feedbackDangerText',
   link: 'actionLinkBase',
+  onMedia: 'fixedWhite',
 } as const satisfies Record<TextTone, keyof ThemeColors>;
 
 // link 색은 TextLink의 hover, pressed 색으로 바뀌므로 밑줄만 공유한다. 두 곳이 따로 밑줄을 주면

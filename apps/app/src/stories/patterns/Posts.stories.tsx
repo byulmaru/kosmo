@@ -6378,9 +6378,6 @@ export const PostDetailThreadRoute: Story = {
         before: Math.round(
           avatar!.getBoundingClientRect().top - before.getBoundingClientRect().bottom,
         ),
-        rounded: [before, after].every(
-          (connector) => Number.parseFloat(window.getComputedStyle(connector).borderRadius) > 0,
-        ),
       };
     };
     const currentBefore = canvas.getByTestId(
@@ -6388,9 +6385,6 @@ export const PostDetailThreadRoute: Story = {
     );
     expect(Math.round(currentAvatarBounds.top - currentBefore.getBoundingClientRect().bottom)).toBe(
       4,
-    );
-    expect(Number.parseFloat(window.getComputedStyle(currentBefore).borderRadius)).toBeGreaterThan(
-      0,
     );
     expect(
       canvas.queryByTestId('post-thread-connector-route-current-route-child-after'),
@@ -6404,7 +6398,7 @@ export const PostDetailThreadRoute: Story = {
         'post-thread-connector-route-root-route-parent-before',
         'post-thread-connector-route-parent-route-current-after',
       ),
-    ).toEqual({ after: 4, before: 4, rounded: true });
+    ).toEqual({ after: 4, before: 4 });
     const descendantQuote = within(canvas.getByTestId('post-thread-item-route-reply-quote'));
     expect(descendantQuote.getAllByText('Source 본문')).toHaveLength(1);
     expect(descendantQuote.getAllByTestId('source-post-preview')).toHaveLength(1);
@@ -7463,10 +7457,14 @@ export const ContentWarningCardPressableFeedbackInteraction: Story = {
     const pointerUser = userEvent.setup();
 
     const restingCardColor = getComputedStyle(feedback).backgroundColor;
-    const restingWarningColor = getComputedStyle(warning).backgroundColor;
+    const warningFeedback = within(warning).getByTestId('post-content-warning-feedback');
+    const restingWarningFeedback = getComputedStyle(warningFeedback).backgroundColor;
 
     await pointerUser.hover(warning);
     await pointerUser.pointer({ keys: '[MouseLeft>]', target: warning });
+    await waitFor(() =>
+      expect(warningFeedback).toHaveStyle({ backgroundColor: colors.light.statePressed }),
+    );
     await waitFor(() => expect(feedback).toHaveStyle({ backgroundColor: colors.light.stateHover }));
     await pointerUser.pointer({ target: document.body });
     await pointerUser.pointer({ keys: '[/MouseLeft]', target: document.body });
@@ -7476,7 +7474,7 @@ export const ContentWarningCardPressableFeedbackInteraction: Story = {
     ).not.toBeInTheDocument();
     await waitFor(() => {
       expect(getComputedStyle(feedback).backgroundColor).toBe(restingCardColor);
-      expect(getComputedStyle(warning).backgroundColor).toBe(restingWarningColor);
+      expect(getComputedStyle(warningFeedback).backgroundColor).toBe(restingWarningFeedback);
     });
 
     await userEvent.hover(card);
@@ -7487,7 +7485,9 @@ export const ContentWarningCardPressableFeedbackInteraction: Story = {
     await waitFor(() => expect(getComputedStyle(feedback).backgroundColor).toBe(restingCardColor));
 
     await userEvent.hover(warning);
-    expect(getComputedStyle(warning).backgroundColor).not.toBe(restingWarningColor);
+    await waitFor(() =>
+      expect(warningFeedback).toHaveStyle({ backgroundColor: colors.light.stateHover }),
+    );
     await waitFor(() => expect(feedback).toHaveStyle({ backgroundColor: colors.light.stateHover }));
 
     await userEvent.unhover(warning);
@@ -7630,11 +7630,15 @@ export const ContentWarningQuoteIndependentLifecycleInteraction: Story = {
     expect(layoutSurface.queryByText(outerBody)).not.toBeInTheDocument();
     expect(layoutSurface.queryByText(sourceBody)).not.toBeInTheDocument();
 
-    const restingWarningColor = getComputedStyle(sourceWarningButton).backgroundColor;
+    const sourceWarningFeedback = within(sourceWarningButton).getByTestId(
+      'post-content-warning-feedback',
+    );
     expect(sourcePreviewLink).toBeVisible();
 
     await userEvent.hover(sourceWarningButton);
-    expect(getComputedStyle(sourceWarningButton).backgroundColor).not.toBe(restingWarningColor);
+    await waitFor(() =>
+      expect(sourceWarningFeedback).toHaveStyle({ backgroundColor: colors.light.stateHover }),
+    );
 
     await userEvent.unhover(sourceWarningButton);
 

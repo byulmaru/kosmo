@@ -306,6 +306,7 @@ const textStyle = (
 
 export const textStyles = {
   contentM: textStyle(fontFamilies.content, fontSizes[16], lineHeights.relaxed, fontWeights.normal),
+  contentL: textStyle(fontFamilies.content, fontSizes[20], lineHeights.relaxed, fontWeights.normal),
   uiCopyL: textStyle(fontFamilies.ui, fontSizes[16], lineHeights.relaxed, fontWeights.normal),
   uiCopyM: {
     ...textStyle(fontFamilies.ui, fontSizes[14], lineHeights.relaxed, fontWeights.normal),

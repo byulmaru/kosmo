@@ -1,8 +1,8 @@
-import { useState } from 'react';
-import { Image, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '@/theme/ThemeProvider';
-import { borderWidths, radius, space, textStyles } from '@/theme/tokens';
-import type { ViewStyle } from 'react-native';
+import { Image, Linking, StyleSheet, View } from 'react-native';
+import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Surface } from '@/components/ui/Surface';
+import { Text } from '@/components/ui/Text';
+import { space } from '@/theme/tokens';
 
 export type PostLinkPreviewData = Readonly<{
   description: string | null | undefined;
@@ -20,9 +20,6 @@ export function PostLinkPreviewCard({
   interactive?: boolean;
   preview: PostLinkPreviewData;
 }) {
-  const [focusVisible, setFocusVisible] = useState(false);
-  const web = Platform.OS === 'web';
-  const theme = useTheme();
   const hostname = new URL(preview.url).hostname;
   const imageWidth = preview.imageWidth;
   const imageHeight = preview.imageHeight;
@@ -38,28 +35,23 @@ export function PostLinkPreviewCard({
   );
   const copy = (
     <View style={[styles.copy, largeImage ? styles.largeCopy : undefined]}>
-      <Text numberOfLines={1} style={[textStyles.uiCopyS, { color: theme.foregroundSecondary }]}>
+      <Text numberOfLines={1} tone="secondary" variant="copyS">
         {hostname}
       </Text>
-      <Text numberOfLines={2} style={[textStyles.uiLabelM, { color: theme.foregroundPrimary }]}>
+      <Text numberOfLines={2} variant="labelM">
         {preview.title}
       </Text>
       {preview.description ? (
-        <Text numberOfLines={2} style={[textStyles.uiCopyM, { color: theme.foregroundSecondary }]}>
+        <Text numberOfLines={2} tone="secondary" variant="copyM">
           {preview.description}
         </Text>
       ) : null}
     </View>
   );
   const image = preview.imageUrl ? (
-    <Image
-      resizeMode="cover"
-      source={{ uri: preview.imageUrl }}
-      style={[
-        largeImage ? styles.largeImage : styles.image,
-        { backgroundColor: theme.backgroundElevated },
-      ]}
-    />
+    <Surface radius={8} style={largeImage ? styles.largeImage : styles.image} tone="elevated">
+      <Image resizeMode="cover" source={{ uri: preview.imageUrl }} style={styles.imageFill} />
+    </Surface>
   ) : null;
   const content = largeImage ? (
     <>
@@ -72,72 +64,57 @@ export function PostLinkPreviewCard({
       {image}
     </>
   );
-  const style = [
-    styles.card,
-    largeImage ? styles.largeCard : undefined,
-    { backgroundColor: theme.backgroundSurface, borderColor: theme.borderDefault },
-  ];
+  const style = [styles.card, largeImage ? styles.largeCard : undefined];
 
   if (!interactive) {
     return (
-      <View style={style} testID="post-link-preview-card">
+      <Surface
+        border="default"
+        padding={12}
+        radius={12}
+        style={style}
+        testID="post-link-preview-card"
+        tone="surface"
+      >
         {content}
-      </View>
+      </Surface>
     );
   }
 
   return (
-    <Pressable
+    <PressableSurface
       accessibilityLabel={`${preview.title}, ${hostname}`}
       accessibilityRole="link"
-      onBlur={() => setFocusVisible(false)}
-      onFocus={(event) => {
-        if (!web) {
-          return;
-        }
-        const target = event.currentTarget as unknown as {
-          matches?: (selector: string) => boolean;
-        };
-        setFocusVisible(Boolean(target.matches?.(':focus-visible')));
-      }}
+      background="surface"
+      border="default"
+      feedback="none"
       onPress={(event) => {
         event.preventDefault();
         event.stopPropagation();
         void Linking.openURL(preview.url);
       }}
-      onPointerDown={() => setFocusVisible(false)}
-      style={[
-        style,
-        web
-          ? ({
-              outlineColor: theme.stateFocusRing,
-              outlineOffset: 2,
-              outlineStyle: focusVisible ? 'solid' : 'none',
-              outlineWidth: focusVisible ? borderWidths[2] : borderWidths[0],
-            } as unknown as ViewStyle)
-          : undefined,
-      ]}
+      radius={12}
+      style={[styles.card, styles.interactivePadding, largeImage ? styles.largeCard : undefined]}
       testID="post-link-preview-card"
     >
       {content}
-    </Pressable>
+    </PressableSurface>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
     alignItems: 'center',
-    borderRadius: radius[12],
-    borderWidth: borderWidths[1],
     flexDirection: 'row',
     gap: space[12],
     minWidth: 0,
-    padding: space[12],
     width: '100%',
   },
+  interactivePadding: { padding: space[12] },
   copy: { flex: 1, gap: space[4], minWidth: 0 },
-  image: { borderRadius: radius[8], flexShrink: 0, height: 96, width: 96 },
+  image: { flexShrink: 0, height: 96, overflow: 'hidden', width: 96 },
+  imageFill: { height: '100%', width: '100%' },
   largeCard: { alignItems: 'stretch', flexDirection: 'column' },
   largeCopy: { flex: 0 },
-  largeImage: { aspectRatio: 16 / 9, borderRadius: radius[8], width: '100%' },
+  largeImage: { aspectRatio: 16 / 9, overflow: 'hidden', width: '100%' },
 });

@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
+import { Button } from '@/components/ui/Button';
+import { PressableSurface } from '@/components/ui/PressableSurface';
 import { Skeleton } from '@/components/ui/StateView';
-import { useTheme } from '@/theme/ThemeProvider';
-import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
+import { Surface } from '@/components/ui/Surface';
+import { Text } from '@/components/ui/Text';
+import { radii, spacing } from '@/theme/tokens';
 import { MediaProtectionBadge } from './MediaProtectionBadge';
 import type { RefObject } from 'react';
 import type { GestureResponderEvent, ImageLoadEvent, View as NativeView } from 'react-native';
@@ -50,7 +53,6 @@ function PostMediaImageSource({
 }: PostMediaImageProps & {
   readonly triggerRef: RefObject<NativeView | null>;
 }) {
-  const theme = useTheme();
   const [aspectRatio, setAspectRatio] = useState<number | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const accessibilityLabel = item.altText?.trim() || `${index + 1}번째 첨부 이미지`;
@@ -89,45 +91,41 @@ function PostMediaImageSource({
 
   if (!item.url || status === 'error') {
     return (
-      <View
+      <Surface
         accessibilityLiveRegion="polite"
-        style={[
-          styles.fallback,
-          fill ? styles.fillFallback : null,
-          { backgroundColor: theme.surface, borderColor: theme.border },
-        ]}
+        border="default"
+        padding={fill ? 4 : 16}
+        radius={12}
+        style={[styles.fallback, fill ? styles.fillFallback : null]}
         testID={`post-media-error-${item.id}`}
+        tone="surface"
       >
         {canRetry ? (
-          <Pressable
+          <Button
             accessibilityLabel={`${accessibilityLabel} 다시 시도`}
-            accessibilityRole="button"
             onPress={() => setStatus('loading')}
-            style={({ pressed }) => [
-              styles.retryButton,
-              fill ? styles.fillRetryButton : null,
-              { borderColor: theme.border, opacity: pressed ? 0.7 : 1 },
-            ]}
+            shape="pill"
+            size="large"
+            style={fill ? styles.fillRetryButton : undefined}
+            tone="secondary"
           >
-            <Text style={[styles.retryButtonText, { color: theme.text }]}>다시 시도</Text>
-          </Pressable>
+            다시 시도
+          </Button>
         ) : (
-          <Text style={[styles.fallbackText, { color: theme.textSecondary }]}>
+          <Text style={styles.fallbackText} tone="secondary" variant="copyM">
             {accessibilityLabel}을 불러오지 못했습니다.
           </Text>
         )}
-      </View>
+      </Surface>
     );
   }
 
   const imageFrame = (
-    <View
-      style={[
-        styles.imageFrame,
-        fill ? styles.fillFrame : { aspectRatio: aspectRatio ?? 1 },
-        { backgroundColor: theme.surface },
-      ]}
+    <Surface
+      radius={12}
+      style={[styles.imageFrame, fill ? styles.fillFrame : { aspectRatio: aspectRatio ?? 1 }]}
       testID={`post-media-frame-${item.id}`}
+      tone="surface"
     >
       <Image
         accessible={!onOpen || !interactive}
@@ -154,7 +152,7 @@ function PostMediaImageSource({
           <MediaProtectionBadge />
         </View>
       ) : null}
-    </View>
+    </Surface>
   );
 
   if (!interactive || !onOpen) {
@@ -167,46 +165,35 @@ function PostMediaImageSource({
   };
 
   return (
-    <Pressable
+    <PressableSurface
       accessibilityLabel={`${imageAccessibilityLabel} 크게 보기`}
       accessibilityRole="button"
+      feedback="none"
       onPress={handleOpen}
+      radius={12}
       ref={triggerRef}
       style={fill ? styles.fillOpenTarget : styles.openTarget}
       testID={`post-media-open-${item.id}`}
     >
       {imageFrame}
-    </Pressable>
+    </PressableSurface>
   );
 }
 
 const styles = StyleSheet.create({
-  imageFrame: { borderRadius: radii.md, overflow: 'hidden', width: '100%' },
+  imageFrame: { overflow: 'hidden', width: '100%' },
   image: { height: '100%', width: '100%' },
-  openTarget: { borderRadius: radii.md, width: '100%' },
-  fillOpenTarget: { borderRadius: radii.md, height: '100%', width: '100%' },
+  openTarget: { width: '100%' },
+  fillOpenTarget: { height: '100%', width: '100%' },
   fallback: {
     alignItems: 'center',
-    borderRadius: radii.md,
-    borderWidth: 1,
     gap: spacing.sm,
     justifyContent: 'center',
     minHeight: 144,
-    padding: spacing.lg,
   },
-  fillFallback: { height: '100%', minHeight: 0, padding: spacing.xs, width: '100%' },
-  fallbackText: { fontFamily: fontFamilies.ui, textAlign: 'center', ...typography.sm },
+  fillFallback: { height: '100%', minHeight: 0, width: '100%' },
+  fallbackText: { textAlign: 'center' },
   fillFrame: { height: '100%', minHeight: 0, width: '100%' },
   protectionBadgePosition: { position: 'absolute', right: spacing.sm, top: spacing.sm, zIndex: 1 },
   fillRetryButton: { minWidth: 0, paddingHorizontal: spacing.xs, width: '100%' },
-  retryButton: {
-    alignItems: 'center',
-    borderRadius: radii.full,
-    borderWidth: 1,
-    justifyContent: 'center',
-    minHeight: 48,
-    minWidth: 112,
-    paddingHorizontal: spacing.lg,
-  },
-  retryButtonText: { fontFamily: fontFamilies.ui, fontWeight: '700', ...typography.sm },
 });

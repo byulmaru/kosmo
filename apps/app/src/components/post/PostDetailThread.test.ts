@@ -133,6 +133,9 @@ mock.module('@/components/shell/ShellChromeContext', {
   exports: { useShellChrome: () => (shellChromePresent ? {} : null) },
 } as unknown as Parameters<typeof mock.module>[1]);
 
+mock.module('@/components/ui/Separator', {
+  exports: { Separator: 'Separator' },
+} as unknown as Parameters<typeof mock.module>[1]);
 mock.module('@/components/ui/Button', {
   exports: {
     Button: ({ children, ...props }: PropsWithChildren<Record<string, unknown>>) =>

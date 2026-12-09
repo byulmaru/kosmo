@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, before, describe, it, mock } from 'node:test';
 import { createElement } from 'react';
 import { act, create } from 'react-test-renderer';
+import { colors, elevations } from '@/theme/tokens';
 import type { ComponentType } from 'react';
 import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import type { PostMediaItem, PostMediaOpenHandler } from './PostMediaImage';
@@ -38,7 +39,6 @@ const pendingGetSizes = new Map<string, Array<(width: number, height: number) =>
 mock.module('react-native', {
   exports: {
     Image: ImageMock,
-    Pressable: 'Pressable',
     StyleSheet: {
       absoluteFill: { bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 },
       create: <T>(styles: T) => styles,
@@ -46,6 +46,20 @@ mock.module('react-native', {
     Text: 'Text',
     View: 'View',
   },
+} as unknown as Parameters<typeof mock.module>[1]);
+mock.module('@/theme/ThemeProvider', {
+  exports: {
+    useElevation: () => elevations.light,
+    useReducedMotion: () => false,
+    useTheme: () => colors.light,
+    useThemeMode: () => 'light',
+  },
+} as unknown as Parameters<typeof mock.module>[1]);
+mock.module('@/components/ui/PressableSurface', {
+  exports: { PressableSurface: 'PressableSurface' },
+} as unknown as Parameters<typeof mock.module>[1]);
+mock.module('@/components/ui/Button', {
+  exports: { Button: 'Button' },
 } as unknown as Parameters<typeof mock.module>[1]);
 mock.module(new URL('../ui/StateView.tsx', import.meta.url), {
   exports: { Skeleton: (props: object) => createElement('Skeleton', props) },
@@ -203,7 +217,7 @@ describe('PostMediaImage', () => {
     assert.equal(typeof originControl, 'object');
 
     await render(2, media('landscape', '가로 이미지'), false, true, () => undefined);
-    assert.equal(rendered('Pressable').length, 0);
+    assert.equal(rendered('PressableSurface').length + rendered('Button').length, 0);
   });
 
   it('strictly filtered images show a passive badge and keep the image name and open action', async () => {
@@ -258,14 +272,15 @@ describe('PostMediaImage', () => {
     assert.equal(image('landscape').props.accessibilityState.busy, false);
 
     await act(async () => image('landscape').props.onError());
-    assert.equal(pressable('가로 이미지 다시 시도').props.accessibilityRole, 'button');
+    // Button이 button role을 정한다.
+    assert.equal(pressable('가로 이미지 다시 시도').type, 'Button');
   });
 
   it('URL이 없으면 재시도 없이 fallback을 표시한다', async () => {
     await render(0, { ...media('missing', null), url: null }, true, true);
 
     assert.ok(byTestId('post-media-error-missing'));
-    assert.equal(rendered('Pressable').length, 0);
+    assert.equal(rendered('PressableSurface').length + rendered('Button').length, 0);
     assert.equal(textContents().includes('1번째 첨부 이미지을 불러오지 못했습니다.'), true);
   });
 
@@ -274,7 +289,7 @@ describe('PostMediaImage', () => {
 
     await act(async () => image('landscape').props.onError());
     assert.ok(byTestId('post-media-error-landscape'));
-    assert.equal(rendered('Pressable').length, 0);
+    assert.equal(rendered('PressableSurface').length + rendered('Button').length, 0);
     assert.equal(textContents().includes('가로 이미지을 불러오지 못했습니다.'), true);
   });
 
@@ -290,8 +305,11 @@ describe('PostMediaImage', () => {
     const fallbackStyle = flattenStyle(byTestId('post-media-error-landscape').props.style);
     assert.equal(fallbackStyle.height, '100%');
     assert.equal(fallbackStyle.minHeight, 0);
-    const retryStyle = flattenPressableStyle(pressable('가로 이미지 다시 시도').props.style);
-    assert.equal(retryStyle.minHeight, 48);
+    const retry = pressable('가로 이미지 다시 시도');
+    assert.equal(retry.props.size, 'large');
+    assert.equal(retry.props.shape, 'pill');
+    assert.equal(retry.props.tone, 'secondary');
+    const retryStyle = flattenStyle(retry.props.style);
     assert.equal(retryStyle.minWidth, 0);
     assert.equal(retryStyle.width, '100%');
   });
@@ -324,7 +342,7 @@ function rendered(type: string): ReactTestInstance[] {
 }
 
 function pressable(accessibilityLabel: string): ReactTestInstance {
-  const result = rendered('Pressable').find(
+  const result = [...rendered('PressableSurface'), ...rendered('Button')].find(
     (node) => node.props.accessibilityLabel === accessibilityLabel,
   );
   assert.ok(result);
@@ -348,9 +366,7 @@ function byTestId(testID: string): ReactTestInstance {
 }
 
 function textContents(): string[] {
-  return rendered('Text').map((node) =>
-    node.children.filter((child): child is string => typeof child === 'string').join(''),
-  );
+  return rendered('Text').map(renderedText);
 }
 
 function flattenStyle(style: unknown): Record<string, unknown> {
@@ -363,6 +379,8 @@ function flattenStyle(style: unknown): Record<string, unknown> {
   return (style ?? {}) as Record<string, unknown>;
 }
 
-function flattenPressableStyle(style: unknown): Record<string, unknown> {
-  return flattenStyle(typeof style === 'function' ? style({ pressed: false }) : style);
+function renderedText(instance: ReactTestInstance): string {
+  return instance.children
+    .map((child) => (typeof child === 'string' ? child : renderedText(child)))
+    .join('');
 }

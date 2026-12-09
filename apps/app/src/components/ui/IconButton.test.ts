@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { before, beforeEach, mock, test } from 'node:test';
-import { createElement } from 'react';
+import { createElement, useContext } from 'react';
 import { act, create } from 'react-test-renderer';
 import type { ElementType, ReactElement, ReactNode } from 'react';
 import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
+import type * as IconModule from './Icon';
 import type * as IconButtonModule from './IconButton';
 
 type IconButtonProps = IconButtonModule.IconButtonProps;
@@ -111,15 +112,18 @@ mockModule('@/theme/tokens', {
   },
   radius: { 0: 0, 4: 4, 8: 8, 12: 12, 16: 16, 20: 20, 24: 24, full: 999 },
   space: {},
+  textStyles: new Proxy({}, { get: () => ({}) }),
 });
 
 let IconButton: typeof IconButtonModule.IconButton | undefined;
 let getIconButtonHitSlop: typeof IconButtonModule.getIconButtonHitSlop | undefined;
+let IconToneContext: typeof IconModule.IconToneContext | undefined;
 
 before(async () => {
   const iconButtonModule = await import('./IconButton');
   IconButton = iconButtonModule.IconButton;
   getIconButtonHitSlop = iconButtonModule.getIconButtonHitSlop;
+  IconToneContext = (await import('./Icon')).IconToneContext;
 });
 
 beforeEach(() => {
@@ -774,5 +778,30 @@ test('without background and border the visual box is unpainted, and border none
   for (const visual of [plain, none]) {
     assert.equal(visual.backgroundColor, undefined);
     assert.equal(visual.borderWidth, undefined);
+  }
+});
+
+test('icons inside a media IconButton default to the onMedia tone and others keep the default', () => {
+  assert.ok(IconToneContext);
+  const Probe = ({ onTone }: { onTone: (tone: unknown) => void }) => {
+    onTone(useContext(IconToneContext!));
+    return null;
+  };
+
+  for (const [tone, expected] of [
+    ['default', undefined],
+    ['scrim', 'onMedia'],
+    ['inverse', 'onMedia'],
+    ['overlay', 'onMedia'],
+  ] as const) {
+    let seen: unknown = 'unset';
+    const button = renderIconButton({
+      accessibilityLabel: '닫기',
+      children: createElement(Probe, { onTone: (value) => (seen = value) }),
+      tone,
+    });
+    renderVisual(button, { hovered: false, pressed: false });
+
+    assert.equal(seen, expected, tone);
   }
 });

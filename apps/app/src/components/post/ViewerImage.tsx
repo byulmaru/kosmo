@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
-import { radius, spacing } from '@/theme/tokens';
+import { Surface } from '@/components/ui/Surface';
+import { spacing } from '@/theme/tokens';
 import { MediaProtectionBadge } from './MediaProtectionBadge';
 import type { ImageLoadEvent, LayoutRectangle } from 'react-native';
 import type { ZoomAccessibilityProps } from './PostMediaViewerZoomAccessibility';
@@ -89,12 +90,13 @@ export function ViewerImage({
     ? `${accessibilityLabel}, 학습방지 필터 적용됨`
     : accessibilityLabel;
   return (
-    <View
+    <Surface
       {...(hasZoomAccessibility ? zoomAccessibility : {})}
       accessible={hasZoomAccessibility ? true : undefined}
       accessibilityLabel={hasZoomAccessibility ? imageAccessibilityLabel : undefined}
       accessibilityRole={hasZoomAccessibility ? 'image' : undefined}
       onLayout={(event) => onFrameLayout?.(event.nativeEvent.layout)}
+      radius={8}
       style={frameSize ? [styles.imageFrame, frameSize] : styles.imageFrameFallback}
     >
       <Image
@@ -118,7 +120,7 @@ export function ViewerImage({
           <MediaProtectionBadge />
         </View>
       ) : null}
-    </View>
+    </Surface>
   );
 }
 
@@ -148,7 +150,7 @@ function fitImageSize(
 }
 
 const styles = StyleSheet.create({
-  imageFrame: { borderRadius: radius[8], height: '100%', overflow: 'hidden', width: '100%' },
+  imageFrame: { height: '100%', overflow: 'hidden', width: '100%' },
   imageFrameFallback: { height: '100%', width: '100%' },
   image: {
     bottom: 0,

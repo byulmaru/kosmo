@@ -1,10 +1,11 @@
 import { getPostContentMediaIds, readPostContentDocumentV1 } from '@kosmo/core/post-content';
 import { Fragment } from 'react';
-import { Linking, Pressable, StyleSheet, Text } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
 import { match } from 'ts-pattern';
 import { NavigationLink } from '@/components/shell/NavigationLink';
-import { useTheme } from '@/theme/ThemeProvider';
-import { fontFamilies, spacing, typography } from '@/theme/tokens';
+import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Text } from '@/components/ui/Text';
+import { spacing } from '@/theme/tokens';
 import { PostContentMention } from './PostContentMention';
 import { PostContentPrivacyBoundary } from './PostContentPrivacyBoundary';
 import { PostContentWarning } from './PostContentWarning';
@@ -18,7 +19,6 @@ import type {
   PostContentTextNode,
 } from '@kosmo/core/post-content';
 import type { Key, ReactNode } from 'react';
-import type { StyleProp, TextStyle } from 'react-native';
 import type { PostContentMentionProfile } from './PostContentMention';
 import type { PostLinkPreviewData } from './PostLinkPreview';
 import type { PostMediaItem } from './PostMediaGallery';
@@ -27,9 +27,8 @@ import type { PostMediaOpenHandler } from './PostMediaImage';
 type PostContentMark = NonNullable<PostContentTextNode['marks']>[number];
 
 interface RenderContext {
-  readonly bodyStyle: StyleProp<TextStyle>;
+  readonly bodyVariant: 'contentM' | 'contentL';
   readonly interactive: boolean;
-  readonly linkColor: string;
   readonly mentionedProfiles: ReadonlyMap<string, PostContentMentionProfile>;
   readonly numberOfLines?: number;
 }
@@ -67,7 +66,6 @@ export function PostContentRenderer({
   postId: string;
   size?: 'md' | 'lg';
 }) {
-  const theme = useTheme();
   const contentDocument = readPostContentDocumentV1(value);
   const document = contentDocument?.body ?? null;
   const isProtected = Boolean(contentWarning);
@@ -79,37 +77,33 @@ export function PostContentRenderer({
     Boolean(media?.length) ||
     (contentDocument !== null && getPostContentMediaIds(contentDocument).length > 0);
   const visibleLinkPreview = contentVisible && !hasMedia ? linkPreview : null;
-  const bodyStyle = [
-    styles.body,
-    size === 'lg' ? typography.lg : typography.md,
-    { color: theme.text },
-  ];
+  const bodyVariant = size === 'lg' ? 'contentL' : 'contentM';
   const mentionedProfilesById = new Map(mentionedProfiles.map((profile) => [profile.id, profile]));
 
   const body = !contentVisible ? null : !bodyText ? null : !document ? (
-    <Text selectable numberOfLines={numberOfLines} style={bodyStyle}>
+    <Text selectable numberOfLines={numberOfLines} variant={bodyVariant}>
       {bodyText}
     </Text>
   ) : (
     renderNode(document, 'body', {
-      bodyStyle,
+      bodyVariant,
       interactive,
-      linkColor: theme.actionLinkBase,
       mentionedProfiles: mentionedProfilesById,
       numberOfLines,
     })
   );
   const bodyContent =
     body && onBodyPress ? (
-      <Pressable
+      <PressableSurface
         accessible={false}
+        feedback="none"
         focusable={false}
         onPress={onBodyPress}
         tabIndex={-1}
         testID="post-list-row-body"
       >
         {body}
-      </Pressable>
+      </PressableSurface>
     ) : (
       body
     );
@@ -154,7 +148,12 @@ type PostContentNode = PostContentBodyDocumentV1 | PostContentBlockNode | PostCo
 function renderNode(node: PostContentNode, key: Key, context: RenderContext): ReactNode {
   return match(node)
     .with({ type: 'doc' }, (document) => (
-      <Text key={key} numberOfLines={context.numberOfLines} selectable style={context.bodyStyle}>
+      <Text
+        key={key}
+        numberOfLines={context.numberOfLines}
+        selectable
+        variant={context.bodyVariant}
+      >
         {document.content
           .filter((child) => child.type === 'paragraph')
           .map((child, index) => (
@@ -176,14 +175,7 @@ function renderNode(node: PostContentNode, key: Key, context: RenderContext): Re
     .with({ type: 'hard_break' }, () => '\n')
     .with({ type: 'mention' }, (mention) => {
       const profile = context.mentionedProfiles.get(mention.attrs.profileId);
-      return (
-        <PostContentMention
-          key={key}
-          interactive={context.interactive}
-          linkColor={context.linkColor}
-          profile={profile}
-        />
-      );
+      return <PostContentMention key={key} interactive={context.interactive} profile={profile} />;
     })
     .with({ type: 'hashtag' }, (hashtag) => {
       if (!context.interactive) {
@@ -204,7 +196,7 @@ function renderNode(node: PostContentNode, key: Key, context: RenderContext): Re
             accessibilityLabel={`${hashtag.attrs.token}, 게시글 보기`}
             accessibilityRole="link"
             onPress={(event) => event.stopPropagation()}
-            style={[styles.link, { color: context.linkColor }]}
+            tone="link"
           >
             {hashtag.attrs.token}
           </Text>
@@ -243,7 +235,7 @@ function renderMark(
           event.stopPropagation();
           void Linking.openURL(link.attrs.href);
         }}
-        style={[styles.link, { color: context.linkColor }]}
+        tone="link"
       >
         {content}
       </Text>
@@ -253,6 +245,4 @@ function renderMark(
 
 const styles = StyleSheet.create({
   root: { gap: spacing.sm, minWidth: 0 },
-  body: { fontFamily: fontFamilies.content },
-  link: { textDecorationLine: 'underline' },
 });

@@ -1,9 +1,9 @@
 import { EyeOff } from 'lucide-react-native';
-import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '@/theme/ThemeProvider';
-import { borderWidths, iconSizes, radius, space, textStyles } from '@/theme/tokens';
-import type { ViewStyle } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Icon } from '@/components/ui/Icon';
+import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Text } from '@/components/ui/Text';
+import { space } from '@/theme/tokens';
 
 export type PostContentWarningProps = Readonly<{
   imageCount: number | null;
@@ -18,70 +18,43 @@ export function PostContentWarning({
   revealed,
   summary,
 }: PostContentWarningProps) {
-  const theme = useTheme();
-  const [focusVisible, setFocusVisible] = useState(false);
   const metadata = imageCount ? `본문 · 이미지 ${imageCount}개` : '본문';
   const action = revealed ? '다시 가리기' : '보기';
 
   return (
-    <Pressable
+    <PressableSurface
       accessibilityLabel={`${summary}, ${metadata}, ${action}`}
       accessibilityRole="button"
       accessibilityState={{ expanded: revealed }}
       aria-expanded={revealed}
-      onBlur={() => setFocusVisible(false)}
-      onFocus={(event) => {
-        const target = event.currentTarget as unknown as {
-          matches?: (selector: string) => boolean;
-        };
-        setFocusVisible(Platform.OS !== 'web' || Boolean(target.matches?.(':focus-visible')));
-      }}
+      background="surface"
       onPress={(event) => {
         event.stopPropagation();
         onPress();
       }}
-      style={(state) => [
-        styles.root,
-        {
-          backgroundColor: state.pressed
-            ? theme.statePressed
-            : (state as { hovered?: boolean }).hovered
-              ? theme.stateHover
-              : theme.backgroundSurface,
-        },
-        Platform.OS === 'web'
-          ? ({
-              outlineColor: theme.stateFocusRing,
-              outlineOffset: 2,
-              outlineStyle: focusVisible ? 'solid' : 'none',
-              outlineWidth: focusVisible ? borderWidths[2] : borderWidths[0],
-            } as unknown as ViewStyle)
-          : undefined,
-      ]}
+      radius={16}
+      style={styles.root}
       testID="post-content-warning"
     >
-      <EyeOff
-        accessible={Platform.OS === 'web' ? undefined : false}
-        aria-hidden
-        color={theme.foregroundPrimary}
-        size={iconSizes[20]}
-        strokeWidth={2}
-      />
+      <Icon icon={EyeOff} size={20} />
       <View style={styles.copy}>
-        <Text style={[styles.summary, { color: theme.foregroundPrimary }]}>{summary}</Text>
-        <Text style={[styles.metadata, { color: theme.foregroundSecondary }]}>{metadata}</Text>
+        <Text style={styles.summary} variant="labelM">
+          {summary}
+        </Text>
+        <Text tone="secondary" variant="copyS">
+          {metadata}
+        </Text>
       </View>
-      <Text numberOfLines={1} style={[styles.action, { color: theme.foregroundPrimary }]}>
+      <Text numberOfLines={1} style={styles.action} variant="labelM">
         {action}
       </Text>
-    </Pressable>
+    </PressableSurface>
   );
 }
 
 const styles = StyleSheet.create({
   root: {
     alignItems: 'center',
-    borderRadius: radius[16],
     flexDirection: 'row',
     gap: space[8],
     minHeight: 56,
@@ -89,7 +62,6 @@ const styles = StyleSheet.create({
     paddingVertical: space[8],
   },
   copy: { flex: 1, gap: space[4], marginLeft: space[8], minWidth: 0 },
-  summary: { ...textStyles.uiLabelM, flexShrink: 1 },
-  metadata: textStyles.uiCopyS,
-  action: { ...textStyles.uiLabelM, flexShrink: 0 },
+  summary: { flexShrink: 1 },
+  action: { flexShrink: 0 },
 });

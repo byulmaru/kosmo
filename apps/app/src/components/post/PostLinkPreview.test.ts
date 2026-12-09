@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, before, describe, it, mock } from 'node:test';
 import { createElement } from 'react';
 import { act, create } from 'react-test-renderer';
+import { colors, elevations } from '@/theme/tokens';
 import type { ComponentType } from 'react';
 import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import type { PostLinkPreviewData } from './PostLinkPreview';
@@ -22,20 +23,17 @@ mockModule('react-native', {
     },
   },
   Platform: { OS: 'web' },
-  Pressable: 'Pressable',
   StyleSheet: { create: (styles: object) => styles },
   Text: 'Text',
   View: 'View',
 });
 mockModule('@/theme/ThemeProvider', {
-  useTheme: () => ({
-    backgroundElevated: '#fff',
-    backgroundSurface: '#fafafb',
-    borderDefault: '#dfdfe5',
-    foregroundPrimary: '#1a1a1a',
-    foregroundSecondary: '#64646f',
-  }),
+  useElevation: () => elevations.light,
+  useTheme: () => colors.light,
+  useThemeMode: () => 'light',
+  useReducedMotion: () => false,
 });
+mockModule('@/components/ui/PressableSurface', { PressableSurface: 'PressableSurface' });
 let PostLinkPreviewCard: ComponentType<{
   interactive?: boolean;
   preview: PostLinkPreviewData;
@@ -67,15 +65,12 @@ describe('PostLinkPreviewCard', () => {
       },
     });
 
-    const card = rendered('Pressable')[0];
+    const card = rendered('PressableSurface')[0];
     assert.ok(card);
     assert.equal(card.props.accessibilityRole, 'link');
     assert.equal(card.props.accessibilityLabel, '원문 페이지 제목, example.com');
     assert.equal(rendered('Image').length, 0);
-    assert.deepEqual(
-      rendered('Text').map((node) => node.props.children),
-      ['example.com', '원문 페이지 제목'],
-    );
+    assert.deepEqual(rendered('Text').map(renderedText), ['example.com', '원문 페이지 제목']);
 
     let prevented = false;
     let stopped = false;
@@ -103,7 +98,7 @@ describe('PostLinkPreviewCard', () => {
     };
     await render({ interactive: false, preview });
 
-    assert.equal(rendered('Pressable').length, 0);
+    assert.equal(rendered('PressableSurface').length, 0);
     assert.equal(rendered('Image').length, 1);
     assert.deepEqual(rendered('Image')[0]?.props.source, { uri: preview.imageUrl });
     const [hostname, title, description] = rendered('Text');
@@ -185,7 +180,7 @@ function rendered(type: string): ReactTestInstance[] {
 function assertLargeImage() {
   const image = rendered('Image')[0];
   assert.ok(image);
-  const style = flattenStyle(image.props.style);
+  const style = flattenStyle(image.parent?.props.style);
   assert.equal(style.aspectRatio, 16 / 9);
   assert.equal(style.width, '100%');
   assert.equal(style.height, undefined);
@@ -195,7 +190,7 @@ function assertLargeImage() {
 function assertCompactImage() {
   const image = rendered('Image')[0];
   assert.ok(image);
-  const style = flattenStyle(image.props.style);
+  const style = flattenStyle(image.parent?.props.style);
   assert.equal(style.width, 96);
   assert.equal(style.height, 96);
   assert.equal(style.aspectRatio, undefined);
@@ -207,6 +202,12 @@ function flattenStyle(style: unknown): Record<string, unknown> {
     return style && typeof style === 'object' ? (style as Record<string, unknown>) : {};
   }
   return Object.assign({}, ...style.flat(Infinity).filter(Boolean));
+}
+
+function renderedText(instance: ReactTestInstance): string {
+  return instance.children
+    .map((child) => (typeof child === 'string' ? child : renderedText(child)))
+    .join('');
 }
 
 function visualOrder(): string[] {

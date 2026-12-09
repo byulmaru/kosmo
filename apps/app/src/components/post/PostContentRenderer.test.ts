@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { afterEach, before, describe, it, mock } from 'node:test';
 import { createElement } from 'react';
 import { act, create } from 'react-test-renderer';
+import { colors } from '@/theme/tokens';
 import type { ComponentType, ReactNode } from 'react';
 import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import type { PostLinkPreviewData } from './PostLinkPreview';
@@ -25,11 +26,7 @@ mockModule('react-native', {
     },
   },
   Platform: { OS: 'android' },
-  Pressable: 'Pressable',
-  StyleSheet: {
-    create: (styles: object) => styles,
-    flatten: (styles: Array<Record<string, unknown>>) => Object.assign({}, ...styles),
-  },
+  StyleSheet: { create: (styles: object) => styles },
   Text: 'Text',
   View: 'View',
 });
@@ -51,17 +48,10 @@ mockModule(new URL('../../session/SessionProvider.tsx', import.meta.url), {
   useSession: () => ({ selectedProfileId: null, sessionId: null }),
 });
 mockModule(new URL('../../theme/ThemeProvider.tsx', import.meta.url), {
-  useTheme: () => ({
-    actionLinkBase: '#00f',
-    border: '#ddd',
-    primary: '#ff0',
-    primaryHover: '#ee0',
-    surface: '#fafafa',
-    text: '#111',
-    textSecondary: '#777',
-  }),
+  useTheme: () => colors.light,
   useReducedMotion: () => true,
 });
+mockModule('@/components/ui/PressableSurface', { PressableSurface: 'PressableSurface' });
 mockModule(new URL('./PostMediaGallery.tsx', import.meta.url), {
   PostMediaGallery: (props: Record<string, unknown>) => createElement('PostMediaGallery', props),
 });
@@ -88,6 +78,7 @@ type RendererProps = {
   onBodyPress?: () => void;
   onMediaOpen?: PostMediaOpenHandler;
   postId: string;
+  size?: 'md' | 'lg';
 };
 
 let PostContentRenderer: ComponentType<RendererProps>;
@@ -200,7 +191,7 @@ describe('PostContentRenderer', () => {
     });
 
     assert.equal(rendered('PostLinkPreviewCard').length, 0);
-    const warning = rendered('Pressable').find(
+    const warning = rendered('PressableSurface').find(
       (node) => node.props.testID === 'post-content-warning',
     );
     assert.ok(warning);
@@ -313,7 +304,7 @@ describe('PostContentRenderer', () => {
       postId: 'post-warning-button',
     });
 
-    const toggle = rendered('Pressable').find(
+    const toggle = rendered('PressableSurface').find(
       (node) => node.props.testID === 'post-content-warning',
     );
     assert.ok(toggle);
@@ -332,17 +323,17 @@ describe('PostContentRenderer', () => {
       },
     );
     assert.equal(
-      rendered('Text').some((node) => node.props.children === '본문'),
+      rendered('Text').some((node) => renderedText(node) === '본문'),
       true,
     );
     assert.equal(
-      rendered('Text').some((node) => node.props.children === '보기'),
+      rendered('Text').some((node) => renderedText(node) === '보기'),
       true,
     );
-    const warningStyle = toggle.props.style({ pressed: false, hovered: false })[0];
+    const warningStyle = toggle.props.style;
     assert.deepEqual(
       {
-        borderRadius: warningStyle.borderRadius,
+        borderRadius: toggle.props.radius,
         gap: warningStyle.gap,
         minHeight: warningStyle.minHeight,
         paddingHorizontal: warningStyle.paddingHorizontal,
@@ -403,12 +394,12 @@ describe('PostContentRenderer', () => {
     });
 
     assert.equal(
-      rendered('Pressable').some((node) => node.props.testID === 'post-content-warning'),
+      rendered('PressableSurface').some((node) => node.props.testID === 'post-content-warning'),
       true,
     );
     assert.equal(rendered('PostMediaGallery').length, 0);
 
-    const warning = rendered('Pressable').find(
+    const warning = rendered('PressableSurface').find(
       (node) => node.props.testID === 'post-content-warning',
     );
     assert.ok(warning);
@@ -470,12 +461,12 @@ describe('PostContentRenderer', () => {
     });
 
     assert.equal(
-      rendered('Text').some((node) => node.props.children === '본문 · 이미지 2개'),
+      rendered('Text').some((node) => renderedText(node) === '본문 · 이미지 2개'),
       true,
     );
     assert.equal(
-      rendered('Pressable').find((node) => node.props.testID === 'post-content-warning')?.props
-        .accessibilityLabel,
+      rendered('PressableSurface').find((node) => node.props.testID === 'post-content-warning')
+        ?.props.accessibilityLabel,
       '긴 경고 요약, 본문 · 이미지 2개, 보기',
     );
   });
@@ -509,12 +500,12 @@ describe('PostContentRenderer', () => {
 
     const contentRoot = byTestId('post-content-renderer');
     assert.equal(rendered('PostMediaGallery').length, 0);
-    const toggle = rendered('Pressable').find(
+    const toggle = rendered('PressableSurface').find(
       (node) => node.props.testID === 'post-content-warning',
     );
     assert.ok(toggle);
     assert.equal(
-      rendered('Text').some((node) => node.props.children === '원문 본문'),
+      rendered('Text').some((node) => renderedText(node) === '원문 본문'),
       false,
     );
 
@@ -536,7 +527,7 @@ describe('PostContentRenderer', () => {
       1,
     );
     assert.equal(
-      rendered('Text').some((node) => node.props.children === '원문 본문'),
+      rendered('Text').some((node) => renderedText(node) === '원문 본문'),
       true,
     );
   });
@@ -590,14 +581,40 @@ describe('PostContentRenderer', () => {
     });
 
     assert.equal(
-      rendered('Pressable').some((node) => node.props.testID === 'post-content-warning'),
+      rendered('PressableSurface').some((node) => node.props.testID === 'post-content-warning'),
       false,
     );
     assert.equal(
-      rendered('Text').some((node) => node.props.children === '원문 본문'),
+      rendered('Text').some((node) => renderedText(node) === '원문 본문'),
       true,
     );
     assert.equal(rendered('PostMediaGallery').length, 0);
+  });
+
+  it('본문 크기는 md가 16/24, lg가 20/30 본문 글꼴로 그려진다', async () => {
+    for (const [size, fontSize, lineHeight] of [
+      ['md', 16, 24],
+      ['lg', 20, 30],
+    ] as const) {
+      await render({
+        bodyText: '본문 크기',
+        contentWarning: null,
+        document: null,
+        media: [],
+        mentionedProfiles: [],
+        postId: `post-size-${size}`,
+        size,
+      });
+
+      const style = rendered('Text')
+        .find((node) => renderedText(node) === '본문 크기')
+        ?.props.style.flat(Infinity)
+        .filter(Boolean)
+        .reduce((merged: object, part: object) => ({ ...merged, ...part }), {});
+      assert.equal(style.fontSize, fontSize, size);
+      assert.equal(style.lineHeight, lineHeight, size);
+      assert.equal(style.color, colors.light.foregroundPrimary, size);
+    }
   });
 
   it('요청한 원문 줄 수를 plain text와 document root에 적용한다', async () => {
@@ -612,7 +629,7 @@ describe('PostContentRenderer', () => {
     });
 
     assert.equal(
-      rendered('Text').find((node) => node.props.children === '세 줄까지만 표시할 원문')?.props
+      rendered('Text').find((node) => renderedText(node) === '세 줄까지만 표시할 원문')?.props
         .numberOfLines,
       3,
     );
@@ -785,7 +802,7 @@ describe('PostContentRenderer', () => {
     });
 
     assert.deepEqual(
-      rendered('Pressable').map(({ props }) => props.testID),
+      rendered('PressableSurface').map(({ props }) => props.testID),
       ['post-list-row-body'],
     );
     assert.deepEqual(
@@ -861,7 +878,7 @@ describe('PostContentRenderer', () => {
         assert.equal(links.length, 0);
         assert.deepEqual(rendered('NavigationLink'), []);
       }
-      assert.equal(rendered('Pressable').length, interactive ? 1 : 0);
+      assert.equal(rendered('PressableSurface').length, interactive ? 1 : 0);
     }
   });
 });
