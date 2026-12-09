@@ -482,26 +482,39 @@ export function PostComposerMediaControls({
   }, []);
 
   if (render) {
+    // 저장 중에는 제출한 값과 Composer 값이 어긋나지 않도록 미디어 값 변경을 막는다.
     return render({
       items: media,
-      onAltTextChange: (key, altText) =>
-        updateMedia((items) => patchUploadMediaItem(items, key, { altText })),
+      onAltTextChange: (key, altText) => {
+        if (disabled) {
+          return;
+        }
+        updateMedia((items) => patchUploadMediaItem(items, key, { altText }));
+      },
       onApplyAiProhibitFilterChange: (key, value) => {
         const item = mediaRef.current.find((current) => current.key === key);
-        if (!item || (item.applyAiProhibitFilter ?? false) === value) {
+        if (disabled || !item || (item.applyAiProhibitFilter ?? false) === value) {
           return;
         }
 
         updateMedia((items) => patchUploadMediaItem(items, key, { applyAiProhibitFilter: value }));
       },
-      onRightsChange: (key, rights) =>
+      onRightsChange: (key, rights) => {
+        if (disabled) {
+          return;
+        }
         updateMedia((items) =>
           patchUploadMediaItem(items, key, { rights: rights ? { ...rights } : undefined }),
-        ),
+        );
+      },
       onMediaAction: () => void selectMedia(),
       onMediaRemove: removeMedia,
       onMediaRetry: retryMedia,
-      onSensitiveMediaChange: setSensitiveMedia,
+      onSensitiveMediaChange: (value) => {
+        if (!disabled) {
+          setSensitiveMedia(value);
+        }
+      },
       sensitiveMedia,
     });
   }

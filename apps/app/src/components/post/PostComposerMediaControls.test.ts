@@ -234,6 +234,52 @@ describe('PostComposerMediaControls post request media', () => {
     assert.equal(mediaValues.at(-1)?.sensitiveMedia, true);
   });
 
+  it('ignores rights and ALT changes while disabled for submission', async () => {
+    await renderControls();
+    await act(async () => mediaRenderProps?.onMediaAction());
+    await flush();
+
+    const [first] = mediaRenderProps?.items ?? [];
+    assert.ok(first);
+    await act(async () => mediaRenderProps?.onAltTextChange(first.key, 'Before save'));
+    await flush();
+    const valuesBeforeDisable = mediaValues.length;
+    const submittedBefore = mediaValues.at(-1)?.getPostRequestMedia();
+    assert.deepEqual(submittedBefore, [
+      { altText: 'Before save', applyAiProhibitFilter: false, mediaId: 'media-1' },
+    ]);
+
+    await act(async () => {
+      renderer?.update(
+        createElement(PostComposerMediaControls, {
+          actions: null,
+          disabled: true,
+          editorRef: { current: null },
+          onValueChange,
+          profileId: 'profile-a',
+          render: renderMedia,
+        }),
+      );
+    });
+    await flush();
+
+    await act(async () => {
+      mediaRenderProps?.onAltTextChange(first.key, 'Changed during save');
+      mediaRenderProps?.onRightsChange(first.key, {
+        personal: MediaUsePermission.EDIT,
+        noncommercial: MediaUsePermission.ORIGINAL,
+        commercial: MediaUsePermission.DENY,
+      });
+      mediaRenderProps?.onApplyAiProhibitFilterChange(first.key, true);
+      mediaRenderProps?.onSensitiveMediaChange(true);
+    });
+    await flush();
+
+    assert.equal(mediaValues.length, valuesBeforeDisable);
+    assert.deepEqual(mediaValues.at(-1)?.getPostRequestMedia(), submittedBefore);
+    assert.equal(mediaValues.at(-1)?.sensitiveMedia, false);
+  });
+
   it('blocks post request media while a selected image is still uploading', async () => {
     uploadImageImpl = () =>
       new Promise<string | null>((resolve) => {
