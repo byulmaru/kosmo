@@ -164,7 +164,6 @@ export function PostComposerProfileSwitcher({
           aria-expanded={open}
           disabled={disabled || (pending && open)}
           disabledAppearance="dim"
-          focusIndicator="background"
           hitSlop={4}
           onPress={() => {
             if (disabled || pendingRef.current) {

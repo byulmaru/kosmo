@@ -389,6 +389,7 @@ export function PostComposer({
         border={surface === 'overlay' ? undefined : 'default'}
         disabled={submitting}
         disabledAppearance="none"
+        focusIndicator={surface === 'overlay' ? 'inset' : 'ring'}
         onPress={() => setVisibilityOpen((open) => !open)}
         radius={surface === 'overlay' ? 0 : 8}
         style={surface === 'overlay' ? styles.mobileVisibility : styles.visibilityTrigger}
@@ -890,6 +891,7 @@ export function MobileFullscreenComposerShellCandidate({
         background="canvas"
         disabled={submitting}
         disabledAppearance="none"
+        focusIndicator="inset"
         onPress={() => setVisibilityOpen((open) => !open)}
         style={styles.mobileVisibility}
       >
@@ -1165,6 +1167,7 @@ function VisibilityMenu({
   return (
     <Dropdown
       accessibilityLabel="공개 범위 선택"
+      anchorInset={alignRight ? -space[16] : 0}
       horizontalPlacement={alignRight ? 'end' : 'start'}
       minWidth={240}
       onRequestClose={(reason) => onDismiss(reason === 'escape')}
