@@ -432,3 +432,37 @@ test('MenuItem announces an explicit aria-selected independently of the selected
   assert.equal(optionNode(inactive).props['aria-selected'], false);
   assert.equal(optionNode(inactive).props.accessibilityState.selected, false);
 });
+
+test('MenuItem truncates title and description to one line only when truncate is set', () => {
+  assert.ok(menuItemModule);
+  const render = (extra: Record<string, unknown>) => {
+    let renderer: ReactTestRenderer | undefined;
+    act(() => {
+      renderer = create(
+        createElement(menuItemModule!.MenuItem, {
+          description: '@alice · remote.example',
+          onPress: () => undefined,
+          role: 'option',
+          title: '앨리스',
+          ...extra,
+        }),
+      );
+    });
+    assert.ok(renderer);
+    return renderer;
+  };
+  const textNode = (renderer: ReactTestRenderer, text: string) => {
+    const node = renderer.root.findAllByType(TextHost).find((host) => textOf(host) === text);
+    assert.ok(node, `"${text}" 텍스트 노드가 없다`);
+    return node;
+  };
+
+  const truncated = render({ truncate: true });
+  assert.equal(textNode(truncated, '앨리스').props.numberOfLines, 1);
+  assert.equal(textNode(truncated, '@alice · remote.example').props.numberOfLines, 1);
+  assert.equal(optionNode(truncated).props.truncate, undefined);
+
+  const plain = render({});
+  assert.equal(textNode(plain, '앨리스').props.numberOfLines, undefined);
+  assert.equal(textNode(plain, '@alice · remote.example').props.numberOfLines, undefined);
+});

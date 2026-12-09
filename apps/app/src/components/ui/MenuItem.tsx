@@ -32,6 +32,8 @@ export type MenuItemProps = Omit<
   style?: StyleProp<LayoutStyle>;
   title: string;
   tone?: 'default' | 'danger';
+  // 좁은 목록 상자에서 이름과 핸들처럼 한 줄로 보여야 하는 항목은 넘치면 말줄임한다.
+  truncate?: boolean;
   trailing?: ReactNode;
 };
 
@@ -137,6 +139,7 @@ export function MenuItem({
   testID,
   title,
   tone = 'default',
+  truncate = false,
   trailing,
   ...props
 }: MenuItemProps) {
@@ -244,11 +247,17 @@ export function MenuItem({
             )}
             {leading ? <View style={styles.leading}>{leading}</View> : null}
             <View style={styles.copy}>
-              <Text style={styles.title} tone={titleTone} variant={titleVariant}>
+              <Text
+                numberOfLines={truncate ? 1 : undefined}
+                style={styles.title}
+                tone={titleTone}
+                variant={titleVariant}
+              >
                 {title}
               </Text>
               {description ? (
                 <Text
+                  numberOfLines={truncate ? 1 : undefined}
                   style={styles.title}
                   tone={disabled ? 'disabled' : 'secondary'}
                   variant="copyM"

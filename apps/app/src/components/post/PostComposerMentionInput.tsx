@@ -258,6 +258,7 @@ export function PostComposerMentionInput({
                     radius={12}
                     role="option"
                     title={avatarLabel}
+                    truncate
                   />
                 );
               })}
