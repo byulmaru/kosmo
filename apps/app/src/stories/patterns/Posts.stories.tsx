@@ -7053,7 +7053,7 @@ export const PostDetailThreadReplyOwnerIntegration: Story = {
     expect(canvas.queryByRole('textbox', { name: '답글 본문' })).toBeNull();
     expect(within(currentRow).queryByRole('button', { name: /반응 \d+개/ })).toBeNull();
     expect(
-      currentActionBarFrame.getBoundingClientRect().top -
+      (currentActionBarFrame.previousElementSibling as HTMLElement).getBoundingClientRect().top -
         currentMetadata.getBoundingClientRect().bottom,
     ).toBeCloseTo(8, 0);
     expect(
