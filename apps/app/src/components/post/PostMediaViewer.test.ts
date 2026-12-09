@@ -384,7 +384,7 @@ describe('PostMediaViewer', () => {
 
     assert.equal(currentImage().props.accessibilityLabel, '첫 번째 이미지');
     assert.equal(
-      visibleText('네 줄 이상이 될 수 있는 원문입니다.').children.join(''),
+      textOf(visibleText('네 줄 이상이 될 수 있는 원문입니다.')),
       '네 줄 이상이 될 수 있는 원문입니다.',
     );
     assert.equal(textContents().includes('작성자'), true);
@@ -813,7 +813,7 @@ describe('PostMediaViewer', () => {
     const collapsedLink = byTestId('post-media-viewer-collapsed-body').findByProps({
       accessibilityRole: 'link',
     });
-    assert.equal(collapsedLink.parent?.props.numberOfLines, 3);
+    assert.equal(inheritedProp(collapsedLink, 'numberOfLines'), 3);
     assert.equal(collapsedLink.props.accessibilityLabel, `${bodyText}, ${url}`);
     assert.deepEqual(openedUrls, []);
     assertSensitiveOutputHidden();
@@ -1210,7 +1210,7 @@ function currentImage(): ReactTestInstance {
 
 function visibleText(text: string): ReactTestInstance {
   const result = rendered('Text').find(
-    (node) => node.props.accessible !== false && node.children.join('') === text,
+    (node) => node.props.accessible !== false && textOf(node) === text,
   );
   assert.ok(result);
   return result;
@@ -1224,6 +1224,16 @@ function byTestId(testID: string): ReactTestInstance {
 // VisuallyHidden은 ui/Text 조합을 거치므로 문자열이 한 단계 아래에 있다.
 function textOf(node: ReactTestInstance): string {
   return node.children.map((child) => (typeof child === 'string' ? child : textOf(child))).join('');
+}
+
+// 링크 Text는 ui/Text의 중첩 경계 아래에 있어 줄 수를 가진 부모 Text가 직접 부모가 아니다.
+function inheritedProp(node: ReactTestInstance, name: string): unknown {
+  for (let current = node.parent; current; current = current.parent) {
+    if (current.props[name] !== undefined) {
+      return current.props[name];
+    }
+  }
+  return undefined;
 }
 
 function positionText(): string {

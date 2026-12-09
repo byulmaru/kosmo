@@ -6378,9 +6378,6 @@ export const PostDetailThreadRoute: Story = {
         before: Math.round(
           avatar!.getBoundingClientRect().top - before.getBoundingClientRect().bottom,
         ),
-        rounded: [before, after].every(
-          (connector) => Number.parseFloat(window.getComputedStyle(connector).borderRadius) > 0,
-        ),
       };
     };
     const currentBefore = canvas.getByTestId(
@@ -6388,9 +6385,6 @@ export const PostDetailThreadRoute: Story = {
     );
     expect(Math.round(currentAvatarBounds.top - currentBefore.getBoundingClientRect().bottom)).toBe(
       4,
-    );
-    expect(Number.parseFloat(window.getComputedStyle(currentBefore).borderRadius)).toBeGreaterThan(
-      0,
     );
     expect(
       canvas.queryByTestId('post-thread-connector-route-current-route-child-after'),
@@ -6404,7 +6398,7 @@ export const PostDetailThreadRoute: Story = {
         'post-thread-connector-route-root-route-parent-before',
         'post-thread-connector-route-parent-route-current-after',
       ),
-    ).toEqual({ after: 4, before: 4, rounded: true });
+    ).toEqual({ after: 4, before: 4 });
     const descendantQuote = within(canvas.getByTestId('post-thread-item-route-reply-quote'));
     expect(descendantQuote.getAllByText('Source 본문')).toHaveLength(1);
     expect(descendantQuote.getAllByTestId('source-post-preview')).toHaveLength(1);

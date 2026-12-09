@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, before, mock, test } from 'node:test';
 import { createElement } from 'react';
 import { act, create } from 'react-test-renderer';
+import { colors } from '@/theme/tokens';
 import type { ReactNode } from 'react';
 import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import type { PostContentMention as PostContentMentionExport } from './PostContentMention';
@@ -13,13 +14,7 @@ const mockModule = (specifier: string | URL, exports: object) =>
     exports,
   } as unknown as Parameters<typeof mock.module>[1]);
 
-mockModule('react-native', {
-  StyleSheet: {
-    create: <T>(styles: T) => styles,
-    flatten: (styles: Array<Record<string, unknown>>) => Object.assign({}, ...styles),
-  },
-  Text: 'Text',
-});
+mockModule('react-native', { Text: 'Text' });
 mockModule('react-relay', {
   graphql: () => ({}),
   useFragment: (_fragment: unknown, key: unknown) => key,
@@ -28,8 +23,8 @@ mockModule('@/components/shell/NavigationLink', {
   NavigationLink: ({ children, href }: { children: ReactNode; href: unknown }) =>
     createElement('NavigationLink', { href }, children),
 });
-mockModule('@/theme/tokens', {
-  fontWeights: { semibold: '600' },
+mockModule('@/theme/ThemeProvider', {
+  useTheme: () => colors.light,
 });
 
 type Profile = {
@@ -61,15 +56,18 @@ test('renders the Profile relative handle as an accessible inline link, routes t
     id: 'profile-first',
     relativeHandle: '@first-profile',
   };
-  await render({ interactive: true, linkColor: '#00f', profile });
+  await render({ interactive: true, profile });
 
   const navigationLink = firstRendered('NavigationLink');
   assert.equal(navigationLink.props.href, '/@first-profile');
 
   const link = firstRenderedByProps({ accessibilityRole: 'link' });
-  assert.equal(link.type, 'Text');
-  assert.equal(link.children.join(''), '@first-profile');
+  assert.equal(textContent(link), '@first-profile');
   assert.equal(link.props.accessibilityLabel, '@first-profile, First Profile, 프로필 보기');
+  assert.equal(
+    flattenStyle(link.findByType('Text' as never).props.style).color,
+    colors.light.actionLinkBase,
+  );
 
   let propagationStopped = false;
   link.props.onPress({ stopPropagation: () => (propagationStopped = true) });
@@ -79,7 +77,6 @@ test('renders the Profile relative handle as an accessible inline link, routes t
 test('interactive=false renders the relative handle as plain text without navigation affordance', async () => {
   await render({
     interactive: false,
-    linkColor: '#00f',
     profile: {
       displayName: 'Quiet Profile',
       id: 'profile-quiet',
@@ -89,17 +86,17 @@ test('interactive=false renders the relative handle as plain text without naviga
 
   assert.equal(rendered('NavigationLink').length, 0);
   const text = firstRendered('Text');
-  assert.equal(text.children.join(''), '@quiet-profile');
+  assert.equal(textContent(text), '@quiet-profile');
   assert.equal(text.props.accessibilityRole, undefined);
   assert.equal(text.props.onPress, undefined);
 });
 
 test('renders an unavailable Mention as non-link fallback text', async () => {
-  await render({ interactive: true, linkColor: '#00f', profile: undefined });
+  await render({ interactive: true, profile: undefined });
 
   assert.equal(rendered('NavigationLink').length, 0);
   const text = firstRendered('Text');
-  assert.equal(text.children.join(''), mentionFallback);
+  assert.equal(textContent(text), mentionFallback);
   assert.equal(text.props.accessibilityRole, undefined);
   assert.equal(text.props.onPress, undefined);
 });
@@ -107,7 +104,6 @@ test('renders an unavailable Mention as non-link fallback text', async () => {
 test('uses the relative handle in the accessible name when the display name is unavailable', async () => {
   await render({
     interactive: true,
-    linkColor: '#00f',
     profile: {
       displayName: null,
       id: 'profile-limited',
@@ -116,24 +112,21 @@ test('uses the relative handle in the accessible name when the display name is u
   });
 
   const link = firstRenderedByProps({ accessibilityRole: 'link' });
-  assert.equal(link.children.join(''), '@limited');
+  assert.equal(textContent(link), '@limited');
   assert.equal(link.props.accessibilityLabel, '@limited, 프로필 보기');
 });
 
 async function render({
   interactive,
-  linkColor,
   profile,
 }: {
   interactive: boolean;
-  linkColor: string;
   profile: Profile | undefined;
 }) {
   await act(async () => {
     renderer = create(
       createElement(PostContentMention, {
         interactive,
-        linkColor,
         profile: profile as never,
       }),
     );
@@ -155,4 +148,15 @@ function firstRendered(type: string): ReactTestInstance {
 function firstRenderedByProps(props: Record<string, unknown>): ReactTestInstance {
   assert.ok(renderer);
   return renderer.root.findByProps(props);
+}
+
+// ui Text는 자식을 중첩 경계로 감싸므로 문자열이 직접 자식이 아니다.
+function textContent(node: ReactTestInstance | string): string {
+  return typeof node === 'string' ? node : node.children.map(textContent).join('');
+}
+
+function flattenStyle(style: unknown): Record<string, unknown> {
+  return Array.isArray(style)
+    ? Object.assign({}, ...style.flat(Infinity).filter(Boolean))
+    : ((style as Record<string, unknown> | undefined) ?? {});
 }

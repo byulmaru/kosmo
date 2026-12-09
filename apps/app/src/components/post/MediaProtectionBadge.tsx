@@ -1,33 +1,29 @@
 import { ShieldIcon } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Icon } from '@/components/ui/Icon';
+import { Surface } from '@/components/ui/Surface';
 import { Tooltip } from '@/components/ui/Tooltip';
-import { useTheme } from '@/theme/ThemeProvider';
-import { iconSizes, radii, spacing } from '@/theme/tokens';
 
 export function MediaProtectionBadge() {
-  const theme = useTheme();
-
   return (
     <Tooltip label={'AI 학습방지 필터가 적용되었어요.\n이 표시는 나에게만 보여요.'}>
-      <View
+      <Surface
         accessibilityElementsHidden
         aria-hidden
         importantForAccessibility="no-hide-descendants"
+        padding={4}
         pointerEvents="none"
-        style={[styles.badge, { backgroundColor: theme.overlayScrim }]}
+        radius="full"
+        style={styles.badge}
         testID="media-protection-badge"
+        tone="scrim"
       >
-        <ShieldIcon color={theme.fixedWhite} size={iconSizes[16]} strokeWidth={2} />
-      </View>
+        <Icon icon={ShieldIcon} size={16} tone="onMedia" />
+      </Surface>
     </Tooltip>
   );
 }
 
 const styles = StyleSheet.create({
-  badge: {
-    alignItems: 'center',
-    borderRadius: radii.full,
-    justifyContent: 'center',
-    padding: spacing.xs,
-  },
+  badge: { alignItems: 'center', justifyContent: 'center' },
 });

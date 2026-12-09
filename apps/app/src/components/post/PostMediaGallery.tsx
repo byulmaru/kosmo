@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
-import { useTheme } from '@/theme/ThemeProvider';
-import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
+import { Surface } from '@/components/ui/Surface';
+import { Text } from '@/components/ui/Text';
+import { spacing } from '@/theme/tokens';
 import { PostMediaImage } from './PostMediaImage';
 import type { ReactNode } from 'react';
 import type { PostMediaItem, PostMediaOpenHandler } from './PostMediaImage';
@@ -20,7 +21,6 @@ export function PostMediaGallery({
   readonly onMediaOpen?: PostMediaOpenHandler;
   readonly sensitive: boolean;
 }) {
-  const theme = useTheme();
   const [revealed, setRevealed] = useState(false);
 
   const items = media.slice(0, 4);
@@ -31,7 +31,8 @@ export function PostMediaGallery({
   const multi = items.length > 1;
   const isRevealed = interactive && revealed;
   const gallery = (
-    <View
+    <Surface
+      radius={multi ? 12 : undefined}
       style={multi ? [styles.surface, surfaceGeometry(items.length)] : styles.root}
       testID="post-media-gallery"
     >
@@ -60,7 +61,7 @@ export function PostMediaGallery({
           />
         ),
       )}
-    </View>
+    </Surface>
   );
 
   if (!sensitive) {
@@ -79,14 +80,16 @@ export function PostMediaGallery({
       {isRevealed ? (
         gallery
       ) : (
-        <View
+        <Surface
+          border={multi ? undefined : 'default'}
+          padding={multi ? undefined : 16}
+          radius={12}
           style={[
             multi ? styles.sensitiveSurface : styles.sensitive,
             multi ? surfaceGeometry(items.length) : styles.singleSensitive,
-            { backgroundColor: theme.surface },
-            multi ? null : { borderColor: theme.border },
           ]}
           testID="post-media-sensitive"
+          tone="surface"
         >
           {items.length === 2 ? (
             <View
@@ -95,12 +98,12 @@ export function PostMediaGallery({
             />
           ) : null}
           <View style={styles.sensitiveContent}>
-            <Text style={[styles.sensitiveTitle, { color: theme.text }]}>민감한 이미지</Text>
-            <Text style={[styles.sensitiveDescription, { color: theme.textSecondary }]}>
+            <Text variant="labelL">민감한 이미지</Text>
+            <Text style={styles.sensitiveDescription} tone="secondary" variant="copyM">
               작성자가 민감한 내용으로 표시했습니다.
             </Text>
           </View>
-        </View>
+        </Surface>
       )}
     </View>
   );
@@ -178,13 +181,7 @@ function MediaVisibilityButton({
 
 const styles = StyleSheet.create({
   root: { gap: spacing.sm },
-  sensitive: {
-    alignItems: 'center',
-    borderRadius: radii.md,
-    borderWidth: 1,
-    gap: spacing.xs,
-    padding: spacing.lg,
-  },
+  sensitive: { alignItems: 'center', gap: spacing.xs },
   sensitiveContent: {
     alignItems: 'center',
     bottom: 0,
@@ -196,16 +193,10 @@ const styles = StyleSheet.create({
     right: 0,
     top: 0,
   },
-  sensitiveDescription: { fontFamily: fontFamilies.ui, textAlign: 'center', ...typography.sm },
-  sensitiveTitle: { fontFamily: fontFamilies.ui, fontWeight: '700', ...typography.md },
+  sensitiveDescription: { textAlign: 'center' },
   singleSensitive: { aspectRatio: 1, width: '100%' },
-  sensitiveSurface: {
-    borderRadius: radii.md,
-    overflow: 'hidden',
-    width: '100%',
-  },
+  sensitiveSurface: { overflow: 'hidden', width: '100%' },
   surface: {
-    borderRadius: radii.md,
     gap: spacing.sm,
     overflow: 'hidden',
     width: '100%',

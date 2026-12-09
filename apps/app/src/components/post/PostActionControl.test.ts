@@ -115,6 +115,7 @@ mockModule('@/components/profile/ProfileNameBlock', {
 mockModule('@/components/FeatureFlagsContext', { useFeatureFlag: () => false });
 mockModule('@/components/ui/ActionMenu', { ActionMenu: 'ActionMenu' });
 mockModule('@/components/ui/Avatar', { Avatar: 'Avatar' });
+mockModule('@/components/ui/Separator', { Separator: 'Separator' });
 mockModule('@/components/ui/TimestampText', { TimestampText: 'Text' });
 mockModule(new URL('./PostActionSurface.tsx', import.meta.url), {
   PostActionSurface: 'PostActionSurface',
