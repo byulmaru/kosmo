@@ -163,7 +163,8 @@ test('목록의 재게시 메뉴에서 Quote Composer를 연다', async ({ conte
   await expect(scroll.getByRole('button', { name: /^공개 범위:/ })).toHaveCount(0);
   expect(visibilityBox).not.toBeNull();
   expect(footerBox).not.toBeNull();
-  expect(visibilityBox!.y + visibilityBox!.height).toBeCloseTo(footerBox!.y, 0);
+  // 트리거와 푸터 사이에는 Separator 한 줄(1px)만 있다.
+  expect(footerBox!.y - (visibilityBox!.y + visibilityBox!.height)).toBeCloseTo(1, 0);
   expect(Math.abs(visibilityBox!.x - footerBox!.x)).toBeLessThanOrEqual(1);
   expect(Math.abs(visibilityBox!.width - footerBox!.width)).toBeLessThanOrEqual(1);
   await expect(footer).toBeVisible();
@@ -380,12 +381,12 @@ test('compose에서 공개 범위와 500자 제한을 적용해 게시 요청을
   expect(editorBeforeOpen).not.toBeNull();
 
   await visibilityTrigger.click();
-  const visibilityMenu = page.getByRole('menu', { name: '공개 범위 선택' });
+  const visibilityMenu = page.getByRole('listbox', { name: '공개 범위 선택' });
   await expect(visibilityMenu).toBeVisible();
   const visibilityMenuBox = await visibilityMenu.boundingBox();
   const viewport = page.viewportSize();
   expect(visibilityMenuBox).not.toBeNull();
-  expect(visibilityMenuBox?.width).toBe(240);
+  expect(visibilityMenuBox?.width).toBe(280);
   expect(viewport).not.toBeNull();
   expect(visibilityMenuBox?.x).toBeGreaterThanOrEqual(0);
   expect(visibilityMenuBox!.x + visibilityMenuBox!.width).toBeLessThanOrEqual(viewport!.width);
@@ -394,8 +395,8 @@ test('compose에서 공개 범위와 500자 제한을 적용해 게시 요청을
   expect(editorAfterOpen).not.toBeNull();
   expect(editorAfterOpen?.y).toBe(editorBeforeOpen?.y);
 
-  await expect(visibilityMenu.getByRole('menuitemradio', { name: '조용한 공개' })).toHaveAttribute(
-    'aria-checked',
+  await expect(visibilityMenu.getByRole('option', { name: '조용한 공개' })).toHaveAttribute(
+    'aria-selected',
     'true',
   );
   await composer.getByRole('heading', { name: '글쓰기' }).click();
@@ -408,20 +409,20 @@ test('compose에서 공개 범위와 500자 제한을 적용해 게시 요청을
 
   await visibilityTrigger.click();
   await page.keyboard.press('End');
-  const directOption = visibilityMenu.getByRole('menuitemradio', { name: '언급한 프로필만' });
+  const directOption = visibilityMenu.getByRole('option', { name: '언급한 프로필만' });
   await expect(directOption).toBeFocused();
-  await expect(directOption).toHaveAttribute('aria-checked', 'true');
+  await expect(directOption).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('ArrowUp');
-  const followersOption = visibilityMenu.getByRole('menuitemradio', { name: '팔로워만' });
+  const followersOption = visibilityMenu.getByRole('option', { name: '팔로워만' });
   await expect(followersOption).toBeFocused();
-  await expect(followersOption).toHaveAttribute('aria-checked', 'true');
+  await expect(followersOption).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('Enter');
   await expect(visibilityMenu).toHaveCount(0);
   await expect(composer.getByRole('button', { name: '공개 범위: 팔로워만' })).toBeVisible();
 
   await visibilityTrigger.click();
   await page.keyboard.press('Home');
-  const publicOption = visibilityMenu.getByRole('menuitemradio', { name: '공개', exact: true });
+  const publicOption = visibilityMenu.getByRole('option', { name: '공개', exact: true });
   await expect(publicOption).toBeFocused();
   await page.keyboard.press('Space');
   await expect(visibilityMenu).toHaveCount(0);
@@ -796,8 +797,8 @@ test('Composer 프로필 선택은 draft와 공개 범위를 유지하고 선택
 
   const visibilityTrigger = composer.getByRole('button', { name: /^공개 범위:/ });
   await visibilityTrigger.click();
-  const visibilityMenu = page.getByRole('menu', { name: '공개 범위 선택' });
-  await visibilityMenu.getByRole('menuitemradio', { name: '팔로워만', exact: true }).click();
+  const visibilityMenu = page.getByRole('listbox', { name: '공개 범위 선택' });
+  await visibilityMenu.getByRole('option', { name: '팔로워만', exact: true }).click();
 
   await composer.getByRole('button', { name: '작성 프로필', exact: true }).click();
   const profilePicker = page
@@ -1244,7 +1245,7 @@ test('공개 범위 버튼 밖으로 드래그하면 본문 포커스가 유지�
   const composer = await openComposer(page);
   const input = composer.getByRole('textbox', { name: '게시글 본문' });
   const visibilityTrigger = composer.getByRole('button', { name: '공개 범위: 조용한 공개' });
-  const visibilityMenu = page.getByRole('menu', { name: '공개 범위 선택' });
+  const visibilityMenu = page.getByRole('listbox', { name: '공개 범위 선택' });
 
   await input.fill('touch 취소 뒤에도 포커스를 유지하는 본문입니다.');
   await expect(input).toBeFocused();

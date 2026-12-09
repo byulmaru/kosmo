@@ -1350,7 +1350,8 @@ export const OverlayGeometryContract: Story = {
 
     expect(target.getBoundingClientRect().top).toBe(initialTargetTop);
     expect(target.getBoundingClientRect().height).toBeLessThan(initialTargetHeight);
-    expect(visibilityTrigger.getBoundingClientRect().bottom).toBeCloseTo(
+    // 트리거 아래 구분선 한 줄(1px)이 트리거와 푸터 사이에 있다.
+    expect(visibilityTrigger.getBoundingClientRect().bottom + borderWidths[1]).toBeCloseTo(
       canvas.getByTestId('post-composer-footer').getBoundingClientRect().top,
       0,
     );

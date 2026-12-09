@@ -81,7 +81,17 @@ export function Dropdown({
       const next = {
         left: Math.max(leftEdge + inset, Math.min(anchoredLeft, rightEdge - inset - width)),
         top,
-        maxHeight: Math.max(0, Math.min(maxHeight, bottomEdge - inset - top)),
+        maxHeight: Math.max(
+          0,
+          Math.min(
+            maxHeight,
+            bottomEdge - inset - top,
+            // 위로 여는 메뉴는 트리거 위 공간을 넘으면 트리거를 덮지 않고 스크롤한다.
+            verticalPlacement === 'before'
+              ? rect.top - verticalOffset - (topEdge + inset)
+              : Number.POSITIVE_INFINITY,
+          ),
+        ),
       };
       setPosition((current) =>
         current.left === next.left &&

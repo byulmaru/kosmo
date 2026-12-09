@@ -8418,7 +8418,7 @@ export const ComposerVisibilityAndSubmitInteraction: Story = {
     const menuRect = menu.getBoundingClientRect();
     const viewportWidth = canvasElement.ownerDocument.defaultView?.innerWidth;
     expect(viewportWidth).toBeDefined();
-    expect(menuRect.width).toBe(240);
+    expect(menuRect.width).toBe(280);
     expect(menuRect.width).toBeGreaterThan(triggerWidth);
     expect(menuRect.left).toBeGreaterThanOrEqual(0);
     expect(menuRect.right).toBeLessThanOrEqual(viewportWidth!);
@@ -10037,8 +10037,9 @@ export const ReplyFullscreenPresentation: Story = {
     expect(bounds.width).toBe(documentElement.clientWidth);
     expect(bounds.height).toBe(documentElement.clientHeight);
     expect(getComputedStyle(surface).borderRadius).toBe('0px');
+    // 트리거 위 구분선이 형제 요소라 트리거 윗면은 행 윗면보다 구분선 두께만큼 아래다.
     expect(connector.getBoundingClientRect().bottom).toBeCloseTo(
-      visibility.getBoundingClientRect().top,
+      visibility.parentElement!.getBoundingClientRect().top,
       0,
     );
     await userEvent.type(body, '짧은 답글');
