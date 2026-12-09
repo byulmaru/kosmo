@@ -415,7 +415,11 @@ mockModule('@/components/ui/Form', { Form: 'Form' });
 mockModule('@/components/ui/MenuItem', {
   MenuItem: (props: { [key: string]: unknown }) => createElement('Pressable', props),
 });
-mockModule('@/components/ui/ModalSheet', { ModalSheet: 'ModalSheet' });
+mockModule('@/components/ui/ModalOverlay', { ModalOverlay: 'ModalOverlay' });
+mockModule('@/components/ui/BottomSheetSurface', { BottomSheetSurface: 'BottomSheetSurface' });
+mockModule('react-native-safe-area-context', {
+  useSafeAreaInsets: () => ({ bottom: 0, left: 0, right: 0, top: 0 }),
+});
 mockModule('@/components/ui/RadioGroup', { RadioGroup: 'RadioGroup', RadioOption: 'RadioOption' });
 mockModule('@/components/ui/PressableSurface', {
   PressableSurface: (props: { [key: string]: unknown }) => createElement('Pressable', props),

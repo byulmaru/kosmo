@@ -18,13 +18,15 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Circle, Svg } from 'react-native-svg';
+import { BottomSheetSurface } from '@/components/ui/BottomSheetSurface';
 import { Button } from '@/components/ui/Button';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { MenuItem } from '@/components/ui/MenuItem';
-import { ModalSheet } from '@/components/ui/ModalSheet';
+import { ModalOverlay } from '@/components/ui/ModalOverlay';
 import { PressableSurface } from '@/components/ui/PressableSurface';
 import { RadioGroup, RadioOption } from '@/components/ui/RadioGroup';
 import { Separator } from '@/components/ui/Separator';
@@ -32,7 +34,7 @@ import { Surface } from '@/components/ui/Surface';
 import { Text } from '@/components/ui/Text';
 import { TextInput as UiTextInput } from '@/components/ui/TextInput';
 import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
-import { useTheme } from '@/theme/ThemeProvider';
+import { useElevation, useTheme } from '@/theme/ThemeProvider';
 import { borderWidths, space, webScrollbarStyle } from '@/theme/tokens';
 import { PostComposerMediaItemsTarget } from './PostComposerMediaItemsTarget';
 import { PostComposerMentionInput } from './PostComposerMentionInput';
@@ -1267,43 +1269,55 @@ function VisibilitySheet({
   triggerRef: RefObject<View | null>;
   value: PostComposerVisibility;
 }) {
-  const sheetId = useId();
+  const elevation = useElevation();
+  const insets = useSafeAreaInsets();
   return (
-    <ModalSheet
-      title="공개 범위"
-      visible={open}
-      nativeID={sheetId}
+    <ModalOverlay
+      accessibilityLabel="공개 범위"
+      backdropAccessibilityLabel="공개 범위 닫기"
       dismissDisabled={!open}
-      onClose={() => onDismiss(false)}
+      onRequestClose={() => onDismiss(false)}
       // 시트가 닫힌 뒤 스크린 리더 포커스를 열었던 트리거로 돌려보낸다.
       onDismiss={() => {
         if (triggerRef.current) {
           AccessibilityInfo.sendAccessibilityEvent(triggerRef.current, 'focus');
         }
       }}
+      presentation="sheet"
+      role="dialog"
+      visible={open}
     >
-      <RadioGroup
-        accessibilityLabel="공개 범위 선택"
-        disabled={!open}
-        value={value}
-        onChange={(next) => {
-          if (open) {
-            onChange(next);
-          }
-        }}
+      <BottomSheetSurface
+        closeDisabled={!open}
+        onClose={() => onDismiss(false)}
+        style={[elevation.overlay, { paddingBottom: insets.bottom + space[8] }]}
       >
-        {visibilityOptions.map((option) => (
-          <RadioOption
-            key={option.value}
-            option={{
-              description: option.description,
-              label: option.label,
-              value: option.value,
-            }}
-          />
-        ))}
-      </RadioGroup>
-    </ModalSheet>
+        <Text accessibilityRole="header" style={styles.visibilitySheetTitle} variant="headingS">
+          공개 범위
+        </Text>
+        <RadioGroup
+          accessibilityLabel="공개 범위 선택"
+          disabled={!open}
+          value={value}
+          onChange={(next) => {
+            if (open) {
+              onChange(next);
+            }
+          }}
+        >
+          {visibilityOptions.map((option) => (
+            <RadioOption
+              key={option.value}
+              option={{
+                description: option.description,
+                label: option.label,
+                value: option.value,
+              }}
+            />
+          ))}
+        </RadioGroup>
+      </BottomSheetSurface>
+    </ModalOverlay>
   );
 }
 
@@ -1483,6 +1497,7 @@ const styles = StyleSheet.create({
   visibilityControl: { position: 'relative', zIndex: 12 },
   visibilityMenu: { overflow: 'hidden' },
   visibilityOptionIcon: { marginRight: space[8] },
+  visibilitySheetTitle: { paddingBottom: space[8], paddingHorizontal: space[16] },
   webOverlay: { maxHeight: 'calc(100dvh - 160px)' as never },
   visibilityTrigger: {
     alignItems: 'center',

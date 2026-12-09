@@ -64,7 +64,11 @@ mockModule(new URL('../ui/TextField.tsx', import.meta.url), {
 mockModule('@/components/ui/MenuItem', {
   MenuItem: (props: { [key: string]: unknown }) => createElement('Pressable', props),
 });
-mockModule('@/components/ui/ModalSheet', { ModalSheet: 'ModalSheet' });
+mockModule('@/components/ui/ModalOverlay', { ModalOverlay: 'ModalOverlay' });
+mockModule('@/components/ui/BottomSheetSurface', { BottomSheetSurface: 'BottomSheetSurface' });
+mockModule('react-native-safe-area-context', {
+  useSafeAreaInsets: () => ({ bottom: 0, left: 0, right: 0, top: 0 }),
+});
 mockModule('@/components/ui/RadioGroup', { RadioGroup: 'RadioGroup', RadioOption: 'RadioOption' });
 mockModule('@/components/ui/PressableSurface', {
   PressableSurface: (props: { [key: string]: unknown }) => createElement('Pressable', props),
@@ -661,13 +665,16 @@ test('native visibility picker opens a sheet, applies the chosen option and clos
         },
       );
     });
-    const sheet = () => renderer!.root.findByType('ModalSheet' as never);
+    const sheet = () => renderer!.root.findByType('ModalOverlay' as never);
     const trigger = () =>
       renderer!.root.findByProps({ accessibilityLabel: '공개 범위: 조용한 공개' });
     assert.equal(sheet().props.visible, false);
 
     await act(async () => trigger().props.onPress());
     assert.equal(sheet().props.visible, true);
+    assert.equal(sheet().props.presentation, 'sheet');
+    assert.equal(sheet().props.accessibilityLabel, '공개 범위');
+    assert.equal(textContent(sheet().findByProps({ accessibilityRole: 'header' })), '공개 범위');
     const options = sheet()
       .findAllByType('RadioOption' as never)
       .map((node) => node.props.option as { description?: string; label: string; value: string });
@@ -688,7 +695,7 @@ test('native visibility picker opens a sheet, applies the chosen option and clos
 
     await act(async () => trigger().props.onPress());
     assert.equal(sheet().props.visible, true);
-    await act(async () => sheet().props.onClose());
+    await act(async () => sheet().props.onRequestClose());
     assert.deepEqual(changes, ['DIRECT']);
     assert.equal(sheet().props.visible, false);
 
