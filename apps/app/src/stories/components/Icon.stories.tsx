@@ -2,6 +2,7 @@ import { Bell } from 'lucide-react-native';
 import { View } from 'react-native';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
+import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
 import { Catalog, Section } from '../StoryFrame';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -17,6 +18,7 @@ const tones = [
   'inverse',
   'danger',
   'link',
+  'onMedia',
 ] as const satisfies readonly TextTone[];
 
 const meta = {
@@ -63,16 +65,34 @@ export const Sizes: Story = {
   ),
 };
 
+// onMedia는 사진 위 흰색 고정 아이콘이라 테마를 따르지 않는 검은 바탕에서 확인한다.
+function ToneRow({ tone }: { tone: (typeof tones)[number] }) {
+  const theme = useTheme();
+  return (
+    <View
+      style={{
+        alignItems: 'center',
+        alignSelf: 'flex-start',
+        backgroundColor: tone === 'onMedia' ? theme.fixedBlack : undefined,
+        flexDirection: 'row',
+        gap: space[8],
+      }}
+    >
+      <Icon icon={Bell} size={20} tone={tone} />
+      <Text tone={tone === 'onMedia' ? 'onMedia' : 'default'} variant="labelM">
+        {tone}
+      </Text>
+    </View>
+  );
+}
+
 export const Tones: Story = {
   render: () => (
     <Catalog>
       <Section title="Tones">
         <View style={{ gap: space[8] }}>
           {tones.map((tone) => (
-            <View key={tone} style={{ alignItems: 'center', flexDirection: 'row', gap: space[8] }}>
-              <Icon icon={Bell} size={20} tone={tone} />
-              <Text variant="labelM">{tone}</Text>
-            </View>
+            <ToneRow key={tone} tone={tone} />
           ))}
         </View>
       </Section>

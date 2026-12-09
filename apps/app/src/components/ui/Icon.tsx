@@ -1,4 +1,6 @@
+import { useContext } from 'react';
 import { View } from 'react-native';
+import { IconToneContext } from './iconToneContext';
 import { useTextToneColor } from './Text';
 import type { LucideIcon } from 'lucide-react-native';
 import type { TextTone } from './Text';
@@ -18,8 +20,9 @@ function strokeWidthFor(size: IconSize): number {
 
 // react-native-svg가 Svg에 aria 속성을 웹과 네이티브 모두에서 전달한다고 보장할 수 없어서
 // 아이콘을 View로 감싸 접근성 트리에서 숨긴다. View는 아이콘과 같은 크기만 가져 레이아웃을 바꾸지 않는다.
-export function Icon({ icon: Glyph, size, tone = 'default' }: IconProps) {
-  const color = useTextToneColor(tone);
+export function Icon({ icon: Glyph, size, tone }: IconProps) {
+  const contextTone = useContext(IconToneContext);
+  const color = useTextToneColor(tone ?? contextTone ?? 'default');
 
   return (
     <View

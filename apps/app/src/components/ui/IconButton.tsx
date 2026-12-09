@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useReducedMotion, useTheme } from '@/theme/ThemeProvider';
 import { borderWidths, colors, radius } from '@/theme/tokens';
+import { IconToneContext } from './iconToneContext';
 import { INTERACTION_TARGET_SIZE } from './interactionTarget';
 import { surfaceBorderColorKeys, surfaceToneColorKeys } from './Surface';
 import { useAnimatedColorTransition } from './useAnimatedColorTransition';
@@ -138,7 +139,9 @@ function IconButtonVisual({
           { backgroundColor: animatedFeedback } as unknown as ViewStyle,
         ]}
       />
-      {children}
+      <IconToneContext.Provider value={tone === 'default' ? undefined : 'onMedia'}>
+        {children}
+      </IconToneContext.Provider>
     </View>
   );
 }

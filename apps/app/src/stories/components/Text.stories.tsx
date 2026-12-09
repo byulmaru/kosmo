@@ -18,6 +18,7 @@ const variants = [
   'labelM',
   'labelS',
   'contentM',
+  'contentL',
 ] as const satisfies readonly TextVariant[];
 const tones = [
   'default',
@@ -27,6 +28,7 @@ const tones = [
   'inverse',
   'danger',
   'link',
+  'onMedia',
 ] as const satisfies readonly TextTone[];
 
 const longSentence =
@@ -34,14 +36,15 @@ const longSentence =
 const longToken =
   'https://kosmo.example/very/long/path/that/does/not/break/on/spaces/at/all/0123456789';
 
-// tone="inverse"는 어두운 바탕에서만 읽히므로 비교용 바탕만 story에서 둔다.
-function InverseBackground({ children }: PropsWithChildren) {
+// tone="inverse"와 "onMedia"는 어두운 바탕에서만 읽히므로 비교용 바탕만 story에서 둔다. onMedia는 사진 위
+// 글자라 테마를 따르지 않는 검은색 위에서 확인한다.
+function InverseBackground({ children, fixed = false }: PropsWithChildren<{ fixed?: boolean }>) {
   const theme = useTheme();
   return (
     <View
       style={{
         alignSelf: 'flex-start',
-        backgroundColor: theme.backgroundInverse,
+        backgroundColor: fixed ? theme.fixedBlack : theme.backgroundInverse,
         padding: space[8],
       }}
     >
@@ -94,8 +97,8 @@ export const Tones: Story = {
     <Catalog>
       <Section title="Tones">
         {tones.map((tone) =>
-          tone === 'inverse' ? (
-            <InverseBackground key={tone}>
+          tone === 'inverse' || tone === 'onMedia' ? (
+            <InverseBackground fixed={tone === 'onMedia'} key={tone}>
               <Text tone={tone}>{tone} 별마루에서 모두의 이야기를 읽어요</Text>
             </InverseBackground>
           ) : (

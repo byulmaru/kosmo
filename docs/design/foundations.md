@@ -22,6 +22,7 @@
 | `UI/Label/M`   | 버튼·탭·action count          |
 | `UI/Label/S`   | 짧은 비핵심 badge label       |
 | `Content/M`    | 기본 포스트 본문              |
+| `Content/L`    | 포스트 상세 본문(20/30)       |
 
 Beta Landing의 hero title `30/36/700`은 정식 Landing 전환 때 폐기하거나 다시 설계할 component-local 예외다. 공용 `UI/Heading/L` 또는 `UI/Display`의 근거로 사용하지 않으며, 다른 화면에서도 같은 역할이 확인될 때만 공용 typography 승격을 검토한다.
 
