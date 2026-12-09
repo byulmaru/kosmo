@@ -6,24 +6,9 @@
       "raw-primitive": 30,
       "raw-icon": 6
     },
-    "apps/app/src/components/post/ComposerSurfaceShell.tsx": {
-      "visual-style": 22,
-      "raw-primitive": 3,
-      "raw-icon": 1
-    },
     "apps/app/src/components/post/PostActionControl.tsx": {
       "raw-primitive": 2,
       "visual-style": 8
-    },
-    "apps/app/src/components/post/PostComposer.tsx": {
-      "raw-primitive": 15,
-      "visual-style": 49,
-      "raw-icon": 12
-    },
-    "apps/app/src/components/post/PostComposerHost.tsx": {
-      "visual-style": 14,
-      "raw-primitive": 2,
-      "raw-icon": 1
     },
     "apps/app/src/components/post/PostComposerMediaControls.tsx": {
       "raw-icon": 3,
@@ -35,14 +20,6 @@
       "raw-primitive": 4,
       "raw-icon": 6
     },
-    "apps/app/src/components/post/PostComposerMentionInput.tsx": {
-      "visual-style": 14,
-      "raw-primitive": 9
-    },
-    "apps/app/src/components/post/PostComposerProfileSwitcher.tsx": {
-      "raw-primitive": 4,
-      "visual-style": 10
-    },
     "apps/app/src/components/post/PostMediaViewer.tsx": {
       "raw-primitive": 5,
       "raw-icon": 1,
@@ -52,10 +29,6 @@
       "raw-primitive": 8,
       "raw-icon": 4,
       "visual-style": 17
-    },
-    "apps/app/src/components/post/ReplyComposerSurface.tsx": {
-      "raw-primitive": 2,
-      "visual-style": 4
     }
   }
 }

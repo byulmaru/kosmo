@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { after, before, mock, test } from 'node:test';
 import { createElement } from 'react';
 import { act, create } from 'react-test-renderer';
-import type { ReactTestRenderer } from 'react-test-renderer';
+import * as realTokens from '@/theme/tokens';
+import { colors, elevations } from '@/theme/tokens';
+import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import type {
   MobileFullscreenComposerShellCandidate as MobileFullscreenComposerShellCandidateComponent,
   PostComposer as PostComposerComponent,
@@ -54,33 +56,19 @@ mockModule(new URL('../ui/TextField.tsx', import.meta.url), {
   TextArea: 'TextArea',
   TextField: 'TextField',
 });
+mockModule('@/components/ui/MenuItem', {
+  MenuItem: (props: { [key: string]: unknown }) => createElement('Pressable', props),
+});
+mockModule('@/components/ui/PressableSurface', {
+  PressableSurface: (props: { [key: string]: unknown }) => createElement('Pressable', props),
+});
 mockModule('@/theme/ThemeProvider', {
-  useElevation: () => ({}),
-  useTheme: () => ({
-    backgroundElevated: '#fff',
-    backgroundCanvas: '#fff',
-    backgroundSurface: '#fff',
-    borderDefault: '#ddd',
-    borderSubtle: '#ddd',
-    foregroundPrimary: '#111',
-    foregroundSecondary: '#666',
-    foregroundMuted: '#666',
-    feedbackDangerOnSubtle: '#900',
-    feedbackDangerText: '#900',
-    primary: '#00f',
-    stateDisabledForeground: '#999',
-    stateHover: '#eee',
-    statePressed: '#eee',
-  }),
+  useElevation: () => elevations.light,
+  useReducedMotion: () => false,
+  useTheme: () => colors.light,
+  useThemeMode: () => 'light',
 });
-mockModule('@/theme/tokens', {
-  borderWidths: { 0: 0, 1: 1 },
-  iconSizes: { 16: 16, 20: 20, 24: 24 },
-  radius: { 8: 8, 12: 12 },
-  space: { 0: 0, 4: 4, 8: 8, 12: 12, 16: 16 },
-  textStyles: { contentM: {}, uiCopyM: {}, uiCopyS: {}, uiHeadingS: {}, uiLabelM: {} },
-  webScrollbarStyle: () => ({}),
-});
+mockModule('@/theme/tokens', { ...realTokens, webScrollbarStyle: () => ({}) });
 mockModule('./PostComposerMediaItemsTarget', { PostComposerMediaItemsTarget: 'MediaItems' });
 
 let PostComposerMentionInput: typeof PostComposerMentionInputComponent;
@@ -95,6 +83,10 @@ before(async () => {
 after(() => {
   mock.restoreAll();
 });
+
+// ui Text는 자식을 중첩 경계로 감싸므로 하위 노드까지 내려가며 글자를 모은다.
+const textContent = (node: ReactTestInstance | string): string =>
+  typeof node === 'string' ? node : node.children.map(textContent).join('');
 
 const profileAlice: PostComposerMentionCandidate = {
   avatar: { url: 'https://example.com/alice.png' },
@@ -202,7 +194,7 @@ test('shows one query prompt and scopes candidate rows by author and query', asy
   assert.ok(
     input.renderer?.root
       .findAllByType('Text' as never)
-      .some((node) => node.children.join('') === '검색어를 입력하세요.'),
+      .some((node) => textContent(node) === '검색어를 입력하세요.'),
   );
 
   const staleByAuthor = renderMentionInput();
@@ -448,7 +440,7 @@ test('shows empty-result feedback without a selection action', async () => {
   assert.equal(
     empty.renderer?.root
       .findAllByType('Text' as never)
-      .some((node) => node.children.join('') === '검색 결과가 없어요.'),
+      .some((node) => textContent(node) === '검색 결과가 없어요.'),
     true,
   );
   assert.equal(empty.renderer?.root.findAllByType('Pressable' as never).length, 0);

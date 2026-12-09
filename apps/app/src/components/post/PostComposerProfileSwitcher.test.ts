@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, before, describe, it, mock } from 'node:test';
 import { createElement, forwardRef, useImperativeHandle } from 'react';
 import { act, create } from 'react-test-renderer';
+import { colors, elevations } from '@/theme/tokens';
 import type { ReactTestRenderer } from 'react-test-renderer';
 import type { PostComposerProfileSwitcher as PostComposerProfileSwitcherComponent } from './PostComposerProfileSwitcher';
 
@@ -41,29 +42,34 @@ const mockModule = (specifier: string | URL, exports: object) =>
     exports,
   } as unknown as Parameters<typeof mock.module>[1]);
 
+const MockPressable = forwardRef(
+  (
+    props: {
+      children?: unknown;
+      [key: string]: unknown;
+    },
+    ref,
+  ) => {
+    useImperativeHandle(ref, () => ({ focus: () => triggerFocusCount++ }));
+    const children =
+      typeof props.children === 'function'
+        ? (props.children as (state: { pressed: boolean }) => unknown)({ pressed: false })
+        : props.children;
+    return createElement('Pressable', props, children as never);
+  },
+);
+
 mockModule('react-native', {
   Keyboard: { dismiss: () => keyboardDismissCount++ },
   Platform: platform,
-  Pressable: forwardRef(
-    (
-      props: {
-        children?: unknown;
-        [key: string]: unknown;
-      },
-      ref,
-    ) => {
-      useImperativeHandle(ref, () => ({ focus: () => triggerFocusCount++ }));
-      const children =
-        typeof props.children === 'function'
-          ? (props.children as (state: { pressed: boolean }) => unknown)({ pressed: false })
-          : props.children;
-      return createElement('Pressable', props, children as never);
-    },
-  ),
+  Pressable: MockPressable,
   StyleSheet: { absoluteFill: {}, create: <T>(styles: T) => styles },
   useWindowDimensions: () => ({ width: 390, height: 844 }),
   Text: 'Text',
   View: 'View',
+});
+mockModule('@/components/ui/PressableSurface', {
+  PressableSurface: (props: { [key: string]: unknown }) => createElement(MockPressable, props),
 });
 mockModule('react-relay', {
   graphql: () => ({}),
@@ -74,19 +80,10 @@ mockModule('@/components/profile/ProfilePicker', {
 });
 mockModule('@/components/ui/Avatar', { Avatar: 'Avatar' });
 mockModule('@/theme/ThemeProvider', {
-  useTheme: () => ({
-    card: '#fff',
-    danger: '#c00',
-    surface: '#eee',
-    overlayScrim: '#0008',
-    text: '#111',
-    textSecondary: '#666',
-  }),
-});
-mockModule('@/theme/tokens', {
-  fontFamilies: { ui: 'ui' },
-  spacing: { md: 16, sm: 8 },
-  typography: { md: {}, sm: {}, xsm: {} },
+  useElevation: () => elevations.light,
+  useReducedMotion: () => false,
+  useTheme: () => colors.light,
+  useThemeMode: () => 'light',
 });
 
 before(async () => {

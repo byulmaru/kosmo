@@ -10,36 +10,26 @@ import {
   XIcon,
 } from 'lucide-react-native';
 import { useEffect, useId, useRef, useState } from 'react';
-import {
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Circle, Svg } from 'react-native-svg';
 import { Button } from '@/components/ui/Button';
+import { Dropdown } from '@/components/ui/Dropdown';
+import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
+import { MenuItem } from '@/components/ui/MenuItem';
+import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Separator } from '@/components/ui/Separator';
 import { Surface } from '@/components/ui/Surface';
+import { Text } from '@/components/ui/Text';
 import { TextInput as UiTextInput } from '@/components/ui/TextInput';
 import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
-import { useElevation, useTheme } from '@/theme/ThemeProvider';
-import {
-  borderWidths,
-  iconSizes,
-  radius,
-  space,
-  textStyles,
-  webScrollbarStyle,
-} from '@/theme/tokens';
+import { useTheme } from '@/theme/ThemeProvider';
+import { borderWidths, space, webScrollbarStyle } from '@/theme/tokens';
 import { PostComposerMediaItemsTarget } from './PostComposerMediaItemsTarget';
 import { PostComposerMentionInput } from './PostComposerMentionInput';
 import { postVisibilityPresentation } from './postVisibilityPresentation';
 import type { ReactNode, RefObject } from 'react';
-import type { TextInput, ViewStyle } from 'react-native';
+import type { TextInput, ViewProps } from 'react-native';
 import type { ComposerMediaItem } from './PostComposerMediaControls';
 import type {
   PostComposerMentionCandidate,
@@ -112,7 +102,6 @@ export type MobileFullscreenComposerShellCandidateProps = Omit<
 > &
   Readonly<{
     fillContainer?: boolean;
-    keyboard?: boolean;
     onOverlayClose: () => void;
     replyContext?: ReactNode;
   }>;
@@ -123,13 +112,13 @@ const visibilityOptions = postComposerTargetVisibilityValues.map((value) => ({
 }));
 
 const railBodyMaxHeight = 300;
+const footerHeight = 64;
 
 function useVisibilityMenu(
   submitting: boolean,
   onVisibilityChange: PostComposerProps['onVisibilityChange'],
 ) {
   const [visibilityOpen, setVisibilityOpen] = useState(false);
-  const controlRef = useRef<View>(null);
   const menuRef = useRef<View>(null);
   const triggerRef = useRef<View>(null);
   useEffect(() => {
@@ -138,29 +127,22 @@ function useVisibilityMenu(
     }
   }, [submitting]);
   useEffect(() => {
-    if (Platform.OS !== 'web' || !visibilityOpen) {
+    const menu = menuRef.current as unknown as HTMLElement | null;
+    if (Platform.OS !== 'web' || !visibilityOpen || !menu) {
       return;
     }
-    const control = controlRef.current as unknown as HTMLElement;
-    const menu = menuRef.current as unknown as HTMLElement;
-    const items = Array.from(
-      menu.querySelectorAll<HTMLElement>('[role="radio"], [role="menuitemradio"]'),
-    );
-    (items.find((item) => item.getAttribute('aria-checked') === 'true') ?? items[0])?.focus();
-    const dismissOutside = (event: Event) => {
-      if (!control.contains(event.target as Node)) {
-        setVisibilityOpen(false);
-      }
-    };
+    const items = Array.from(menu.querySelectorAll<HTMLElement>('[role="option"]'));
+    (items.find((item) => item.getAttribute('aria-selected') === 'true') ?? items[0])?.focus();
+    // Escape은 Dropdown이 keyup에서 처리한다. 여기서 먼저 닫으면 keyup이 부모 모달까지 닫는다.
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        event.stopPropagation();
-        setVisibilityOpen(false);
-        triggerRef.current?.focus();
+      if (!menu.contains(document.activeElement)) {
         return;
       }
-      if (!menu.contains(document.activeElement)) {
+      // 메뉴는 포털이라 Tab이 문서 순서의 엉뚱한 컨트롤로 빠지므로 닫고 트리거로 돌려보낸다.
+      if (event.key === 'Tab') {
+        event.preventDefault();
+        setVisibilityOpen(false);
+        triggerRef.current?.focus();
         return;
       }
       const index = items.indexOf(document.activeElement as HTMLElement);
@@ -186,16 +168,10 @@ function useVisibilityMenu(
         onVisibilityChange(option.value);
       }
     };
-    document.addEventListener('pointerdown', dismissOutside);
-    document.addEventListener('focusin', dismissOutside);
     document.addEventListener('keydown', onKeyDown, true);
-    return () => {
-      document.removeEventListener('pointerdown', dismissOutside);
-      document.removeEventListener('focusin', dismissOutside);
-      document.removeEventListener('keydown', onKeyDown, true);
-    };
+    return () => document.removeEventListener('keydown', onKeyDown, true);
   }, [onVisibilityChange, visibilityOpen]);
-  return { controlRef, menuRef, setVisibilityOpen, triggerRef, visibilityOpen };
+  return { menuRef, setVisibilityOpen, triggerRef, visibilityOpen };
 }
 
 const composerCopy: Record<
@@ -278,7 +254,7 @@ export function PostComposer({
   const bodyInputRef = useRef<TextInput>(null);
   const [bodyContentHeight, setBodyContentHeight] = useState(0);
   const [bodyFocused, setBodyFocused] = useState(false);
-  const { controlRef, menuRef, setVisibilityOpen, triggerRef, visibilityOpen } = useVisibilityMenu(
+  const { menuRef, setVisibilityOpen, triggerRef, visibilityOpen } = useVisibilityMenu(
     submitting,
     onVisibilityChange,
   );
@@ -297,7 +273,6 @@ export function PostComposer({
   }, [body, bodyRef, items.length, surface]);
   const selectedVisibility =
     visibilityOptions.find((option) => option.value === visibility) ?? visibilityOptions[1];
-  const SelectedVisibilityIcon = selectedVisibility.icon;
   const hasTrailingContent = children !== undefined && children !== null;
   const disabled =
     submitting ||
@@ -398,77 +373,58 @@ export function PostComposer({
   );
   const visibilityControl = (
     <View
-      ref={controlRef}
       style={[
         styles.visibilityControl,
         surface === 'overlay' ? styles.overlayVisibilityControl : null,
       ]}
     >
-      <Pressable
+      {surface === 'overlay' ? <Separator /> : null}
+      <PressableSurface
         ref={triggerRef}
         aria-expanded={visibilityOpen && !submitting}
         accessibilityLabel={`공개 범위: ${selectedVisibility.label}`}
         accessibilityRole="button"
         accessibilityState={{ expanded: visibilityOpen && !submitting }}
+        background={surface === 'overlay' ? 'elevated' : 'surface'}
+        border={surface === 'overlay' ? undefined : 'default'}
         disabled={submitting}
+        disabledAppearance="none"
         onPress={() => setVisibilityOpen((open) => !open)}
-        style={({ pressed }) =>
-          surface === 'overlay'
-            ? [
-                styles.mobileVisibility,
-                {
-                  backgroundColor: pressed ? theme.statePressed : theme.backgroundElevated,
-                  borderColor: theme.borderSubtle,
-                },
-              ]
-            : [
-                styles.visibilityTrigger,
-                {
-                  backgroundColor: pressed ? theme.statePressed : theme.backgroundSurface,
-                  borderColor: theme.borderDefault,
-                },
-              ]
-        }
+        radius={surface === 'overlay' ? 0 : 8}
+        style={surface === 'overlay' ? styles.mobileVisibility : styles.visibilityTrigger}
       >
         {surface === 'overlay' ? (
           <>
-            <Text style={[styles.mobileVisibilityCaption, { color: theme.foregroundSecondary }]}>
+            <Text tone="secondary" variant="copyM">
               공개 범위
             </Text>
             <View style={styles.mobileVisibilityValue}>
-              <Text style={[styles.visibilityOptionLabel, { color: theme.foregroundPrimary }]}>
-                {selectedVisibility.label}
-              </Text>
-              <ChevronDownIcon
-                color={theme.foregroundPrimary}
-                size={iconSizes[16]}
-                strokeWidth={2}
-              />
+              <Text variant="labelM">{selectedVisibility.label}</Text>
+              <Icon icon={ChevronDownIcon} size={16} />
             </View>
           </>
         ) : (
           <>
-            <SelectedVisibilityIcon
-              color={theme.foregroundPrimary}
-              size={iconSizes[16]}
-              strokeWidth={2}
-            />
-            <Text
-              numberOfLines={1}
-              style={[styles.visibilityLabel, { color: theme.foregroundPrimary }]}
-            >
+            <Icon icon={selectedVisibility.icon} size={16} />
+            <Text numberOfLines={1} variant="labelM">
               {selectedVisibility.label}
             </Text>
           </>
         )}
-      </Pressable>
+      </PressableSurface>
+      {surface === 'overlay' ? <Separator /> : null}
       {visibilityOpen && !submitting ? (
         <VisibilityMenu
           alignRight={surface === 'overlay'}
           openAbove={surface === 'overlay'}
           menuRef={menuRef}
           triggerRef={triggerRef}
-          onDismiss={() => setVisibilityOpen(false)}
+          onDismiss={(restoreFocus) => {
+            setVisibilityOpen(false);
+            if (restoreFocus) {
+              triggerRef.current?.focus();
+            }
+          }}
           onChange={(value) => {
             onVisibilityChange(value);
             setVisibilityOpen(false);
@@ -480,118 +436,110 @@ export function PostComposer({
     </View>
   );
   const editorFooter = (
-    <View
-      style={[
-        styles.footer,
-        surface === 'overlay' ? styles.overlayFooter : null,
-        {
-          backgroundColor: theme.backgroundElevated,
-          borderTopColor: theme.borderSubtle,
-          borderTopWidth: surface === 'overlay' ? borderWidths[0] : borderWidths[1],
-        },
-      ]}
+    <Surface
+      corners="bottom"
+      radius={12}
+      style={surface === 'overlay' ? styles.overlayFooter : null}
       testID="post-composer-footer"
+      tone="elevated"
     >
-      <View style={styles.tools}>
-        {showMediaAction ? (
-          <ComposerTool
-            accessibilityLabel={`이미지 추가, ${4 - items.length}개 더 선택 가능`}
-            disabled={submitting}
-            onPress={onMediaAction}
+      {surface === 'overlay' ? null : <Separator />}
+      <View style={[styles.footer, surface === 'overlay' ? styles.overlayFooterRow : null]}>
+        <View style={styles.tools}>
+          {showMediaAction ? (
+            <ComposerTool
+              accessibilityLabel={`이미지 추가, ${4 - items.length}개 더 선택 가능`}
+              disabled={submitting}
+              onPress={onMediaAction}
+            >
+              <Icon icon={ImagePlusIcon} size={20} />
+            </ComposerTool>
+          ) : null}
+          {showPollAction ? (
+            <ComposerTool
+              accessibilityLabel="투표 추가"
+              disabled={submitting}
+              onPress={onPollAction}
+            >
+              <Icon icon={ChartNoAxesColumnIncreasingIcon} size={20} />
+            </ComposerTool>
+          ) : null}
+          {showCWAction ? (
+            <ComposerTool
+              accessibilityLabel={`콘텐츠 경고 ${contentWarningExpanded ? '끄기' : '켜기'}`}
+              disabled={submitting}
+              onPress={onContentWarningToggle}
+              selected={contentWarningExpanded}
+            >
+              <Icon icon={TriangleAlertIcon} size={20} />
+            </ComposerTool>
+          ) : null}
+          {showEmojiAction ? (
+            <ComposerTool
+              accessibilityLabel="이모지 추가"
+              disabled={submitting}
+              onPress={onEmojiAction}
+            >
+              <Icon icon={SmileIcon} size={20} />
+            </ComposerTool>
+          ) : null}
+        </View>
+        <View style={styles.submit}>
+          <Text
+            accessibilityRole={'status' as never}
+            accessibilityLabel={`남은 글자 수 ${remaining.toLocaleString('ko-KR')}자`}
+            accessibilityLiveRegion="polite"
+            style={styles.remaining}
+            tone={remaining < 0 ? 'danger' : 'secondary'}
+            variant="copyS"
           >
-            <ImagePlusIcon color={theme.foregroundPrimary} size={iconSizes[20]} strokeWidth={2} />
-          </ComposerTool>
-        ) : null}
-        {showPollAction ? (
-          <ComposerTool accessibilityLabel="투표 추가" disabled={submitting} onPress={onPollAction}>
-            <ChartNoAxesColumnIncreasingIcon
-              color={theme.foregroundPrimary}
-              size={iconSizes[20]}
-              strokeWidth={2}
-            />
-          </ComposerTool>
-        ) : null}
-        {showCWAction ? (
-          <ComposerTool
-            accessibilityLabel={`콘텐츠 경고 ${contentWarningExpanded ? '끄기' : '켜기'}`}
-            disabled={submitting}
-            onPress={onContentWarningToggle}
-            selected={contentWarningExpanded}
-          >
-            <TriangleAlertIcon
-              color={theme.foregroundPrimary}
-              size={iconSizes[20]}
-              strokeWidth={2}
-            />
-          </ComposerTool>
-        ) : null}
-        {showEmojiAction ? (
-          <ComposerTool
-            accessibilityLabel="이모지 추가"
-            disabled={submitting}
-            onPress={onEmojiAction}
-          >
-            <SmileIcon color={theme.foregroundPrimary} size={iconSizes[20]} strokeWidth={2} />
-          </ComposerTool>
-        ) : null}
+            {remaining.toLocaleString('ko-KR')}
+          </Text>
+          <VisuallyHidden nativeID={remainingDescriptionId}>
+            남은 글자 수 {remaining.toLocaleString('ko-KR')}자
+          </VisuallyHidden>
+          {surface === 'overlay' ? <ProgressRing remaining={remaining} /> : null}
+          {showSubmit ? (
+            <Button
+              accessibilityLabel={
+                mode === 'post'
+                  ? undefined
+                  : submitting
+                    ? mode === 'edit'
+                      ? '수정 중'
+                      : '게시 중'
+                    : mode === 'edit'
+                      ? '수정'
+                      : mode === 'reply'
+                        ? '답글 게시'
+                        : '인용 게시'
+              }
+              disabled={disabled}
+              loading={submitting}
+              loadingText={mode === 'post' ? undefined : mode === 'edit' ? '수정 중' : '게시 중'}
+              onPress={onSubmit}
+              size="compact"
+            >
+              {copy.submit}
+            </Button>
+          ) : null}
+        </View>
       </View>
-      <View style={styles.submit}>
-        <Text
-          accessibilityRole={'status' as never}
-          accessibilityLabel={`남은 글자 수 ${remaining.toLocaleString('ko-KR')}자`}
-          accessibilityLiveRegion="polite"
-          style={[
-            styles.remaining,
-            {
-              color: remaining < 0 ? theme.feedbackDangerText : theme.foregroundSecondary,
-            },
-          ]}
-        >
-          {remaining.toLocaleString('ko-KR')}
-        </Text>
-        <VisuallyHidden nativeID={remainingDescriptionId}>
-          남은 글자 수 {remaining.toLocaleString('ko-KR')}자
-        </VisuallyHidden>
-        {surface === 'overlay' ? <ProgressRing remaining={remaining} /> : null}
-        {showSubmit ? (
-          <Button
-            accessibilityLabel={
-              mode === 'post'
-                ? undefined
-                : submitting
-                  ? mode === 'edit'
-                    ? '수정 중'
-                    : '게시 중'
-                  : mode === 'edit'
-                    ? '수정'
-                    : mode === 'reply'
-                      ? '답글 게시'
-                      : '인용 게시'
-            }
-            disabled={disabled}
-            loading={submitting}
-            loadingText={mode === 'post' ? undefined : mode === 'edit' ? '수정 중' : '게시 중'}
-            onPress={onSubmit}
-            size="compact"
-          >
-            {copy.submit}
-          </Button>
-        ) : null}
-      </View>
-    </View>
+    </Surface>
   );
   const editor = (
-    <View
-      style={[
-        styles.editor,
-        styles.desktopEditor,
-        surface === 'overlay' ? styles.overlayEditor : null,
-        {
-          backgroundColor: theme.backgroundElevated,
-          borderColor: surface === 'rail' && bodyFocused ? theme.primary : theme.borderDefault,
-        },
-      ]}
+    <Surface
+      border={
+        surface === 'overlay'
+          ? undefined
+          : bodyFocused && surface === 'rail'
+            ? 'primary'
+            : 'default'
+      }
+      radius={12}
+      style={[styles.editor, styles.desktopEditor]}
       testID="post-composer-editor"
+      tone="elevated"
     >
       <View style={[styles.header, surface === 'overlay' ? styles.overlayHeader : null]}>
         {surface === 'overlay' ? (
@@ -608,7 +556,7 @@ export function PostComposer({
             onPress={onExpand}
             size={40}
           >
-            <ExpandIcon color={theme.foregroundPrimary} size={iconSizes[20]} strokeWidth={2} />
+            <Icon icon={ExpandIcon} size={20} />
           </IconButton>
         ) : null}
       </View>
@@ -644,23 +592,20 @@ export function PostComposer({
       ) : null}
 
       {unifiedOverlayScroll ? null : editorFooter}
-    </View>
+    </Surface>
   );
 
   return (
-    <View
+    <Surface
       accessibilityLabel={copy.title}
       style={[
         styles.root,
         surface === 'rail' ? styles.rail : styles.overlay,
         surface === 'overlay' ? styles.overlayRoot : null,
         surface === 'overlay' && Platform.OS === 'web' ? styles.webOverlay : null,
-        {
-          backgroundColor:
-            surface === 'overlay' ? theme.backgroundElevated : theme.backgroundCanvas,
-        },
       ]}
       testID="post-composer-target"
+      tone={surface === 'overlay' ? 'elevated' : 'canvas'}
     >
       {unifiedOverlayScroll ? (
         <>
@@ -686,7 +631,7 @@ export function PostComposer({
           {editor}
         </>
       )}
-    </View>
+    </Surface>
   );
 }
 
@@ -705,7 +650,6 @@ export function MobileFullscreenComposerShellCandidate({
   mentionSearchState,
   selectionToApply,
   onSelectionChange,
-  keyboard = false,
   onBodyChange,
   onContentWarningChange,
   onContentWarningToggle,
@@ -732,7 +676,6 @@ export function MobileFullscreenComposerShellCandidate({
   mode = 'post',
   visibility,
 }: MobileFullscreenComposerShellCandidateProps) {
-  const theme = useTheme();
   const copy = composerCopy[mode];
   const remainingDescriptionId = useId();
   const bodyInputRef = useRef<TextInput>(null);
@@ -752,9 +695,7 @@ export function MobileFullscreenComposerShellCandidate({
   const shouldAutoSizeBody = Platform.OS === 'web';
   const bodyUsesTrailingContentLayout =
     hasTrailingContent || (shouldAutoSizeBody && bodyContentHeight > 0);
-  const webShellStyle =
-    Platform.OS === 'web' ? ({ overflow: 'clip' } as unknown as ViewStyle) : null;
-  const { controlRef, menuRef, setVisibilityOpen, triggerRef, visibilityOpen } = useVisibilityMenu(
+  const { menuRef, setVisibilityOpen, triggerRef, visibilityOpen } = useVisibilityMenu(
     submitting,
     onVisibilityChange,
   );
@@ -938,39 +879,40 @@ export function MobileFullscreenComposerShellCandidate({
     </View>
   );
   const visibilityControl = (
-    <View ref={controlRef} style={styles.mobileVisibilityControl}>
-      <Pressable
+    <View style={styles.mobileVisibilityControl}>
+      <Separator />
+      <PressableSurface
         ref={triggerRef}
         aria-expanded={visibilityOpen && !submitting}
         accessibilityLabel={`공개 범위: ${selectedVisibility.label}`}
         accessibilityRole="button"
         accessibilityState={{ expanded: visibilityOpen && !submitting }}
+        background="canvas"
         disabled={submitting}
+        disabledAppearance="none"
         onPress={() => setVisibilityOpen((open) => !open)}
-        style={({ pressed }) => [
-          styles.mobileVisibility,
-          {
-            backgroundColor: pressed ? theme.statePressed : theme.backgroundCanvas,
-            borderColor: theme.borderSubtle,
-          },
-        ]}
+        style={styles.mobileVisibility}
       >
-        <Text style={[styles.mobileVisibilityCaption, { color: theme.foregroundSecondary }]}>
+        <Text tone="secondary" variant="copyM">
           공개 범위
         </Text>
         <View style={styles.mobileVisibilityValue}>
-          <Text style={[styles.visibilityOptionLabel, { color: theme.foregroundPrimary }]}>
-            {selectedVisibility.label}
-          </Text>
-          <ChevronDownIcon color={theme.foregroundPrimary} size={iconSizes[16]} strokeWidth={2} />
+          <Text variant="labelM">{selectedVisibility.label}</Text>
+          <Icon icon={ChevronDownIcon} size={16} />
         </View>
-      </Pressable>
+      </PressableSurface>
+      <Separator />
       {visibilityOpen && !submitting ? (
         <VisibilityMenu
           alignRight
           menuRef={menuRef}
           triggerRef={triggerRef}
-          onDismiss={() => setVisibilityOpen(false)}
+          onDismiss={(restoreFocus) => {
+            setVisibilityOpen(false);
+            if (restoreFocus) {
+              triggerRef.current?.focus();
+            }
+          }}
           onChange={(value) => {
             onVisibilityChange(value);
             setVisibilityOpen(false);
@@ -1005,47 +947,51 @@ export function MobileFullscreenComposerShellCandidate({
     </View>
   );
   return (
-    <View
+    <Surface
       accessibilityLabel={copy.title}
       style={[
         styles.mobileShell,
         fillContainer ? styles.mobileShellFill : null,
-        webShellStyle,
-        { backgroundColor: theme.backgroundCanvas },
+        Platform.OS === 'web' ? styles.mobileShellWeb : null,
       ]}
       testID="mobile-fullscreen-composer-candidate"
+      tone="canvas"
     >
-      <View style={[styles.mobileHeader, { borderBottomColor: theme.borderSubtle }]}>
-        <View style={styles.mobileLeadingSlot}>
-          <IconButton
-            accessibilityLabel={`${copy.title} 닫기`}
-            disabled={submitting}
-            onPress={() => onOverlayClose()}
-            size={44}
-          >
-            <XIcon color={theme.foregroundPrimary} size={iconSizes[24]} strokeWidth={2} />
-          </IconButton>
+      <View>
+        <View style={styles.mobileHeader}>
+          <View style={styles.mobileLeadingSlot}>
+            <IconButton
+              accessibilityLabel={`${copy.title} 닫기`}
+              disabled={submitting}
+              onPress={() => onOverlayClose()}
+              size={44}
+            >
+              <Icon icon={XIcon} size={24} />
+            </IconButton>
+          </View>
+          <Text style={styles.mobileTitle} variant="headingS">
+            {copy.title}
+          </Text>
+          <View style={styles.mobileTrailingSlot}>
+            <Button
+              accessibilityLabel={
+                submitting && mode !== 'post'
+                  ? mode === 'edit'
+                    ? '수정 중'
+                    : '게시 중'
+                  : undefined
+              }
+              disabled={disabled}
+              loading={submitting}
+              loadingText={mode === 'post' ? undefined : mode === 'edit' ? '수정 중' : '게시 중'}
+              onPress={onSubmit}
+              style={styles.mobileSubmitButton}
+            >
+              {copy.submit}
+            </Button>
+          </View>
         </View>
-        <Text
-          accessibilityRole="header"
-          style={[styles.mobileTitle, { color: theme.foregroundPrimary }]}
-        >
-          {copy.title}
-        </Text>
-        <View style={styles.mobileTrailingSlot}>
-          <Button
-            accessibilityLabel={
-              submitting && mode !== 'post' ? (mode === 'edit' ? '수정 중' : '게시 중') : undefined
-            }
-            disabled={disabled}
-            loading={submitting}
-            loadingText={mode === 'post' ? undefined : mode === 'edit' ? '수정 중' : '게시 중'}
-            onPress={onSubmit}
-            style={styles.mobileSubmitButton}
-          >
-            {copy.submit}
-          </Button>
-        </View>
+        <Separator />
       </View>
 
       {!isReplyShell && mode !== 'edit' ? visibilityControl : null}
@@ -1088,77 +1034,67 @@ export function MobileFullscreenComposerShellCandidate({
         {editorContent}
       </ScrollView>
 
-      <View
-        style={[styles.mobileFooter, { borderTopColor: theme.borderSubtle }]}
-        testID="mobile-composer-footer"
-      >
-        <View style={styles.tools}>
-          {showMediaAction ? (
-            <ComposerTool
-              accessibilityLabel={`이미지 추가, ${4 - items.length}개 더 선택 가능`}
-              disabled={submitting}
-              onPress={onMediaAction}
+      <View testID="mobile-composer-footer">
+        <Separator />
+        <View style={styles.mobileFooter}>
+          <View style={styles.tools}>
+            {showMediaAction ? (
+              <ComposerTool
+                accessibilityLabel={`이미지 추가, ${4 - items.length}개 더 선택 가능`}
+                disabled={submitting}
+                onPress={onMediaAction}
+              >
+                <Icon icon={ImagePlusIcon} size={20} />
+              </ComposerTool>
+            ) : null}
+            {showPollAction ? (
+              <ComposerTool
+                accessibilityLabel="투표 추가"
+                disabled={submitting}
+                onPress={onPollAction}
+              >
+                <Icon icon={ChartNoAxesColumnIncreasingIcon} size={20} />
+              </ComposerTool>
+            ) : null}
+            {showCWAction ? (
+              <ComposerTool
+                accessibilityLabel={`콘텐츠 경고 ${contentWarningExpanded ? '끄기' : '켜기'}`}
+                disabled={submitting}
+                onPress={onContentWarningToggle}
+                selected={contentWarningExpanded}
+              >
+                <Icon icon={TriangleAlertIcon} size={20} />
+              </ComposerTool>
+            ) : null}
+            {showEmojiAction ? (
+              <ComposerTool
+                accessibilityLabel="이모지 추가"
+                disabled={submitting}
+                onPress={onEmojiAction}
+              >
+                <Icon icon={SmileIcon} size={20} />
+              </ComposerTool>
+            ) : null}
+          </View>
+          <View style={styles.submit}>
+            <Text
+              role={Platform.OS === 'web' ? 'status' : undefined}
+              accessibilityLabel={`남은 글자 수 ${remaining.toLocaleString('ko-KR')}자`}
+              accessibilityLiveRegion="polite"
+              style={styles.remaining}
+              tone={remaining < 0 ? 'danger' : 'secondary'}
+              variant="copyS"
             >
-              <ImagePlusIcon color={theme.foregroundPrimary} size={iconSizes[20]} strokeWidth={2} />
-            </ComposerTool>
-          ) : null}
-          {showPollAction ? (
-            <ComposerTool
-              accessibilityLabel="투표 추가"
-              disabled={submitting}
-              onPress={onPollAction}
-            >
-              <ChartNoAxesColumnIncreasingIcon
-                color={theme.foregroundPrimary}
-                size={iconSizes[20]}
-                strokeWidth={2}
-              />
-            </ComposerTool>
-          ) : null}
-          {showCWAction ? (
-            <ComposerTool
-              accessibilityLabel={`콘텐츠 경고 ${contentWarningExpanded ? '끄기' : '켜기'}`}
-              disabled={submitting}
-              onPress={onContentWarningToggle}
-              selected={contentWarningExpanded}
-            >
-              <TriangleAlertIcon
-                color={theme.foregroundPrimary}
-                size={iconSizes[20]}
-                strokeWidth={2}
-              />
-            </ComposerTool>
-          ) : null}
-          {showEmojiAction ? (
-            <ComposerTool
-              accessibilityLabel="이모지 추가"
-              disabled={submitting}
-              onPress={onEmojiAction}
-            >
-              <SmileIcon color={theme.foregroundPrimary} size={iconSizes[20]} strokeWidth={2} />
-            </ComposerTool>
-          ) : null}
-        </View>
-        <View style={styles.submit}>
-          <Text
-            role={Platform.OS === 'web' ? 'status' : undefined}
-            accessibilityLabel={`남은 글자 수 ${remaining.toLocaleString('ko-KR')}자`}
-            accessibilityLiveRegion="polite"
-            style={[
-              styles.remaining,
-              { color: remaining < 0 ? theme.feedbackDangerText : theme.foregroundSecondary },
-            ]}
-          >
-            {remaining.toLocaleString('ko-KR')}
-          </Text>
-          <VisuallyHidden nativeID={remainingDescriptionId}>
-            남은 글자 수 {remaining.toLocaleString('ko-KR')}자
-          </VisuallyHidden>
-          <ProgressRing remaining={remaining} />
+              {remaining.toLocaleString('ko-KR')}
+            </Text>
+            <VisuallyHidden nativeID={remainingDescriptionId}>
+              남은 글자 수 {remaining.toLocaleString('ko-KR')}자
+            </VisuallyHidden>
+            <ProgressRing remaining={remaining} />
+          </View>
         </View>
       </View>
-      {keyboard ? <IllustrativeKeyboard /> : null}
-    </View>
+    </Surface>
   );
 }
 
@@ -1209,32 +1145,6 @@ function ProgressRing({ remaining }: { remaining: number }) {
   );
 }
 
-function IllustrativeKeyboard() {
-  const theme = useTheme();
-  return (
-    <View
-      accessibilityElementsHidden
-      aria-hidden
-      importantForAccessibility="no-hide-descendants"
-      style={[
-        styles.keyboard,
-        { backgroundColor: theme.backgroundSurface, borderColor: theme.borderSubtle },
-      ]}
-      testID="illustrative-system-keyboard"
-    >
-      {[342, 326, 286, 168].map((width) => (
-        <View
-          key={width}
-          style={[
-            styles.keyboardRow,
-            { backgroundColor: theme.backgroundElevated, borderColor: theme.borderSubtle, width },
-          ]}
-        />
-      ))}
-    </View>
-  );
-}
-
 function VisibilityMenu({
   alignRight = false,
   openAbove = false,
@@ -1248,118 +1158,55 @@ function VisibilityMenu({
   openAbove?: boolean;
   menuRef: RefObject<View | null>;
   onChange: (value: PostComposerVisibility) => void;
-  onDismiss: () => void;
+  onDismiss: (restoreFocus: boolean) => void;
   triggerRef: RefObject<View | null>;
   value: PostComposerVisibility;
 }) {
-  const theme = useTheme();
-  const elevation = useElevation();
-  const { height, width } = useWindowDimensions();
-  const [anchor, setAnchor] = useState<{ left: number; top: number } | null>(null);
-  const dismiss = () => {
-    onDismiss();
-    triggerRef.current?.focus();
-  };
-  useEffect(() => {
-    if (Platform.OS === 'web') {
-      return;
-    }
-    triggerRef.current?.measureInWindow((x, y, triggerWidth, triggerHeight) => {
-      setAnchor({
-        left: Math.max(
-          0,
-          Math.min(
-            alignRight ? x + triggerWidth - 240 - space[16] : x,
-            width - 240 - (alignRight ? space[16] : 0),
-          ),
-        ),
-        top: Math.max(space[16], Math.min(y + triggerHeight + space[4], height - 64)),
-      });
-    });
-  }, [alignRight, height, triggerRef, width]);
-  const menu = (
-    <View
-      ref={menuRef}
+  return (
+    <Dropdown
       accessibilityLabel="공개 범위 선택"
-      accessibilityRole={Platform.OS === 'web' ? undefined : 'radiogroup'}
-      role={Platform.OS === 'web' ? 'menu' : undefined}
-      style={[
-        styles.visibilityMenu,
-        Platform.OS === 'web'
-          ? alignRight
-            ? styles.visibilityMenuRight
-            : styles.visibilityMenuLeft
-          : styles.nativeVisibilityMenu,
-        Platform.OS === 'web' && openAbove ? styles.visibilityMenuAbove : null,
-        elevation.floating,
-        { backgroundColor: theme.backgroundElevated, borderColor: theme.borderDefault },
-      ]}
+      horizontalPlacement={alignRight ? 'end' : 'start'}
+      minWidth={240}
+      onRequestClose={(reason) => onDismiss(reason === 'escape')}
+      open
+      triggerRef={triggerRef}
+      verticalPlacement={openAbove ? 'auto' : 'after'}
     >
-      {visibilityOptions.map((option) => {
-        const Icon = option.icon;
-        const selected = option.value === value;
-        return (
-          <Pressable
-            aria-checked={selected}
-            accessibilityLabel={option.label}
-            accessibilityRole={Platform.OS === 'web' ? undefined : 'radio'}
-            accessibilityState={{ checked: selected }}
-            key={option.value}
-            onPress={() => onChange(option.value)}
-            role={Platform.OS === 'web' ? ('menuitemradio' as never) : undefined}
-            style={({ pressed }) => [
-              styles.visibilityOption,
-              {
-                backgroundColor: selected
-                  ? theme.stateSelectedSurface
-                  : pressed
-                    ? theme.statePressed
-                    : 'transparent',
-              },
-            ]}
-          >
-            <Icon color={theme.foregroundSecondary} size={iconSizes[16]} strokeWidth={2} />
-            <View style={styles.visibilityOptionCopy}>
-              <Text style={[styles.visibilityOptionLabel, { color: theme.foregroundPrimary }]}>
-                {option.label}
-              </Text>
-              <Text style={[styles.visibilityDescription, { color: theme.foregroundSecondary }]}>
-                {option.description}
-              </Text>
-            </View>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-  return Platform.OS === 'web' ? (
-    menu
-  ) : (
-    <Modal
-      transparent
-      visible
-      statusBarTranslucent
-      navigationBarTranslucent
-      onRequestClose={dismiss}
-    >
-      <View style={styles.visibilityBackdrop}>
-        <Pressable accessible={false} onPress={dismiss} style={StyleSheet.absoluteFill} />
-        {anchor ? (
-          <ScrollView
-            accessibilityViewIsModal
-            onAccessibilityEscape={dismiss}
-            keyboardShouldPersistTaps="handled"
-            style={[
-              styles.nativeVisibilityPosition,
-              anchor,
-              { maxHeight: Math.max(0, height - anchor.top - space[16]) },
-            ]}
-          >
-            {menu}
+      {(maxHeight) => (
+        <Surface
+          accessibilityLabel="공개 범위 선택"
+          border="default"
+          elevation="floating"
+          radius={12}
+          ref={menuRef}
+          style={[styles.visibilityMenu, { maxHeight }]}
+          tone="elevated"
+          {...(Platform.OS === 'web'
+            ? ({ role: 'listbox' } as unknown as Pick<ViewProps, 'role'>)
+            : undefined)}
+        >
+          <ScrollView keyboardShouldPersistTaps="handled">
+            {visibilityOptions.map((option) => (
+              <MenuItem
+                accessibilityLabel={option.label}
+                description={option.description}
+                key={option.value}
+                leading={
+                  <View style={styles.visibilityOptionIcon}>
+                    <Icon icon={option.icon} size={16} tone="secondary" />
+                  </View>
+                }
+                onPress={() => onChange(option.value)}
+                presentation="popover"
+                role="option"
+                selected={option.value === value}
+                title={option.label}
+              />
+            ))}
           </ScrollView>
-        ) : null}
-      </View>
-    </Modal>
+        </Surface>
+      )}
+    </Dropdown>
   );
 }
 
@@ -1430,21 +1277,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[12] + borderWidths[1],
     paddingVertical: space[8] + borderWidths[1],
   },
-  editor: { borderRadius: radius[12], borderWidth: borderWidths[1], overflow: 'visible' },
+  editor: { overflow: 'visible' },
   overlayAuthor: { flex: 1, minWidth: 0 },
   overlayContent: { minHeight: 0 },
-  overlayEditor: { borderWidth: borderWidths[0] },
-  overlayFooter: { borderTopWidth: borderWidths[1], marginHorizontal: -space[16] },
+  overlayFooter: { marginHorizontal: -space[16] },
+  overlayFooterRow: { height: footerHeight },
   overlayHeader: { paddingHorizontal: space[0] },
   overlayRoot: { gap: space[0], paddingBottom: space[0] },
   overlayVisibilityControl: { marginHorizontal: -space[16] },
   overlayTextBody: { minHeight: 80 },
+  // 위쪽 구분선 1px이 따로 붙는 푸터는 그만큼 낮춰 전체 높이를 64로 맞춘다.
   footer: {
     alignItems: 'center',
-    borderBottomLeftRadius: radius[12],
-    borderBottomRightRadius: radius[12],
     flexDirection: 'row',
-    height: 64,
+    height: footerHeight - borderWidths[1],
     justifyContent: 'space-between',
     padding: space[12],
   },
@@ -1491,47 +1337,36 @@ const styles = StyleSheet.create({
   mobileScrollContent: { flexGrow: 1 },
   mobileFooter: {
     alignItems: 'center',
-    borderTopWidth: borderWidths[1],
     flexDirection: 'row',
-    height: 64,
+    height: footerHeight - borderWidths[1],
     justifyContent: 'space-between',
     paddingHorizontal: space[16],
     paddingVertical: space[12],
   },
   mobileHeader: {
     alignItems: 'center',
-    borderBottomWidth: borderWidths[1],
     flexDirection: 'row',
-    height: 64,
+    height: 64 - borderWidths[1],
     paddingHorizontal: space[16],
   },
   mobileLeadingSlot: { alignItems: 'flex-start', width: 72 },
   mobileMediaShelf: { height: 164, paddingBottom: space[8], paddingHorizontal: space[16] },
   mobileShell: { height: 844, overflow: 'hidden', width: 390 },
+  mobileShellWeb: { overflow: 'clip' as never },
   mobileShellFill: { flex: 1, height: '100%', width: '100%' },
   mobileSubmitButton: { minWidth: 72, width: 72 },
-  mobileTitle: { flex: 1, textAlign: 'center', ...textStyles.uiHeadingS },
+  mobileTitle: { flex: 1, textAlign: 'center' },
   mobileTrailingSlot: { alignItems: 'flex-end', width: 84 },
   mobileVisibilityControl: { position: 'relative', zIndex: 12 },
+  // 위아래 구분선 2px이 따로 붙으므로 48에서 뺀다.
   mobileVisibility: {
     alignItems: 'center',
-    borderBottomWidth: borderWidths[1],
-    borderTopWidth: borderWidths[1],
     flexDirection: 'row',
-    height: 48,
+    height: 48 - borderWidths[1] * 2,
     justifyContent: 'space-between',
     paddingHorizontal: space[16],
   },
-  mobileVisibilityCaption: textStyles.uiCopyM,
   mobileVisibilityValue: { alignItems: 'center', flexDirection: 'row', gap: space[8] },
-  keyboard: {
-    alignItems: 'center',
-    borderTopWidth: borderWidths[1],
-    gap: space[12],
-    height: 336,
-    justifyContent: 'center',
-  },
-  keyboardRow: { borderRadius: radius[8], borderWidth: borderWidths[1], height: 44 },
   desktopEditor: { flexShrink: 1, minHeight: 0 },
   desktopScroll: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
   overlay: { flexShrink: 1, maxWidth: 640, minHeight: 0, width: '100%' },
@@ -1541,7 +1376,7 @@ const styles = StyleSheet.create({
   rail: { width: '100%' },
   railBody: { maxHeight: railBodyMaxHeight },
   railMedia: { paddingBottom: space[12], paddingHorizontal: space[12], paddingTop: space[12] },
-  remaining: { width: 40, ...textStyles.uiCopyS, textAlign: 'right' },
+  remaining: { width: 40, textAlign: 'right' },
   root: { gap: space[16], padding: space[16] },
   submit: { alignItems: 'center', flexDirection: 'row', gap: space[8] },
   textBody: { minHeight: 184 },
@@ -1549,35 +1384,11 @@ const styles = StyleSheet.create({
   trailingContentBody: { minHeight: 44 },
   tools: { alignItems: 'center', flexDirection: 'row', gap: space[4] },
   visibilityControl: { position: 'relative', zIndex: 12 },
-  visibilityDescription: textStyles.uiCopyS,
-  visibilityLabel: textStyles.uiLabelM,
-  visibilityMenu: {
-    borderRadius: radius[12],
-    borderWidth: borderWidths[1],
-    overflow: 'hidden',
-    position: 'absolute',
-    top: 44,
-    width: 240,
-  },
-  visibilityMenuAbove: { bottom: 48, top: 'auto' },
-  visibilityMenuLeft: { left: 0 },
-  visibilityMenuRight: { right: space[16] },
+  visibilityMenu: { overflow: 'hidden', width: 240 },
+  visibilityOptionIcon: { marginRight: space[8] },
   webOverlay: { maxHeight: 'calc(100dvh - 160px)' as never },
-  nativeVisibilityMenu: { position: 'relative', top: 0 },
-  nativeVisibilityPosition: { position: 'absolute', width: 240 },
-  visibilityBackdrop: { flex: 1 },
-  visibilityOption: {
-    alignItems: 'flex-start',
-    flexDirection: 'row',
-    gap: space[8],
-    padding: space[12],
-  },
-  visibilityOptionCopy: { flex: 1 },
-  visibilityOptionLabel: textStyles.uiLabelM,
   visibilityTrigger: {
     alignItems: 'center',
-    borderRadius: radius[8],
-    borderWidth: borderWidths[1],
     flexDirection: 'row',
     gap: space[4],
     height: 40,

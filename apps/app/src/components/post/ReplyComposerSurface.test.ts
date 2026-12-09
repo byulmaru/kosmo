@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { afterEach, before, mock, test } from 'node:test';
 import { createElement } from 'react';
 import { act, create } from 'react-test-renderer';
+import { colors, elevations } from '@/theme/tokens';
 import type { ElementType, ReactNode } from 'react';
 import type { ReactTestRenderer } from 'react-test-renderer';
 import type { ReplyComposerSurface as ReplyComposerSurfaceComponent } from './ReplyComposerSurface';
@@ -94,22 +95,10 @@ mockModule('@/components/ui/useSafeAreaPadding', { useSafeAreaPadding: () => ({}
 mockModule('@/lib/date', { formatTimelineTimestamp: () => '방금 전' });
 mockModule('@/relay/RelayEnvironmentBoundary', { useRelayEnvironmentGeneration: () => null });
 mockModule('@/theme/ThemeProvider', {
-  useElevation: () => ({ overlay: {} }),
-  useTheme: () => ({
-    backgroundElevated: '#elevated',
-    backgroundSurface: '#surface',
-    borderDefault: '#border',
-    foregroundPrimary: '#primary',
-    foregroundSecondary: '#secondary',
-    overlayScrim: '#scrim',
-  }),
-});
-mockModule('@/theme/tokens', {
-  fontFamilies: { ui: 'ui' },
-  layoutRecipes: {},
-  radii: { lg: 16 },
-  spacing: { lg: 24, md: 12, sm: 8, xs: 4 },
-  typography: { lg: {}, md: {}, sm: {} },
+  useElevation: () => elevations.light,
+  useReducedMotion: () => false,
+  useTheme: () => colors.light,
+  useThemeMode: () => 'light',
 });
 mockModule(new URL('./PostBody.tsx', import.meta.url), { PostBody: 'PostBody' });
 mockModule(new URL('./PostComposerController.tsx', import.meta.url), {
@@ -284,9 +273,13 @@ test('미디어 편집 중 Native back은 작성 surface 대신 편집기만 닫
       }),
     );
   });
-  const surface = renderer?.root.findByProps({ testID: 'quote-composer-dialog-surface' });
-  assert.equal(surface?.props.style.at(-1).backgroundColor, '#elevated');
-  assert.equal(surface?.props.style.at(-1).borderColor, '#border');
+  const surface = renderer?.root
+    .findAllByType('View' as ElementType)
+    .find((view) => view.props.testID === 'quote-composer-dialog-surface');
+  const surfaceStyle = Object.assign({}, ...(surface?.props.style as object[]).flat());
+  assert.equal(surfaceStyle.backgroundColor, colors.light.backgroundElevated);
+  // fullscreen은 테두리를 그리지 않는다.
+  assert.equal(surfaceStyle.borderWidth, undefined);
   await act(async () => composerProps?.registerNativeBackHandler?.(() => editorBackCount++));
 
   const modal = renderer?.root.findByType('ModalOverlay' as ElementType);

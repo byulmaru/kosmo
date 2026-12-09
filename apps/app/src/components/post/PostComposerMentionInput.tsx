@@ -1,12 +1,15 @@
 import { useId, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useFeatureFlag } from '@/components/FeatureFlagsContext';
 import { Avatar } from '@/components/ui/Avatar';
-import { useTheme } from '@/theme/ThemeProvider';
-import { borderWidths, radius, space, textStyles } from '@/theme/tokens';
+import { Button } from '@/components/ui/Button';
+import { MenuItem } from '@/components/ui/MenuItem';
+import { Surface } from '@/components/ui/Surface';
+import { Text } from '@/components/ui/Text';
+import { space } from '@/theme/tokens';
 import { findPostComposerMentionQuery } from './postComposerState';
 import type { ReactNode, RefObject } from 'react';
-import type { TextInput, TextInputProps, ViewProps, ViewStyle } from 'react-native';
+import type { TextInput, TextInputProps, ViewProps } from 'react-native';
 import type {
   PostComposerMentionCandidate,
   PostComposerMentionCandidateResults,
@@ -66,7 +69,6 @@ export function PostComposerMentionInput({
   selectionToApply,
 }: Props) {
   const mentionSearchEnabled = useFeatureFlag('post-composer-mention-search');
-  const theme = useTheme();
   const rawListboxId = useId();
   const listboxId = `post-composer-mention-list-${rawListboxId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const [activeCandidateId, setActiveCandidateId] = useState<string | null>(null);
@@ -168,20 +170,17 @@ export function PostComposerMentionInput({
         webProps,
       })}
       {visible ? (
-        <View
-          style={[
-            styles.suggestions,
-            { backgroundColor: theme.backgroundElevated, borderColor: theme.borderDefault },
-          ]}
-        >
+        <Surface border="default" padding={8} radius={12} tone="elevated">
           {activeQuery?.query.length === 0 ? (
-            <Text style={[styles.message, { color: theme.foregroundSecondary }]}>
+            <Text style={styles.message} tone="secondary" variant="copyM">
               검색어를 입력하세요.
             </Text>
           ) : mentionSearchState === 'loading' ? (
             <Text
               accessibilityLiveRegion="polite"
-              style={[styles.message, { color: theme.foregroundSecondary }]}
+              style={styles.message}
+              tone="secondary"
+              variant="copyM"
             >
               프로필을 검색하고 있어요.
             </Text>
@@ -190,25 +189,26 @@ export function PostComposerMentionInput({
               <Text
                 accessibilityLiveRegion="polite"
                 accessibilityRole="alert"
-                style={[styles.message, { color: theme.foregroundSecondary }]}
+                style={styles.message}
+                tone="secondary"
+                variant="copyM"
               >
                 프로필을 검색하지 못했어요.
               </Text>
               {onRetryMentionSearch ? (
-                <Pressable
-                  accessibilityRole="button"
+                <Button
                   disabled={disabled}
                   onPress={() => onRetryMentionSearch()}
+                  size="large"
                   style={styles.retry}
+                  tone="ghost"
                 >
-                  <Text style={[styles.retryLabel, { color: theme.foregroundPrimary }]}>
-                    다시 시도
-                  </Text>
-                </Pressable>
+                  다시 시도
+                </Button>
               ) : null}
             </View>
           ) : candidates.length === 0 ? (
-            <Text style={[styles.message, { color: theme.foregroundSecondary }]}>
+            <Text style={styles.message} tone="secondary" variant="copyM">
               검색 결과가 없어요.
             </Text>
           ) : null}
@@ -231,80 +231,42 @@ export function PostComposerMentionInput({
                     ? `${candidate.relativeHandle} · ${domain}`
                     : candidate.relativeHandle;
                 return (
-                  <Pressable
+                  <MenuItem
                     accessibilityLabel={`${avatarLabel}, ${handleLabel}`}
-                    accessibilityRole={Platform.OS === 'web' ? undefined : 'button'}
-                    accessibilityState={{ selected: active }}
-                    aria-selected={Platform.OS === 'web' ? active : undefined}
+                    description={handleLabel}
                     disabled={disabled}
+                    highlighted={active}
                     key={candidate.id}
+                    leading={
+                      <Avatar
+                        imageUri={candidate.avatar?.url}
+                        label={avatarLabel}
+                        size={32}
+                        style={styles.optionAvatar}
+                      />
+                    }
                     nativeID={`${listboxId}-option-${index}`}
                     onPress={() => selectCandidate(candidate)}
-                    role={Platform.OS === 'web' ? ('option' as ViewProps['role']) : undefined}
-                    style={({ pressed }) => [
-                      styles.option,
-                      {
-                        backgroundColor: pressed || active ? theme.stateHover : 'transparent',
-                        opacity: disabled ? 0.5 : 1,
-                      },
-                    ]}
-                    tabIndex={Platform.OS === 'web' ? -1 : undefined}
-                  >
-                    <Avatar imageUri={candidate.avatar?.url} label={avatarLabel} size={32} />
-                    <View style={styles.copy}>
-                      <Text
-                        numberOfLines={1}
-                        style={[styles.name, { color: theme.foregroundPrimary }]}
-                      >
-                        {avatarLabel}
-                      </Text>
-                      <Text
-                        numberOfLines={1}
-                        style={[styles.handle, { color: theme.foregroundSecondary }]}
-                      >
-                        {handleLabel}
-                      </Text>
-                    </View>
-                  </Pressable>
+                    presentation="popover"
+                    radius={12}
+                    role="option"
+                    title={avatarLabel}
+                  />
                 );
               })}
             </ScrollView>
           ) : null}
-        </View>
+        </Surface>
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  copy: { flex: 1, gap: space[4], minWidth: 0 },
   candidateList: { maxHeight: 240 },
-  handle: textStyles.uiCopyS,
-  message: { padding: space[12], ...textStyles.uiCopyM },
-  name: textStyles.uiLabelM,
-  option: {
-    alignItems: 'center',
-    borderRadius: radius[12],
-    flexDirection: 'row',
-    gap: space[12],
-    minHeight: 48,
-    paddingHorizontal: space[12],
-    paddingVertical: space[8],
-    width: '100%',
-  },
-  retry: {
-    alignSelf: 'flex-start',
-    justifyContent: 'center',
-    minHeight: 48,
-    paddingHorizontal: space[12],
-    paddingVertical: space[8],
-  },
-  retryLabel: textStyles.uiLabelM,
+  message: { padding: space[12] },
+  optionAvatar: { marginRight: space[12] },
+  retry: { alignSelf: 'flex-start' },
   grow: { flex: 1 },
   root: { gap: space[8], position: 'relative', width: '100%' },
-  suggestions: {
-    borderRadius: radius[12],
-    borderWidth: borderWidths[1],
-    padding: space[8],
-  } as ViewStyle,
 });

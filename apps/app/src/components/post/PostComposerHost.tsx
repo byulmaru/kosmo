@@ -1,17 +1,21 @@
 import { XIcon } from 'lucide-react-native';
 import { useCallback, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { ModalOverlay } from '@/components/ui/ModalOverlay';
 import { ModalSheetHost } from '@/components/ui/ModalSheetHost';
 import { OverlayBackdrop, useOverlayLifecycle } from '@/components/ui/Overlay';
 import { OverlayPortal, OverlayPortalProvider } from '@/components/ui/OverlayPortal';
+import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Separator } from '@/components/ui/Separator';
+import { Surface } from '@/components/ui/Surface';
+import { Text } from '@/components/ui/Text';
 import { ToastProvider, useToast } from '@/components/ui/ToastProvider';
 import { useSafeAreaPadding } from '@/components/ui/useSafeAreaPadding';
 import { requestStoreReview } from '@/lib/storeReview';
-import { useElevation, useTheme } from '@/theme/ThemeProvider';
-import { radii, spacing, textStyles } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 import { PostComposerController } from './PostComposerController';
 import type { RefObject } from 'react';
 import type { OverlayCloseReason } from '@/components/ui/Overlay';
@@ -42,24 +46,18 @@ export function PostComposerHost({
   profiles,
   triggerFocusRef,
 }: PostComposerHostProps) {
-  const theme = useTheme();
-  const elevation = useElevation();
   const insets = useSafeAreaInsets();
   const [submitting, setSubmitting] = useState(false);
   const [awaitingNativeDismiss, setAwaitingNativeDismiss] = useState(false);
   const { showToast } = useToast();
   const web = Platform.OS === 'web';
   const nativeMobile = !web && mode === 'mobile';
-  const composerSurface =
-    mode === 'rail'
-      ? theme.backgroundSurface
-      : mode === 'mobile'
-        ? theme.backgroundCanvas
-        : theme.backgroundElevated;
+  const composerSurfaceTone =
+    mode === 'rail' ? 'surface' : mode === 'mobile' ? 'canvas' : 'elevated';
   const overlayVisible = mode !== 'rail' && open;
   const nativeModalVisible = overlayVisible && !awaitingNativeDismiss;
   const active = mode === 'rail' || overlayVisible;
-  const safeAreaStyle = useSafeAreaPadding(mode === 'mobile' ? 0 : spacing.lg);
+  const safeAreaStyle = useSafeAreaPadding(mode === 'mobile' ? 0 : space[16]);
   const expandControlRef = useRef<View>(null);
   const nativeBackHandlerRef = useRef<(() => void) | null>(null);
   const requestClose = useCallback(
@@ -106,19 +104,20 @@ export function PostComposerHost({
 
   const header =
     mode === 'overlay' ? (
-      <View style={[styles.header, { borderColor: theme.borderSubtle }]}>
-        <Text accessibilityRole="header" style={[styles.title, { color: theme.foregroundPrimary }]}>
-          글쓰기
-        </Text>
-        <IconButton
-          accessibilityLabel="글쓰기 닫기"
-          disabled={submitting}
-          onPress={() => requestClose()}
-          size={40}
-          style={styles.closeButton}
-        >
-          <XIcon color={theme.foregroundPrimary} size={20} strokeWidth={2} />
-        </IconButton>
+      <View>
+        <View style={styles.header}>
+          <Text variant="headingS">글쓰기</Text>
+          <IconButton
+            accessibilityLabel="글쓰기 닫기"
+            disabled={submitting}
+            onPress={() => requestClose()}
+            size={40}
+            style={styles.closeButton}
+          >
+            <Icon icon={XIcon} size={20} />
+          </IconButton>
+        </View>
+        <Separator />
       </View>
     ) : null;
 
@@ -146,16 +145,18 @@ export function PostComposerHost({
         registerNativeBackHandler={registerNativeBackHandler}
         renderSurface={({ form, mediaEditorOpen }) => {
           const surface = (
-            <View
+            <Surface
               accessibilityLabel={!web && overlayVisible ? '글쓰기' : undefined}
               accessibilityViewIsModal={!web && overlayVisible}
               aria-modal={(!web && overlayVisible) || undefined}
+              border={mode === 'overlay' ? 'default' : undefined}
+              elevation={mode !== 'rail' && !nativeMobile ? 'overlay' : undefined}
               onAccessibilityEscape={requestNativeBack}
+              radius={mode === 'overlay' ? 16 : undefined}
               ref={dialogRef}
               role={!web && overlayVisible ? 'dialog' : undefined}
               style={[
                 styles.dialog,
-                mode !== 'rail' && !nativeMobile && elevation.overlay,
                 mode === 'rail'
                   ? styles.railDialog
                   : mode === 'mobile'
@@ -163,14 +164,14 @@ export function PostComposerHost({
                     : styles.overlayDialog,
                 web && mode === 'overlay' ? styles.webOverlayDialog : null,
                 mediaEditorOpen && web && mode === 'overlay' ? styles.mediaEditorDialog : null,
-                { backgroundColor: composerSurface, borderColor: theme.borderDefault },
               ]}
               testID={mode === 'rail' ? 'post-composer-rail' : 'post-composer-dialog'}
+              tone={composerSurfaceTone}
             >
-              <View
+              <Surface
+                radius={mode === 'overlay' ? 16 : undefined}
                 style={[
                   styles.clippedSurface,
-                  mode === 'overlay' ? { borderRadius: radii.lg } : null,
                   mode === 'mobile' || (mediaEditorOpen && web && mode === 'overlay')
                     ? styles.composerFrameFill
                     : null,
@@ -191,8 +192,8 @@ export function PostComposerHost({
                     {form}
                   </KeyboardAvoidingView>
                 </OverlayPortalProvider>
-              </View>
-            </View>
+              </Surface>
+            </Surface>
           );
 
           if (!web) {
@@ -200,7 +201,7 @@ export function PostComposerHost({
           }
 
           const host = (
-            <View
+            <Surface
               accessibilityElementsHidden={!active}
               aria-hidden={!active || undefined}
               pointerEvents={active ? 'auto' : 'none'}
@@ -209,8 +210,8 @@ export function PostComposerHost({
                 mode === 'mobile' ? styles.webMobileHost : null,
                 mode !== 'rail' ? safeAreaStyle : null,
                 !active ? styles.hiddenHost : null,
-                mode !== 'rail' ? { backgroundColor: theme.overlayScrim } : null,
               ]}
+              tone={mode !== 'rail' ? 'scrim' : undefined}
             >
               {mode !== 'rail' ? (
                 <OverlayBackdrop
@@ -220,7 +221,7 @@ export function PostComposerHost({
                 />
               ) : null}
               {surface}
-            </View>
+            </Surface>
           );
 
           return mode === 'rail' ? (
@@ -258,25 +259,26 @@ export function PostComposerHost({
         visible={nativeModalVisible}
       >
         {mode === 'mobile' ? (
-          <View
-            style={[
-              styles.nativeMobileSurface,
-              safeAreaStyle,
-              { backgroundColor: theme.backgroundCanvas },
-            ]}
-          >
+          <Surface style={[styles.nativeMobileSurface, safeAreaStyle]} tone="canvas">
             {composer}
-          </View>
+          </Surface>
         ) : (
-          <OverlayBackdrop
-            onRequestClose={requestClose}
-            style={[styles.nativeBackdrop, safeAreaStyle, { backgroundColor: theme.overlayScrim }]}
-            testID="post-composer-backdrop"
-          >
-            <Pressable onPress={(event) => event.stopPropagation()} style={styles.nativeDialogWrap}>
-              {composer}
-            </Pressable>
-          </OverlayBackdrop>
+          <Surface style={styles.nativeScrim} tone="scrim">
+            <OverlayBackdrop
+              onRequestClose={requestClose}
+              style={[styles.nativeBackdrop, safeAreaStyle]}
+              testID="post-composer-backdrop"
+            >
+              <PressableSurface
+                feedback="none"
+                focusable={false}
+                onPress={(event) => event.stopPropagation()}
+                style={styles.nativeDialogWrap}
+              >
+                {composer}
+              </PressableSurface>
+            </OverlayBackdrop>
+          </Surface>
         )}
       </ModalOverlay>
     );
@@ -293,22 +295,21 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'flex-start',
     minHeight: 0,
-    padding: spacing.lg,
+    padding: space[16],
     zIndex: 100,
   },
   webMobileHost: { alignItems: 'stretch', padding: 0 },
   hiddenHost: { display: 'none' },
+  nativeScrim: { flex: 1 },
   nativeBackdrop: { flex: 1, justifyContent: 'center' },
   nativeDialogWrap: { flex: 1, justifyContent: 'center' },
   nativeMobileSurface: { flex: 1 },
   // Only the visual surface clips; dropdown portals stay in the existing dialog focus scope.
   dialog: { minHeight: 0, overflow: 'visible', position: 'relative' },
   clippedSurface: { minHeight: 0, flexShrink: 1, overflow: 'hidden' },
-  railDialog: { borderWidth: 0, width: '100%' },
+  railDialog: { width: '100%' },
   overlayDialog: {
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    marginTop: spacing.xxl,
+    marginTop: space[32],
     maxWidth: 640,
     maxHeight: 'calc(100dvh - 96px)' as never,
     width: '100%',
@@ -318,15 +319,13 @@ const styles = StyleSheet.create({
     height: 678,
     maxWidth: 'min(920px, calc(100vw - 48px))' as never,
   },
-  mobileDialog: { borderRadius: 0, borderWidth: 0, height: '100%', width: '100%' },
+  mobileDialog: { height: '100%', width: '100%' },
   header: {
     alignItems: 'center',
-    borderBottomWidth: 1,
-    height: 64,
+    height: 63,
     justifyContent: 'center',
   },
-  closeButton: { position: 'absolute', right: spacing.lg, top: spacing.md },
-  title: textStyles.uiHeadingS,
+  closeButton: { position: 'absolute', right: space[16], top: space[12] },
   composerFrame: { flexShrink: 1, minHeight: 0 },
   composerFrameFill: { flex: 1 },
 });
