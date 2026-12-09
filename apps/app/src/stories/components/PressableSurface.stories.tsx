@@ -27,6 +27,7 @@ const meta = {
     'InsetFocusContract',
     'InteractionContract',
     'KeyboardFocusContract',
+    'NonFocusableContract',
   ],
   parameters: { controls: { disable: true } },
   title: 'KOSMO/Components/PressableSurface',
@@ -109,6 +110,21 @@ export const InsetFocusContract: Story = {
       expect(style.outlineStyle).toBe('solid');
       expect(style.outlineWidth).toBe('2px');
       expect(style.outlineOffset).toBe('-2px');
+    });
+  },
+};
+
+export const NonFocusableContract: Story = {
+  args: { focusable: false },
+  render: InteractionContract.render,
+  play: async ({ canvasElement }) => {
+    const surface = within(canvasElement).getByRole('button', { name: '항목 열기' });
+    surface.focus();
+    await waitFor(() => expect(surface).toHaveFocus());
+    await waitFor(() => {
+      const style = getComputedStyle(surface);
+      expect(style.outlineStyle).toBe('none');
+      expect(style.outlineWidth).toBe('0px');
     });
   },
 };

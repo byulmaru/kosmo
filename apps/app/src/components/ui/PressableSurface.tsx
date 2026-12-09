@@ -84,6 +84,7 @@ export function PressableSurface({
   disabledAppearance = 'overlay',
   feedback = 'default',
   focusIndicator = 'ring',
+  focusable,
   onBlur,
   onFocus,
   radius = 0,
@@ -96,8 +97,12 @@ export function PressableSurface({
   const [focusVisible, setFocusVisible] = useState(false);
   const surfaceDisabled = disabled === true;
   // feedback이 none이면 배경 강조를 그릴 층이 없으므로 background여도 링으로 대신한다.
-  const ringVisible = focusVisible && (focusIndicator !== 'background' || feedback === 'none');
-  const backgroundFocused = focusVisible && focusIndicator === 'background' && feedback !== 'none';
+  // focusable이 false인 누름 대상은 키보드 포커스 정지점이 아니므로 포커스 표시를 그리지 않는다.
+  const focusStop = focusable !== false;
+  const ringVisible =
+    focusStop && focusVisible && (focusIndicator !== 'background' || feedback === 'none');
+  const backgroundFocused =
+    focusStop && focusVisible && focusIndicator === 'background' && feedback !== 'none';
 
   return (
     <Pressable
@@ -107,6 +112,7 @@ export function PressableSurface({
         disabled: surfaceDisabled ? true : accessibilityState?.disabled,
       }}
       disabled={disabled}
+      focusable={focusable}
       onBlur={(event) => {
         setFocusVisible(false);
         onBlur?.(event);
@@ -139,8 +145,8 @@ export function PressableSurface({
               outlineWidth: borderWidths[2],
             } as unknown as ViewStyle)
           : undefined,
-        // 배경으로 포커스를 보일 때는 브라우저 기본 포커스 테두리를 끈다.
-        backgroundFocused
+        // 배경으로 포커스를 보일 때와 포커스 정지점이 아닐 때는 브라우저 기본 포커스 테두리를 끈다.
+        backgroundFocused || !focusStop
           ? ({ outlineStyle: 'none', outlineWidth: 0 } as unknown as ViewStyle)
           : undefined,
       ]}
