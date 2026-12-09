@@ -262,6 +262,8 @@ export function NotificationExample(args: Args) {
 
 // 종류 아이콘 아래 빈 줄 영역을 실제 hit test로 눌러 행 전체가 눌림 대상인지 확인한다.
 function clickEmptyAreaBelowIcon(icon: HTMLElement, row: HTMLElement) {
+  // 뷰포트 밖 좌표는 elementFromPoint가 null을 돌려주므로 행의 아랫부분이 보이게 먼저 스크롤한다.
+  row.scrollIntoView({ block: 'end' });
   const iconBounds = icon.getBoundingClientRect();
   const rowBounds = row.getBoundingClientRect();
   const clientX = iconBounds.left + iconBounds.width / 2;
@@ -411,7 +413,8 @@ export const PostEdited: Story = {
     await expect(canvas.getByTestId('notification-reason')).toHaveTextContent(
       '게시글을 수정했습니다',
     );
-    await expect(canvas.getByRole('link', { name: '수정 알림 게시글로 이동' })).toBeInTheDocument();
+    await expect(canvas.getByTestId('notification-post-author')).toHaveAttribute('role', 'link');
+    await expect(canvas.queryByRole('link', { name: '수정 알림 게시글로 이동' })).toBeNull();
   },
 };
 

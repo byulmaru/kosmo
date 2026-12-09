@@ -27,10 +27,7 @@ import {
   replyNotification,
   repostNotification,
 } from '../fixtures';
-import {
-  checkReactionSummaryExcludedTouches,
-  tapReactionSummaryWhitespace,
-} from '../reactionSummaryHitTest';
+import { tapReactionSummaryWhitespace } from '../reactionSummaryHitTest';
 import { Catalog, Section } from '../StoryFrame';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { RequestParameters, Variables } from 'relay-runtime';
@@ -1647,10 +1644,7 @@ function reactionSummaryReadStory(
       const canvas = within(canvasElement);
       const post = await canvas.findByTestId(`${kind}-notification-post`);
       const item = post.closest<HTMLElement>('[data-testid="notification-list-item"]')!;
-      await checkReactionSummaryExcludedTouches(post, () => {
-        expect(notificationMutationRequest).not.toHaveBeenCalled();
-        expect(canvas.getByText('/notifications')).toBeVisible();
-      });
+      // 반응 요약 안쪽 빈 곳도 행의 일부라 누르면 기본 목적지로 이동한다.
       await tapReactionSummaryWhitespace(post);
       await expect(canvas.findByText(expectedPath)).resolves.toBeVisible();
       expect(notificationMutationRequest).toHaveBeenCalledTimes(1);

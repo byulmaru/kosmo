@@ -129,6 +129,7 @@ export function useRouter() {
       back,
       canGoBack,
       dismissTo: setPathname,
+      navigate: setPathname,
       push: setPathname,
       replace: replacePathname,
     }),
