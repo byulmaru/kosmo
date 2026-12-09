@@ -375,6 +375,76 @@ describe('PostComposerMediaControls post request media', () => {
     assert.equal(uploadCalls, 0);
   });
 
+  it('submits media in the order it was moved to and clamps the target index', async () => {
+    await renderControls({ initialExistingMedia: existingMedia });
+    const [first] = mediaRenderProps?.items ?? [];
+    assert.ok(first);
+
+    await act(async () => mediaRenderProps?.onMediaMove(first.key, 9));
+    await flush();
+
+    assert.deepEqual(
+      mediaRenderProps?.items.map((item) => item.mediaId),
+      ['media-b', 'media-a'],
+    );
+    assert.deepEqual(
+      mediaValues
+        .at(-1)
+        ?.getPostRequestMedia()
+        .map((item) => item.mediaId),
+      ['media-b', 'media-a'],
+    );
+  });
+
+  it('ignores media moves while disabled for submission', async () => {
+    await renderControls({ disabled: true, initialExistingMedia: existingMedia });
+    const [first] = mediaRenderProps?.items ?? [];
+    assert.ok(first);
+    const valuesBeforeMove = mediaValues.length;
+
+    await act(async () => mediaRenderProps?.onMediaMove(first.key, 1));
+    await flush();
+
+    assert.equal(mediaValues.length, valuesBeforeMove);
+    assert.deepEqual(
+      mediaRenderProps?.items.map((item) => item.mediaId),
+      ['media-a', 'media-b'],
+    );
+  });
+
+  it('ignores a move captured before submission started', async () => {
+    await renderControls({ disabled: false, initialExistingMedia: existingMedia });
+    const [first] = mediaRenderProps?.items ?? [];
+    assert.ok(first);
+    // 끌기 드롭 타이머는 놓은 시점의 콜백을 들고 있으므로, 제출 중 그 콜백이 불려도 막혀야 한다.
+    const staleMove = mediaRenderProps?.onMediaMove;
+    assert.ok(staleMove);
+
+    await act(async () => {
+      renderer?.update(
+        createElement(PostComposerMediaControls, {
+          actions: null,
+          disabled: true,
+          editorRef: { current: null },
+          onValueChange,
+          profileId: 'profile-a',
+          render: renderMedia,
+        }),
+      );
+    });
+    await flush();
+    const valuesBeforeMove = mediaValues.length;
+
+    await act(async () => staleMove(first.key, 1));
+    await flush();
+
+    assert.equal(mediaValues.length, valuesBeforeMove);
+    assert.deepEqual(
+      mediaRenderProps?.items.map((item) => item.mediaId),
+      ['media-a', 'media-b'],
+    );
+  });
+
   it('keeps existing media without adding new media when adding is not allowed', async () => {
     await renderControls({ allowMediaAdd: false, initialExistingMedia: existingMedia });
     await act(async () => mediaRenderProps?.onMediaAction());

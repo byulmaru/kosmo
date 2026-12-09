@@ -881,6 +881,7 @@ function PostComposerContents({
               onApplyAiProhibitFilterChange,
               onRightsChange,
               onMediaAction,
+              onMediaMove,
               onMediaRemove,
               onMediaRetry,
               onSensitiveMediaChange,
@@ -926,6 +927,7 @@ function PostComposerContents({
                     onRequestClose?.();
                   }}
                   onDone={closeMediaEditor}
+                  onMoveMedia={onMediaMove}
                   onSelectMedia={(key) => setMediaEditor({ key, tool: mediaEditor.tool })}
                   onSensitiveMediaChange={onSensitiveMediaChange}
                   onToolChange={(tool) => setMediaEditor({ key: mediaEditor.key, tool })}
@@ -974,6 +976,7 @@ function PostComposerContents({
                 replyContext,
                 onMediaAction,
                 onMediaEdit: openMediaEditor,
+                onMediaMove,
                 onMediaRemove,
                 onMediaRetry: (key: string) => {
                   const item = items.find((candidate) => candidate.key === key);

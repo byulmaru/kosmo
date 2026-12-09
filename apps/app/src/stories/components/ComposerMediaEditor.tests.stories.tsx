@@ -14,6 +14,7 @@ import baseMeta, {
   MobileSubmittedRightsLockedContract as mobileSubmittedRightsLockedContract,
   MobileToolInteractionContract as mobileToolInteractionContract,
   PlaygroundMobileViewportContract as playgroundMobileViewportContract,
+  ReorderContract as reorderContract,
   RightsInteractionContract as rightsInteractionContract,
   StaleFeatureFlagDropContract as staleFeatureFlagDropContract,
   SubmittedRightsLockedContract as submittedRightsLockedContract,
@@ -39,6 +40,7 @@ export const MobileAltKeyboardGeometryContract: Story = mobileAltKeyboardGeometr
 export const MobileDefaultGeometryContract: Story = mobileDefaultGeometryContract;
 export const MobileFeatureFlagOffContract: Story = mobileFeatureFlagOffContract;
 export const MobileNightshadeGeometryContract: Story = mobileNightshadeGeometryContract;
+export const ReorderContract: Story = reorderContract;
 export const RightsInteractionContract: Story = rightsInteractionContract;
 export const MobileRightsInteractionContract: Story = mobileRightsInteractionContract;
 export const MobileStaleFeatureFlagDropContract: Story = mobileStaleFeatureFlagDropContract;

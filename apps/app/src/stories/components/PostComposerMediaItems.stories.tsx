@@ -42,6 +42,7 @@ const meta = {
     disabled: false,
     media: mixedMedia,
     onEdit: fn(),
+    onMove: fn(),
     onRemove: fn(),
     onRetry: fn(),
     sensitiveMedia: true,
@@ -50,6 +51,7 @@ const meta = {
     disabled: { control: 'boolean' },
     media: { control: 'object' },
     onEdit: { action: 'edit', control: false },
+    onMove: { action: 'move', control: false },
     onRemove: { action: 'remove', control: false },
     onRetry: { action: 'retry', control: false },
     sensitiveMedia: { control: 'boolean' },
@@ -57,7 +59,7 @@ const meta = {
   component: PostComposerMediaItemsTarget,
   excludeStories: ['InteractionContract', 'mixedMedia'],
   parameters: {
-    controls: { exclude: ['onEdit', 'onRemove', 'onRetry'] },
+    controls: { exclude: ['onEdit', 'onMove', 'onRemove', 'onRetry'] },
     layout: 'padded',
   },
   title: 'KOSMO/Components/Post Composer Media Items',
@@ -115,6 +117,20 @@ function InteractiveMediaItems({ updateArgs, ...props }: InteractiveMediaItemsPr
           setEditorOpen(true);
           setSelectedKey(key);
           setTool(nextTool);
+        }}
+        onMove={(key, toIndex) => {
+          props.onMove?.(key, toIndex);
+          const from = media.findIndex((item) => item.key === key);
+          if (from < 0) {
+            return;
+          }
+          const nextMedia = [...media];
+          const [moved] = nextMedia.splice(from, 1);
+          if (moved) {
+            nextMedia.splice(toIndex, 0, moved);
+          }
+          setMedia(nextMedia);
+          updateArgs?.({ media: nextMedia });
         }}
         onRemove={(key) => {
           props.onRemove(key);

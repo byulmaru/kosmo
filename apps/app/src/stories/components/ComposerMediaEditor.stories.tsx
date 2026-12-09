@@ -50,6 +50,33 @@ export const editorMedia: readonly ComposerMediaItem[] = [
   },
 ];
 
+const reorderMedia: readonly ComposerMediaItem[] = [
+  {
+    applyAiProhibitFilter: false,
+    altText: '첫 번째 이미지',
+    asset: { height: 390, uri: ogImage, width: 560 },
+    key: 'media-1',
+    mediaId: 'media-1',
+    state: 'ready',
+  },
+  {
+    applyAiProhibitFilter: false,
+    altText: '두 번째 이미지',
+    asset: { height: 390, uri: ogImage, width: 560 },
+    key: 'media-2',
+    mediaId: 'media-2',
+    state: 'ready',
+  },
+  {
+    applyAiProhibitFilter: false,
+    altText: '세 번째 이미지',
+    asset: { height: 390, uri: ogImage, width: 560 },
+    key: 'media-3',
+    mediaId: 'media-3',
+    state: 'ready',
+  },
+];
+
 const meta = {
   args: {
     media: editorMedia,
@@ -112,6 +139,7 @@ const meta = {
     'EditModeContract',
     'SubmittedRightsLockedContract',
     'MobileSubmittedRightsLockedContract',
+    'ReorderContract',
     'editModeMedia',
     'editorMedia',
   ],
@@ -305,6 +333,26 @@ function InteractiveEditor(props: InteractiveEditorProps) {
         setMedia(nextMedia);
         updateArgs?.({ media: nextMedia });
       }}
+      onMoveMedia={
+        props.onMoveMedia
+          ? (key, toIndex) => {
+              props.onMoveMedia?.(key, toIndex);
+              const fromIndex = media.findIndex((item) => item.key === key);
+              if (fromIndex < 0) {
+                return;
+              }
+              const nextMedia = [...media];
+              const [moved] = nextMedia.splice(fromIndex, 1);
+              if (!moved) {
+                return;
+              }
+              const targetIndex = Math.max(0, Math.min(toIndex, media.length - 1));
+              nextMedia.splice(targetIndex, 0, moved);
+              setMedia(nextMedia);
+              updateArgs?.({ media: nextMedia });
+            }
+          : undefined
+      }
       onRightsChange={(key, rights) => {
         props.onRightsChange(key, rights);
         const nextMedia = media.map((item) =>
@@ -947,4 +995,30 @@ export const MobileSubmittedRightsLockedContract: Story = {
     expect(canvas.queryByRole('switch', { name: '라이센스 설정' })).toBeNull();
     expect(canvas.queryByRole('button', { name: 'AI 학습 방지 필터(베타)' })).toBeNull();
   },
+};
+
+export const ReorderContract: Story = {
+  args: { media: reorderMedia, onMoveMedia: fn(), selectedKey: 'media-1' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    expect(canvas.getByRole('button', { name: '앞으로 이동' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(canvas.getByRole('button', { name: '뒤로 이동' })).not.toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+
+    await userEvent.click(canvas.getByRole('button', { name: '뒤로 이동' }));
+
+    expect(canvas.getByText('2 / 3')).toBeVisible();
+    expect(canvas.getAllByRole('img', { name: '선택한 첨부 이미지 2 미리보기' })[0]).toBeVisible();
+    expect(canvas.getByRole('button', { name: '앞으로 이동' })).not.toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+  },
+  render: (args) => <WebEditorStory {...args} />,
 };

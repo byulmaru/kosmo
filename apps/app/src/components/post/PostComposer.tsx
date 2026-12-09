@@ -89,6 +89,7 @@ export type PostComposerProps = Readonly<{
   onExpand: () => void;
   onMediaAction: () => void;
   onMediaEdit: (itemId: string, tool: 'alt' | 'sensitive') => void;
+  onMediaMove?: (itemId: string, toIndex: number) => void;
   onMediaRemove: (itemId: string) => void;
   onMediaRetry: (itemId: string) => void;
   onPollAction: () => void;
@@ -255,6 +256,7 @@ export function PostComposer({
   onExpand,
   onMediaAction,
   onMediaEdit,
+  onMediaMove,
   onMediaRemove,
   onMediaRetry,
   onPollAction,
@@ -309,6 +311,7 @@ export function PostComposer({
       disabled={submitting}
       media={items}
       onEdit={onMediaEdit}
+      onMove={onMediaMove}
       onRemove={onMediaRemove}
       onRetry={(item) => onMediaRetry(item.key)}
       sensitiveMedia={sensitiveMedia}
@@ -680,6 +683,7 @@ export function MobileFullscreenComposerShellCandidate({
   onEmojiAction,
   onMediaAction,
   onMediaEdit,
+  onMediaMove,
   onMediaRemove,
   onMediaRetry,
   onOverlayClose,
@@ -953,6 +957,7 @@ export function MobileFullscreenComposerShellCandidate({
         disabled={submitting}
         media={items}
         onEdit={onMediaEdit}
+        onMove={onMediaMove}
         onRemove={onMediaRemove}
         onRetry={(item) => onMediaRetry(item.key)}
         sensitiveMedia={sensitiveMedia}
