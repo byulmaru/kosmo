@@ -1,6 +1,5 @@
-import { useContext } from 'react';
+import { createContext, useContext } from 'react';
 import { View } from 'react-native';
-import { IconToneContext } from './iconToneContext';
 import { useTextToneColor } from './Text';
 import type { LucideIcon } from 'lucide-react-native';
 import type { TextTone } from './Text';
@@ -12,6 +11,9 @@ export type IconProps = {
   size: IconSize;
   tone?: TextTone;
 };
+
+// 사진 위 IconButton처럼 컨트롤이 아이콘 색을 정하는 곳에서 호출부가 tone을 반복하지 않게 한다.
+export const IconToneContext = createContext<TextTone | undefined>(undefined);
 
 // 크고 작은 아이콘이 같은 획 굵기로 보이지 않도록 48과 64만 얇게 그린다.
 function strokeWidthFor(size: IconSize): number {

@@ -5,7 +5,7 @@ import { act, create } from 'react-test-renderer';
 import type { ElementType, ReactElement, ReactNode } from 'react';
 import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import type * as IconButtonModule from './IconButton';
-import type * as IconToneModule from './iconToneContext';
+import type * as IconModule from './Icon';
 
 type IconButtonProps = IconButtonModule.IconButtonProps;
 
@@ -112,17 +112,18 @@ mockModule('@/theme/tokens', {
   },
   radius: { 0: 0, 4: 4, 8: 8, 12: 12, 16: 16, 20: 20, 24: 24, full: 999 },
   space: {},
+  textStyles: new Proxy({}, { get: () => ({}) }),
 });
 
 let IconButton: typeof IconButtonModule.IconButton | undefined;
 let getIconButtonHitSlop: typeof IconButtonModule.getIconButtonHitSlop | undefined;
-let IconToneContext: typeof IconToneModule.IconToneContext | undefined;
+let IconToneContext: typeof IconModule.IconToneContext | undefined;
 
 before(async () => {
   const iconButtonModule = await import('./IconButton');
   IconButton = iconButtonModule.IconButton;
   getIconButtonHitSlop = iconButtonModule.getIconButtonHitSlop;
-  IconToneContext = (await import('./iconToneContext')).IconToneContext;
+  IconToneContext = (await import('./Icon')).IconToneContext;
 });
 
 beforeEach(() => {
