@@ -27,7 +27,8 @@ export type TextTone =
   | 'inverse'
   | 'danger'
   | 'link'
-  | 'onMedia';
+  | 'onMedia'
+  | 'onPrimary';
 
 const variantStyles = {
   headingM: textStyles.uiHeadingM,
@@ -51,6 +52,7 @@ const toneColorKeys = {
   danger: 'feedbackDangerText',
   link: 'actionLinkBase',
   onMedia: 'fixedWhite',
+  onPrimary: 'actionPrimaryOnBase',
 } as const satisfies Record<TextTone, keyof ThemeColors>;
 
 // link 색은 TextLink의 hover, pressed 색으로 바뀌므로 밑줄만 공유한다. 두 곳이 따로 밑줄을 주면

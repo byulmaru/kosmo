@@ -16,6 +16,8 @@ mockModule('@/theme/ThemeProvider', {
   useElevation: () => ({ overlay: { elevation: 8 } }),
   useTheme: () => ({
     backgroundElevated: 'elevated',
+    feedbackDangerSubtle: 'danger-subtle',
+    feedbackDangerText: 'danger-text',
     overlayScrim: 'scrim-color',
     stateHover: 'hover-color',
   }),
@@ -45,6 +47,12 @@ function renderStyle(props: Partial<ComponentProps<typeof SurfaceExport>>) {
 
 test('scrim tone paints the overlay scrim color', () => {
   assert.equal(renderStyle({ tone: 'scrim' }).backgroundColor, 'scrim-color');
+});
+
+test('danger tone and border paint the feedback colors', () => {
+  const style = renderStyle({ border: 'danger', tone: 'dangerSubtle' });
+  assert.equal(style.backgroundColor, 'danger-subtle');
+  assert.equal(style.borderColor, 'danger-text');
 });
 
 test('hover tone paints the state hover color', () => {

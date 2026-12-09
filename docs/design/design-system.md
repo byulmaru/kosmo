@@ -73,12 +73,14 @@ React Native 앱 `apps/app`의 UI 구성 규칙 정본이다. 토큰 값은 `app
 | `tone`      | `hover`                                       | `stateHover`                     |
 | `tone`      | `pressedSubtle`                               | `statePressedSubtle`             |
 | `tone`      | `scrim`                                       | `overlayScrim`                   |
+| `tone`      | `dangerSubtle`                                | `feedbackDangerSubtle`           |
 | `border`    | `none`                                        | 색 토큰 없음, `borderWidths` `0` |
 | `border`    | `subtle`                                      | `borderSubtle`                   |
 | `border`    | `default`                                     | `borderDefault`                  |
 | `border`    | `strong`                                      | `borderStrong`                   |
 | `border`    | `disabled`                                    | `borderDisabled`                 |
 | `border`    | `selected`                                    | `stateSelectedBorder`            |
+| `border`    | `danger`                                      | `feedbackDangerText`             |
 | `corners`   | `all`, `left`, `right`, `top`, `bottom`       | 색 토큰 없음, 둥글릴 모서리 선택 |
 | `padding`   | `0`, `4`, `8`, `12`, `16`, `24`, `32`, `48`   | `space` 키 그대로                |
 | `radius`    | `0`, `4`, `8`, `12`, `16`, `20`, `24`, `full` | `radius` 키 그대로               |
@@ -171,10 +173,13 @@ React Native 앱 `apps/app`의 UI 구성 규칙 정본이다. 토큰 값은 `app
 | `danger`    | `feedbackDangerText`  |
 | `link`      | `actionLinkBase`      |
 | `onMedia`   | `fixedWhite`          |
+| `onPrimary` | `actionPrimaryOnBase` |
 
 `Button`의 `tone="primary"`와 뜻이 겹치지 않도록 기본 글자색은 `default`라고 부른다.
 
 `link` tone은 밑줄을 함께 표시한다.
+
+`onPrimary`는 `actionPrimaryBase` 바탕 위 글자와 아이콘용이다. light와 dark 모두 어두운 글자색이라 테마를 따르는 `inverse`로 대신할 수 없다.
 
 `onMedia`는 사진 위 글자와 아이콘용 흰색 고정(`fixedWhite`)으로 light와 dark가 같다. 테마를 따르는 `inverse`와 달리 사진은 테마와 무관하게 어둡거나 밝기 때문에 따로 둔다.
 
