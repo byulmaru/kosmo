@@ -41,9 +41,10 @@ type FeedbackProps = {
   hovered: boolean;
   pressed: boolean;
   radius: number;
+  testID?: string;
 };
 
-function Feedback({ dim, disabled, focused, hovered, pressed, radius }: FeedbackProps) {
+function Feedback({ dim, disabled, focused, hovered, pressed, radius, testID }: FeedbackProps) {
   const theme = useTheme();
   const reducedMotion = useReducedMotion();
   const color = dim
@@ -71,6 +72,7 @@ function Feedback({ dim, disabled, focused, hovered, pressed, radius }: Feedback
           { backgroundColor: animatedColor, borderRadius: radius },
         ] as unknown as ViewStyle
       }
+      testID={testID}
     />
   );
 }
@@ -90,6 +92,7 @@ export function PressableSurface({
   radius = 0,
   ref,
   style,
+  testID,
   ...props
 }: PressableSurfaceProps) {
   const theme = useTheme();
@@ -127,6 +130,7 @@ export function PressableSurface({
         onFocus?.(event);
       }}
       ref={ref}
+      testID={testID}
       style={[
         { borderRadius: radiusTokens[radius] },
         background === undefined
@@ -145,8 +149,10 @@ export function PressableSurface({
               outlineWidth: borderWidths[2],
             } as unknown as ViewStyle)
           : undefined,
-        // 배경으로 포커스를 보일 때와 포커스 정지점이 아닐 때는 브라우저 기본 포커스 테두리를 끈다.
-        backgroundFocused || !focusStop
+        // 링을 그리지 않는 동안에는 브라우저 기본 포커스 테두리도 끈다. 키보드로 탭한 뒤 클릭하면
+        // 브라우저는 :focus-visible을 유지해 기본 테두리를 그리지만, 이 컴포넌트는 포인터 입력에서
+        // 링을 숨기는 것이 계약이다.
+        backgroundFocused || !focusStop || (web && !ringVisible)
           ? ({ outlineStyle: 'none', outlineWidth: 0 } as unknown as ViewStyle)
           : undefined,
       ]}
@@ -166,6 +172,8 @@ export function PressableSurface({
                 hovered={hovered}
                 pressed={state.pressed}
                 radius={radiusTokens[radius]}
+                // 피드백은 배경이 아니라 이 층에 그려지므로 테스트가 hover, pressed 색을 읽을 자리가 필요하다.
+                testID={testID === undefined ? undefined : `${testID}-feedback`}
               />
             )}
             {typeof children === 'function'
