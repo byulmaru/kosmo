@@ -71,6 +71,7 @@ React Native 앱 `apps/app`의 UI 구성 규칙 정본이다. 토큰 값은 `app
 | `tone`      | `selected`                                    | `stateSelectedSurface`           |
 | `tone`      | `primary`                                     | `actionPrimaryBase`              |
 | `tone`      | `hover`                                       | `stateHover`                     |
+| `tone`      | `pressedSubtle`                               | `statePressedSubtle`             |
 | `tone`      | `scrim`                                       | `overlayScrim`                   |
 | `border`    | `none`                                        | 색 토큰 없음, `borderWidths` `0` |
 | `border`    | `subtle`                                      | `borderSubtle`                   |
@@ -192,9 +193,10 @@ React Native 앱 `apps/app`의 UI 구성 규칙 정본이다. 토큰 값은 `app
 
 ## 5. 예외
 
-| 대상                                        | 예외                                                |
-| ------------------------------------------- | --------------------------------------------------- |
-| `PostMediaViewer`, `PostMediaViewerSurface` | 고정 black, white와 강한 overlay. baseline에 남긴다 |
+| 대상                                        | 예외                                                                                                                                             |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PostMediaViewer`, `PostMediaViewerSurface` | 고정 black, white와 강한 overlay. baseline에 남긴다                                                                                              |
+| `PostActionControl`                         | 동작마다 색을 정하는 정책(`post-action-bar.md`)과 색 불투명도를 쓰는 hover 원. 쓰는 곳이 하나라 기본 컴포넌트로 올리지 않는다. baseline에 남긴다 |
 
 그 밖의 예외는 두지 않는다. 기존 위반은 예외가 아니라 이관 대상이다.
 
