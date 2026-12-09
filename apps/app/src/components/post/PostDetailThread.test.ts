@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { afterEach, before, describe, it, mock } from 'node:test';
 import { createElement, Fragment, useState } from 'react';
 import { act, create } from 'react-test-renderer';
+import * as realTokens from '@/theme/tokens';
+import { colors, elevations } from '@/theme/tokens';
 import type { PropsWithChildren } from 'react';
 import type { ReactTestRenderer } from 'react-test-renderer';
 import type { PostDetailThread as PostDetailThreadComponent } from './PostDetailThread';
@@ -144,11 +146,17 @@ mock.module('@/components/ui/Button', {
 } as unknown as Parameters<typeof mock.module>[1]);
 
 mock.module('@/theme/ThemeProvider', {
-  exports: { useTheme: () => ({ border: '#cccccc', card: '#ffffff', divider: '#dddddd' }) },
+  exports: {
+    useElevation: () => elevations.light,
+    useReducedMotion: () => false,
+    useTheme: () => colors.light,
+    useThemeMode: () => 'light',
+  },
 } as unknown as Parameters<typeof mock.module>[1]);
 
 mock.module('@/theme/tokens', {
   exports: {
+    ...realTokens,
     breakpoints: { compact: 768, full: 1_280 },
     radii: { full: 9999 },
     spacing: { lg: 24, md: 16, sm: 12, xs: 8, xxl: 32, xxxl: 48 },

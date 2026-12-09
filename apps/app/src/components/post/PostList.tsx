@@ -5,7 +5,9 @@ import { InfiniteList } from '@/components/pagination/InfiniteList';
 import { usePaginationScrollContext } from '@/components/pagination/PaginationScrollView';
 import { getShellLayout } from '@/components/shell/shellLayout';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
+import { Separator } from '@/components/ui/Separator';
 import { Skeleton, StateView } from '@/components/ui/StateView';
+import { Surface } from '@/components/ui/Surface';
 import { useToast } from '@/components/ui/ToastProvider';
 import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -487,30 +489,28 @@ export const PostList = memo(function PostList({
 });
 
 function PostListSkeleton() {
-  const theme = useTheme();
-
   return (
     <View>
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {[0, 1, 2].map((item) => (
-          <View key={item} style={[styles.skeletonItem, { borderColor: theme.border }]}>
-            <Skeleton
-              circular
-              height={48}
-              style={[styles.avatarSkeleton, { borderColor: theme.border }]}
-              width={48}
-            />
-            <View style={styles.skeletonCopy}>
-              <View style={styles.skeletonHeader}>
-                <Skeleton height={12} width={160} />
-                <Skeleton height={12} width={80} />
-              </View>
-              <View style={styles.skeletonBody}>
-                <Skeleton height={12} />
-                <Skeleton height={12} />
-                <Skeleton height={12} width="70%" />
+          <View key={item}>
+            <View style={styles.skeletonItem}>
+              <Surface border="default" radius="full" style={styles.avatarSkeleton}>
+                <Skeleton circular height={46} width={46} />
+              </Surface>
+              <View style={styles.skeletonCopy}>
+                <View style={styles.skeletonHeader}>
+                  <Skeleton height={12} width={160} />
+                  <Skeleton height={12} width={80} />
+                </View>
+                <View style={styles.skeletonBody}>
+                  <Skeleton height={12} />
+                  <Skeleton height={12} />
+                  <Skeleton height={12} width="70%" />
+                </View>
               </View>
             </View>
+            <Separator tone="default" />
           </View>
         ))}
       </View>
@@ -550,14 +550,13 @@ const styles = StyleSheet.create({
   root: { width: '100%' },
   skeletonItem: {
     alignItems: 'flex-start',
-    borderBottomWidth: 1,
     flexDirection: 'row',
     gap: spacing.md,
     paddingBottom: spacing.lg,
     paddingHorizontal: spacing.sm,
     paddingTop: spacing.sm,
   },
-  avatarSkeleton: { borderWidth: 1 },
+  avatarSkeleton: { height: 48, width: 48 },
   skeletonCopy: { flex: 1, minWidth: 0 },
   skeletonHeader: { gap: spacing.sm },
   skeletonBody: { gap: 10, marginTop: spacing.md },

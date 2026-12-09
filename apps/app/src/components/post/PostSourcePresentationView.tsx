@@ -1,22 +1,25 @@
 import { Link, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { graphql, useFragment } from 'react-relay';
 import { ProfileNameBlock } from '@/components/profile/ProfileNameBlock';
 import { NavigationLink } from '@/components/shell/NavigationLink';
 import { Avatar } from '@/components/ui/Avatar';
+import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Surface } from '@/components/ui/Surface';
 import { TimestampText } from '@/components/ui/TimestampText';
 import { formatTimelineTimestamp } from '@/lib/date';
-import { useTheme } from '@/theme/ThemeProvider';
-import { radii, spacing, textStyles } from '@/theme/tokens';
+import { spacing, textStyles } from '@/theme/tokens';
 import { PostContentRenderer } from './PostContentRenderer';
 import { PostDetailBackground } from './PostDetailBackground';
 import { PostEditedMarker, withPostEditedLabel } from './PostEditedMarker';
 import { PostVisibilityIcon } from './PostVisibilityIcon';
 import type { Href } from 'expo-router';
 import type { ReactNode } from 'react';
-import type { StyleProp, ViewStyle } from 'react-native';
+import type { StyleProp } from 'react-native';
 import type { ProfileNameBlock_profile$key } from '@/components/profile/__generated__/ProfileNameBlock_profile.graphql';
+import type { PressableSurfaceProps } from '@/components/ui/PressableSurface';
+import type { LayoutStyle } from '@/theme/layoutStyle';
 import type { PostContentMention_profile$key } from './__generated__/PostContentMention_profile.graphql';
 import type { PostSourcePresentationView_post$key } from './__generated__/PostSourcePresentationView_post.graphql';
 import type { PostSourcePreview_source$key } from './__generated__/PostSourcePreview_source.graphql';
@@ -164,7 +167,7 @@ export function PostSourcePresentationView({
   onMediaOpen?: PostMediaOpenHandler;
   post: PostSourcePresentationView_post$key;
   showPostAvatar?: boolean;
-  sourcePreviewStyle?: StyleProp<ViewStyle>;
+  sourcePreviewStyle?: StyleProp<LayoutStyle>;
 }): ReactNode {
   const router = useRouter();
   const post = useFragment(PostSourcePresentationViewFragment, postKey);
@@ -195,6 +198,7 @@ export function PostSourcePresentationView({
             post.lastEditedAt ? withPostEditedLabel(postDetailLabel) : postDetailLabel
           }
           href={postDetailHref}
+          radius={8}
           style={styles.timestampLink}
         >
           <TimestampText testID="post-timestamp">
@@ -260,15 +264,14 @@ export function PostSourcePreview({
 }: {
   interactive?: boolean;
   source: PostSourcePreview_source$key;
-  style?: StyleProp<ViewStyle>;
+  style?: StyleProp<LayoutStyle>;
 }): ReactNode {
-  const theme = useTheme();
   const [pointerHovered, setPointerHovered] = useState(false);
   const router = useRouter();
   const source = useFragment(PostSourcePreviewFragment, sourceKey);
   const sourceProfileHref = `/${source.profile.relativeHandle}` as Href;
   const sourcePostHref = `/${source.profile.relativeHandle}/${source.id}` as Href;
-  const previewStyle = [styles.preview, style, { borderColor: theme.borderDefault }];
+  const previewStyle = [styles.preview, style];
   const authorTopInset = interactive ? spacing.md : 0;
   const openSource = useCallback(() => router.push(sourcePostHref), [router, sourcePostHref]);
   if (!interactive && pointerHovered) {
@@ -299,6 +302,7 @@ export function PostSourcePreview({
             <PresentationLink
               accessibilityLabel="원문 게시글 보기"
               href={sourcePostHref}
+              radius={8}
               style={styles.timestampLink}
             >
               <TimestampText>{formatTimelineTimestamp(source.createdAt)}</TimestampText>
@@ -338,16 +342,19 @@ export function PostSourcePreview({
 
   if (!interactive || Platform.OS !== 'web') {
     return (
-      <View style={previewStyle} testID="source-post-preview">
+      <Surface border="default" radius={16} style={previewStyle} testID="source-post-preview">
         {content}
-      </View>
+      </Surface>
     );
   }
 
   // RNW suppresses an ancestor Pressable's hovered state under a nested Pressable.
   return (
-    <Pressable
+    <PressableSurface
       accessible={false}
+      background={pointerHovered ? 'hover' : undefined}
+      border="default"
+      feedback="none"
       focusable={false}
       onPointerEnter={(event) => {
         if (event.nativeEvent.pointerType !== 'touch') {
@@ -359,18 +366,13 @@ export function PostSourcePreview({
           setPointerHovered(false);
         }
       }}
-      style={[
-        ...previewStyle,
-        {
-          backgroundColor: pointerHovered ? theme.stateHover : undefined,
-          cursor: 'auto',
-        },
-      ]}
+      radius={16}
+      style={[...previewStyle, { cursor: 'auto' }]}
       tabIndex={-1}
       testID="source-post-preview"
     >
       {content}
-    </Pressable>
+    </PressableSurface>
   );
 }
 
@@ -378,23 +380,27 @@ function PresentationLink({
   accessibilityLabel,
   children,
   href,
+  radius,
   resetScroll = false,
   style,
 }: {
   accessibilityLabel: string;
   children: ReactNode;
   href: Href;
+  radius?: PressableSurfaceProps['radius'];
   resetScroll?: boolean;
-  style?: StyleProp<ViewStyle>;
+  style?: StyleProp<LayoutStyle>;
 }) {
   const trigger = (
-    <Pressable
+    <PressableSurface
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="link"
-      style={StyleSheet.flatten([styles.presentationLink, style])}
+      feedback="none"
+      radius={radius}
+      style={[styles.presentationLink, style]}
     >
       {children}
-    </Pressable>
+    </PressableSurface>
   );
 
   return resetScroll ? (
@@ -420,14 +426,15 @@ function PostBodyPressTarget({
   href: Href;
   onMediaOpen?: PostMediaOpenHandler;
   postId: string;
-  style?: StyleProp<ViewStyle>;
+  style?: StyleProp<LayoutStyle>;
   testID: string;
 }) {
   const router = useRouter();
 
   return (
-    <Pressable
+    <PressableSurface
       accessible={false}
+      feedback="none"
       focusable={false}
       onPress={() => router.push(href)}
       style={style}
@@ -445,7 +452,7 @@ function PostBodyPressTarget({
         postId={postId}
         size="md"
       />
-    </Pressable>
+    </PressableSurface>
   );
 }
 
@@ -500,7 +507,6 @@ const styles = StyleSheet.create({
   },
   timestampLink: {
     alignItems: 'flex-end',
-    borderRadius: radii.sm,
     flexShrink: 0,
     justifyContent: 'flex-start',
     minHeight: 44,
@@ -508,6 +514,6 @@ const styles = StyleSheet.create({
   },
   visibilityIconAlignment: { height: textStyles.uiCopyM.lineHeight, justifyContent: 'center' },
   sourceBody: { justifyContent: 'center', minHeight: 44, minWidth: 0 },
-  preview: { borderRadius: radii.lg, borderWidth: 1, gap: spacing.sm, padding: spacing.md },
+  preview: { gap: spacing.sm, padding: spacing.md },
   presentationLink: { maxWidth: '100%', minWidth: 0 },
 });

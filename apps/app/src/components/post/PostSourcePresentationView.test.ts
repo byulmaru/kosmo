@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, before, describe, it, mock } from 'node:test';
 import { createElement } from 'react';
 import { act, create } from 'react-test-renderer';
+import { colors, elevations } from '@/theme/tokens';
 import type { ReactElement, ReactNode } from 'react';
 import type { ReactTestRenderer } from 'react-test-renderer';
 import type { PostSourcePreview as PostSourcePreviewComponent } from './PostSourcePresentationView';
@@ -15,8 +16,14 @@ const mockModule = (specifier: string | URL, exports: object) =>
 
 const platform = { OS: 'web' };
 
-function MockPressable({ children, ...props }: { children?: ReactNode; [key: string]: unknown }) {
-  return createElement('Pressable', props, children);
+function MockPressableSurface({
+  children,
+  ...props
+}: {
+  children?: ReactNode;
+  [key: string]: unknown;
+}) {
+  return createElement('PressableSurface', props, children);
 }
 
 mockModule('expo-router', {
@@ -27,7 +34,6 @@ mockModule('expo-router', {
 mockModule('react-native', {
   findNodeHandle: () => null,
   Platform: platform,
-  Pressable: MockPressable,
   StyleSheet: { create: <T>(styles: T) => styles, flatten: flattenStyle },
   Text: 'Text',
   View: 'View',
@@ -48,12 +54,12 @@ mockModule('@/components/profile/ProfileNameBlock', {
 mockModule('@/components/ui/Avatar', { Avatar: 'Avatar' });
 mockModule('@/lib/date', { formatTimelineTimestamp: () => '방금' });
 mockModule('@/theme/ThemeProvider', {
-  useTheme: () => ({
-    borderDefault: '#ddd',
-    foregroundSecondary: '#777',
-    stateHover: '#eee',
-  }),
+  useElevation: () => elevations.light,
+  useTheme: () => colors.light,
+  useThemeMode: () => 'light',
+  useReducedMotion: () => false,
 });
+mockModule('@/components/ui/PressableSurface', { PressableSurface: MockPressableSurface });
 mockModule('./PostContentRenderer', {
   PostContentRenderer: (props: Record<string, unknown>) =>
     createElement('PostContentRenderer', props),
@@ -76,19 +82,19 @@ afterEach(async () => {
 });
 
 describe('Post source preview', () => {
-  it('uses a Pressable only for interactive Web hover feedback', async () => {
+  it('uses a PressableSurface only for interactive Web hover feedback', async () => {
     const source = previewPost();
 
     await render(createElement(PostSourcePreview, { source: source as never }));
 
     let preview = findRenderedPreview();
     assert.ok(preview);
-    assert.equal(preview.type as unknown, 'Pressable');
+    assert.equal(preview.type as unknown, 'PressableSurface');
     assert.equal(preview.props.accessible, false);
     assert.equal(preview.props.focusable, false);
     assert.equal(preview.props.tabIndex, -1);
     assert.equal(preview.props.onPress, undefined);
-    assert.equal(flattenStyle(preview.props.style).backgroundColor, undefined);
+    assert.equal(preview.props.background, undefined);
 
     const pointerEnter = async (pointerType: 'mouse' | 'pen' | 'touch') => {
       const handler = findRenderedPreview()?.props.onPointerEnter as
@@ -108,77 +114,77 @@ describe('Post source preview', () => {
     await pointerEnter('mouse');
     preview = findRenderedPreview();
     assert.ok(preview);
-    assert.equal(flattenStyle(preview.props.style).backgroundColor, '#eee');
+    assert.equal(preview.props.background, 'hover');
 
     await pointerEnter('touch');
     preview = findRenderedPreview();
     assert.ok(preview);
-    assert.equal(flattenStyle(preview.props.style).backgroundColor, '#eee');
+    assert.equal(preview.props.background, 'hover');
 
     await pointerLeave('touch');
     preview = findRenderedPreview();
     assert.ok(preview);
-    assert.equal(flattenStyle(preview.props.style).backgroundColor, '#eee');
+    assert.equal(preview.props.background, 'hover');
 
     await pointerLeave('mouse');
     preview = findRenderedPreview();
     assert.ok(preview);
-    assert.equal(flattenStyle(preview.props.style).backgroundColor, undefined);
+    assert.equal(preview.props.background, undefined);
 
     await pointerEnter('pen');
     preview = findRenderedPreview();
     assert.ok(preview);
-    assert.equal(flattenStyle(preview.props.style).backgroundColor, '#eee');
+    assert.equal(preview.props.background, 'hover');
 
     await pointerEnter('touch');
     preview = findRenderedPreview();
     assert.ok(preview);
-    assert.equal(flattenStyle(preview.props.style).backgroundColor, '#eee');
+    assert.equal(preview.props.background, 'hover');
 
     await pointerLeave('touch');
     preview = findRenderedPreview();
     assert.ok(preview);
-    assert.equal(flattenStyle(preview.props.style).backgroundColor, '#eee');
+    assert.equal(preview.props.background, 'hover');
 
     await pointerLeave('pen');
     preview = findRenderedPreview();
     assert.ok(preview);
-    assert.equal(flattenStyle(preview.props.style).backgroundColor, undefined);
+    assert.equal(preview.props.background, undefined);
 
     await pointerEnter('touch');
     preview = findRenderedPreview();
     assert.ok(preview);
-    assert.equal(flattenStyle(preview.props.style).backgroundColor, undefined);
+    assert.equal(preview.props.background, undefined);
 
     await pointerLeave('touch');
     preview = findRenderedPreview();
     assert.ok(preview);
-    assert.equal(flattenStyle(preview.props.style).backgroundColor, undefined);
+    assert.equal(preview.props.background, undefined);
 
     await pointerEnter('mouse');
     preview = findRenderedPreview();
     assert.ok(preview);
-    assert.equal(flattenStyle(preview.props.style).backgroundColor, '#eee');
+    assert.equal(preview.props.background, 'hover');
 
     platform.OS = 'ios';
     await update(createElement(PostSourcePreview, { source: source as never }));
     preview = findRenderedPreview();
     assert.ok(preview);
     assert.equal(preview.type as unknown, 'View');
-    assert.equal(flattenStyle(preview.props.style).backgroundColor, undefined);
+    assert.equal(preview.props.background, undefined);
 
     platform.OS = 'web';
     await update(createElement(PostSourcePreview, { interactive: false, source: source as never }));
     preview = findRenderedPreview();
     assert.ok(preview);
     assert.equal(preview.type as unknown, 'View');
-    assert.equal(flattenStyle(preview.props.style).backgroundColor, undefined);
+    assert.equal(preview.props.background, undefined);
 
     await update(createElement(PostSourcePreview, { source: source as never }));
     preview = findRenderedPreview();
     assert.ok(preview);
-    assert.equal(preview.type as unknown, 'Pressable');
-    assert.equal(flattenStyle(preview.props.style).backgroundColor, undefined);
+    assert.equal(preview.type as unknown, 'PressableSurface');
+    assert.equal(preview.props.background, undefined);
   });
 });
 
@@ -198,7 +204,7 @@ async function update(element: ReactElement) {
 function findRenderedPreview() {
   return renderer?.root.findAll(
     (node) =>
-      ((node.type as unknown) === 'Pressable' || (node.type as unknown) === 'View') &&
+      ((node.type as unknown) === 'PressableSurface' || (node.type as unknown) === 'View') &&
       node.props.testID === 'source-post-preview',
   )[0];
 }

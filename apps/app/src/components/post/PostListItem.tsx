@@ -1,15 +1,19 @@
 import { Link, useRouter } from 'expo-router';
 import { MessageCircle, Pin } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { graphql, useFragment } from 'react-relay';
 import { ProfileNameBlock } from '@/components/profile/ProfileNameBlock';
 import { NavigationLink } from '@/components/shell/NavigationLink';
 import { Avatar } from '@/components/ui/Avatar';
+import { Icon } from '@/components/ui/Icon';
+import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Separator } from '@/components/ui/Separator';
+import { Surface } from '@/components/ui/Surface';
+import { Text } from '@/components/ui/Text';
 import { TimestampText } from '@/components/ui/TimestampText';
 import { formatTimelineTimestamp } from '@/lib/date';
-import { useTheme } from '@/theme/ThemeProvider';
-import { fontFamilies, radii, spacing, textStyles, typography } from '@/theme/tokens';
+import { spacing, textStyles } from '@/theme/tokens';
 import { PostActionSurface } from './PostActionSurface';
 import { PostBody } from './PostBody';
 import { PostDetailBackground, PostDetailBackgroundFeedbackContext } from './PostDetailBackground';
@@ -104,7 +108,6 @@ export function PostListItem({
   showDivider?: boolean;
   showReplyAttribution?: boolean;
 }) {
-  const theme = useTheme();
   const metrics = postListMetrics[presentation];
   const post = useFragment(PostListItemFragment, postKey);
   const router = useRouter();
@@ -127,36 +130,19 @@ export function PostListItem({
   );
 
   const standardCardStyle = [
-    { backgroundColor: theme.backgroundCanvas, paddingHorizontal: metrics.inset },
+    { paddingHorizontal: metrics.inset },
     styles.standardCard,
     Platform.OS === 'web' && styles.webCardBottom,
-    showDivider && styles.cardDivider,
-    showDivider && { borderColor: theme.borderSubtle },
   ];
   const compactCardStyle = [
-    { backgroundColor: theme.backgroundCanvas, paddingHorizontal: metrics.inset },
+    { paddingHorizontal: metrics.inset },
     styles.compactCard,
     Platform.OS === 'web' && styles.webCardBottom,
-    showDivider && styles.cardDivider,
-    showDivider && { borderColor: theme.borderSubtle },
   ];
   const pinnedAttribution = pinned ? (
     <View pointerEvents="box-none" style={styles.pinnedAttribution}>
-      <PostAttributionRow
-        icon={
-          <View
-            aria-hidden
-            accessibilityElementsHidden
-            accessible={false}
-            importantForAccessibility="no-hide-descendants"
-          >
-            <Pin color={theme.textSecondary} size={16} />
-          </View>
-        }
-      >
-        <Text
-          style={[styles.attributionLabel, { color: theme.textSecondary, pointerEvents: 'none' }]}
-        >
+      <PostAttributionRow icon={<Icon icon={Pin} size={16} tone="secondary" />}>
+        <Text style={styles.noPointer} tone="secondary" variant="copyM">
           고정됨
         </Text>
       </PostAttributionRow>
@@ -164,22 +150,8 @@ export function PostListItem({
   ) : null;
   const replyAttribution =
     showReplyAttribution && post.replyParent ? (
-      <PostAttributionRow
-        icon={
-          <View
-            aria-hidden
-            accessibilityElementsHidden
-            accessible={false}
-            importantForAccessibility="no-hide-descendants"
-          >
-            <MessageCircle color={theme.textSecondary} size={16} />
-          </View>
-        }
-      >
-        <Text
-          numberOfLines={1}
-          style={[styles.attributionLabel, { color: theme.textSecondary, pointerEvents: 'none' }]}
-        >
+      <PostAttributionRow icon={<Icon icon={MessageCircle} size={16} tone="secondary" />}>
+        <Text numberOfLines={1} style={styles.noPointer} tone="secondary" variant="copyM">
           {post.replyParent.profile.displayName ?? post.replyParent.profile.relativeHandle}님에게
           답글
         </Text>
@@ -201,7 +173,12 @@ export function PostListItem({
       return renderWithReplySurface(null);
     }
     return renderWithReplySurface(
-      <PostListItemCard article onBackgroundPress={openDetail} style={standardCardStyle}>
+      <PostListItemCard
+        article
+        onBackgroundPress={openDetail}
+        showDivider={showDivider}
+        style={standardCardStyle}
+      >
         {pinnedAttribution}
         {replyAttribution}
         <PostListRow
@@ -222,28 +199,35 @@ export function PostListItem({
 
   if (!post.content) {
     return renderWithReplySurface(
-      <PostListItemCard article onBackgroundPress={openDetail} style={compactCardStyle}>
+      <PostListItemCard
+        article
+        onBackgroundPress={openDetail}
+        showDivider={showDivider}
+        style={compactCardStyle}
+      >
         {pinnedAttribution}
         <PostListRow
           actionBarStyle={Platform.OS === 'web' ? styles.webActionBarSlot : undefined}
           attribution={{
             content: (
               <NavigationLink resetScroll href={profileHref}>
-                <Pressable
+                <PressableSurface
                   accessibilityLabel={`${post.profile.displayName ?? post.profile.relativeHandle} 프로필 보기`}
                   accessibilityRole="link"
+                  feedback="none"
                   style={styles.repostLabelTarget}
                 >
-                  <Text
-                    numberOfLines={1}
-                    style={[styles.attributionLabel, { color: theme.textSecondary }]}
-                  >
+                  <Text numberOfLines={1} tone="secondary" variant="copyM">
                     {post.profile.displayName ?? post.profile.relativeHandle}님이 재게시함
                   </Text>
-                </Pressable>
+                </PressableSurface>
               </NavigationLink>
             ),
-            icon: <Text style={[styles.repeat, { color: theme.textSecondary }]}>↻</Text>,
+            icon: (
+              <Text tone="secondary" variant="copyM">
+                ↻
+              </Text>
+            ),
           }}
           post={source}
           reply={reply}
@@ -254,7 +238,11 @@ export function PostListItem({
   }
 
   return renderWithReplySurface(
-    <PostListItemCard onBackgroundPress={openDetail} style={compactCardStyle}>
+    <PostListItemCard
+      onBackgroundPress={openDetail}
+      showDivider={showDivider}
+      style={compactCardStyle}
+    >
       {pinnedAttribution}
       {replyAttribution}
       <PostDetailBackground
@@ -262,13 +250,15 @@ export function PostListItem({
         style={[styles.quoteRow, { marginTop: -authorTopInset }]}
       >
         <NavigationLink resetScroll href={profileHref}>
-          <Pressable
+          <PressableSurface
             aria-hidden
             accessibilityElementsHidden
             accessible={false}
+            feedback="none"
             focusable={false}
             importantForAccessibility="no-hide-descendants"
-            style={[styles.avatar, { paddingTop: authorTopInset }]}
+            radius="full"
+            style={{ paddingTop: authorTopInset }}
             tabIndex={-1}
           >
             <Avatar
@@ -276,7 +266,7 @@ export function PostListItem({
               label={post.profile.displayName || post.profile.relativeHandle}
               size={48}
             />
-          </Pressable>
+          </PressableSurface>
         </NavigationLink>
         <View pointerEvents="box-none" style={styles.sourcePresentation}>
           <PostSourcePresentationView
@@ -305,14 +295,15 @@ function PostListItemCard({
   article = false,
   children,
   onBackgroundPress,
+  showDivider,
   style,
 }: {
   article?: boolean;
   children: ReactNode;
   onBackgroundPress: () => void;
+  showDivider: boolean;
   style: StyleProp<ViewStyle>;
 }) {
-  const theme = useTheme();
   const [pressed, setPressed] = useState(false);
   const [pointerHovered, setPointerHovered] = useState(false);
 
@@ -338,23 +329,29 @@ function PostListItemCard({
         tabIndex={-1}
         testID="post-list-item-card"
       >
-        <View
+        <Surface
+          pointerEvents="none"
+          style={styles.surfaceFill}
+          testID="post-list-item-canvas"
+          tone="canvas"
+        />
+        <Surface
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          style={[
-            styles.surfaceFeedback,
-            {
-              backgroundColor: pressed
-                ? theme.statePressedSubtle
-                : Platform.OS === 'web' && pointerHovered
-                  ? theme.stateHover
-                  : undefined,
-            },
-          ]}
+          radius={12}
+          style={styles.surfaceFill}
           testID="post-list-item-feedback"
+          tone={
+            pressed
+              ? 'pressedSubtle'
+              : Platform.OS === 'web' && pointerHovered
+                ? 'hover'
+                : undefined
+          }
         />
         {children}
       </PostDetailBackground>
+      {showDivider ? <Separator /> : null}
     </PostDetailBackgroundFeedbackContext.Provider>
   );
 }
@@ -418,13 +415,15 @@ function PostListRow({
           </View>
         ) : null}
         <NavigationLink resetScroll href={profileHref}>
-          <Pressable
+          <PressableSurface
             aria-hidden
             accessibilityElementsHidden
             accessible={false}
+            feedback="none"
             focusable={false}
             importantForAccessibility="no-hide-descendants"
-            style={[styles.avatar, { paddingTop: authorTopInset }]}
+            radius="full"
+            style={{ paddingTop: authorTopInset }}
             tabIndex={-1}
           >
             <Avatar
@@ -432,7 +431,7 @@ function PostListRow({
               label={post.profile.displayName || post.profile.relativeHandle}
               size={48}
             />
-          </Pressable>
+          </PressableSurface>
         </NavigationLink>
       </View>
       <View pointerEvents="box-none" style={styles.content}>
@@ -450,20 +449,22 @@ function PostListRow({
             style={[styles.timeMetadata, { paddingTop: authorTopInset }]}
           >
             <Link asChild href={detailHref} push={Platform.OS !== 'web'}>
-              <Pressable
+              <PressableSurface
                 accessibilityLabel={
                   post.lastEditedAt
                     ? withPostEditedLabel(formatTimelineTimestamp(post.createdAt))
                     : undefined
                 }
                 accessibilityRole="link"
+                feedback="none"
+                radius={8}
                 style={styles.timeLink}
               >
                 <TimestampText testID="post-timestamp">
                   {formatTimelineTimestamp(post.createdAt)}
                   {post.lastEditedAt ? <PostEditedMarker /> : null}
                 </TimestampText>
-              </Pressable>
+              </PressableSurface>
             </Link>
             <View pointerEvents="none" style={styles.visibilityIconAlignment}>
               <PostVisibilityIcon visibility={post.visibility} />
@@ -493,9 +494,7 @@ const styles = StyleSheet.create({
   standardCard: { paddingBottom: spacing.xs, paddingTop: spacing.md },
   compactCard: { paddingBottom: 1, paddingTop: spacing.sm },
   webCardBottom: { paddingBottom: spacing.sm },
-  cardDivider: { borderBottomWidth: 1 },
-  surfaceFeedback: {
-    borderRadius: radii.md,
+  surfaceFill: {
     bottom: 0,
     left: 0,
     pointerEvents: 'none',
@@ -514,7 +513,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     minWidth: 0,
   },
-  avatar: { borderRadius: radii.full },
   actionBarSlot: { paddingTop: spacing.xs },
   reactionSummary: { marginTop: spacing.xs },
   quoteReactionSummary: { marginTop: spacing.sm },
@@ -530,7 +528,6 @@ const styles = StyleSheet.create({
   authorText: { alignSelf: 'flex-start', flex: -1, maxWidth: '100%' },
   timeLink: {
     alignItems: 'flex-end',
-    borderRadius: radii.sm,
     flexShrink: 0,
     justifyContent: 'flex-start',
     minHeight: 44,
@@ -553,8 +550,7 @@ const styles = StyleSheet.create({
   },
   attributionIconColumn: { alignItems: 'flex-end', width: 48 },
   attributionContent: { flex: 1, minWidth: 0 },
-  attributionLabel: { fontFamily: fontFamilies.ui, ...typography.sm },
-  repeat: { fontFamily: fontFamilies.ui, ...typography.sm },
+  noPointer: { pointerEvents: 'none' },
   repostLabelTarget: { minWidth: 0 },
   webActionBarSlot: { paddingTop: spacing.sm },
   webQuoteActionBar: { paddingTop: spacing.md },

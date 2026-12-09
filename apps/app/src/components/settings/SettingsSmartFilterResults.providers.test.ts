@@ -4,6 +4,8 @@ import { before, it, mock } from 'node:test';
 import { createContext, createElement } from 'react';
 import * as ReactRelay from 'react-relay';
 import { act, create } from 'react-test-renderer';
+import * as realTokens from '@/theme/tokens';
+import { colors, elevations } from '@/theme/tokens';
 import type { ReactNode } from 'react';
 import type { ReactTestRenderer } from 'react-test-renderer';
 import type { SettingsSmartFilterResults as SettingsSmartFilterResultsExport } from './SettingsSmartFilterResults';
@@ -40,6 +42,7 @@ const post = {
 const mockModule = (specifier: string | URL, exports: object) =>
   mock.module(specifier, { exports } as unknown as Parameters<typeof mock.module>[1]);
 const mockTokens = {
+  ...realTokens,
   breakpoints: { compact: 768, full: 1280 },
   fontFamilies: { ui: 'ui' },
   layoutRecipes: { formStack: {} },
@@ -49,6 +52,7 @@ const mockTokens = {
   typography: { sm: { fontSize: 14 } },
 };
 const mockTheme = {
+  ...colors.light,
   backgroundCanvas: 'canvas',
   borderSubtle: 'border',
   foregroundSecondary: 'secondary',
@@ -138,7 +142,8 @@ mockModule('@/session/SessionProvider', {
   useSession: () => ({ selectedProfileId: profile.id, sessionId: 'session:one', status: 'valid' }),
 });
 mockModule('@/theme/ThemeProvider', {
-  useElevation: () => ({}),
+  useElevation: () => elevations.light,
+  useThemeMode: () => 'light',
   useTheme: () => ({
     ...mockTheme,
     feedbackDangerBase: 'danger',

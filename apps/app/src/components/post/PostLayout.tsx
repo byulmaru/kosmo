@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { PixelRatio, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PixelRatio, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { graphql, useFragment } from 'react-relay';
 import { ProfileNameBlock } from '@/components/profile/ProfileNameBlock';
 import { NavigationLink } from '@/components/shell/NavigationLink';
 import { Avatar } from '@/components/ui/Avatar';
+import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Surface } from '@/components/ui/Surface';
+import { Text } from '@/components/ui/Text';
 import { formatPostDate, formatPostEditedDate } from '@/lib/date';
-import { useTheme } from '@/theme/ThemeProvider';
-import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
+import { spacing, typography } from '@/theme/tokens';
 import { usePostActionAuthentication } from './PostActionAuthentication';
 import { PostActionSurface } from './PostActionSurface';
 import { PostBody } from './PostBody';
@@ -91,7 +93,6 @@ export function PostLayout({
   replyAvailable?: boolean;
   replySurfacePostId?: string;
 }) {
-  const theme = useTheme();
   const post = useFragment(PostLayoutFragment, postKey);
   const [bodyExpanded, setBodyExpanded] = useState(false);
   const bodyMeasurementKey = JSON.stringify([post.content?.id, post.content?.bodyText]);
@@ -182,22 +183,17 @@ export function PostLayout({
     />
   );
   return (
-    <View
-      style={[
-        styles.root,
-        { backgroundColor: theme.backgroundCanvas },
-        compact ? styles.compactRoot : null,
-      ]}
-    >
+    <Surface style={[styles.root, compact ? styles.compactRoot : null]} tone="canvas">
       <View style={[styles.header, compact ? styles.compactHeader : null]}>
         <NavigationLink resetScroll href={profileHref} push={Platform.OS !== 'web'}>
-          <Pressable
+          <PressableSurface
             aria-hidden
             accessibilityElementsHidden
             accessible={false}
+            feedback="none"
             focusable={false}
             importantForAccessibility="no-hide-descendants"
-            style={styles.avatar}
+            radius="full"
             tabIndex={-1}
           >
             <Avatar
@@ -205,7 +201,7 @@ export function PostLayout({
               label={post.profile.displayName || post.profile.relativeHandle}
               size={compact ? 40 : 48}
             />
-          </Pressable>
+          </PressableSurface>
         </NavigationLink>
         <View style={styles.headerContent}>
           <ProfileNameBlock href={profileHref} profile={post.profile} />
@@ -233,8 +229,8 @@ export function PostLayout({
                     key={bodyMeasurementKey}
                     accessible={false}
                     onLayout={handleBodyLayout}
-                    style={[styles.bodyMeasure, { color: theme.text }]}
                     testID="post-layout-body-measure"
+                    variant="contentM"
                   >
                     {post.content.bodyText}
                   </Text>
@@ -256,18 +252,19 @@ export function PostLayout({
               </View>
             )}
             {bodyHasOverflow && bodyVisible && post.content?.bodyText ? (
-              <Pressable
+              <PressableSurface
                 accessibilityLabel={bodyExpanded ? '원문 접기' : '원문 더 보기'}
                 accessibilityRole="button"
                 accessibilityState={{ expanded: bodyExpanded }}
                 aria-expanded={bodyExpanded}
+                feedback="none"
                 onPress={() => setBodyExpanded((value) => !value)}
                 style={styles.moreButton}
               >
-                <Text style={[styles.moreText, { color: theme.textSecondary }]}>
+                <Text tone="secondary" variant="labelM">
                   {bodyExpanded ? '접기' : '더 보기'}
                 </Text>
-              </Pressable>
+              </PressableSurface>
             ) : null}
           </View>
         ) : (
@@ -275,25 +272,27 @@ export function PostLayout({
         )}
         {!compact && source ? <PostSourcePreview source={source} style={styles.source} /> : null}
         {!compact ? (
-          <Text style={[styles.meta, { color: theme.textSecondary }]}>
+          <Text style={styles.meta} tone="secondary" variant="copyS">
             {formatPostDate(post.createdAt)} ·{' '}
             {visibilityLabels[post.visibility] ?? post.visibility}
           </Text>
         ) : null}
         {!compact && post.lastEditedAt ? (
           <Text
-            style={[styles.meta, { color: theme.textSecondary }]}
+            style={styles.meta}
             testID="post-layout-edited-meta"
+            tone="secondary"
+            variant="copyS"
           >
             {`마지막 수정 ${formatPostEditedDate(post.lastEditedAt)}`}
           </Text>
         ) : null}
         <View style={styles.engagement} testID="post-layout-engagement">
           <PostActionSurface
+            actionBarDivided
             actionBarStyle={[
               styles.actionBarFrame,
               !compact && Platform.OS === 'web' ? styles.webActionBarFrame : null,
-              { borderColor: theme.borderSubtle },
             ]}
             onActionBarBackgroundPress={onActionBarBackgroundPress}
             onDeleted={handleDeleted}
@@ -319,7 +318,7 @@ export function PostLayout({
           />
         ) : null}
       </View>
-    </View>
+    </Surface>
   );
 }
 
@@ -328,7 +327,6 @@ const styles = StyleSheet.create({
   compactRoot: { flexShrink: 1, gap: spacing.xs, minHeight: 0 },
   header: { alignItems: 'flex-start', flexDirection: 'row', gap: spacing.md },
   compactHeader: { alignItems: 'center', gap: spacing.sm },
-  avatar: { borderRadius: radii.full },
   headerContent: { flex: 1, minWidth: 0 },
   body: { minWidth: 0 },
   compactBody: { flexShrink: 1, minHeight: 0 },
@@ -342,16 +340,9 @@ const styles = StyleSheet.create({
     top: 0,
   },
   bodyMeasurePrivacyBoundary: { minWidth: 0 },
-  bodyMeasure: {
-    fontFamily: fontFamilies.content,
-    opacity: 0,
-    ...typography.md,
-  },
   collapsedBody: { flexShrink: 1, minHeight: 0, overflow: 'hidden' },
   bodyScroll: { flexShrink: 1, minHeight: 0 },
   actionBarFrame: {
-    borderBottomWidth: 1,
-    borderTopWidth: 1,
     paddingVertical: spacing.sm,
     width: '100%',
   },
@@ -364,7 +355,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     minHeight: 44,
   },
-  moreText: { fontFamily: fontFamilies.ui, fontWeight: '700', ...typography.sm },
-  meta: { fontFamily: fontFamilies.ui, marginTop: 6, textAlign: 'right', ...typography.xsm },
+  meta: { marginTop: 6, textAlign: 'right' },
   source: { marginTop: spacing.sm },
 });

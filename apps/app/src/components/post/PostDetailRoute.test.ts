@@ -37,9 +37,9 @@ mockModule('react-native', {
   Pressable: 'Pressable',
   useWindowDimensions: () => ({ width: 390, height: 844 }),
 });
-mockModule('lucide-react-native', { ChevronLeftIcon: 'ChevronLeftIcon', Menu: 'Menu' });
+mockModule('lucide-react-native', { ArrowLeftIcon: 'ArrowLeftIcon', Menu: 'Menu' });
 mockModule(require.resolve('lucide-react-native'), {
-  ChevronLeftIcon: 'ChevronLeftIcon',
+  ArrowLeftIcon: 'ArrowLeftIcon',
   Menu: 'Menu',
 });
 mockModule('react-relay', {

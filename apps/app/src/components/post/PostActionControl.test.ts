@@ -3,6 +3,8 @@ import { createRequire } from 'node:module';
 import { afterEach, before, mock, test } from 'node:test';
 import { createElement } from 'react';
 import { act, create } from 'react-test-renderer';
+import * as realTokens from '@/theme/tokens';
+import { colors, elevations } from '@/theme/tokens';
 import type { ReactNode } from 'react';
 import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import type { PostActionBar as PostActionBarExport } from './PostActionBar';
@@ -15,6 +17,7 @@ import type { PostThreadLayout as PostThreadLayoutExport } from './PostThreadLay
 const platform = { OS: 'web' };
 let windowWidth = 1_024;
 const theme = {
+  ...colors.light,
   backgroundCanvas: 'canvas',
   borderSubtle: 'border',
   primary: 'primary',
@@ -92,8 +95,14 @@ mockModule(require.resolve('lucide-react-native'), {
   MoreHorizontal: StubIcon,
   Pin: StubIcon,
 });
-mockModule('@/theme/ThemeProvider', { useReducedMotion: () => false, useTheme: () => theme });
+mockModule('@/theme/ThemeProvider', {
+  useElevation: () => elevations.light,
+  useReducedMotion: () => false,
+  useTheme: () => theme,
+  useThemeMode: () => 'light',
+});
 mockModule('@/theme/tokens', {
+  ...realTokens,
   fontFamilies: { ui: 'ui' },
   breakpoints: { compact: 768, full: 1_280 },
   radii: { full: 999, md: 12 },
@@ -173,6 +182,13 @@ function flattenStyle(style: unknown): Record<string, unknown> {
 
 function findByTestID(root: ReactTestInstance, testID: string) {
   return root.findByProps({ testID });
+}
+
+// ui Surface는 testID를 host View로 넘기므로, 스타일을 읽을 때는 합성 컴포넌트가 아니라 host 노드를 본다.
+function findHostByTestID(root: ReactTestInstance, testID: string) {
+  const match = root.findAllByProps({ testID }).find((node) => typeof node.type === 'string');
+  assert.ok(match, `${testID} must be rendered`);
+  return match;
 }
 
 function findByType(root: ReactTestInstance, type: string) {
@@ -412,9 +428,12 @@ test('PostListItem keeps hover across nested pointer targets without adding a fo
   } as const;
   let root = await renderListItem(props);
   const card = findByTestID(root, 'post-list-item-card');
-  let feedback = findByTestID(root, 'post-list-item-feedback');
+  let feedback = findHostByTestID(root, 'post-list-item-feedback');
 
-  assert.equal(flattenStyle(card.props.style).backgroundColor, 'canvas');
+  assert.equal(
+    flattenStyle(findHostByTestID(root, 'post-list-item-canvas').props.style).backgroundColor,
+    'canvas',
+  );
   assert.equal(card.props.role, 'article');
   assert.equal(card.props.accessible, false);
   assert.equal(card.props.focusable, false);
@@ -452,7 +471,7 @@ test('PostListItem keeps hover across nested pointer targets without adding a fo
     });
     assert.ok(renderer);
     root = renderer.root;
-    feedback = findByTestID(root, 'post-list-item-feedback');
+    feedback = findHostByTestID(root, 'post-list-item-feedback');
   };
 
   for (const pointerType of ['mouse', 'pen'] as const) {
@@ -460,11 +479,11 @@ test('PostListItem keeps hover across nested pointer targets without adding a fo
     assert.equal(flattenStyle(feedback.props.style).backgroundColor, 'hover');
 
     root = await sendPress(true);
-    feedback = findByTestID(root, 'post-list-item-feedback');
+    feedback = findHostByTestID(root, 'post-list-item-feedback');
     assert.equal(flattenStyle(feedback.props.style).backgroundColor, 'pressed-subtle');
 
     root = await sendPress(false);
-    feedback = findByTestID(root, 'post-list-item-feedback');
+    feedback = findHostByTestID(root, 'post-list-item-feedback');
     assert.equal(flattenStyle(feedback.props.style).backgroundColor, 'hover');
 
     await sendPointer('enter', 'touch');
@@ -484,21 +503,21 @@ test('PostListItem keeps hover across nested pointer targets without adding a fo
 
   platform.OS = 'ios';
   root = await renderListItem(props);
-  feedback = findByTestID(root, 'post-list-item-feedback');
+  feedback = findHostByTestID(root, 'post-list-item-feedback');
 
   await sendPointer('enter', 'mouse');
   assert.equal(flattenStyle(feedback.props.style).backgroundColor, undefined);
 
   root = await sendPress(false);
-  feedback = findByTestID(root, 'post-list-item-feedback');
+  feedback = findHostByTestID(root, 'post-list-item-feedback');
   assert.equal(flattenStyle(feedback.props.style).backgroundColor, undefined);
 
   root = await sendPress(true);
-  feedback = findByTestID(root, 'post-list-item-feedback');
+  feedback = findHostByTestID(root, 'post-list-item-feedback');
   assert.equal(flattenStyle(feedback.props.style).backgroundColor, 'pressed-subtle');
 
   root = await sendPress(false);
-  feedback = findByTestID(root, 'post-list-item-feedback');
+  feedback = findHostByTestID(root, 'post-list-item-feedback');
   assert.equal(flattenStyle(feedback.props.style).backgroundColor, undefined);
 });
 

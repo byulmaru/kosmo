@@ -13,6 +13,7 @@ import {
   RecordSource,
   Store,
 } from 'relay-runtime';
+import { colors, elevations } from '@/theme/tokens';
 import federatedQuery from './__generated__/PostListFederatedNextPageQuery.graphql';
 import hashtagQuery from './__generated__/PostListHashtagNextPageQuery.graphql';
 import homeQuery from './__generated__/PostListHomeNextPageQuery.graphql';
@@ -57,12 +58,7 @@ const browserDocument = {
     },
   },
 };
-const theme = {
-  backgroundCanvas: '#fff',
-  borderSubtle: '#ddd',
-  foregroundSecondary: '#555',
-  textSecondary: '#666',
-};
+const theme = colors.light;
 let renderer: ReactTestRenderer | null = null;
 let PostList: typeof PostListComponent;
 let ProfileBlockAction: typeof ProfileBlockActionComponent;
@@ -134,13 +130,11 @@ stub('react-native-svg', {
   Stop: 'Stop',
   Svg: 'Svg',
 });
-stub('@/theme/ThemeProvider', { useReducedMotion: () => false, useTheme: () => theme });
-stub('@/theme/tokens', {
-  fontFamilies: { ui: 'ui' },
-  radii: { full: 999, md: 12, sm: 4 },
-  spacing: { lg: 16, md: 12, sm: 8, xs: 4, xxxl: 48 },
-  textStyles: { uiCopyM: { lineHeight: 20 } },
-  typography: { sm: {} },
+stub('@/theme/ThemeProvider', {
+  useElevation: () => elevations.light,
+  useReducedMotion: () => false,
+  useTheme: () => theme,
+  useThemeMode: () => 'light',
 });
 stub('@/lib/date', { formatTimelineTimestamp: () => 'now' });
 stub('@/components/profile/ProfileNameBlock', { ProfileNameBlock: () => null });
