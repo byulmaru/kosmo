@@ -1222,7 +1222,10 @@ export const MobilePlaygroundContract: Story = {
     const menu = page.getByRole('listbox', { name: '공개 범위 선택' });
     const trigger = canvas.getByRole('button', { name: '공개 범위: 조용한 공개' });
     expect(within(menu).getAllByRole('option')).toHaveLength(4);
-    expect(menu.getBoundingClientRect().right).toBe(trigger.getBoundingClientRect().right - 16);
+    // listbox는 Surface 테두리 안쪽의 스크롤 영역이라 메뉴 상자는 부모 요소로 잰다.
+    expect(menu.parentElement!.getBoundingClientRect().right).toBe(
+      trigger.getBoundingClientRect().right - 16,
+    );
 
     await userEvent.click(within(menu).getByRole('option', { name: '공개' }));
     expect(args.onVisibilityChange).toHaveBeenLastCalledWith('PUBLIC');

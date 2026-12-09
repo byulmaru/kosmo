@@ -1216,17 +1216,20 @@ function VisibilityMenu({
     >
       {(maxHeight) => (
         <Surface
-          accessibilityLabel="공개 범위 선택"
           border="default"
           elevation="floating"
           radius={12}
           ref={menuRef}
           style={[styles.visibilityMenu, { maxHeight, width: menuWidth }]}
           tone="elevated"
-          {...({ role: 'listbox' } as unknown as Pick<ViewProps, 'role'>)}
         >
-          {/* 위로 열며 높이가 줄면 스크롤되는데, 옵션은 로빙 포커스(tabIndex -1)라 키보드로 닿을 수 없다. 스크롤 영역 자체를 포커스 가능하게 둬 axe scrollable-region-focusable을 만족한다. */}
-          <ScrollView keyboardShouldPersistTaps="handled" tabIndex={0}>
+          {/* 높이가 제한돼 스크롤되면 키보드로 닿아야 하므로 스크롤 영역 자체가 포커스 가능한 listbox가 된다. */}
+          <ScrollView
+            accessibilityLabel="공개 범위 선택"
+            keyboardShouldPersistTaps="handled"
+            tabIndex={0}
+            {...({ role: 'listbox' } as unknown as Pick<ViewProps, 'role'>)}
+          >
             {visibilityOptions.map((option) => (
               <MenuItem
                 accessibilityLabel={option.label}
