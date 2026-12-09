@@ -1,18 +1,21 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { PostContentPrivacyBoundary } from '@/components/post/PostContentPrivacyBoundary';
 import { PostMediaImage } from '@/components/post/PostMediaImage';
 import { Avatar } from '@/components/ui/Avatar';
+import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Separator } from '@/components/ui/Separator';
+import { Surface } from '@/components/ui/Surface';
+import { Text } from '@/components/ui/Text';
 import { TimestampText } from '@/components/ui/TimestampText';
 import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
 import { useTheme } from '@/theme/ThemeProvider';
-import { borderWidths, radius, space, textStyles } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 import { notificationKindPresentations } from './notificationKindPresentation';
 import { NotificationKindRail, NotificationLinkTarget } from './NotificationLinkTarget';
 import type { Href } from 'expo-router';
 import type { ReactElement } from 'react';
-import type { ViewStyle } from 'react-native';
 import type { PostMediaItem } from '@/components/post/PostMediaImage';
 import type { NotificationHrefTarget } from './notificationHref';
 
@@ -111,30 +114,25 @@ const actions = {
 
 /** Presentation only. The consumer owns navigation and Read state. */
 export function NotificationListItemView(props: NotificationListItemViewProps) {
-  const theme = useTheme();
   const web = Platform.OS === 'web';
   const unread = props.unread ?? false;
   const sourceUnavailable = isSourceUnavailableNotification(props);
   const [hovered, setHovered] = useState(false);
   return (
-    <PostContentPrivacyBoundary
-      style={[styles.root, { borderBottomColor: theme.borderSubtle }]}
-      testID="notification-list-item"
-    >
-      <View
+    <PostContentPrivacyBoundary style={styles.root} testID="notification-list-item">
+      <Surface
         onPointerEnter={sourceUnavailable ? undefined : () => setHovered(true)}
         onPointerLeave={sourceUnavailable ? undefined : () => setHovered(false)}
-        style={{
-          backgroundColor: unread ? theme.actionPrimarySubtle : 'transparent',
-        }}
         testID="notification-item-surface"
+        tone={unread ? 'selected' : undefined}
       >
         {web && hovered && !sourceUnavailable ? (
-          <View
+          <Surface
             aria-hidden
             pointerEvents="none"
-            style={[StyleSheet.absoluteFill, { backgroundColor: theme.stateHover }]}
+            style={styles.hoverOverlay}
             testID="notification-hover-overlay"
+            tone="hover"
           />
         ) : null}
         {sourceUnavailable ? (
@@ -153,10 +151,9 @@ export function NotificationListItemView(props: NotificationListItemViewProps) {
         ) : (
           <NotificationTarget {...props} />
         )}
-        {unread ? (
-          <View style={[styles.unreadRail, { backgroundColor: theme.actionPrimaryBase }]} />
-        ) : null}
-      </View>
+        {unread ? <Surface pointerEvents="none" style={styles.unreadRail} tone="primary" /> : null}
+      </Surface>
+      <Separator tone="subtle" />
     </PostContentPrivacyBoundary>
   );
 }
@@ -195,7 +192,9 @@ function SourceUnavailableNotificationTarget({
         <Icon color={iconColor} size={32} />
       </View>
       <View style={styles.sourceUnavailableSummary}>
-        <Text style={[styles.copy, { color: theme.foregroundPrimary }]}>{label}</Text>
+        <Text style={styles.copy} variant="copyL">
+          {label}
+        </Text>
         <TimestampText style={styles.time}>{timestamp}</TimestampText>
         {unread ? <VisuallyHidden>읽지 않은 알림</VisuallyHidden> : null}
       </View>
@@ -211,52 +210,31 @@ function OperationalNotificationTarget({
   title,
   unread = false,
 }: OperationalNotificationProps) {
-  const theme = useTheme();
-  const web = Platform.OS === 'web';
-  const [focusVisible, setFocusVisible] = useState(false);
   const label = `${title}.${body ? ` ${body}.` : ''} ${timestamp}.${unread ? ' 읽지 않은 알림.' : ''} 알림 열기`;
   const target = (
-    <Pressable
+    <PressableSurface
       accessibilityLabel={label}
       accessibilityRole="link"
-      onBlur={() => setFocusVisible(false)}
-      onFocus={(event) => {
-        const control = event.currentTarget as unknown as {
-          matches?: (selector: string) => boolean;
-        };
-        setFocusVisible(web && Boolean(control.matches?.(':focus-visible')));
-      }}
-      onPointerDown={() => setFocusVisible(false)}
+      feedback="none"
+      focusIndicator="inset"
       onPress={onNavigate}
-      style={StyleSheet.flatten([
-        styles.operationalTarget,
-        {
-          outlineColor: theme.stateFocusRing,
-          outlineOffset: -2,
-          outlineStyle: focusVisible ? 'solid' : 'none',
-          outlineWidth: focusVisible ? 2 : 0,
-        } as ViewStyle,
-      ])}
+      style={styles.operationalTarget}
       testID="operational-notification-target"
     >
       <View style={styles.operationalSummary}>
         <View style={styles.operationalTitleRow}>
-          <Text
-            style={[
-              textStyles.uiLabelL,
-              styles.operationalTitle,
-              { color: theme.foregroundPrimary },
-            ]}
-          >
+          <Text style={styles.operationalTitle} variant="labelL">
             {title}
           </Text>
           <TimestampText style={styles.time}>{timestamp}</TimestampText>
         </View>
         {body ? (
-          <Text style={[textStyles.uiCopyM, { color: theme.foregroundSecondary }]}>{body}</Text>
+          <Text tone="secondary" variant="copyM">
+            {body}
+          </Text>
         ) : null}
       </View>
-    </Pressable>
+    </PressableSurface>
   );
 
   return (
@@ -327,8 +305,8 @@ function NotificationTarget(props: FollowNotificationProps) {
     </View>
   );
   const copy = (
-    <Text style={[styles.copy, { color: theme.foregroundPrimary }]}>
-      <Text style={textStyles.uiLabelL}>
+    <Text style={styles.copy} variant="copyL">
+      <Text variant="labelL">
         {actor.name}
         {otherCount > 0 ? ` 외 ${otherCount}명` : ''}
       </Text>
@@ -395,8 +373,8 @@ function ReactionRepostNotificationTargets({
   const iconColor = kind === 'reaction' ? theme.actionReactionBase : theme.actionRepostBase;
   const visibleActors = actors.slice(0, 3);
   const copy = (
-    <Text style={[styles.copy, { color: theme.foregroundPrimary }]}>
-      <Text style={textStyles.uiLabelL}>
+    <Text style={styles.copy} variant="copyL">
+      <Text variant="labelL">
         {actor.name}
         {otherCount > 0 ? ` 외 ${otherCount}명` : ''}
       </Text>
@@ -468,13 +446,13 @@ function ReactionRepostNotificationTargets({
           testID="notification-post-preview-target"
         >
           <>
-            <Text numberOfLines={1} style={[styles.excerpt, { color: theme.foregroundSecondary }]}>
+            <Text numberOfLines={1} style={styles.excerpt} tone="secondary" variant="contentM">
               {excerpt}
             </Text>
             {media ? (
-              <View style={styles.thumbnail}>
+              <Surface radius={8} style={styles.thumbnail}>
                 <PostMediaImage fill index={0} interactive={false} item={media} />
-              </View>
+              </Surface>
             ) : null}
           </>
         </NotificationLinkTarget>
@@ -484,7 +462,7 @@ function ReactionRepostNotificationTargets({
 }
 
 const styles = StyleSheet.create({
-  root: { borderBottomWidth: borderWidths[1], minWidth: 0, width: '100%' },
+  root: { minWidth: 0, width: '100%' },
   target: { minWidth: 0 },
   profileTarget: {
     alignItems: 'center',
@@ -560,12 +538,12 @@ const styles = StyleSheet.create({
   },
   avatars: { alignItems: 'center', flexDirection: 'row' },
   overlap: { marginLeft: -space[12] },
-  copy: { ...textStyles.uiCopyL, flexShrink: 1, minWidth: 0 },
+  copy: { flexShrink: 1, minWidth: 0 },
   time: { flexShrink: 0 },
-  excerpt: { ...textStyles.contentM, flex: 1, minWidth: 0 },
-  thumbnail: { height: 64, width: 64, flexShrink: 0, borderRadius: radius[8], overflow: 'hidden' },
+  excerpt: { flex: 1, minWidth: 0 },
+  thumbnail: { height: 64, width: 64, flexShrink: 0, overflow: 'hidden' },
+  hoverOverlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
   unreadRail: {
-    pointerEvents: 'none',
     position: 'absolute',
     left: 0,
     top: 0,

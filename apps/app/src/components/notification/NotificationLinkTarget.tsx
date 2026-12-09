@@ -1,10 +1,10 @@
-import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { NavigationLink } from '@/components/shell/NavigationLink';
-import { useTheme } from '@/theme/ThemeProvider';
+import { PressableSurface } from '@/components/ui/PressableSurface';
 import type { Href } from 'expo-router';
 import type { ReactElement } from 'react';
-import type { ViewStyle } from 'react-native';
+import type { PressableSurfaceProps } from '@/components/ui/PressableSurface';
+import type { LayoutStyle } from '@/theme/layoutStyle';
 
 export function NotificationKindRail({
   accessibilityLabel,
@@ -55,6 +55,7 @@ export function NotificationLinkTarget({
   href,
   onActivate,
   pending = false,
+  radius,
   style,
   testID,
 }: {
@@ -64,44 +65,30 @@ export function NotificationLinkTarget({
   href: Href;
   onActivate?: () => void;
   pending?: boolean;
-  style: ViewStyle;
+  radius?: PressableSurfaceProps['radius'];
+  style: LayoutStyle;
   testID?: string;
 }) {
-  const theme = useTheme();
-  const web = Platform.OS === 'web';
-  const [focusVisible, setFocusVisible] = useState(false);
   const blocked = disabled || pending;
+  // 행 전체가 hover 덮개를 그리므로 링크마다 hover와 pressed 층을 따로 그리지 않는다.
   const target = (
-    <Pressable
+    <PressableSurface
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="link"
       accessibilityState={{ busy: pending, disabled: blocked }}
       aria-busy={pending}
       aria-disabled={blocked}
       disabled={blocked}
-      onBlur={() => setFocusVisible(false)}
-      onFocus={(event) => {
-        const control = event.currentTarget as unknown as {
-          matches?: (selector: string) => boolean;
-        };
-        setFocusVisible(!web || Boolean(control.matches?.(':focus-visible')));
-      }}
-      onPointerDown={() => setFocusVisible(false)}
+      disabledAppearance="dim"
+      feedback="none"
+      focusIndicator="inset"
       onPress={blocked ? undefined : onActivate}
-      style={StyleSheet.flatten([
-        style,
-        {
-          outlineColor: theme.stateFocusRing,
-          outlineOffset: -2,
-          outlineStyle: focusVisible ? 'solid' : 'none',
-          outlineWidth: focusVisible ? 2 : 0,
-          opacity: blocked ? 0.5 : 1,
-        } as ViewStyle,
-      ])}
+      radius={radius}
+      style={style}
       testID={testID}
     >
       {children}
-    </Pressable>
+    </PressableSurface>
   );
 
   return blocked ? (

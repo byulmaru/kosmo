@@ -7,6 +7,7 @@ import { PostActionAuthenticationProvider } from '@/components/post/PostActionAu
 import { PostComposerCoordinatorProvider } from '@/components/post/PostComposerCoordinator';
 import { PostMediaViewerHostProvider } from '@/components/post/PostMediaViewerHost';
 import { useShellChrome } from '@/components/shell/ShellChromeContext';
+import { Separator } from '@/components/ui/Separator';
 import { Skeleton, StateView } from '@/components/ui/StateView';
 import { useToast } from '@/components/ui/ToastProvider';
 import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
@@ -260,7 +261,7 @@ export function NotificationList({ active = true, profile }: NotificationListPro
               isLoading={notificationConnection != null && pagination.isLoadingNext}
               loadingLabel="알림을 더 불러오는 중"
               onRetry={loadNextPage}
-              style={[styles.pagination, { borderColor: theme.border }]}
+              style={styles.pagination}
             />
           </ScrollView>
         </PostMediaViewerHostProvider>
@@ -276,25 +277,26 @@ export function NotificationListState({
   onRetry?: () => void;
   state: 'error' | 'loading' | 'profileRequired';
 }) {
-  const theme = useTheme();
-
   return (
     <ScrollView contentContainerStyle={styles.root}>
       {state === 'loading' ? (
         <>
           <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             {[0, 1, 2].map((item) => (
-              <View key={item} style={[styles.skeletonItem, { borderColor: theme.border }]}>
-                <Skeleton circular height={48} width={48} />
-                <View style={styles.skeletonContent}>
-                  <View style={styles.skeletonAvatarRow}>
-                    <Skeleton circular height={28} width={28} />
-                    <Skeleton height={12} width={48} />
-                  </View>
-                  <View style={styles.skeletonCopy}>
-                    <Skeleton height={12} width="80%" />
+              <View key={item}>
+                <View style={styles.skeletonItem}>
+                  <Skeleton circular height={48} width={48} />
+                  <View style={styles.skeletonContent}>
+                    <View style={styles.skeletonAvatarRow}>
+                      <Skeleton circular height={28} width={28} />
+                      <Skeleton height={12} width={48} />
+                    </View>
+                    <View style={styles.skeletonCopy}>
+                      <Skeleton height={12} width="80%" />
+                    </View>
                   </View>
                 </View>
+                <Separator tone="default" />
               </View>
             ))}
           </View>
@@ -330,10 +332,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.xxxl,
   },
-  pagination: { alignItems: 'center', borderTopWidth: 1, gap: spacing.md, padding: spacing.lg },
+  pagination: { alignItems: 'center', gap: spacing.md, padding: spacing.lg },
   skeletonItem: {
     alignItems: 'flex-start',
-    borderBottomWidth: 1,
     flexDirection: 'row',
     gap: spacing.md,
     paddingHorizontal: spacing.lg,

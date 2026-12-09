@@ -677,7 +677,7 @@ export const GroupedNotificationsBlockedContract: Story = {
           await expect(target).not.toHaveAttribute('href');
           await expect(target).toHaveAttribute('aria-disabled', 'true');
           await expect(target).toHaveAttribute('aria-busy', String(state === 'pending'));
-          await expect(target).toHaveStyle({ opacity: '0.5', pointerEvents: 'none' });
+          await expect(target).toHaveStyle({ opacity: '0.6', pointerEvents: 'none' });
           fireEvent.click(target);
           target.focus();
           await userEvent.keyboard('{Enter}');

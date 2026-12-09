@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useCallback } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { graphql, useFragment } from 'react-relay';
 import { PostActionSurface } from '@/components/post/PostActionSurface';
 import { PostBody } from '@/components/post/PostBody';
@@ -11,11 +11,13 @@ import { PostSourcePreview } from '@/components/post/PostSourcePresentationView'
 import { ProfileNameBlock } from '@/components/profile/ProfileNameBlock';
 import { NavigationLink } from '@/components/shell/NavigationLink';
 import { Avatar } from '@/components/ui/Avatar';
+import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Text } from '@/components/ui/Text';
 import { TimestampText } from '@/components/ui/TimestampText';
 import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
 import { formatTimelineTimestamp } from '@/lib/date';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radii, spacing, textStyles } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import { notificationKindPresentations } from './notificationKindPresentation';
 import { NotificationKindRail } from './NotificationLinkTarget';
 import type { PostMediaOpenHandler } from '@/components/post/PostMediaImage';
@@ -108,8 +110,10 @@ export function PostNotificationPost({
         <View style={styles.content}>
           <View style={styles.header}>
             <NavigationLink href={profileHref}>
-              <Pressable
+              <PressableSurface
                 accessibilityRole="link"
+                feedback="none"
+                focusIndicator="inset"
                 onPress={onActivate}
                 style={styles.author}
                 testID="notification-post-author"
@@ -128,21 +132,25 @@ export function PostNotificationPost({
                   />
                 </View>
                 <ProfileNameBlock profile={post.profile} variant="inline" />
-              </Pressable>
+              </PressableSurface>
             </NavigationLink>
             <NavigationLink href={detailHref}>
-              <Pressable accessibilityRole="link" onPress={onActivate} style={styles.timeLink}>
+              <PressableSurface
+                accessibilityRole="link"
+                feedback="none"
+                focusIndicator="inset"
+                onPress={onActivate}
+                radius={8}
+                style={styles.timeLink}
+              >
                 <TimestampText style={styles.time}>
                   {formatTimelineTimestamp(post.createdAt)}
                 </TimestampText>
-              </Pressable>
+              </PressableSurface>
             </NavigationLink>
           </View>
           {reason ? (
-            <Text
-              style={[styles.reason, { color: theme.foregroundSecondary }]}
-              testID="notification-reason"
-            >
+            <Text tone="secondary" variant="copyM" testID="notification-reason">
               {reason}
             </Text>
           ) : null}
@@ -194,15 +202,13 @@ const styles = StyleSheet.create({
   authorAvatar: { flexShrink: 0, height: 24, width: 24 },
   timeLink: {
     alignItems: 'flex-end',
-    borderRadius: radii.sm,
     flexShrink: 0,
     justifyContent: 'center',
     minHeight: 24,
     minWidth: 24,
   },
   time: { textAlign: 'right' },
-  reason: { ...textStyles.uiCopyM },
-  bodyLink: { borderRadius: radii.sm, minWidth: 0 },
+  bodyLink: { minWidth: 0 },
   actionBar: { paddingTop: spacing.xs },
   reactionSummary: { marginTop: spacing.xs },
 });
