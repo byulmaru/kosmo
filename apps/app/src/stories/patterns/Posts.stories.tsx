@@ -8404,6 +8404,8 @@ export const ComposerVisibilityAndSubmitInteraction: Story = {
   parameters: { relay: { mutationRequestObserver: postComposerMutationRequestObserver } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    // 공개 범위 메뉴는 Dropdown 포털이라 canvas 밖에 그려질 수 있다.
+    const page = within(canvasElement.ownerDocument.body);
     const body = canvas.getByRole('textbox', { name: '게시글 본문' });
     const visibilityButton = canvas.getByRole('button', { name: '공개 범위: 조용한 공개' });
     const bodyTop = body.getBoundingClientRect().top;
@@ -8412,7 +8414,7 @@ export const ComposerVisibilityAndSubmitInteraction: Story = {
     await userEvent.type(body, '스토리에서 작성한 게시글입니다.');
     await userEvent.click(visibilityButton);
 
-    let menu = await canvas.findByRole('menu', { name: '공개 범위 선택' });
+    let menu = await page.findByRole('listbox', { name: '공개 범위 선택' });
     const menuRect = menu.getBoundingClientRect();
     const viewportWidth = canvasElement.ownerDocument.defaultView?.innerWidth;
     expect(viewportWidth).toBeDefined();
@@ -8424,14 +8426,14 @@ export const ComposerVisibilityAndSubmitInteraction: Story = {
     expect(menu).toBeVisible();
     await userEvent.click(body);
     await waitFor(() => {
-      expect(canvas.queryByRole('menu', { name: '공개 범위 선택' })).not.toBeInTheDocument();
+      expect(page.queryByRole('listbox', { name: '공개 범위 선택' })).not.toBeInTheDocument();
     });
 
     await userEvent.click(canvas.getByRole('button', { name: '공개 범위: 조용한 공개' }));
-    menu = await canvas.findByRole('menu', { name: '공개 범위 선택' });
-    await userEvent.click(within(menu).getByRole('menuitemradio', { name: /^공개/ }));
+    menu = await page.findByRole('listbox', { name: '공개 범위 선택' });
+    await userEvent.click(within(menu).getByRole('option', { name: /^공개/ }));
     await waitFor(() => {
-      expect(canvas.queryByRole('menu', { name: '공개 범위 선택' })).not.toBeInTheDocument();
+      expect(page.queryByRole('listbox', { name: '공개 범위 선택' })).not.toBeInTheDocument();
     });
     await expect(canvas.getByRole('button', { name: '공개 범위: 공개' })).toBeVisible();
     await userEvent.click(canvas.getByRole('button', { name: '게시' }));
@@ -8524,10 +8526,12 @@ export const ComposerProfileDefaultVisibilitySeed: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    // 공개 범위 메뉴는 Dropdown 포털이라 canvas 밖에 그려질 수 있다.
+    const page = within(canvasElement.ownerDocument.body);
     expect(canvas.getByRole('button', { name: '공개 범위: 공개' })).toBeVisible();
     await userEvent.click(canvas.getByRole('button', { name: '공개 범위: 공개' }));
-    const menu = await canvas.findByRole('menu', { name: '공개 범위 선택' });
-    expect(within(menu).getAllByRole('menuitemradio')).toHaveLength(4);
+    const menu = await page.findByRole('listbox', { name: '공개 범위 선택' });
+    expect(within(menu).getAllByRole('option')).toHaveLength(4);
   },
   render: () => <ComposerStory />,
 };
@@ -8549,6 +8553,8 @@ export const ComposerVisibilityFocusLifecycle: Story = {
   globals: { viewport: { isRotated: false, value: 'kosmoMobile' } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    // 공개 범위 메뉴는 Dropdown 포털이라 canvas 밖에 그려질 수 있다.
+    const page = within(canvasElement.ownerDocument.body);
     const body = canvas.getByRole('textbox', { name: '게시글 본문' });
     const trigger = canvas.getByRole('button', { name: '공개 범위: 조용한 공개' });
     const editorSurface = canvas.getByTestId('post-composer-editor');
@@ -8588,20 +8594,22 @@ export const ComposerVisibilityFocusLifecycle: Story = {
     expect(focusedBorderColor).not.toBe(baselineBorderColor);
 
     await cancelTouch(trigger);
-    expect(canvas.queryByRole('menu', { name: '공개 범위 선택' })).not.toBeInTheDocument();
+    expect(page.queryByRole('listbox', { name: '공개 범위 선택' })).not.toBeInTheDocument();
     expect(body).toHaveFocus();
     expect(getComputedStyle(editorSurface).borderColor).toBe(focusedBorderColor);
 
     await pressTouch(trigger);
 
-    const menu = await canvas.findByRole('menu', { name: '공개 범위 선택' });
+    const menu = await page.findByRole('listbox', { name: '공개 범위 선택' });
     expect(body).not.toHaveFocus();
     await waitFor(() =>
-      expect(within(menu).getByRole('menuitemradio', { name: /^조용한 공개/ })).toHaveFocus(),
+      expect(within(menu).getByRole('option', { name: /^조용한 공개/ })).toHaveFocus(),
     );
     expect(getComputedStyle(editorSurface).borderColor).toBe(baselineBorderColor);
-    await pressTouch(within(menu).getByRole('menuitemradio', { name: /^공개/ }));
-    await waitFor(() => expect(canvas.queryByRole('menu')).not.toBeInTheDocument());
+    await pressTouch(within(menu).getByRole('option', { name: /^공개/ }));
+    await waitFor(() =>
+      expect(page.queryByRole('listbox', { name: '공개 범위 선택' })).not.toBeInTheDocument(),
+    );
     expect(body).not.toHaveFocus();
     await waitFor(() => expect(trigger).toHaveFocus());
     expect(getComputedStyle(editorSurface).borderColor).toBe(baselineBorderColor);
@@ -8613,6 +8621,8 @@ export const ComposerVisibilityKeyboardFocusLifecycle: Story = {
   globals: { viewport: { isRotated: false, value: 'kosmoMobile' } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    // 공개 범위 메뉴는 Dropdown 포털이라 canvas 밖에 그려질 수 있다.
+    const page = within(canvasElement.ownerDocument.body);
     const body = canvas.getByRole('textbox', { name: '게시글 본문' });
     const trigger = canvas.getByRole('button', { name: '공개 범위: 조용한 공개' });
     const editorSurface = canvas.getByTestId('post-composer-editor');
@@ -8627,13 +8637,15 @@ export const ComposerVisibilityKeyboardFocusLifecycle: Story = {
     await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
     expect(trigger).toHaveFocus();
     await userEvent.keyboard('{Enter}');
-    const keyboardMenu = await canvas.findByRole('menu', { name: '공개 범위 선택' });
-    const keyboardOption = within(keyboardMenu).getByRole('menuitemradio', {
+    const keyboardMenu = await page.findByRole('listbox', { name: '공개 범위 선택' });
+    const keyboardOption = within(keyboardMenu).getByRole('option', {
       name: /^조용한 공개/,
     });
     expect(keyboardOption).toHaveFocus();
     await userEvent.keyboard('{Enter}');
-    await waitFor(() => expect(canvas.queryByRole('menu')).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(page.queryByRole('listbox', { name: '공개 범위 선택' })).not.toBeInTheDocument(),
+    );
     expect(body).not.toHaveFocus();
     await waitFor(() => expect(trigger).toHaveFocus());
     expect(getComputedStyle(editorSurface).borderColor).toBe(baselineBorderColor);
@@ -8794,11 +8806,13 @@ export const ComposerReplyGraphQLErrorWithoutCommittedPostPreservesInput: Story 
 export const ComposerReplyMutationContract: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    // 공개 범위 메뉴는 Dropdown 포털이라 canvas 밖에 그려질 수 있다.
+    const page = within(canvasElement.ownerDocument.body);
     const body = canvas.getByRole('textbox', { name: '답글 본문' });
 
     await userEvent.click(canvas.getByRole('button', { name: '공개 범위: 조용한 공개' }));
-    const menu = await canvas.findByRole('menu', { name: '공개 범위 선택' });
-    await userEvent.click(within(menu).getByRole('menuitemradio', { name: /^팔로워만/ }));
+    const menu = await page.findByRole('listbox', { name: '공개 범위 선택' });
+    await userEvent.click(within(menu).getByRole('option', { name: /^팔로워만/ }));
     await userEvent.type(body, '부모 게시물에 작성한 답글입니다.');
     await userEvent.click(canvas.getByRole('button', { name: '답글 게시' }));
 
@@ -8829,10 +8843,12 @@ export const ComposerReplyMutationContract: Story = {
 export const ComposerReplyProfileDefaultVisibilitySeed: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    // 공개 범위 메뉴는 Dropdown 포털이라 canvas 밖에 그려질 수 있다.
+    const page = within(canvasElement.ownerDocument.body);
     expect(canvas.getByRole('button', { name: '공개 범위: 조용한 공개' })).toBeVisible();
     await userEvent.click(canvas.getByRole('button', { name: '공개 범위: 조용한 공개' }));
-    const menu = await canvas.findByRole('menu', { name: '공개 범위 선택' });
-    expect(within(menu).getAllByRole('menuitemradio')).toHaveLength(4);
+    const menu = await page.findByRole('listbox', { name: '공개 범위 선택' });
+    expect(within(menu).getAllByRole('option')).toHaveLength(4);
   },
   render: () => <ReplyComposerContractStory defaultPostVisibility="PUBLIC" />,
 };
@@ -9362,17 +9378,20 @@ export const ReplyModalPresentation: Story = {
     const visibilityButton = within(dialog).getByRole('button', { name: '공개 범위: 조용한 공개' });
     expect(composerScroll).not.toContainElement(visibilityButton);
     await userEvent.click(visibilityButton);
-    const visibilityMenu = await within(dialog).findByRole('menu', { name: '공개 범위 선택' });
+    const visibilityMenu = await within(dialog).findByRole('listbox', { name: '공개 범위 선택' });
     expect(visibilityMenu).toBeVisible();
     const visibilityButtonBounds = visibilityButton.getBoundingClientRect();
     const visibilityMenuBounds = visibilityMenu.getBoundingClientRect();
-    expect(visibilityMenuBounds.bottom).toBeLessThanOrEqual(visibilityButtonBounds.top);
+    expect(
+      visibilityMenuBounds.bottom <= visibilityButtonBounds.top ||
+        visibilityMenuBounds.top >= visibilityButtonBounds.bottom,
+    ).toBe(true);
     expect(visibilityMenuBounds.top).toBeGreaterThanOrEqual(
       modalSurface.getBoundingClientRect().top,
     );
     await userEvent.keyboard('{Escape}');
     await waitFor(() => {
-      expect(within(dialog).queryByRole('menu', { name: '공개 범위 선택' })).toBeNull();
+      expect(within(dialog).queryByRole('listbox', { name: '공개 범위 선택' })).toBeNull();
     });
     expect(dialog).toBeVisible();
     expect(screen.queryByRole('alertdialog', { name: '답글 작성을 취소할까요?' })).toBeNull();
@@ -9380,8 +9399,8 @@ export const ReplyModalPresentation: Story = {
 
     await userEvent.click(visibilityButton);
     await userEvent.click(
-      within(await within(dialog).findByRole('menu', { name: '공개 범위 선택' })).getByRole(
-        'menuitemradio',
+      within(await within(dialog).findByRole('listbox', { name: '공개 범위 선택' })).getByRole(
+        'option',
         { name: /^공개/ },
       ),
     );
@@ -9685,24 +9704,27 @@ export const QuoteModalFailureLifecycle: Story = {
       quoteSurfaceBounds.left + quoteSurfaceBounds.width / 2,
     );
     await userEvent.click(visibilityButton);
-    let visibilityMenu = await within(dialog).findByRole('menu', {
+    let visibilityMenu = await within(dialog).findByRole('listbox', {
       name: '공개 범위 선택',
     });
-    expect(visibilityMenu.getBoundingClientRect().bottom).toBeLessThanOrEqual(
-      visibilityButton.getBoundingClientRect().top,
-    );
+    const visibilityMenuBounds = visibilityMenu.getBoundingClientRect();
+    const visibilityButtonBounds = visibilityButton.getBoundingClientRect();
+    expect(
+      visibilityMenuBounds.bottom <= visibilityButtonBounds.top ||
+        visibilityMenuBounds.top >= visibilityButtonBounds.bottom,
+    ).toBe(true);
     await userEvent.keyboard('{Escape}');
     await waitFor(() => {
-      expect(within(dialog).queryByRole('menu', { name: '공개 범위 선택' })).toBeNull();
+      expect(within(dialog).queryByRole('listbox', { name: '공개 범위 선택' })).toBeNull();
     });
     expect(visibilityButton).toHaveFocus();
     await userEvent.click(visibilityButton);
-    visibilityMenu = await within(dialog).findByRole('menu', { name: '공개 범위 선택' });
-    await userEvent.click(within(visibilityMenu).getByRole('menuitemradio', { name: /^공개/ }));
+    visibilityMenu = await within(dialog).findByRole('listbox', { name: '공개 범위 선택' });
+    await userEvent.click(within(visibilityMenu).getByRole('option', { name: /^공개/ }));
     expect(within(dialog).getByRole('button', { name: '공개 범위: 공개' })).toBeVisible();
 
     await userEvent.click(within(dialog).getByRole('button', { name: '공개 범위: 공개' }));
-    visibilityMenu = await within(dialog).findByRole('menu', { name: '공개 범위 선택' });
+    visibilityMenu = await within(dialog).findByRole('listbox', { name: '공개 범위 선택' });
     await userEvent.keyboard('{ArrowDown}');
     await userEvent.keyboard('{ArrowDown}');
     await userEvent.keyboard('{Enter}');
@@ -9713,10 +9735,10 @@ export const QuoteModalFailureLifecycle: Story = {
     expect(followersVisibilityButton).toBeVisible();
 
     await userEvent.click(followersVisibilityButton);
-    await within(dialog).findByRole('menu', { name: '공개 범위 선택' });
+    await within(dialog).findByRole('listbox', { name: '공개 범위 선택' });
     await userEvent.click(source);
     await waitFor(() => {
-      expect(within(dialog).queryByRole('menu', { name: '공개 범위 선택' })).toBeNull();
+      expect(within(dialog).queryByRole('listbox', { name: '공개 범위 선택' })).toBeNull();
     });
     expect(followersVisibilityButton).toHaveAttribute('aria-expanded', 'false');
     await userEvent.type(body, '실패 뒤 유지할 인용{Enter}둘째 줄{Enter}셋째 줄');

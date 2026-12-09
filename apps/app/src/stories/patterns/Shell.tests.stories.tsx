@@ -40,30 +40,32 @@ export const UniversalCompactComposerLifecycle: Story = {
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    const menu = within(dialog.getByRole('menu', { name: '공개 범위 선택' }));
-    expect(menu.getByRole('menuitemradio', { name: '조용한 공개' })).toHaveAttribute(
-      'aria-checked',
+    const menu = within(dialog.getByRole('listbox', { name: '공개 범위 선택' }));
+    expect(menu.getByRole('option', { name: '조용한 공개' })).toHaveAttribute(
+      'aria-selected',
       'true',
     );
-    expect(menu.getByRole('menuitemradio', { name: '조용한 공개' })).toHaveFocus();
+    expect(menu.getByRole('option', { name: '조용한 공개' })).toHaveFocus();
     await userEvent.keyboard('{End}');
-    const directOption = menu.getByRole('menuitemradio', { name: '언급한 프로필만' });
+    const directOption = menu.getByRole('option', { name: '언급한 프로필만' });
     expect(directOption).toHaveFocus();
-    expect(directOption).toHaveAttribute('aria-checked', 'true');
+    expect(directOption).toHaveAttribute('aria-selected', 'true');
     await userEvent.keyboard('{ArrowUp}');
-    const followersOption = menu.getByRole('menuitemradio', { name: '팔로워만' });
+    const followersOption = menu.getByRole('option', { name: '팔로워만' });
     expect(followersOption).toHaveFocus();
-    expect(followersOption).toHaveAttribute('aria-checked', 'true');
+    expect(followersOption).toHaveAttribute('aria-selected', 'true');
     await userEvent.keyboard('{Home}{Shift>}{Tab}{/Shift}');
+    expect(dialog.queryByRole('listbox')).toBeNull();
     expect(trigger).toHaveFocus();
+    await userEvent.click(trigger);
     await userEvent.keyboard('{Escape}');
-    expect(dialog.queryByRole('menu')).toBeNull();
+    expect(dialog.queryByRole('listbox')).toBeNull();
     expect(trigger).toHaveFocus();
     expect(page.getByRole('dialog', { name: '글쓰기' })).toBeVisible();
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(trigger);
     await userEvent.click(dialog.getByRole('textbox', { name: '게시글 본문' }));
-    expect(dialog.queryByRole('menu')).toBeNull();
+    expect(dialog.queryByRole('listbox')).toBeNull();
   },
 };
 export const UniversalCompactComposerMediaEditorGeometry: Story =

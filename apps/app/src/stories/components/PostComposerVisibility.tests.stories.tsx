@@ -96,6 +96,8 @@ export const DirectSelection: Story = {
     args.onVisibilityChange.mockClear();
     args.onExpand.mockClear();
     const canvas = within(canvasElement);
+    // 메뉴는 Dropdown 포털로 body에 그려진다.
+    const page = within(canvasElement.ownerDocument.body);
     await canvasElement.ownerDocument.fonts.ready;
     const target = canvas.getByTestId('post-composer-target');
     const expand = canvas.getByRole('button', { name: 'Composer 확장' });
@@ -108,9 +110,9 @@ export const DirectSelection: Story = {
       ['FOLLOWERS', '팔로워만'],
     ] as const) {
       await userEvent.click(canvas.getByRole('button', { name: /^공개 범위:/ }));
-      await userEvent.click(canvas.getByRole('menuitemradio', { name: label }));
+      await userEvent.click(page.getByRole('option', { name: label }));
       expect(args.onVisibilityChange).toHaveBeenLastCalledWith(value);
-      expect(canvas.queryByRole('menu', { name: '공개 범위 선택' })).toBeNull();
+      expect(page.queryByRole('listbox', { name: '공개 범위 선택' })).toBeNull();
 
       const trigger = canvas.getByRole('button', { name: `공개 범위: ${label}` });
       expect(trigger).toHaveAttribute('aria-expanded', 'false');
@@ -128,12 +130,9 @@ export const DirectSelection: Story = {
       expect(target.scrollWidth).toBeLessThanOrEqual(target.clientWidth);
 
       await userEvent.click(trigger);
-      expect(canvas.getByRole('menuitemradio', { name: label })).toHaveAttribute(
-        'aria-checked',
-        'true',
-      );
+      expect(page.getByRole('option', { name: label })).toHaveAttribute('aria-selected', 'true');
       await userEvent.keyboard('{Escape}');
-      expect(canvas.queryByRole('menu', { name: '공개 범위 선택' })).toBeNull();
+      expect(page.queryByRole('listbox', { name: '공개 범위 선택' })).toBeNull();
       expect(trigger).toHaveFocus();
     }
     await userEvent.click(expand);
@@ -150,26 +149,27 @@ export const KeyboardSelection: Story = {
   play: async ({ args, canvasElement }) => {
     args.onVisibilityChange.mockClear();
     const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
     await userEvent.click(canvas.getByRole('button', { name: '공개 범위: 조용한 공개' }));
-    expect(canvas.getByRole('menuitemradio', { name: '조용한 공개' })).toHaveFocus();
+    expect(page.getByRole('option', { name: '조용한 공개' })).toHaveFocus();
     await userEvent.keyboard('{End}');
-    expect(canvas.getByRole('menuitemradio', { name: '언급한 프로필만' })).toHaveFocus();
+    expect(page.getByRole('option', { name: '언급한 프로필만' })).toHaveFocus();
     await userEvent.keyboard('{Enter}');
     const direct = canvas.getByRole('button', { name: '공개 범위: 언급한 프로필만' });
     expect(direct).toHaveFocus();
     expect(args.onVisibilityChange).toHaveBeenLastCalledWith('DIRECT');
-    expect(canvas.queryByRole('menu', { name: '공개 범위 선택' })).toBeNull();
+    expect(page.queryByRole('listbox', { name: '공개 범위 선택' })).toBeNull();
     await userEvent.click(direct);
     await userEvent.keyboard('{Home}');
-    expect(canvas.getByRole('menuitemradio', { name: '공개' })).toHaveFocus();
+    expect(page.getByRole('option', { name: '공개' })).toHaveFocus();
     await userEvent.keyboard('{ArrowDown}{ArrowDown}');
-    expect(canvas.getByRole('menuitemradio', { name: '팔로워만' })).toHaveFocus();
+    expect(page.getByRole('option', { name: '팔로워만' })).toHaveFocus();
     await userEvent.keyboard('{ArrowUp}');
-    expect(canvas.getByRole('menuitemradio', { name: '조용한 공개' })).toHaveFocus();
+    expect(page.getByRole('option', { name: '조용한 공개' })).toHaveFocus();
     await userEvent.keyboard(' ');
     expect(canvas.getByRole('button', { name: '공개 범위: 조용한 공개' })).toHaveFocus();
     expect(args.onVisibilityChange).toHaveBeenLastCalledWith('UNLISTED');
-    expect(canvas.queryByRole('menu', { name: '공개 범위 선택' })).toBeNull();
+    expect(page.queryByRole('listbox', { name: '공개 범위 선택' })).toBeNull();
   },
 };
 

@@ -176,7 +176,6 @@ const meta = {
     'MobileCandidateContract',
     'MobileReplyShellContract',
     'MobileKeyboardMediaFooterGeometryContract',
-    'MobileKeyboardContract',
     'MobileKeyboardCWEditorGeometryContract',
     'MobileKeyboardMediaEditorGeometryContract',
     'MobileMediaFooterGeometryContract',
@@ -341,6 +340,20 @@ export const MobileKeyboardCW: Story = {
   ...MobileCW,
   render: (args) => <InteractiveComposer {...args} keyboard mobile />,
 };
+
+// 시스템 키보드가 차지하는 높이만큼 작성기 뷰포트가 줄어드는 상황을 보여 주는 스토리 전용 자리표시다.
+function StoryKeyboardPlaceholder() {
+  const theme = useTheme();
+  return (
+    <View
+      style={[
+        styles.mobileKeyboard,
+        { backgroundColor: theme.backgroundSurface, borderColor: theme.borderSubtle },
+      ]}
+      testID="story-keyboard-placeholder"
+    />
+  );
+}
 
 function SubmitFailureComposer(props: PostComposerProps) {
   const { showToast } = useToast();
@@ -650,36 +663,73 @@ function InteractiveComposer({
   return (
     <View style={styles.composition}>
       {mobile ? (
-        <MobileFullscreenComposerShellCandidate
-          {...composerProps}
-          body={body}
-          contentWarning={contentWarning}
-          contentWarningExpanded={contentWarningExpanded}
-          items={items}
-          remaining={remaining}
-          keyboard={keyboard}
-          onBodyChange={changeBody}
-          onContentWarningChange={changeContentWarning}
-          onContentWarningToggle={toggleContentWarning}
-          onEmojiAction={togglePicker}
-          onMediaEdit={(key, tool) => {
-            props.onMediaEdit(key, tool);
-            setEditor({
-              key,
-              mobileState: tool === 'alt' ? 'altKeyboard' : 'sensitive',
-              tool,
-            });
-          }}
-          onMediaRemove={(key) => {
-            props.onMediaRemove(key);
-            setItems((current) => current.filter((item) => item.key !== key));
-          }}
-          onMediaRetry={(key) => props.onMediaRetry(key)}
-          onOverlayClose={onMobileClose}
-          onVisibilityChange={changeVisibility}
-          sensitiveMedia={sensitiveMedia}
-          visibility={visibility}
-        />
+        keyboard ? (
+          <View style={styles.mobileKeyboardFrame}>
+            <View style={styles.mobileKeyboardShell}>
+              <MobileFullscreenComposerShellCandidate
+                {...composerProps}
+                body={body}
+                contentWarning={contentWarning}
+                contentWarningExpanded={contentWarningExpanded}
+                items={items}
+                remaining={remaining}
+                fillContainer={keyboard}
+                onBodyChange={changeBody}
+                onContentWarningChange={changeContentWarning}
+                onContentWarningToggle={toggleContentWarning}
+                onEmojiAction={togglePicker}
+                onMediaEdit={(key, tool) => {
+                  props.onMediaEdit(key, tool);
+                  setEditor({
+                    key,
+                    mobileState: tool === 'alt' ? 'altKeyboard' : 'sensitive',
+                    tool,
+                  });
+                }}
+                onMediaRemove={(key) => {
+                  props.onMediaRemove(key);
+                  setItems((current) => current.filter((item) => item.key !== key));
+                }}
+                onMediaRetry={(key) => props.onMediaRetry(key)}
+                onOverlayClose={onMobileClose}
+                onVisibilityChange={changeVisibility}
+                sensitiveMedia={sensitiveMedia}
+                visibility={visibility}
+              />
+            </View>
+            <StoryKeyboardPlaceholder />
+          </View>
+        ) : (
+          <MobileFullscreenComposerShellCandidate
+            {...composerProps}
+            body={body}
+            contentWarning={contentWarning}
+            contentWarningExpanded={contentWarningExpanded}
+            items={items}
+            remaining={remaining}
+            onBodyChange={changeBody}
+            onContentWarningChange={changeContentWarning}
+            onContentWarningToggle={toggleContentWarning}
+            onEmojiAction={togglePicker}
+            onMediaEdit={(key, tool) => {
+              props.onMediaEdit(key, tool);
+              setEditor({
+                key,
+                mobileState: tool === 'alt' ? 'altKeyboard' : 'sensitive',
+                tool,
+              });
+            }}
+            onMediaRemove={(key) => {
+              props.onMediaRemove(key);
+              setItems((current) => current.filter((item) => item.key !== key));
+            }}
+            onMediaRetry={(key) => props.onMediaRetry(key)}
+            onOverlayClose={onMobileClose}
+            onVisibilityChange={changeVisibility}
+            sensitiveMedia={sensitiveMedia}
+            visibility={visibility}
+          />
+        )
       ) : (
         <View style={props.surface === 'rail' ? styles.railTarget : styles.overlayTarget}>
           <PostComposer
@@ -1044,7 +1094,6 @@ export const MobileCandidateContract: Story = {
     expect(canvas.getByLabelText('남은 글자 수 500자')).toBeVisible();
     expect(canvas.getByTestId('post-composer-progress-ring')).toBeVisible();
     expect(canvas.queryByRole('button', { name: 'Composer 확장' })).not.toBeInTheDocument();
-    expect(canvas.queryByTestId('illustrative-system-keyboard')).toBeNull();
   },
 };
 
@@ -1165,18 +1214,20 @@ export const MobilePlaygroundContract: Story = {
   play: async ({ args, canvasElement }) => {
     args.onVisibilityChange.mockClear();
     const canvas = within(canvasElement);
+    // 메뉴는 Dropdown 포털로 body에 그려진다.
+    const page = within(canvasElement.ownerDocument.body);
 
     await userEvent.click(canvas.getByRole('button', { name: '공개 범위: 조용한 공개' }));
 
-    const menu = canvas.getByRole('menu', { name: '공개 범위 선택' });
+    const menu = page.getByRole('listbox', { name: '공개 범위 선택' });
     const trigger = canvas.getByRole('button', { name: '공개 범위: 조용한 공개' });
-    expect(within(menu).getAllByRole('menuitemradio')).toHaveLength(4);
+    expect(within(menu).getAllByRole('option')).toHaveLength(4);
     expect(menu.getBoundingClientRect().right).toBe(trigger.getBoundingClientRect().right - 16);
 
-    await userEvent.click(within(menu).getByRole('menuitemradio', { name: '공개' }));
+    await userEvent.click(within(menu).getByRole('option', { name: '공개' }));
     expect(args.onVisibilityChange).toHaveBeenLastCalledWith('PUBLIC');
     expect(canvas.getByRole('button', { name: '공개 범위: 공개' })).toBeVisible();
-    expect(canvas.queryByRole('menu', { name: '공개 범위 선택' })).toBeNull();
+    expect(page.queryByRole('listbox', { name: '공개 범위 선택' })).toBeNull();
 
     await userEvent.click(canvas.getByRole('button', { name: '첨부 이미지 1 편집' }));
     expect(canvas.getByRole('heading', { name: '미디어 편집' })).toBeVisible();
@@ -1217,7 +1268,6 @@ export const MobileRuntimeAltEditorContract: Story = {
     );
     expect(canvas.getByRole('textbox', { name: '이미지 설명' })).toBeVisible();
     expect(canvas.queryByTestId('mobile-composer-media-editor-keyboard')).toBeNull();
-    expect(canvas.queryByTestId('illustrative-system-keyboard')).toBeNull();
   },
 };
 
@@ -1338,19 +1388,21 @@ export const WebModalLayoutContract: Story = {
     expect(scroll.contains(author)).toBe(true);
     expect(scroll.contains(visibility)).toBe(false);
     expect(scroll.contains(footer)).toBe(false);
-    expect(visibility.getBoundingClientRect().top).toBeCloseTo(
+    // 위아래 구분선이 트리거 버튼 바깥에 있으므로 구분선을 포함한 행 전체가 스크롤 영역과 푸터 사이를 채운다.
+    const visibilityRow = visibility.parentElement!;
+    expect(visibilityRow.getBoundingClientRect().top).toBeCloseTo(
       scroll.getBoundingClientRect().bottom,
       0,
     );
-    expect(visibility.getBoundingClientRect().bottom).toBeCloseTo(
+    expect(visibilityRow.getBoundingClientRect().bottom).toBeCloseTo(
       footer.getBoundingClientRect().top,
       0,
     );
-    expect(visibility.getBoundingClientRect().left).toBeCloseTo(
+    expect(visibilityRow.getBoundingClientRect().left).toBeCloseTo(
       footer.getBoundingClientRect().left,
       0,
     );
-    expect(visibility.getBoundingClientRect().right).toBeCloseTo(
+    expect(visibilityRow.getBoundingClientRect().right).toBeCloseTo(
       footer.getBoundingClientRect().right,
       0,
     );
@@ -1366,16 +1418,23 @@ export const WebModalLayoutContract: Story = {
     );
 
     await userEvent.click(visibility);
-    const menu = canvas.getByRole('menu', { name: '공개 범위 선택' });
-    expect(menu.getBoundingClientRect().bottom).toBeLessThanOrEqual(
-      visibility.getBoundingClientRect().top,
-    );
+    const menu = within(canvasElement.ownerDocument.body).getByRole('listbox', {
+      name: '공개 범위 선택',
+    });
+    // 메뉴는 공개 범위 행을 가리지 않고 위나 아래에 붙는다.
+    const menuBounds = menu.getBoundingClientRect();
+    const visibilityBounds = visibility.getBoundingClientRect();
+    expect(
+      menuBounds.top >= visibilityBounds.bottom || menuBounds.bottom <= visibilityBounds.top,
+    ).toBe(true);
     expect(menu.getBoundingClientRect().right).toBeCloseTo(
       visibility.getBoundingClientRect().right - space[16],
       0,
     );
     await userEvent.keyboard('{Escape}');
-    expect(canvas.queryByRole('menu', { name: '공개 범위 선택' })).toBeNull();
+    expect(
+      within(canvasElement.ownerDocument.body).queryByRole('listbox', { name: '공개 범위 선택' }),
+    ).toBeNull();
     expect(visibility).toHaveFocus();
   },
 };
@@ -1448,7 +1507,7 @@ export const RailFocusBoundaryContract: Story = {
 
     await userEvent.click(body);
     await waitFor(() => expect(body).toHaveFocus());
-    expect(getComputedStyle(editor).borderColor).toBe('rgb(252, 231, 154)');
+    expect(getComputedStyle(editor).borderColor).toBe('rgb(255, 229, 151)');
 
     body.blur();
     await waitFor(() => expect(body).not.toHaveFocus());
@@ -1534,11 +1593,13 @@ export const SubmittingVisibilityContract: Story = {
     args.onVisibilityChange.mockClear();
     const canvas = within(canvasElement);
 
+    const page = within(canvasElement.ownerDocument.body);
+
     await userEvent.click(canvas.getByRole('button', { name: '공개 범위: 조용한 공개' }));
-    expect(canvas.getByRole('menu', { name: '공개 범위 선택' })).toBeVisible();
+    expect(page.getByRole('listbox', { name: '공개 범위 선택' })).toBeVisible();
 
     await userEvent.click(canvas.getByRole('button', { name: '게시' }));
-    await waitFor(() => expect(canvas.queryByRole('menu', { name: '공개 범위 선택' })).toBeNull());
+    await waitFor(() => expect(page.queryByRole('listbox', { name: '공개 범위 선택' })).toBeNull());
 
     expect(canvas.getByRole('button', { name: '공개 범위: 조용한 공개' })).toBeDisabled();
     expect(args.onVisibilityChange).not.toHaveBeenCalled();
@@ -1606,15 +1667,6 @@ export const MobileKeyboardCWEditorGeometryContract: Story = {
   },
 };
 
-export const MobileKeyboardContract: Story = {
-  ...MobileKeyboardMedia,
-  play: async ({ canvasElement }) => {
-    expect(within(canvasElement).getByTestId('illustrative-system-keyboard')).toHaveStyle({
-      height: '336px',
-    });
-  },
-};
-
 function expectMobileEditorFitsMediaShelf(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
   const editor = canvas.getByRole('textbox', { name: '게시글 본문' });
@@ -1633,6 +1685,9 @@ const styles = StyleSheet.create({
   authorHandle: textStyles.uiCopyM,
   authorName: textStyles.uiLabelL,
   composition: { alignItems: 'center', width: '100%' },
+  mobileKeyboard: { borderTopWidth: borderWidths[1], height: 336, width: '100%' },
+  mobileKeyboardFrame: { height: 844, width: 390 },
+  mobileKeyboardShell: { flex: 1, minHeight: 0 },
   overlayClose: { position: 'absolute', right: space[16], top: space[12] },
   pickerDismiss: { ...StyleSheet.absoluteFill, backgroundColor: 'transparent' },
   pickerLayer: {
