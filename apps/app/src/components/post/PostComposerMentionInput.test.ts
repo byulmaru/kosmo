@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { after, before, mock, test } from 'node:test';
 import { createElement } from 'react';
 import { act, create } from 'react-test-renderer';
-import type { ReactTestRenderer } from 'react-test-renderer';
+import * as realTokens from '@/theme/tokens';
+import { colors, elevations } from '@/theme/tokens';
+import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import type {
   MobileFullscreenComposerShellCandidate as MobileFullscreenComposerShellCandidateComponent,
   PostComposer as PostComposerComponent,
@@ -20,8 +22,13 @@ const mockModule = (specifier: string | URL, exports: object) =>
   mock.module(specifier, { exports } as unknown as Parameters<typeof mock.module>[1]);
 
 const platform = { OS: 'web' };
+const accessibilityEvents: Array<[unknown, string]> = [];
 
 mockModule(require.resolve('react-native'), {
+  AccessibilityInfo: {
+    sendAccessibilityEvent: (target: unknown, event: string) =>
+      accessibilityEvents.push([target, event]),
+  },
   Modal: 'Modal',
   Platform: platform,
   Pressable: 'Pressable',
@@ -54,33 +61,25 @@ mockModule(new URL('../ui/TextField.tsx', import.meta.url), {
   TextArea: 'TextArea',
   TextField: 'TextField',
 });
+mockModule('@/components/ui/MenuItem', {
+  MenuItem: (props: { [key: string]: unknown }) => createElement('Pressable', props),
+});
+mockModule('@/components/ui/ModalOverlay', { ModalOverlay: 'ModalOverlay' });
+mockModule('@/components/ui/BottomSheetSurface', { BottomSheetSurface: 'BottomSheetSurface' });
+mockModule('react-native-safe-area-context', {
+  useSafeAreaInsets: () => ({ bottom: 0, left: 0, right: 0, top: 0 }),
+});
+mockModule('@/components/ui/RadioGroup', { RadioGroup: 'RadioGroup', RadioOption: 'RadioOption' });
+mockModule('@/components/ui/PressableSurface', {
+  PressableSurface: (props: { [key: string]: unknown }) => createElement('Pressable', props),
+});
 mockModule('@/theme/ThemeProvider', {
-  useElevation: () => ({}),
-  useTheme: () => ({
-    backgroundElevated: '#fff',
-    backgroundCanvas: '#fff',
-    backgroundSurface: '#fff',
-    borderDefault: '#ddd',
-    borderSubtle: '#ddd',
-    foregroundPrimary: '#111',
-    foregroundSecondary: '#666',
-    foregroundMuted: '#666',
-    feedbackDangerOnSubtle: '#900',
-    feedbackDangerText: '#900',
-    primary: '#00f',
-    stateDisabledForeground: '#999',
-    stateHover: '#eee',
-    statePressed: '#eee',
-  }),
+  useElevation: () => elevations.light,
+  useReducedMotion: () => false,
+  useTheme: () => colors.light,
+  useThemeMode: () => 'light',
 });
-mockModule('@/theme/tokens', {
-  borderWidths: { 0: 0, 1: 1 },
-  iconSizes: { 16: 16, 20: 20, 24: 24 },
-  radius: { 8: 8, 12: 12 },
-  space: { 0: 0, 4: 4, 8: 8, 12: 12, 16: 16 },
-  textStyles: { contentM: {}, uiCopyM: {}, uiCopyS: {}, uiHeadingS: {}, uiLabelM: {} },
-  webScrollbarStyle: () => ({}),
-});
+mockModule('@/theme/tokens', { ...realTokens, webScrollbarStyle: () => ({}) });
 mockModule('./PostComposerMediaItemsTarget', { PostComposerMediaItemsTarget: 'MediaItems' });
 
 let PostComposerMentionInput: typeof PostComposerMentionInputComponent;
@@ -95,6 +94,10 @@ before(async () => {
 after(() => {
   mock.restoreAll();
 });
+
+// ui Text는 자식을 중첩 경계로 감싸므로 하위 노드까지 내려가며 글자를 모은다.
+const textContent = (node: ReactTestInstance | string): string =>
+  typeof node === 'string' ? node : node.children.map(textContent).join('');
 
 const profileAlice: PostComposerMentionCandidate = {
   avatar: { url: 'https://example.com/alice.png' },
@@ -202,7 +205,7 @@ test('shows one query prompt and scopes candidate rows by author and query', asy
   assert.ok(
     input.renderer?.root
       .findAllByType('Text' as never)
-      .some((node) => node.children.join('') === '검색어를 입력하세요.'),
+      .some((node) => textContent(node) === '검색어를 입력하세요.'),
   );
 
   const staleByAuthor = renderMentionInput();
@@ -448,7 +451,7 @@ test('shows empty-result feedback without a selection action', async () => {
   assert.equal(
     empty.renderer?.root
       .findAllByType('Text' as never)
-      .some((node) => node.children.join('') === '검색 결과가 없어요.'),
+      .some((node) => textContent(node) === '검색 결과가 없어요.'),
     true,
   );
   assert.equal(empty.renderer?.root.findAllByType('Pressable' as never).length, 0);
@@ -580,5 +583,129 @@ test('keeps the reply parent scroll pending until the Web viewport can reach it'
     platform.OS = originalPlatform;
     globalThis.requestAnimationFrame = originalRequestAnimationFrame;
     globalThis.cancelAnimationFrame = originalCancelAnimationFrame;
+  }
+});
+
+test('marks only the active candidate aria-selected and moves it with the arrow keys', async () => {
+  const profileAlina: PostComposerMentionCandidate = {
+    displayName: '알리나',
+    id: 'profile-alina',
+    relativeHandle: '@alina',
+  };
+  const input = renderMentionInput({ candidates: [profileAlice, profileAlina] });
+  await act(async () => {
+    input.setRenderer(create(input.render()));
+  });
+  const rows = () => input.renderer!.root.findAllByType('Pressable' as never);
+  const state = () => rows().map((row) => [row.props['aria-selected'], row.props.highlighted]);
+  assert.deepEqual(state(), [
+    [true, true],
+    [false, false],
+  ]);
+  assert.equal(
+    rows()[0]?.props.nativeID,
+    input.inputProps['aria-activedescendant'],
+    'aria-activedescendant points at the selected row',
+  );
+
+  await act(async () => {
+    (input.inputProps.onKeyPress as (event: unknown) => void)({
+      nativeEvent: { key: 'ArrowDown' },
+      preventDefault: () => undefined,
+    });
+  });
+  assert.deepEqual(state(), [
+    [false, false],
+    [true, true],
+  ]);
+  assert.equal(rows()[1]?.props.nativeID, input.inputProps['aria-activedescendant']);
+});
+
+test('native visibility picker opens a sheet, applies the chosen option and closes, and dismisses without a change', async () => {
+  const originalPlatform = platform.OS;
+  platform.OS = 'ios';
+  accessibilityEvents.length = 0;
+  const changes: string[] = [];
+  const triggerNode = { focus: () => undefined };
+  let renderer: ReactTestRenderer | null = null;
+  try {
+    await act(async () => {
+      renderer = create(
+        createElement(MobileFullscreenComposerShellCandidate, {
+          author: null,
+          authorProfileId: 'profile-author',
+          body: '',
+          contentWarning: '',
+          contentWarningExpanded: false,
+          items: [],
+          onBodyChange: () => undefined,
+          onContentWarningChange: () => undefined,
+          onContentWarningToggle: () => undefined,
+          onEmojiAction: () => undefined,
+          onMediaAction: () => undefined,
+          onMediaEdit: () => undefined,
+          onMediaRemove: () => undefined,
+          onMediaRetry: () => undefined,
+          onOverlayClose: () => undefined,
+          onPollAction: () => undefined,
+          onSelectionChange: () => undefined,
+          onSubmit: () => undefined,
+          onVisibilityChange: (value) => changes.push(value),
+          remaining: 500,
+          selection: { end: 0, start: 0 },
+          sensitiveMedia: false,
+          visibility: 'UNLISTED',
+        }),
+        {
+          createNodeMock: (element) =>
+            (element.props as Record<string, unknown>).accessibilityLabel ===
+            '공개 범위: 조용한 공개'
+              ? triggerNode
+              : null,
+        },
+      );
+    });
+    const sheet = () => renderer!.root.findByType('ModalOverlay' as never);
+    const trigger = () =>
+      renderer!.root.findByProps({ accessibilityLabel: '공개 범위: 조용한 공개' });
+    assert.equal(sheet().props.visible, false);
+
+    await act(async () => trigger().props.onPress());
+    assert.equal(sheet().props.visible, true);
+    assert.equal(sheet().props.presentation, 'sheet');
+    assert.equal(sheet().props.accessibilityLabel, '공개 범위');
+    assert.equal(textContent(sheet().findByProps({ accessibilityRole: 'header' })), '공개 범위');
+    const options = sheet()
+      .findAllByType('RadioOption' as never)
+      .map((node) => node.props.option as { description?: string; label: string; value: string });
+    assert.deepEqual(
+      options.map((option) => option.value),
+      ['PUBLIC', 'UNLISTED', 'FOLLOWERS', 'DIRECT'],
+    );
+    assert.ok(options.every((option) => option.label && option.description));
+    assert.equal(sheet().findByType('RadioGroup' as never).props.value, 'UNLISTED');
+    const list = sheet().findByType('ScrollView' as never);
+    assert.equal(list.props.style.flexShrink, 1);
+    assert.equal(list.findAllByType('RadioGroup' as never).length, 1);
+
+    await act(async () =>
+      sheet()
+        .findByType('RadioGroup' as never)
+        .props.onChange('DIRECT'),
+    );
+    assert.deepEqual(changes, ['DIRECT']);
+    assert.equal(sheet().props.visible, false);
+
+    await act(async () => trigger().props.onPress());
+    assert.equal(sheet().props.visible, true);
+    await act(async () => sheet().props.onRequestClose());
+    assert.deepEqual(changes, ['DIRECT']);
+    assert.equal(sheet().props.visible, false);
+
+    await act(async () => sheet().props.onDismiss());
+    assert.deepEqual(accessibilityEvents, [[triggerNode, 'focus']]);
+  } finally {
+    await act(async () => renderer?.unmount());
+    platform.OS = originalPlatform;
   }
 });

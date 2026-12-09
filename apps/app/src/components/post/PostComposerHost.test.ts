@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { afterEach, before, describe, it, mock } from 'node:test';
 import { createElement, useState } from 'react';
 import { act, create } from 'react-test-renderer';
+import { colors, elevations } from '@/theme/tokens';
 import type { ElementType, ReactNode } from 'react';
 import type { ReactTestRenderer } from 'react-test-renderer';
 import type { PostComposerCreatedPost } from './PostComposerController';
@@ -70,6 +71,10 @@ mockModule('@/components/ui/IconButton', {
   IconButton: ({ children, ...props }: { children?: unknown; [key: string]: unknown }) =>
     createElement('Pressable', props, children as never),
 });
+mockModule('@/components/ui/PressableSurface', {
+  PressableSurface: ({ children, ...props }: { children?: unknown; [key: string]: unknown }) =>
+    createElement('Pressable', props, children as never),
+});
 mockModule('@/components/ui/Button', {
   Button: ({ children, ...props }: { children?: unknown; [key: string]: unknown }) =>
     createElement('Pressable', props, children as never),
@@ -89,25 +94,22 @@ mockModule('@/lib/storeReview', {
 });
 mockModule('@/components/ui/useSafeAreaPadding', { useSafeAreaPadding: () => ({}) });
 mockModule('@/theme/ThemeProvider', {
-  useElevation: () => ({ overlay: { shadowOpacity: 1 } }),
-  useTheme: () => ({
-    backgroundCanvas: '#canvas',
-    backgroundElevated: '#elevated',
-    backgroundSurface: '#surface',
-    borderSubtle: '#subtle',
-    borderDefault: '#border',
-    foregroundPrimary: '#primary',
-    foregroundSecondary: '#secondary',
-    overlayScrim: '#scrim',
-  }),
+  useElevation: () => elevations.light,
+  useReducedMotion: () => false,
+  useTheme: () => colors.light,
+  useThemeMode: () => 'light',
 });
-mockModule('@/theme/tokens', {
-  fontFamilies: { ui: 'ui' },
-  radii: { lg: 16 },
-  spacing: { lg: 24, md: 12, sm: 8, xl: 32 },
-  textStyles: { uiCopyM: {}, uiHeadingS: {} },
-  typography: { lg: {} },
-});
+
+// Surface 컴포넌트가 아니라 실제로 그려진 View의 style을 읽는다.
+const findHostView = (testID: string) =>
+  renderer?.root.findAllByType('View' as ElementType).find((view) => view.props.testID === testID);
+
+const flattenStyle = (style: unknown): Record<string, unknown> =>
+  Array.isArray(style)
+    ? Object.assign({}, ...style.map(flattenStyle))
+    : style !== null && typeof style === 'object'
+      ? (style as Record<string, unknown>)
+      : {};
 
 let PostComposerHost: typeof PostComposerHostComponent;
 
@@ -143,17 +145,14 @@ describe('PostComposerHost', () => {
     });
 
     const modal = renderer?.root.findByType('ModalOverlay' as ElementType);
-    const dialog = renderer?.root.findByProps({ testID: 'post-composer-dialog' });
-    const dialogStyles = (dialog?.props.style as Array<Record<string, unknown>>).filter(Boolean);
+    const dialog = findHostView('post-composer-dialog');
+    const dialogStyle = flattenStyle(dialog?.props.style);
 
     assert.equal(modal?.props.presentation, 'fullscreen');
     assert.equal(modal?.props.iosPresentationStyle, 'fullScreen');
     assert.equal(renderer?.root.findAllByProps({ testID: 'post-composer-backdrop' }).length, 0);
-    assert.equal(dialogStyles.at(-1)?.backgroundColor, '#canvas');
-    assert.equal(
-      dialogStyles.some((style) => style.shadowOpacity === 1),
-      false,
-    );
+    assert.equal(dialogStyle.backgroundColor, colors.light.backgroundCanvas);
+    assert.equal(dialogStyle.boxShadow, undefined);
   });
 
   it('Android fullscreen composer keeps its opaque themed surface', async () => {
@@ -171,15 +170,15 @@ describe('PostComposerHost', () => {
 
     const modal = renderer?.root.findByType('ModalOverlay' as ElementType);
     const mobileSurface = renderer?.root.findAllByType('View' as ElementType).find((view) => {
-      const style = view.props.style as Array<Record<string, unknown>>;
-      return style.at(-1)?.backgroundColor === '#canvas';
+      const style = flattenStyle(view.props.style);
+      return style.backgroundColor === colors.light.backgroundCanvas && style.flex === 1;
     });
-    const mobileSurfaceStyles = mobileSurface?.props.style as Array<Record<string, unknown>>;
+    const mobileSurfaceStyle = flattenStyle(mobileSurface?.props.style);
 
     assert.equal(modal?.props.presentation, 'fullscreen');
     assert.equal(renderer?.root.findAllByProps({ testID: 'post-composer-backdrop' }).length, 0);
-    assert.equal(mobileSurfaceStyles[0]?.flex, 1);
-    assert.equal(mobileSurfaceStyles.at(-1)?.backgroundColor, '#canvas');
+    assert.equal(mobileSurfaceStyle.flex, 1);
+    assert.equal(mobileSurfaceStyle.backgroundColor, colors.light.backgroundCanvas);
   });
 
   it('Native mobile KeyboardAvoidingView는 safe-area screen offset을 받는다', async () => {
@@ -232,8 +231,8 @@ describe('PostComposerHost', () => {
       renderer = create(createElement(PostComposerHost, props));
     });
     assert.ok(renderer);
-    const rail = renderer.root.findByProps({ testID: 'post-composer-rail' });
-    assert.equal(rail.props.style.at(-1).backgroundColor, '#surface');
+    const rail = findHostView('post-composer-rail');
+    assert.equal(flattenStyle(rail?.props.style).backgroundColor, colors.light.backgroundSurface);
     await act(async () => composerProps?.onBodyChange('유지할 draft'));
     await act(async () => {
       renderer?.update(
@@ -247,8 +246,11 @@ describe('PostComposerHost', () => {
     });
     assert.ok(renderer);
 
-    const overlay = renderer.root.findByProps({ testID: 'post-composer-dialog' });
-    assert.equal(overlay.props.style.at(-1).backgroundColor, '#elevated');
+    const overlay = findHostView('post-composer-dialog');
+    assert.equal(
+      flattenStyle(overlay?.props.style).backgroundColor,
+      colors.light.backgroundElevated,
+    );
     assert.equal(composerProps?.body, '유지할 draft');
 
     await act(async () => {
@@ -261,15 +263,18 @@ describe('PostComposerHost', () => {
         }),
       );
     });
-    const mobile = renderer.root.findByProps({ testID: 'post-composer-dialog' });
-    assert.equal(mobile.props.style.at(-1).backgroundColor, '#canvas');
+    const mobile = findHostView('post-composer-dialog');
+    assert.equal(flattenStyle(mobile?.props.style).backgroundColor, colors.light.backgroundCanvas);
     assert.equal(composerProps?.body, '유지할 draft');
 
     await act(async () => {
       renderer?.update(createElement(PostComposerHost, props));
     });
-    const railAfterOverlay = renderer.root.findByProps({ testID: 'post-composer-rail' });
-    assert.equal(railAfterOverlay.props.style.at(-1).backgroundColor, '#surface');
+    const railAfterOverlay = findHostView('post-composer-rail');
+    assert.equal(
+      flattenStyle(railAfterOverlay?.props.style).backgroundColor,
+      colors.light.backgroundSurface,
+    );
 
     assert.equal(composerProps?.body, '유지할 draft');
   });

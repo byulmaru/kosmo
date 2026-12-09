@@ -4,7 +4,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -12,16 +11,20 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRelayEnvironment } from 'react-relay';
 import { useNavigationGuard } from '@/components/shell/NavigationGuardContext';
 import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { ModalOverlay } from '@/components/ui/ModalOverlay';
 import { ModalSheetHost } from '@/components/ui/ModalSheetHost';
 import { OverlayBackdrop, useOverlayLifecycle } from '@/components/ui/Overlay';
+import { OverlayPortalProvider } from '@/components/ui/OverlayPortal';
+import { Separator } from '@/components/ui/Separator';
+import { Surface } from '@/components/ui/Surface';
+import { Text } from '@/components/ui/Text';
 import { ToastProvider, useToast } from '@/components/ui/ToastProvider';
 import { useSafeAreaPadding } from '@/components/ui/useSafeAreaPadding';
 import { requestStoreReview } from '@/lib/storeReview';
 import { useRelayEnvironmentGeneration } from '@/relay/RelayEnvironmentBoundary';
-import { useElevation, useTheme } from '@/theme/ThemeProvider';
-import { fontFamilies, layoutRecipes, radii, spacing, typography } from '@/theme/tokens';
+import { borderWidths, layoutRecipes, space } from '@/theme/tokens';
 import { getReplySurfacePresentation } from './replySurface';
 import type { ForwardedRef, ReactNode, RefObject } from 'react';
 import type { TextInput, View as NativeView } from 'react-native';
@@ -118,8 +121,6 @@ function ComposerSurfaceContents({
   title,
   triggerRef,
 }: ComposerSurfaceContentsProps) {
-  const theme = useTheme();
-  const elevation = useElevation();
   const { register: registerNavigationGuard } = useNavigationGuard();
   const { showToast } = useToast();
   const { width } = useWindowDimensions();
@@ -136,7 +137,7 @@ function ComposerSurfaceContents({
     Platform.OS === 'ios' || Platform.OS === 'android' ? Platform.OS : ('web' as const);
   const presentation = getReplySurfacePresentation(replyPlatform, width);
   const webOverlayOpen = open && Platform.OS === 'web';
-  const safeAreaStyle = useSafeAreaPadding(presentation === 'fullscreen' ? 0 : spacing.lg);
+  const safeAreaStyle = useSafeAreaPadding(presentation === 'fullscreen' ? 0 : space[16]);
 
   useEffect(() => {
     if (open) {
@@ -270,26 +271,22 @@ function ComposerSurfaceContents({
   }
 
   const discardConfirm = discardConfirmOpen ? (
-    <View style={[styles.confirmBackdrop, { backgroundColor: theme.overlayScrim }]}>
-      <View
+    <Surface style={styles.confirmBackdrop} tone="scrim">
+      <Surface
         accessibilityLabel={discardTitle}
         accessibilityViewIsModal
+        border="default"
+        elevation="overlay"
         onAccessibilityEscape={continueEditing}
+        padding={24}
+        radius={16}
         ref={discardConfirmRef}
         role="alertdialog"
-        style={[
-          styles.confirm,
-          elevation.overlay,
-          { backgroundColor: theme.backgroundElevated, borderColor: theme.borderDefault },
-        ]}
+        style={styles.confirm}
+        tone="elevated"
       >
-        <Text
-          accessibilityRole="header"
-          style={[styles.confirmTitle, { color: theme.foregroundPrimary }]}
-        >
-          {discardTitle}
-        </Text>
-        <Text style={[styles.confirmDescription, { color: theme.foregroundSecondary }]}>
+        <Text variant="headingS">{discardTitle}</Text>
+        <Text tone="secondary" variant="copyM">
           {discardDescription}
         </Text>
         <View style={styles.confirmActions}>
@@ -300,78 +297,69 @@ function ComposerSurfaceContents({
             작성 취소
           </Button>
         </View>
-      </View>
-    </View>
+      </Surface>
+    </Surface>
   ) : null;
 
-  const closeControlSize = 36;
-
   const renderSurface: ComposerRenderSurface = ({ form, mediaEditorOpen }) => (
-    <View
+    <Surface
       accessible={false}
       accessibilityViewIsModal
+      border={presentation === 'fullscreen' ? undefined : 'default'}
+      elevation="overlay"
       onAccessibilityEscape={requestNativeBack}
+      radius={presentation === 'fullscreen' ? undefined : 16}
       ref={dialogRef}
       style={[
         styles.dialog,
-        elevation.overlay,
         presentation === 'fullscreen' ? styles.fullscreen : styles.modal,
         Platform.OS === 'web' && presentation === 'modal' ? styles.webModal : null,
         mediaEditorOpen && Platform.OS === 'web' && presentation === 'modal'
           ? styles.webMediaEditorDialog
           : null,
-        {
-          backgroundColor: theme.backgroundElevated,
-          borderColor: theme.borderDefault,
-        },
       ]}
       testID={dialogTestID}
+      tone="elevated"
     >
-      <View style={styles.contentFrame}>
-        <View
-          accessibilityElementsHidden={discardConfirmOpen}
-          aria-hidden={discardConfirmOpen || undefined}
-          importantForAccessibility={discardConfirmOpen ? 'no-hide-descendants' : 'auto'}
-          style={[styles.main, discardConfirmOpen ? styles.mainBlocked : null]}
-        >
-          {presentation === 'modal' ? (
-            <View style={[styles.header, { borderColor: theme.borderDefault }]}>
-              <Text
-                accessibilityRole="header"
-                style={[styles.title, { color: theme.foregroundPrimary }]}
-              >
-                {title}
-              </Text>
-              <IconButton
-                accessibilityLabel="닫기"
-                disabled={submitting}
-                hitSlop={4}
-                onPress={() => requestClose()}
-                style={[
-                  styles.closeButton,
-                  {
-                    height: closeControlSize,
-                    transform: [{ translateY: -closeControlSize / 2 }],
-                    width: closeControlSize,
-                  },
-                ]}
-                size={closeControlSize}
-              >
-                <XIcon color={theme.foregroundPrimary} size={20} strokeWidth={2} />
-              </IconButton>
-            </View>
-          ) : null}
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'height' : undefined}
-            keyboardVerticalOffset={insets.top}
-            style={styles.composerFrame}
+      {/* 메뉴 포털이 다이얼로그 포커스 범위 안에 있어야 Escape가 메뉴만 닫는다. */}
+      <OverlayPortalProvider hostRef={dialogRef}>
+        <View style={styles.contentFrame}>
+          <View
+            accessibilityElementsHidden={discardConfirmOpen}
+            aria-hidden={discardConfirmOpen || undefined}
+            importantForAccessibility={discardConfirmOpen ? 'no-hide-descendants' : 'auto'}
+            style={[styles.main, discardConfirmOpen ? styles.mainBlocked : null]}
           >
-            {form}
-          </KeyboardAvoidingView>
+            {presentation === 'modal' ? (
+              <View>
+                <View style={styles.header}>
+                  <Text variant="headingS">{title}</Text>
+                  <IconButton
+                    accessibilityLabel="닫기"
+                    disabled={submitting}
+                    hitSlop={4}
+                    onPress={() => requestClose()}
+                    size={closeControlSize}
+                    style={styles.closeButton}
+                  >
+                    <Icon icon={XIcon} size={20} />
+                  </IconButton>
+                </View>
+                <Separator tone="default" />
+              </View>
+            ) : null}
+            <KeyboardAvoidingView
+              behavior={Platform.OS === 'ios' ? 'height' : undefined}
+              keyboardVerticalOffset={insets.top}
+              style={styles.composerFrame}
+            >
+              {form}
+            </KeyboardAvoidingView>
+          </View>
+          {discardConfirm}
         </View>
-        {discardConfirm}
-      </View>
-    </View>
+      </OverlayPortalProvider>
+    </Surface>
   );
 
   const controls: ComposerSurfaceControls = {
@@ -389,15 +377,15 @@ function ComposerSurfaceContents({
 
   const content = (
     <ToastProvider>
-      <View
+      <Surface
         accessible={false}
         style={[
           styles.backdrop,
           presentation === 'fullscreen' ? styles.fullscreenBackdrop : null,
           Platform.OS === 'web' && presentation === 'modal' ? styles.webModalBackdrop : null,
           safeAreaStyle,
-          { backgroundColor: theme.overlayScrim },
         ]}
+        tone="scrim"
       >
         {Platform.OS === 'web' ? (
           <OverlayBackdrop
@@ -407,7 +395,7 @@ function ComposerSurfaceContents({
           />
         ) : null}
         {children(controls)}
-      </View>
+      </Surface>
     </ToastProvider>
   );
 
@@ -447,27 +435,28 @@ function ComposerSurfaceContents({
   );
 }
 
+const closeControlSize = 36;
+const modalHeaderHeight = 56;
+
 const styles = StyleSheet.create({
   backdrop: {
     alignItems: 'center',
     flex: 1,
     justifyContent: 'center',
-    padding: spacing.lg,
+    padding: space[16],
   },
   webModalBackdrop: { justifyContent: 'flex-start' },
   fullscreenBackdrop: { padding: 0 },
   dialog: {
-    borderWidth: 1,
     maxHeight: '85dvh' as never,
     overflow: 'hidden',
   },
   modal: {
-    borderRadius: radii.lg,
     maxHeight: 'min(720px, 85dvh)' as never,
     width: 600,
   },
   webModal: {
-    marginTop: spacing.xxl,
+    marginTop: space[32],
     maxHeight: 'calc(100% - 64px)' as never,
     overflow: 'clip' as never,
   },
@@ -477,8 +466,6 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   fullscreen: {
-    borderRadius: 0,
-    borderWidth: 0,
     height: '100%',
     maxHeight: '100%',
     width: '100%',
@@ -487,19 +474,23 @@ const styles = StyleSheet.create({
   main: { flex: 1, minHeight: 0, width: '100%' },
   mainBlocked: { pointerEvents: 'none' },
   composerFrame: { flex: 1, minHeight: 0 },
+  // 아래 구분선 1px이 따로 붙어 전체 높이가 56이 되도록 그만큼 뺀다.
   header: {
     alignItems: 'center',
-    borderBottomWidth: 1,
     flexDirection: 'row',
     justifyContent: 'center',
-    minHeight: 56,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
+    minHeight: modalHeaderHeight - borderWidths[1],
+    paddingHorizontal: space[16],
+    paddingVertical: space[8],
     position: 'relative',
     width: '100%',
   },
-  title: { fontFamily: fontFamilies.ui, fontWeight: '800', ...typography.lg },
-  closeButton: { position: 'absolute', right: spacing.lg, top: '50%' },
+  closeButton: {
+    position: 'absolute',
+    right: space[16],
+    top: '50%',
+    transform: [{ translateY: -closeControlSize / 2 }],
+  },
   confirmBackdrop: {
     bottom: 0,
     left: 0,
@@ -508,18 +499,13 @@ const styles = StyleSheet.create({
     top: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: spacing.lg,
+    padding: space[16],
     zIndex: 100,
   },
   confirm: {
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    gap: spacing.md,
+    gap: space[12],
     maxWidth: 420,
-    padding: spacing.xl,
     width: '100%',
   },
-  confirmTitle: { fontFamily: fontFamilies.ui, fontWeight: '800', ...typography.lg },
-  confirmDescription: { fontFamily: fontFamilies.ui, ...typography.sm },
   confirmActions: { ...layoutRecipes.dialogActions },
 });

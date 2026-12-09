@@ -16,7 +16,6 @@ import baseMeta, {
   MentionAutocompleteContract as mentionAutocompleteContract,
   MobileCandidateContract as mobileCandidateContract,
   MobileFlexLayoutContract as mobileFlexLayoutContract,
-  MobileKeyboardContract as mobileKeyboardContract,
   MobileKeyboardCWEditorGeometryContract as mobileKeyboardCWEditorGeometryContract,
   MobileKeyboardMediaEditorGeometryContract as mobileKeyboardMediaEditorGeometryContract,
   MobileKeyboardMediaFooterGeometryContract as mobileKeyboardMediaFooterGeometryContract,
@@ -219,7 +218,6 @@ export const MobileQuoteFlowContract: Story = {
     await waitFor(() => expect(quote.getBoundingClientRect().top).toBeGreaterThan(initialQuoteTop));
   },
 };
-export const MobileKeyboardContract: Story = mobileKeyboardContract;
 export const MobileKeyboardCWEditorGeometryContract: Story = mobileKeyboardCWEditorGeometryContract;
 export const MobileKeyboardMediaEditorGeometryContract: Story =
   mobileKeyboardMediaEditorGeometryContract;
@@ -549,7 +547,8 @@ export const ReplyModeContract: Story = {
     expect(parent).toBeVisible();
     expect(scroll.contains(parent)).toBe(true);
     expect(scroll.contains(visibility)).toBe(false);
-    expect(visibility.getBoundingClientRect().bottom).toBeCloseTo(
+    // 공개 범위 행의 아래 구분선은 트리거 버튼 바깥에 있다.
+    expect(visibility.parentElement!.getBoundingClientRect().bottom).toBeCloseTo(
       footer.getBoundingClientRect().top,
       0,
     );

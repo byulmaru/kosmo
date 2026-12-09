@@ -1,13 +1,13 @@
 import { useRouter } from 'expo-router';
 import { forwardRef } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { graphql, useFragment } from 'react-relay';
 import { getDataIDsFromFragment, getFragment } from 'relay-runtime';
 import { ProfileNameBlock } from '@/components/profile/ProfileNameBlock';
 import { Avatar } from '@/components/ui/Avatar';
+import { Text } from '@/components/ui/Text';
 import { formatTimelineTimestamp } from '@/lib/date';
-import { useTheme } from '@/theme/ThemeProvider';
-import { fontFamilies, spacing, typography } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 import { ComposerSurfaceShell } from './ComposerSurfaceShell';
 import { PostBody } from './PostBody';
 import { PostComposerController } from './PostComposerController';
@@ -130,7 +130,6 @@ function ReplyComposerBody({
   parent: parentKey,
   profile: profileKey,
 }: ReplyComposerBodyProps) {
-  const theme = useTheme();
   const router = useRouter();
   const parent = useFragment(ReplyComposerSurfaceParentFragment, parentKey);
   const profile = useFragment(ReplyComposerSurfaceProfileFragment, profileKey);
@@ -194,7 +193,7 @@ function ReplyComposerBody({
             <View style={styles.parentContent}>
               <View style={styles.parentIdentity}>
                 <ProfileNameBlock profile={parent.profile} />
-                <Text style={[styles.timestamp, { color: theme.foregroundSecondary }]}>
+                <Text style={styles.timestamp} tone="secondary" variant="copyS">
                   {formatTimelineTimestamp(parent.createdAt)}
                 </Text>
               </View>
@@ -212,7 +211,7 @@ function ReplyComposerBody({
       }
       replyContext={
         quoteMode ? undefined : (
-          <Text style={[styles.replyContext, { color: theme.textSecondary }]}>
+          <Text tone="secondary" variant="copyM">
             {parent.profile.relativeHandle}님에게 답글
           </Text>
         )
@@ -245,23 +244,22 @@ const styles = StyleSheet.create({
   parent: {
     alignItems: 'stretch',
     flexDirection: 'row',
-    gap: spacing.md,
-    paddingBottom: spacing.lg,
+    gap: space[12],
+    paddingBottom: space[16],
   },
   modalParent: { zIndex: 1 },
   parentAvatarColumn: { position: 'relative', width: 40 },
   parentConnector: {
-    bottom: -spacing.md,
+    bottom: -space[12],
     left: '50%',
-    top: 40 + spacing.xs,
+    top: 40 + space[4],
     transform: [{ translateX: -1 }],
   },
-  modalParentConnector: { bottom: -(spacing.md + spacing.xxl - spacing.xs) },
-  fullscreenParentConnector: { bottom: -spacing.lg },
-  parentContent: { flex: 1, gap: spacing.md, minWidth: 0 },
+  modalParentConnector: { bottom: -(space[12] + space[32] - space[4]) },
+  fullscreenParentConnector: { bottom: -space[16] },
+  parentContent: { flex: 1, gap: space[12], minWidth: 0 },
   parentIdentity: { flex: 1, minWidth: 0 },
-  timestamp: { fontFamily: fontFamilies.ui, marginTop: spacing.xs, ...typography.xsm },
-  quoteSource: { marginBottom: spacing.sm },
-  replyContext: { fontFamily: fontFamilies.ui, ...typography.sm },
-  source: { marginTop: spacing.sm },
+  timestamp: { marginTop: space[4] },
+  quoteSource: { marginBottom: space[8] },
+  source: { marginTop: space[8] },
 });

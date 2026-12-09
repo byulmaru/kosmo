@@ -13,6 +13,8 @@ export type MenuItemProps = Omit<
   'children' | 'disabled' | 'ref' | 'role' | 'style'
 > & {
   busy?: boolean;
+  // listbox에서 포커스가 입력창에 있고 aria-activedescendant로 가리키는 활성 옵션은 선택 표시(selected)와 별개로 선택 상태를 알린다.
+  'aria-selected'?: boolean;
   description?: string;
   disabled?: boolean;
   divider?: boolean;
@@ -30,6 +32,8 @@ export type MenuItemProps = Omit<
   style?: StyleProp<LayoutStyle>;
   title: string;
   tone?: 'default' | 'danger';
+  // 좁은 목록 상자에서 이름과 핸들처럼 한 줄로 보여야 하는 항목은 넘치면 말줄임한다.
+  truncate?: boolean;
   trailing?: ReactNode;
 };
 
@@ -115,6 +119,7 @@ function Feedback({
 // 메뉴 항목과 목록 상자 옵션이 쓰는 행이다. 설정 목록 같은 일반 행은 ListItem을 쓴다.
 // 웹에서는 RNW가 role prop을 DOM role로 그대로 옮기고, 옵션 상태는 aria-selected와 aria-disabled로 전달한다.
 export function MenuItem({
+  'aria-selected': ariaSelected,
   busy = false,
   description,
   disabled = false,
@@ -134,6 +139,7 @@ export function MenuItem({
   testID,
   title,
   tone = 'default',
+  truncate = false,
   trailing,
   ...props
 }: MenuItemProps) {
@@ -141,6 +147,7 @@ export function MenuItem({
   const [focusVisible, setFocusVisible] = useState(false);
   const web = Platform.OS === 'web';
   const option = role === 'option';
+  const announcedSelected = ariaSelected ?? selected;
   const titleVariant = presentation === 'popover' ? 'copyM' : 'copyL';
   const titleTone = disabled ? 'disabled' : tone === 'danger' ? 'danger' : 'default';
   const hitAreaInset = extendedHitArea && !option ? menuSurfaceInset : undefined;
@@ -153,7 +160,12 @@ export function MenuItem({
   // 웹에서는 role prop이 DOM role이 되므로 accessibilityRole을 비운다.
   const webProps = web
     ? option
-      ? { 'aria-disabled': disabled, 'aria-selected': selected, role: 'option', tabIndex: -1 }
+      ? {
+          'aria-disabled': disabled,
+          'aria-selected': announcedSelected,
+          role: 'option',
+          tabIndex: -1,
+        }
       : { role: 'menuitem' }
     : {};
   const busyProps = busy ? { 'aria-busy': true } : {};
@@ -165,7 +177,7 @@ export function MenuItem({
       {...(webProps as Record<string, unknown>)}
       {...(busyProps as Record<string, unknown>)}
       accessibilityRole={accessibilityRole}
-      accessibilityState={{ ...(busy ? { busy } : {}), disabled, selected }}
+      accessibilityState={{ ...(busy ? { busy } : {}), disabled, selected: announcedSelected }}
       disabled={disabled}
       onBlur={(event) => {
         setFocusVisible(false);
@@ -235,11 +247,17 @@ export function MenuItem({
             )}
             {leading ? <View style={styles.leading}>{leading}</View> : null}
             <View style={styles.copy}>
-              <Text style={styles.title} tone={titleTone} variant={titleVariant}>
+              <Text
+                numberOfLines={truncate ? 1 : undefined}
+                style={styles.title}
+                tone={titleTone}
+                variant={titleVariant}
+              >
                 {title}
               </Text>
               {description ? (
                 <Text
+                  numberOfLines={truncate ? 1 : undefined}
                   style={styles.title}
                   tone={disabled ? 'disabled' : 'secondary'}
                   variant="copyM"

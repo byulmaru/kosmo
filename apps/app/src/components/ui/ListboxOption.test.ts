@@ -5,6 +5,7 @@ import { act, create } from 'react-test-renderer';
 import type { ElementType, ReactNode } from 'react';
 import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import type * as ListboxOptionModule from './ListboxOption';
+import type * as MenuItemModule from './MenuItem';
 
 const mockModule = (specifier: string | URL, exports: object) =>
   mock.module(specifier, {
@@ -127,9 +128,11 @@ mockModule('@/theme/tokens', {
 });
 
 let listboxOptionModule: typeof ListboxOptionModule | undefined;
+let menuItemModule: typeof MenuItemModule | undefined;
 
 before(async () => {
   listboxOptionModule = await import('./ListboxOption');
+  menuItemModule = await import('./MenuItem');
 });
 
 beforeEach(() => {
@@ -400,4 +403,66 @@ test('ListboxOption exposes an optional id for combobox active descendant semant
   const renderer = renderOption({ nativeID: 'settings-option-1' });
 
   assert.equal(optionNode(renderer).props.nativeID, 'settings-option-1');
+});
+
+test('MenuItem announces an explicit aria-selected independently of the selected prop', () => {
+  assert.ok(menuItemModule);
+  const render = (extra: Record<string, unknown>) => {
+    let renderer: ReactTestRenderer | undefined;
+    act(() => {
+      renderer = create(
+        createElement(menuItemModule!.MenuItem, {
+          highlighted: true,
+          role: 'option',
+          selected: false,
+          title: '항목',
+          ...extra,
+        }),
+      );
+    });
+    assert.ok(renderer);
+    return renderer;
+  };
+
+  const active = render({ 'aria-selected': true });
+  assert.equal(optionNode(active).props['aria-selected'], true);
+  assert.equal(optionNode(active).props.accessibilityState.selected, true);
+
+  const inactive = render({});
+  assert.equal(optionNode(inactive).props['aria-selected'], false);
+  assert.equal(optionNode(inactive).props.accessibilityState.selected, false);
+});
+
+test('MenuItem truncates title and description to one line only when truncate is set', () => {
+  assert.ok(menuItemModule);
+  const render = (extra: Record<string, unknown>) => {
+    let renderer: ReactTestRenderer | undefined;
+    act(() => {
+      renderer = create(
+        createElement(menuItemModule!.MenuItem, {
+          description: '@alice · remote.example',
+          onPress: () => undefined,
+          role: 'option',
+          title: '앨리스',
+          ...extra,
+        }),
+      );
+    });
+    assert.ok(renderer);
+    return renderer;
+  };
+  const textNode = (renderer: ReactTestRenderer, text: string) => {
+    const node = renderer.root.findAllByType(TextHost).find((host) => textOf(host) === text);
+    assert.ok(node, `"${text}" 텍스트 노드가 없다`);
+    return node;
+  };
+
+  const truncated = render({ truncate: true });
+  assert.equal(textNode(truncated, '앨리스').props.numberOfLines, 1);
+  assert.equal(textNode(truncated, '@alice · remote.example').props.numberOfLines, 1);
+  assert.equal(optionNode(truncated).props.truncate, undefined);
+
+  const plain = render({});
+  assert.equal(textNode(plain, '앨리스').props.numberOfLines, undefined);
+  assert.equal(textNode(plain, '@alice · remote.example').props.numberOfLines, undefined);
 });

@@ -2968,7 +2968,6 @@ export const UniversalMobileComposerLifecycle: Story = {
     await userEvent.click(trigger);
     const dialog = await page.findByRole('dialog', { name: '글쓰기' });
     expect(within(dialog).getAllByRole('heading', { name: '글쓰기' })).toHaveLength(1);
-    expect(within(dialog).queryByTestId('illustrative-system-keyboard')).toBeNull();
     await userEvent.type(
       within(dialog).getByRole('textbox', { name: '게시글 본문' }),
       'mobile draft',

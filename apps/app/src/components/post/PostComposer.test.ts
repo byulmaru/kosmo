@@ -16,11 +16,12 @@ import {
   RecordSource,
   Store,
 } from 'relay-runtime';
+import { colors, elevations } from '@/theme/tokens';
 import CreatePostMutation from './__generated__/PostComposerCreatePostMutation.graphql';
 import PostComposerMentionSuggestionsQueryNode from './__generated__/PostComposerMentionSuggestionsQuery.graphql';
 import PostRequestListQueryNode from './__generated__/PostRequestListQuery.graphql';
 import type { ReactNode } from 'react';
-import type { ReactTestRenderer } from 'react-test-renderer';
+import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import type { GraphQLResponse } from 'relay-runtime';
 import type { PostComposerCreatePostMutation } from './__generated__/PostComposerCreatePostMutation.graphql';
 import type {
@@ -411,6 +412,18 @@ mockModule('@/components/profile/ProfilePicker', { ProfilePicker: 'ProfilePicker
 mockModule('@/components/ui/Avatar', { Avatar: 'Avatar' });
 mockModule('@/components/ui/Button', { Button: 'Button' });
 mockModule('@/components/ui/Form', { Form: 'Form' });
+mockModule('@/components/ui/MenuItem', {
+  MenuItem: (props: { [key: string]: unknown }) => createElement('Pressable', props),
+});
+mockModule('@/components/ui/ModalOverlay', { ModalOverlay: 'ModalOverlay' });
+mockModule('@/components/ui/BottomSheetSurface', { BottomSheetSurface: 'BottomSheetSurface' });
+mockModule('react-native-safe-area-context', {
+  useSafeAreaInsets: () => ({ bottom: 0, left: 0, right: 0, top: 0 }),
+});
+mockModule('@/components/ui/RadioGroup', { RadioGroup: 'RadioGroup', RadioOption: 'RadioOption' });
+mockModule('@/components/ui/PressableSurface', {
+  PressableSurface: (props: { [key: string]: unknown }) => createElement('Pressable', props),
+});
 mockModule('@/components/ui/ToastProvider', {
   useToast: () => ({
     showToast: (message: string, options: { tone: string }) => toastCalls.push([message, options]),
@@ -421,33 +434,10 @@ mockModule('@/relay/RelayEnvironmentBoundary', {
   useRelayEnvironmentGeneration: () => relayEnvironmentGeneration,
 });
 mockModule('@/theme/ThemeProvider', {
-  useElevation: () => ({ floating: {}, overlay: {} }),
-  useTheme: () => ({
-    backgroundElevated: '#fff',
-    borderDefault: '#ddd',
-    border: '#ddd',
-    card: '#fff',
-    danger: '#c00',
-    foregroundPrimary: '#111',
-    foregroundSecondary: '#666',
-    overlayScrim: '#000',
-    stateHover: '#eee',
-    surface: '#eee',
-    text: '#111',
-    textSecondary: '#666',
-  }),
-});
-mockModule('@/theme/tokens', {
-  borderWidths: { 0: 0, 1: 1 },
-  fontFamilies: { ui: 'ui' },
-  iconSizes: { 16: 16, 20: 20, 24: 24 },
-  layoutRecipes: { labelSupportStack: {} },
-  radii: { md: 12, sm: 8 },
-  radius: { 12: 12 },
-  space: { 4: 4, 8: 8, 12: 12 },
-  spacing: { lg: 24, md: 16, sm: 8, xs: 4 },
-  textStyles: { uiCopyM: {}, uiCopyS: {}, uiLabelM: {} },
-  typography: { sm: {}, xsm: {} },
+  useElevation: () => elevations.light,
+  useReducedMotion: () => false,
+  useTheme: () => colors.light,
+  useThemeMode: () => 'light',
 });
 mockModule('./ComposerMediaEditor', { ComposerMediaEditor: 'ComposerMediaEditor' });
 mockModule('./PostComposerMediaItemsTarget', {
@@ -2281,10 +2271,12 @@ describe('PostComposer mention suggestions', () => {
         onSelectionChange({ nativeEvent: { selection: { start: caret, end: caret } } }),
       );
     };
+    // ui Text는 자식을 중첩 경계로 감싸므로 하위 노드까지 내려가며 글자를 모은다.
+    const textContent = (node: ReactTestInstance | string): string =>
+      typeof node === 'string' ? node : node.children.map(textContent).join('');
     const hasMessage = (message: string) =>
-      renderer?.root
-        .findAllByType('Text' as never)
-        .some((node) => node.children.join('') === message) ?? false;
+      renderer?.root.findAllByType('Text' as never).some((node) => textContent(node) === message) ??
+      false;
     const optionLabels = () =>
       renderer?.root
         .findAllByType('Pressable' as never)
@@ -2388,8 +2380,9 @@ describe('PostComposer mention suggestions', () => {
 
     await act(async () => {
       renderer?.root
-        .findByProps({ accessibilityRole: 'button' })
-        .props.onPress({ nativeEvent: { target: 'retry' } });
+        .findAllByType('Button' as never)
+        .find((node) => node.props.children === '다시 시도')
+        ?.props.onPress({ nativeEvent: { target: 'retry' } });
     });
     assert.equal(requests.length, 4);
     assert.deepEqual(requests[3]?.variables, requests[2]?.variables);

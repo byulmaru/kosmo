@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Platform, StyleSheet, View } from 'react-native';
 import { graphql, useFragment } from 'react-relay';
 import { ProfilePicker } from '@/components/profile/ProfilePicker';
 import { Avatar } from '@/components/ui/Avatar';
 import { Dropdown } from '@/components/ui/Dropdown';
-import { useTheme } from '@/theme/ThemeProvider';
-import { fontFamilies, spacing, typography } from '@/theme/tokens';
+import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Text } from '@/components/ui/Text';
+import { space } from '@/theme/tokens';
 import type { ProfilePickerProfile } from '@/components/profile/ProfilePicker';
 import type { PostComposer_profile$key } from './__generated__/PostComposer_profile.graphql';
 import type { PostComposerProfileSwitcher_profiles$key } from './__generated__/PostComposerProfileSwitcher_profiles.graphql';
@@ -45,7 +46,6 @@ export function PostComposerProfileSwitcher({
   selectedProfileId: initialSelectedProfileId,
   surface,
 }: Props) {
-  const theme = useTheme();
   const triggerRef = useRef<View>(null);
   const pendingRef = useRef(false);
   const operationVersionRef = useRef(0);
@@ -155,7 +155,7 @@ export function PostComposerProfileSwitcher({
       style={styles.root}
     >
       <View style={styles.trigger}>
-        <Pressable
+        <PressableSurface
           accessibilityLabel="작성 프로필"
           accessibilityRole="button"
           accessibilityState={{ busy: pending, disabled: disabled || pending, expanded: open }}
@@ -163,6 +163,7 @@ export function PostComposerProfileSwitcher({
           aria-disabled={disabled || undefined}
           aria-expanded={open}
           disabled={disabled || (pending && open)}
+          disabledAppearance="dim"
           hitSlop={4}
           onPress={() => {
             if (disabled || pendingRef.current) {
@@ -174,27 +175,21 @@ export function PostComposerProfileSwitcher({
             }
             setOpen((value) => !value);
           }}
+          radius="full"
           ref={triggerRef}
-          style={({ pressed }) => [
-            styles.avatarTrigger,
-            {
-              backgroundColor: pressed ? theme.surface : 'transparent',
-              opacity: disabled || pending ? 0.5 : 1,
-            },
-          ]}
         >
           <Avatar
             imageUri={selectedProfile?.avatar?.url}
             label={selectedProfile?.displayName ?? selectedProfile?.relativeHandle ?? '프로필'}
             size={40}
           />
-        </Pressable>
+        </PressableSurface>
         <View style={styles.triggerCopy}>
-          <Text numberOfLines={1} style={[styles.triggerName, { color: theme.text }]}>
+          <Text numberOfLines={1} variant="labelL">
             {selectedProfile?.displayName ?? selectedProfile?.relativeHandle ?? '프로필 선택'}
           </Text>
           {selectedProfile?.displayName != null ? (
-            <Text numberOfLines={1} style={[styles.triggerHandle, { color: theme.textSecondary }]}>
+            <Text numberOfLines={1} tone="secondary" variant="copyM">
               {selectedProfile.relativeHandle}
             </Text>
           ) : null}
@@ -214,7 +209,7 @@ export function PostComposerProfileSwitcher({
             maxHeight={maxHeight}
             footer={
               error ? (
-                <Text accessibilityRole="alert" style={[styles.error, { color: theme.danger }]}>
+                <Text accessibilityRole="alert" style={styles.error} tone="danger" variant="copyS">
                   {error}
                 </Text>
               ) : null
@@ -236,12 +231,9 @@ const styles = StyleSheet.create({
   trigger: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: spacing.md,
+    gap: space[12],
     maxWidth: '100%',
   },
-  avatarTrigger: { borderRadius: 999 },
   triggerCopy: { flex: 1, minWidth: 0 },
-  triggerName: { fontFamily: fontFamilies.ui, fontWeight: '700', ...typography.md },
-  triggerHandle: { fontFamily: fontFamilies.ui, ...typography.sm },
-  error: { fontFamily: fontFamilies.ui, padding: spacing.sm, ...typography.xsm },
+  error: { padding: space[8] },
 });
