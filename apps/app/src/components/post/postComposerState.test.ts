@@ -446,7 +446,7 @@ describe('post edit composer state', () => {
       createPostEditMutationInput({
         bodyText: '@alice 안녕',
         contentWarning: '',
-        mediaIds: ['media-1'],
+        media: [{ altText: '대체 텍스트', mediaId: 'media-1' }],
         mentions: [{ profileId: 'profile-alice', start: 0, end: 6 }],
         postId: 'post-1',
         sensitiveMedia: true,
@@ -455,7 +455,7 @@ describe('post edit composer state', () => {
         bodyText: '@alice 안녕',
         contentWarning: null,
         id: 'post-1',
-        media: ['media-1'],
+        media: [{ altText: '대체 텍스트', mediaId: 'media-1' }],
         mentions: [{ end: 6, profileId: 'profile-alice', start: 0 }],
         sensitiveMedia: true,
       },
@@ -464,7 +464,7 @@ describe('post edit composer state', () => {
       createPostEditMutationInput({
         bodyText: '본문',
         contentWarning: '스포일러',
-        mediaIds: [],
+        media: [],
         mentions: [],
         postId: 'post-2',
         sensitiveMedia: false,

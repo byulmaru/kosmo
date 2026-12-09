@@ -167,7 +167,7 @@ test('수정 제출은 editPost mutation에 입력을 그대로 넘기고 완료
     bodyText: '수정된 본문',
     contentWarning: null,
     id: 'post-1',
-    media: ['media-1'],
+    media: [{ altText: '첫 번째', mediaId: 'media-1' }],
     mentions: [],
     sensitiveMedia: false,
   };

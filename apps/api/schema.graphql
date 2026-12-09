@@ -260,7 +260,7 @@ input EditPostInput {
   bodyText: String!
   contentWarning: String
   id: ID!
-  media: [ID!]!
+  media: [CreatePostMediaInput!]!
   mentions: [CreatePostMentionInput!]
   sensitiveMedia: Boolean!
 }

@@ -117,6 +117,8 @@ Post Composer 첨부는 파일 선택 시 제한된 업로드 권한을 발급�
 Post Composer에서 새 Local Media마다 선택적 AI 학습 방지 필터(Glaze) 이미지 처리 여부를 첨부하는 Profile이 선택하며 기본값은
 off다. AI 학습 거부 file metadata와는 별도 선택이다. 선택한 이미지는 Media Storage Service가 긴 변 최대 1024px로 처리한
 뒤 Ready가 된다. 이 선택은 기존 Ready Media를 바꾸지 않는다.
+Post 수정으로 새로 첨부하는 Local Media에는 이 선택이 없으며 AI 학습 방지 필터를 적용하지 않는다([ADR 0035](../decisions/0035-post-edit-new-media.md)).
+이때도 AI 학습 거부 file metadata와 Use Rights는 Post 작성과 같이 적용한다.
 처리가 실패하면 해당 Media는 Ready가 되지 않고 해당 게시 요청은 실패하며 Post를 만들지 않는다. 선택한 처리가
 실패한 이미지를 처리 전 원본으로 대신 공개하지 않는다.
 

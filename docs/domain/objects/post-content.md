@@ -271,6 +271,6 @@ Embed service가 반환한 metadata를 사용하며, iframe이나 embed 문서�
   위의 저장 document 처리 규칙으로 재처리할 수 있다. 이 재처리는 작성자용 Post 수정, Remote revision backfill 또는
   inbound `Update(Note)`를 포함하지 않는다.
 - 기존 Media의 crop, filter 등 이미지 byte나 파생 표현을 편집하는 기능은 포함하지 않는다. 새 Post에 첨부할
-  이미지의 선택적 AI 학습 방지 필터 처리는 새 Local Media 업로드에만 적용하며, 새 이미지를 업로드해 Media 참조를 교체하는 것은 revision 모델이 허용하는 방향이지만 현재 작성자 수정 전달에는 포함하지 않는다.
+  이미지의 선택적 AI 학습 방지 필터 처리는 새 Local Media 업로드에만 적용한다. 작성자 수정에서 새 이미지를 참조하는 규칙은 [ADR 0035](../decisions/0035-post-edit-new-media.md)를 따르며 필터를 적용하지 않는다.
 - revision 번호, 과거 revision 목록·복원과 Media 물리 삭제 정책은 후속 계약에서 정한다. 동시 수정은 [ADR 0033](../decisions/0033-author-post-content-edit-update-note.md)에 따라 나중에 저장한 수정이 현재 Post Content가 된다.
-- 기존 Post 수정 중 새 Media 추가와 Alt Text 수정은 현재 전달 범위에 포함하지 않는다.
+- 기존 Post 수정 중 새 Media 첨부는 [ADR 0035](../decisions/0035-post-edit-new-media.md)에서 정의한다. Alt Text 수정은 현재 전달 범위에 포함하지 않는다.

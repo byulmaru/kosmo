@@ -459,14 +459,14 @@ export function createPostComposerContextKey(
 export function createPostEditMutationInput({
   bodyText,
   contentWarning,
-  mediaIds,
+  media,
   mentions,
   postId,
   sensitiveMedia,
 }: Readonly<{
   bodyText: string;
   contentWarning: string | null;
-  mediaIds: readonly string[];
+  media: readonly Readonly<{ altText: string | null; mediaId: string }>[];
   mentions: readonly PostComposerMentionRange[];
   postId: string;
   sensitiveMedia: boolean;
@@ -477,7 +477,7 @@ export function createPostEditMutationInput({
     bodyText,
     contentWarning: normalizedContentWarning || null,
     id: postId,
-    media: [...mediaIds],
+    media: media.map(({ altText, mediaId }) => ({ altText, mediaId })),
     mentions: mentions.map(({ profileId, start, end }) => ({ end, profileId, start })),
     sensitiveMedia,
   };

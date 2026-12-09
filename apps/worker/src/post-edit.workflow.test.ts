@@ -67,10 +67,12 @@ const runPostEdit = async (
     activities,
     editId = input.editId,
     afterWorkflow,
+    extraInput = {},
   }: {
     readonly activities: Record<string, (...args: never[]) => unknown>;
     readonly editId?: string;
     readonly afterWorkflow?: (client: TestWorkflowEnvironment['client']) => Promise<void>;
+    readonly extraInput?: Record<string, unknown>;
   },
 ) => {
   const environment = await TestWorkflowEnvironment.createLocal({
@@ -86,7 +88,7 @@ const runPostEdit = async (
   });
   return worker.runUntil(async () => {
     const operation = new WithStartWorkflowOperation('postEditWorkflow', {
-      args: [{ ...input, editId }],
+      args: [{ ...input, ...extraInput, editId }],
       taskQueue,
       workflowId: `post-edit:${editId}`,
       workflowIdConflictPolicy: 'USE_EXISTING',
@@ -130,6 +132,31 @@ test('Post edit updated는 revision 기준 link preview와 edited 알림, Update
   assert.deepEqual(calls.update, [{ contentId: newContentId, postId }]);
   assert.deepEqual(calls.homeRemoval, [{ postId }]);
   assert.deepEqual(calls.linkPreview, [{ contentId: newContentId, postId }]);
+});
+
+test('Post edit는 새 Media 입력을 편집 activity에 그대로 전달한다', async (t) => {
+  const newMediaId = '01950000-0000-7000-8000-000000000016';
+  const received: unknown[] = [];
+  const { outcome, workflowError } = await runPostEdit(t, {
+    activities: {
+      ...effectActivities(effectCalls()),
+      editPostTransitionActivity: async (args: unknown) => {
+        received.push(args);
+        return updatedOutcome;
+      },
+    },
+    editId: 'post-edit-workflow-new-media',
+    extraInput: {
+      mediaIds: [newMediaId],
+      newMedia: [{ altText: '설명', mediaId: newMediaId }],
+    },
+  });
+  assert.equal(workflowError, undefined);
+  assert.equal(outcome.ok, true);
+  assert.equal(received.length, 1);
+  assert.deepEqual((received[0] as { newMedia?: unknown }).newMedia, [
+    { altText: '설명', mediaId: newMediaId },
+  ]);
 });
 
 test('Post edit unchanged는 새 revision이 없으므로 effects와 link preview를 시작하지 않는다', async (t) => {

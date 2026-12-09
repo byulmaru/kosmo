@@ -20,7 +20,7 @@ Accepted
 - 작성자용 Post Content 수정을 제공한다. 행동 주체는 Local Author Profile이며 대상은 Lifecycle이 Active이고 Content가
   있는 Post(일반 Post, Reply, Quote)다. Repost와 Remote Post는 대상이 아니다.
 - 이번 전달에서 수정할 수 있는 입력은 본문(Mention 포함), Content Warning, Sensitive Media와 현재 revision이 참조하는
-  기존 Media의 제거·순서 변경이다. 새 Media 추가와 Alt Text 수정은 포함하지 않는다. 현재 revision이 이미 참조하는
+  기존 Media의 제거·순서 변경이다. 새 Media 추가는 [ADR 0035](./0035-post-edit-new-media.md)에서 정의하며, Alt Text 수정은 포함하지 않는다. 현재 revision이 이미 참조하는
   Media는 업로드한 Account가 요청 Account와 달라도 계속 참조할 수 있다.
 - Post Visibility, Reply Parent, Quote Source와 인용 허용 정책은 수정으로 바뀌지 않는다.
 - 수정은 저장 시점의 현재 Post Content를 기준으로 새 revision을 만든다. 수정을 시작한 뒤 다른 수정이 먼저 저장되었더라도
@@ -50,7 +50,8 @@ Accepted
 
 ## 범위 밖
 
-- 수정 중 새 Media 업로드와 Alt Text 수정.
+- 수정 중 새 Media 업로드. ([ADR 0035](./0035-post-edit-new-media.md)에서 대체되었다.)
+- Alt Text 수정.
 - 과거 revision 목록·조회·복원과 수정 이력 표시.
 - inbound `Update(Note)`로 Remote Post 내용을 갱신하는 것. ([ADR 0034](./0034-remote-post-content-edit-update-note.md)에서 대체되었다.)
 - 다른 viewer 화면에 수정 내용을 실시간으로 반영하는 것.
@@ -65,5 +66,5 @@ Accepted
 ## 문서 반영
 
 - [Post](../objects/post.md)는 마지막 수정 시각, `Post Content 수정` 행동의 조건·결과와 Local Note 수정 전달을 정의한다.
-- 첫 전달의 수정 UI는 기존 Media를 읽기 전용으로 보여 주며, 제거와 순서 변경 UI는 [GitHub #1587](https://github.com/byulmaru/kosmo/issues/1587)에서 다룬다. 이 UI 제한은 위 도메인 규칙을 바꾸지 않는다.
+- 첫 전달의 수정 UI는 기존 Media를 읽기 전용으로 보여 주었다. 기존 Media 제거와 새 Media 첨부 UI는 [GitHub #1587](https://github.com/byulmaru/kosmo/issues/1587)에서 추가되었고([ADR 0035](./0035-post-edit-new-media.md)), 순서 변경 UI는 아직 제공하지 않는다(2026-12-08 결정). 이 UI 제한은 위 도메인 규칙을 바꾸지 않는다.
 - [Post Content](../objects/post-content.md)는 수정 전달과 이번 전달 범위를 반영한다.
