@@ -18,6 +18,11 @@ const editModeMedia: readonly ComposerMediaItem[] = [
     key: 'existing-1',
     kind: 'existing',
     mediaId: 'existing-media-1',
+    rights: {
+      commercial: MediaUsePermission.DENY,
+      noncommercial: MediaUsePermission.ORIGINAL,
+      personal: MediaUsePermission.EDIT,
+    },
     state: 'ready',
     thumbhash: null,
     url: ogImage,
@@ -880,6 +885,8 @@ export const EditModeContract: Story = {
 
     await userEvent.click(canvas.getByRole('tab', { name: '이용조건' }));
     expect(canvas.queryByRole('radiogroup', { name: '개인적 이용' })).toBeNull();
+    expect(canvas.getByText('개인적 이용')).toBeVisible();
+    expect(canvas.getByText('수정 가능')).toBeVisible();
     expect(
       canvas.getByText('이미 올린 이미지의 이용조건 수정은 곧 지원할 예정이에요.'),
     ).toBeVisible();
@@ -903,6 +910,7 @@ export const SubmittedRightsLockedContract: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
+    expect(canvas.getByText('이용조건을 설정하지 않았어요.')).toBeVisible();
     expect(
       canvas.getByText('이미 올린 이미지의 이용조건 수정은 곧 지원할 예정이에요.'),
     ).toBeVisible();

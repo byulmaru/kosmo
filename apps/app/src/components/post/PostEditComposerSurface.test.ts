@@ -125,10 +125,11 @@ const post = {
       {
         altText: '첫 번째',
         id: 'media-1',
+        rights: { commercial: 'DENY', noncommercial: 'ORIGINAL', personal: 'EDIT' },
         thumbhash: 'thumb-1',
         url: 'https://example.test/1.png',
       },
-      { altText: null, id: 'media-2', thumbhash: null, url: null },
+      { altText: null, id: 'media-2', rights: null, thumbhash: null, url: null },
     ],
   },
   id: 'post-1',
@@ -160,10 +161,11 @@ test('수정 Composer는 기존 게시글의 본문, 경고, 미디어를 초기
     {
       altText: '첫 번째',
       mediaId: 'media-1',
+      rights: { commercial: 'DENY', noncommercial: 'ORIGINAL', personal: 'EDIT' },
       thumbhash: 'thumb-1',
       url: 'https://example.test/1.png',
     },
-    { altText: null, mediaId: 'media-2', thumbhash: null, url: '' },
+    { altText: null, mediaId: 'media-2', rights: null, thumbhash: null, url: '' },
   ]);
   assert.equal(controllerProps?.replyParentId, undefined);
   assert.equal(controllerProps?.repostSourceId, undefined);

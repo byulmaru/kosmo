@@ -490,7 +490,7 @@ function WebToolPanel(
           sensitiveMedia={props.sensitiveMedia}
         />
       ) : props.tool === 'rights' && rightsLocked ? (
-        <ExistingRightsToolContent />
+        <ExistingRightsToolContent rights={props.selected?.rights} />
       ) : props.tool === 'rights' ? (
         <RightsToolContent
           itemNumber={props.selectedIndex + 1}
@@ -553,7 +553,7 @@ function MobileToolSheet(
           sensitiveMedia={props.sensitiveMedia}
         />
       ) : props.tool === 'rights' && rightsLocked ? (
-        <ExistingRightsToolContent />
+        <ExistingRightsToolContent rights={props.selected?.rights} />
       ) : props.tool === 'rights' ? (
         <RightsToolContent
           compact
@@ -718,12 +718,37 @@ function ExistingAltToolContent({ altText }: { readonly altText: string }) {
   );
 }
 
-function ExistingRightsToolContent() {
+function ExistingRightsToolContent({
+  rights,
+}: {
+  readonly rights: MediaPublicationRights | null | undefined;
+}) {
   return (
     <>
       <UiText variant="headingS" style={{ textAlign: 'center' }}>
         이용조건
       </UiText>
+      {rights ? (
+        <View style={{ gap: space[4] }}>
+          {mediaPublicationRightPurposes.map(({ label, scope }) => (
+            <View
+              key={scope}
+              style={{
+                alignItems: 'center',
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+              }}
+            >
+              <UiText variant="copyM">{label}</UiText>
+              <UiText variant="copyM">{MEDIA_USE_PERMISSION_LABELS[rights[scope]]}</UiText>
+            </View>
+          ))}
+        </View>
+      ) : (
+        <UiText tone="secondary" variant="copyM">
+          이용조건을 설정하지 않았어요.
+        </UiText>
+      )}
       <UiText tone="secondary" variant="copyS">
         이미 올린 이미지의 이용조건 수정은 곧 지원할 예정이에요.
       </UiText>

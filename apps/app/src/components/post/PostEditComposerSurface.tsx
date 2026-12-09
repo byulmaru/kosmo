@@ -1,9 +1,11 @@
+import { MediaUsePermission } from '@kosmo/core/media-metadata';
 import { forwardRef, useCallback, useEffect, useRef } from 'react';
 import { graphql, useFragment, useMutation } from 'react-relay';
 import { getDataIDsFromFragment, getFragment } from 'relay-runtime';
 import { ComposerSurfaceShell } from './ComposerSurfaceShell';
 import { PostComposerController } from './PostComposerController';
 import { ReplyComposerSurfaceProfileFragment } from './ReplyComposerSurface';
+import type { MediaPublicationRights } from '@kosmo/core/media-metadata';
 import type { RefObject } from 'react';
 import type { View as NativeView } from 'react-native';
 import type { PostEditComposerSurface_post$key } from './__generated__/PostEditComposerSurface_post.graphql';
@@ -11,6 +13,29 @@ import type { PostEditComposerSurfaceEditPostMutation } from './__generated__/Po
 import type { ReplyComposerSurface_profile$key } from './__generated__/ReplyComposerSurface_profile.graphql';
 import type { ComposerSurfaceControls, ComposerSurfaceHandle } from './ComposerSurfaceShell';
 import type { PostEditMutationInput } from './postComposerState';
+
+type RelayMediaRights = Readonly<{
+  commercial: string;
+  noncommercial: string;
+  personal: string;
+}>;
+
+// Relay 생성 타입에는 서버 enum 확장용 '%future added value'가 섞이므로, 알려진 값만 이용조건으로 받는다.
+const toMediaPublicationRights = (
+  rights: RelayMediaRights | null | undefined,
+): MediaPublicationRights | null => {
+  if (!rights) {
+    return null;
+  }
+  const known = Object.keys(MediaUsePermission);
+  const isKnown = (value: string): value is MediaPublicationRights['personal'] =>
+    known.includes(value);
+  const { commercial, noncommercial, personal } = rights;
+  if (!isKnown(commercial) || !isKnown(noncommercial) || !isKnown(personal)) {
+    return null;
+  }
+  return { commercial, noncommercial, personal };
+};
 
 type EditPostErrorLike = Readonly<{
   extensions?: Readonly<Record<string, unknown>>;
@@ -27,6 +52,11 @@ const postEditComposerSurfacePostFragment = graphql`
       media {
         altText
         id
+        rights {
+          commercial
+          noncommercial
+          personal
+        }
         thumbhash
         url
       }
@@ -46,6 +76,11 @@ const editPostMutation = graphql`
           media {
             altText
             id
+            rights {
+              commercial
+              noncommercial
+              personal
+            }
             thumbhash
             url
           }
@@ -170,6 +205,7 @@ function PostEditComposerBody({
       initialMedia={content.media.map((media) => ({
         altText: media.altText,
         mediaId: media.id,
+        rights: toMediaPublicationRights(media.rights),
         thumbhash: media.thumbhash,
         url: media.url ?? '',
       }))}

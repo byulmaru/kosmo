@@ -118,6 +118,7 @@ const mediaRemoveInset = spacing.xs;
 export type PostComposerExistingMedia = Readonly<{
   altText?: string | null;
   mediaId: string;
+  rights?: MediaPublicationRights | null;
   thumbhash?: string | null;
   url: string;
 }>;
@@ -153,6 +154,7 @@ export function PostComposerMediaControls({
       key: `existing-media-${item.mediaId}`,
       kind: 'existing' as const,
       mediaId: item.mediaId,
+      ...(item.rights ? { rights: item.rights } : {}),
       state: 'ready' as const,
       thumbhash: item.thumbhash,
       url: item.url,
