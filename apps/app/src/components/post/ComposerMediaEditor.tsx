@@ -7,8 +7,6 @@ import {
 import { Link } from 'expo-router';
 import {
   ArrowLeftIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
   CopyrightIcon,
   ExternalLinkIcon,
   FlagIcon,
@@ -452,26 +450,28 @@ function MediaOrderControls({
   readonly selected: ComposerMediaItem;
   readonly selectedIndex: number;
 }) {
+  // 화살표 아이콘만 두면 웹에서 갤러리 스크롤 버튼으로 오해하므로, 선택한 이미지에 대한 동작임을 글자로 밝힌다.
   return (
     <View style={styles.mediaOrderControls}>
-      <IconButton
-        accessibilityLabel="앞으로 이동"
+      <Text tone="secondary" variant="copyS">
+        이미지 순서
+      </Text>
+      <Button
         disabled={selectedIndex === 0}
         onPress={() => onMoveMedia(selected.key, selectedIndex - 1)}
-        size={32}
-        touchTarget={44}
+        size="compact"
+        tone="secondary"
       >
-        <Icon icon={ChevronLeftIcon} size={20} />
-      </IconButton>
-      <IconButton
-        accessibilityLabel="뒤로 이동"
+        앞으로 이동
+      </Button>
+      <Button
         disabled={selectedIndex === mediaCount - 1}
         onPress={() => onMoveMedia(selected.key, selectedIndex + 1)}
-        size={32}
-        touchTarget={44}
+        size="compact"
+        tone="secondary"
       >
-        <Icon icon={ChevronRightIcon} size={20} />
-      </IconButton>
+        뒤로 이동
+      </Button>
     </View>
   );
 }
@@ -1016,6 +1016,7 @@ const styles = StyleSheet.create({
   mediaOrderControls: {
     alignItems: 'center',
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: space[8],
     justifyContent: 'center',
     paddingVertical: space[4],
