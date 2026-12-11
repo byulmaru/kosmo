@@ -33,7 +33,7 @@ Accepted
 - 저장하지 않은 Note의 `Update(Note)`로 Remote Post를 새로 만드는 것.
 - Remote `sensitive` 값을 Content Warning이나 표시 상태에 반영하는 것.
 - 다른 viewer 화면에 수정 내용을 실시간으로 반영하는 것.
-- 과거 revision 조회, 복원과 수정 이력 표시([GitHub #1577](https://github.com/byulmaru/kosmo/issues/1577)).
+- 과거 revision 조회, 복원과 수정 이력 표시([GitHub #1577](https://github.com/byulmaru/kosmo/issues/1577)). (조회와 수정 이력 표시는 [ADR 0036](./0036-post-content-revision-history.md)에서 대체되었다. 복원은 여전히 범위 밖이다.)
 
 ## 대체 범위
 

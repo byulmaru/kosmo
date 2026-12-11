@@ -13,7 +13,9 @@ import {
   canonicalizePostContentDocument,
   findLocalPostContentHashtagCandidates,
   findRemotePostContentHashtags,
+  foldVisiblyEqualPostContentRevisions,
   getPostContentMentionProfileIds,
+  isPostContentRevisionVisiblyEqual,
   postContentDocumentFromText,
   postContentDocumentFromTextAndMedia,
   postContentDocumentToHtml,
@@ -1766,5 +1768,149 @@ test('rejects local Mention nodes when authored body text is missing', () => {
         },
       }),
     /require the authored body text/,
+  );
+});
+
+test('treats a hashtag node and plain hashtag text as visibly equal revisions', () => {
+  const plain = postContentDocumentFromText('Hello #Foo');
+  const hashtagged = applyPostContentHashtags(
+    plain,
+    findLocalPostContentHashtagCandidates(plain).map((candidate) => ({
+      ...candidate,
+      hashtagId,
+    })),
+  );
+
+  assert.notDeepEqual(hashtagged.body.content, plain.body.content);
+  assert.equal(isPostContentRevisionVisiblyEqual(plain, hashtagged), true);
+});
+
+test('treats changes to text, summary, sensitive media, media order, or mentions as visibly different', () => {
+  const firstMediaId = '019f6678-86fa-709b-984e-1520766b8448';
+  const secondMediaId = '019f6678-86fa-709b-984e-1520766b8447';
+  const base = postContentDocumentFromTextAndMedia(
+    'body',
+    [{ mediaId: firstMediaId }, { mediaId: secondMediaId }],
+    false,
+    'warning',
+  );
+
+  assert.equal(
+    isPostContentRevisionVisiblyEqual(
+      base,
+      postContentDocumentFromTextAndMedia(
+        'other',
+        [{ mediaId: firstMediaId }, { mediaId: secondMediaId }],
+        false,
+        'warning',
+      ),
+    ),
+    false,
+  );
+  assert.equal(isPostContentRevisionVisiblyEqual(base, { ...base, summary: 'different' }), false);
+  assert.equal(
+    isPostContentRevisionVisiblyEqual(
+      base,
+      postContentDocumentFromTextAndMedia(
+        'body',
+        [{ mediaId: firstMediaId }, { mediaId: secondMediaId }],
+        true,
+        'warning',
+      ),
+    ),
+    false,
+  );
+  assert.equal(
+    isPostContentRevisionVisiblyEqual(
+      base,
+      postContentDocumentFromTextAndMedia(
+        'body',
+        [{ mediaId: secondMediaId }, { mediaId: firstMediaId }],
+        false,
+        'warning',
+      ),
+    ),
+    false,
+  );
+
+  const mentionDocument = (profileId: string): PostContentDocumentV1 => ({
+    version: 1,
+    summary: null,
+    body: {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: 'hi ' },
+            { type: 'mention', attrs: { profileId } },
+          ],
+        },
+      ],
+    },
+  });
+  const mentioned = mentionDocument(aliceProfileId);
+  const mentionedOther = mentionDocument(otherProfileId);
+  assert.equal(isPostContentRevisionVisiblyEqual(mentioned, mentionedOther), false);
+});
+
+test('folds adjacent visibly equal revisions and keeps the earliest of each run', () => {
+  const a = postContentDocumentFromText('A');
+  const b = postContentDocumentFromText('B');
+  const aHashtagged = applyPostContentHashtags(
+    postContentDocumentFromText('A #Foo'),
+    findLocalPostContentHashtagCandidates(postContentDocumentFromText('A #Foo')).map(
+      (candidate) => ({
+        ...candidate,
+        hashtagId,
+      }),
+    ),
+  );
+  const revisions = [
+    { id: 'r1', document: a },
+    { id: 'r2', document: b },
+    { id: 'r3', document: b },
+    { id: 'r4', document: postContentDocumentFromText('A #Foo') },
+    { id: 'r5', document: aHashtagged },
+  ];
+
+  const folded = foldVisiblyEqualPostContentRevisions(revisions, (revision) => revision.document);
+
+  assert.deepEqual(
+    folded.map((revision) => revision.id),
+    ['r1', 'r2', 'r4'],
+  );
+});
+
+test('does not fold A -> B -> A because only adjacent revisions are compared', () => {
+  const a = postContentDocumentFromText('A');
+  const b = postContentDocumentFromText('B');
+  const revisions = [
+    { id: 'r1', document: a },
+    { id: 'r2', document: b },
+    { id: 'r3', document: a },
+  ];
+
+  const folded = foldVisiblyEqualPostContentRevisions(revisions, (revision) => revision.document);
+
+  assert.deepEqual(
+    folded.map((revision) => revision.id),
+    ['r1', 'r2', 'r3'],
+  );
+});
+
+test('returns a single revision unchanged and an empty list for no revisions', () => {
+  const only = { id: 'r1', document: postContentDocumentFromText('A') };
+
+  assert.deepEqual(
+    foldVisiblyEqualPostContentRevisions([only], (revision) => revision.document),
+    [only],
+  );
+  assert.deepEqual(
+    foldVisiblyEqualPostContentRevisions(
+      [],
+      (revision: { document: PostContentDocumentV1 }) => revision.document,
+    ),
+    [],
   );
 });

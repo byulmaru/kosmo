@@ -111,6 +111,19 @@ PostContent.implement({
   }),
 });
 
+// edge의 node를 nullable로 둔다. 한 revision의 media 오류가 나머지 revision과 Post 전체를
+// 비우지 않도록 그 edge의 node만 null이 되게 하기 위함이다.
+export const PostContentConnection = builder.connectionObject(
+  {
+    type: PostContent,
+    name: 'PostContentConnection',
+    nodeNullable: true,
+  },
+  {
+    name: 'PostContentConnectionEdge',
+  },
+);
+
 function projectPostContentDocument(
   document: typeof PostContents.$inferSelect.document,
 ): typeof PostContents.$inferSelect.document {

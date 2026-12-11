@@ -69,7 +69,7 @@ Account 요청에서 Profile이 주체인 행동의 `Account.Active`는 해당 P
 | [Profile](./objects/profile.md)                                       | 공개 소셜 정체성과 기본 행동 주체               | [Account-Profile Membership](./objects/account-profile-membership.md), [Instance](./objects/instance.md), [Hashtag](./objects/hashtag.md) |
 | [Account-Profile Membership](./objects/account-profile-membership.md) | Account와 Profile의 역할 관계                   | [Account](./objects/account.md), [Profile](./objects/profile.md)                                                                          |
 | [Post](./objects/post.md)                                             | 현재 Content, 관계 구조, 공개 범위, 후보성 정책 | [Profile](./objects/profile.md), [Post Content](./objects/post-content.md)                                                                |
-| [Post Content](./objects/post-content.md)                             | 작성 내용 revision과 Media 구성                 | [Post](./objects/post.md), [Media](./objects/media.md)                                                                                    |
+| [Post Content](./objects/post-content.md)                             | 작성 내용 revision, 수정 이력과 Media 구성      | [Post](./objects/post.md), [Media](./objects/media.md)                                                                                    |
 | [Media](./objects/media.md)                                           | 논리적 이미지와 업로드 상태                     | [Profile](./objects/profile.md), [Post Content](./objects/post-content.md)                                                                |
 | [Follow Relationship](./objects/follow-relationship.md)               | Profile 간 성립된 팔로우 관계                   | [Profile](./objects/profile.md)                                                                                                           |
 | [Follow Request](./objects/follow-request.md)                         | 승인제 Profile 대상 팔로우 요청                 | [Profile](./objects/profile.md), [Follow Relationship](./objects/follow-relationship.md)                                                  |
@@ -140,6 +140,7 @@ Account 요청에서 Profile이 주체인 행동의 `Account.Active`는 해당 P
 - [ADR 0033: Author Post Content Edit and Update Note Delivery](./decisions/0033-author-post-content-edit-update-note.md)
 - [ADR 0034: Remote Post Content Edit via Update(Note)](./decisions/0034-remote-post-content-edit-update-note.md)
 - [ADR 0035: Post Edit New Media Attachment](./decisions/0035-post-edit-new-media.md)
+- [ADR 0036: Post Content Revision History](./decisions/0036-post-content-revision-history.md)
 - [2026-06-28 DDD 명세 점검 기록](./records/2026-06-28-ddd-spec-audit.md)
 - [2026-06-29 결정 반영 기록](./records/2026-06-29-decision-round.md)
 - [2026-06-29 PR 리뷰 반영 기록](./records/2026-06-29-pr-review-followup.md)
