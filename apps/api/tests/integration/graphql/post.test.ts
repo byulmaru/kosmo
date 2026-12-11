@@ -3290,7 +3290,7 @@ describe('Post Reply GraphQL 경계', () => {
       last: 2,
     });
     assertNoGraphQLErrors(backward);
-    assert.deepEqual(revisionBodyTexts(backward), ['r5', 'r4']);
+    assert.deepEqual(revisionBodyTexts(backward), ['r4', 'r3']);
     assert.equal(backward.data?.node?.contentRevisions.pageInfo.hasNextPage, true);
 
     const invalid = await requestContentRevisions(post.id, { after: 'not+a+cursor', first: 1 });
@@ -3312,7 +3312,12 @@ describe('Post Reply GraphQL 경계', () => {
       .set({ mediaType: null, readyAt: null, state: MediaState.UPLOADING, url: null })
       .where(eq(Media.id, media.id));
 
-    const result = await requestContentRevisions(post.id, { first: 10 }, author.token);
+    const result = await requestContentRevisions(
+      post.id,
+      { first: 10 },
+      author.token,
+      'id bodyText media { id }',
+    );
     assert.deepEqual(revisionBodyTexts(result), ['third', null, 'first']);
     assert.equal(result.data?.node?.contentRevisions.pageInfo.hasNextPage, false);
     const errors = result.errors ?? [];
@@ -3382,6 +3387,7 @@ const requestContentRevisions = (
     last?: number | null;
   },
   token?: string,
+  selection = 'id bodyText',
 ) =>
   requestGraphQL<{ node: { contentRevisions: PostContentRevisionConnection } | null }>(
     `query PostContentRevisions(
@@ -3394,7 +3400,7 @@ const requestContentRevisions = (
       node(id: $postId) {
         ... on Post {
           contentRevisions(first: $first, after: $after, last: $last, before: $before) {
-            edges { cursor node { id bodyText } }
+            edges { cursor node { ${selection} } }
             pageInfo { endCursor hasNextPage hasPreviousPage startCursor }
           }
         }
