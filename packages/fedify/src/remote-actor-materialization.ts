@@ -107,7 +107,7 @@ const noNetworkDocumentLoader = async (): Promise<never> => {
   throw new TypeError('Remote actor representation lookup is disabled');
 };
 
-const startRemoteFeaturedSync = async ({
+export const startRemoteFeaturedSync = async ({
   actorUri,
   featuredUri,
   profileId,
