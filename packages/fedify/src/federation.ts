@@ -1,6 +1,7 @@
 import { createFederation, MemoryKvStore } from '@fedify/fedify';
 import {
   Accept,
+  Add,
   Announce,
   Application,
   Block,
@@ -15,6 +16,7 @@ import {
   QuoteAuthorization,
   QuoteRequest,
   Reject,
+  Remove,
   Undo,
   Update,
 } from '@fedify/vocab';
@@ -336,6 +338,9 @@ export const createKosmoFederation = (
       hasCanonicalHost(context) ? { identifier: localInstanceActorIdentifier } : null,
     )
     .on(Accept, withInboundObservability('accept', handleInboundAccept))
+    // Featured (pinned post) sync is not supported, so Add/Remove are ignored.
+    // Without a listener, fedify logs "Unsupported activity type" as an error.
+    .on(Add, () => undefined)
     .on(Announce, withInboundObservability('announce', handleInboundAnnounce))
     .on(Block, withInboundObservability('block', handleInboundBlock))
     .on(
@@ -356,6 +361,7 @@ export const createKosmoFederation = (
     .on(Move, withInboundObservability('move', handleInboundMove))
     .on(QuoteRequest, withInboundObservability('quote', handleInboundQuoteRequest))
     .on(Reject, withInboundObservability('reject', handleInboundReject))
+    .on(Remove, () => undefined)
     .on(Undo, withInboundObservability('undo', handleInboundUndo))
     .on(
       Update,
