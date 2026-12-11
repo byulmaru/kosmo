@@ -1,7 +1,9 @@
 import '@kosmo/core/polyfill';
 
 import { Add } from '@fedify/vocab';
+import { db, Instances } from '@kosmo/core/db';
 import { InstanceState, ProfileState } from '@kosmo/core/enums';
+import { and, eq } from 'drizzle-orm';
 import { isHttpUri } from './activitypub-uri';
 import { observeInbound } from './inbound-observability';
 import {
@@ -49,6 +51,16 @@ export const handleInboundFeaturedChange = async (
       reasonCode: 'unusable_actor',
     });
     return;
+  }
+
+  // 서명 검증된 수신은 응답성 증거이고, worker의 featured 활동은 ACTIVE 인스턴스만 처리한다.
+  if (stored.instance.state === InstanceState.UNRESPONSIVE) {
+    await db
+      .update(Instances)
+      .set({ state: InstanceState.ACTIVE })
+      .where(
+        and(eq(Instances.id, stored.instance.id), eq(Instances.state, InstanceState.UNRESPONSIVE)),
+      );
   }
 
   await startRemoteFeaturedSync({

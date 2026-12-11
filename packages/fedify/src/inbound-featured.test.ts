@@ -2,7 +2,9 @@ import '@kosmo/core/polyfill';
 
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, test } from 'node:test';
-import { Add, Remove } from '@fedify/vocab';
+import { generateCryptoKeyPair, signRequest } from '@fedify/fedify';
+import { CryptographicKey, Person } from '@fedify/vocab';
+import { getDocumentLoader } from '@fedify/vocab-runtime';
 import {
   ActivityPubActorType,
   InstanceKind,
@@ -12,100 +14,160 @@ import {
 } from '@kosmo/core/enums';
 import { temporalClient } from '@kosmo/core/temporal/client';
 import { remoteProfileFeaturedWorkflow } from '@kosmo/core/temporal/workflows';
+import { configureSync, reset } from '@logtape/logtape';
 import { ne } from 'drizzle-orm';
 import type { TestContext } from 'node:test';
-import type { InboxContext } from '@fedify/fedify';
+import type { DocumentLoader } from '@fedify/vocab';
 import type * as CoreDb from '@kosmo/core/db';
-import type * as CoreSeed from '@kosmo/core/db/seed';
-import type { handleInboundFeaturedChange as HandleInboundFeaturedChange } from './inbound-featured';
+import type * as Federation from './federation';
 
 const publicOrigin = 'http://127.0.0.1:4173';
-const databaseUrl = process.env.DATABASE_URL ?? 'postgres://kosmo:kosmo@localhost:54329/kosmo_test';
-const actorUri = new URL('https://remote.example/users/alice');
-const featuredUri = new URL('https://remote.example/users/alice/featured');
-const otherOriginFeaturedUri = new URL('https://other.example/users/alice/featured');
-const noteUri = new URL('https://remote.example/notes/1');
+const aliceUri = new URL('https://remote.example/users/alice');
+const aliceKeyUri = new URL('#main-key', aliceUri);
+const featuredUri = 'https://remote.example/users/alice/collections/featured';
+const otherOriginFeaturedUri = 'https://other.example/users/alice/collections/featured';
+const noteUri = 'https://remote.example/notes/1';
+const activityStreamsContext = 'https://www.w3.org/ns/activitystreams';
+const inboxCategory = ['fedify', 'federation', 'inbox'];
 
-let ActivityPubActors: typeof CoreDb.ActivityPubActors;
 let db: typeof CoreDb.db;
-let firstOrThrow: typeof CoreDb.firstOrThrow;
 let Instances: typeof CoreDb.Instances;
-let pg: typeof CoreDb.pg;
 let Profiles: typeof CoreDb.Profiles;
-let handleInboundFeaturedChange: typeof HandleInboundFeaturedChange;
+let ActivityPubActors: typeof CoreDb.ActivityPubActors;
+let firstOrThrow: typeof CoreDb.firstOrThrow;
+let pg: typeof CoreDb.pg;
+let createKosmoFederation: typeof Federation.createKosmoFederation;
 let localInstanceId: string;
+let post: (activity: unknown) => Promise<number>;
+const logRecords: Array<{ category: readonly string[]; message: string }> = [];
 
 describe('inbound featured Add/Remove', () => {
   before(async () => {
-    process.env.DATABASE_URL = databaseUrl;
     process.env.PUBLIC_ORIGIN = publicOrigin;
     ({ ActivityPubActors, db, firstOrThrow, Instances, pg, Profiles } =
       await import('@kosmo/core/db'));
-    const { seedDatabase } = (await import('@kosmo/core/db/seed')) as typeof CoreSeed;
-    ({ handleInboundFeaturedChange } = await import('./inbound-featured'));
-    const { localInstance } = await seedDatabase({ publicOrigin });
-    localInstanceId = localInstance.id;
+    const { seedDatabase } = await import('@kosmo/core/db/seed');
+    ({ createKosmoFederation } = await import('./federation'));
+    localInstanceId = (await seedDatabase({ publicOrigin })).localInstance.id;
+
+    configureSync({
+      reset: true,
+      sinks: {
+        memory: (record) =>
+          logRecords.push({ category: record.category, message: String(record.rawMessage) }),
+      },
+      loggers: [
+        { category: ['fedify'], sinks: ['memory'], lowestLevel: 'debug' },
+        { category: ['logtape', 'meta'], sinks: [], lowestLevel: 'fatal' },
+      ],
+    });
+
+    post = await createSignedInboxPoster();
   });
 
   beforeEach(async () => {
+    logRecords.length = 0;
     await db.delete(Profiles);
     await db.delete(Instances).where(ne(Instances.id, localInstanceId));
   });
 
   after(async () => {
+    reset();
     await db.delete(Profiles);
     await db.delete(Instances).where(ne(Instances.id, localInstanceId));
     await pg.end();
   });
 
   test('starts the featured sync of a stored actor on Add', async (t) => {
-    const profile = await createRemoteActor(actorUri);
-    const starts = recordWorkflowStarts(t);
+    const profileId = await createStoredRemoteActor();
+    const starts = mockWorkflowStarts(t);
 
-    await handleInboundFeaturedChange(context(), addActivity(featuredUri));
+    assert.equal(await post(activity('Add', featuredUri)), 202);
 
     assert.deepEqual(starts, [
       {
-        args: [{ actorUri: actorUri.href, featuredUri: featuredUri.href, profileId: profile.id }],
+        args: [{ actorUri: aliceUri.href, featuredUri, profileId }],
         workflow: remoteProfileFeaturedWorkflow.workflow,
       },
     ]);
+    assert.equal(unsupportedActivityLogCount(), 0);
   });
 
   test('starts the featured sync of a stored actor on Remove', async (t) => {
-    const profile = await createRemoteActor(actorUri);
-    const starts = recordWorkflowStarts(t);
+    const profileId = await createStoredRemoteActor();
+    const starts = mockWorkflowStarts(t);
 
-    await handleInboundFeaturedChange(context(), removeActivity(featuredUri));
+    assert.equal(await post(activity('Remove', featuredUri)), 202);
 
     assert.deepEqual(starts, [
       {
-        args: [{ actorUri: actorUri.href, featuredUri: featuredUri.href, profileId: profile.id }],
+        args: [{ actorUri: aliceUri.href, featuredUri, profileId }],
         workflow: remoteProfileFeaturedWorkflow.workflow,
       },
     ]);
+    assert.equal(unsupportedActivityLogCount(), 0);
   });
 
   test('does not start a sync for an actor that is not stored', async (t) => {
-    const starts = recordWorkflowStarts(t);
+    const starts = mockWorkflowStarts(t);
 
-    await handleInboundFeaturedChange(context(), addActivity(featuredUri));
+    assert.equal(await post(activity('Add', featuredUri)), 202);
 
     assert.deepEqual(starts, []);
+  });
+
+  test('does not start a sync when the profile is not ACTIVE', async (t) => {
+    await createStoredRemoteActor({ profileState: ProfileState.SUSPENDED });
+    const starts = mockWorkflowStarts(t);
+
+    assert.equal(await post(activity('Add', featuredUri)), 202);
+
+    assert.deepEqual(starts, []);
+  });
+
+  test('does not start a sync for a SUSPENDED instance', async (t) => {
+    await createStoredRemoteActor({ instanceState: InstanceState.SUSPENDED });
+    const starts = mockWorkflowStarts(t);
+
+    assert.equal(await post(activity('Add', featuredUri)), 202);
+
+    assert.deepEqual(starts, []);
+  });
+
+  test('reactivates an UNRESPONSIVE instance and starts the sync', async (t) => {
+    const profileId = await createStoredRemoteActor({
+      instanceState: InstanceState.UNRESPONSIVE,
+    });
+    const starts = mockWorkflowStarts(t);
+
+    assert.equal(await post(activity('Add', featuredUri)), 202);
+
+    assert.deepEqual(starts, [
+      {
+        args: [{ actorUri: aliceUri.href, featuredUri, profileId }],
+        workflow: remoteProfileFeaturedWorkflow.workflow,
+      },
+    ]);
+    const instance = await db
+      .select({ state: Instances.state })
+      .from(Instances)
+      .where(ne(Instances.id, localInstanceId))
+      .then(firstOrThrow);
+    assert.equal(instance.state, InstanceState.ACTIVE);
   });
 
   test('does not start a sync when the target has another origin than the actor', async (t) => {
-    await createRemoteActor(actorUri);
-    const starts = recordWorkflowStarts(t);
+    await createStoredRemoteActor();
+    const starts = mockWorkflowStarts(t);
 
-    await handleInboundFeaturedChange(context(), addActivity(otherOriginFeaturedUri));
+    assert.equal(await post(activity('Add', otherOriginFeaturedUri)), 202);
 
     assert.deepEqual(starts, []);
   });
 
-  // 실제 Temporal에 닿지 않도록 start를 실패시키고, 호출된 Workflow와 인자만 기록한다.
-  // startRemoteFeaturedSync는 실패를 로그로만 남기므로 테스트 결과에 영향을 주지 않는다.
-  const recordWorkflowStarts = (t: TestContext) => {
+  // 실제 Temporal에 닿지 않도록 start를 실패시켜 호출된 Workflow와 인자만 기록한다.
+  // startRemoteFeaturedSync는 실패를 로그로만 남기므로 요청 응답에는 영향이 없다.
+  const mockWorkflowStarts = (t: TestContext) => {
     const starts: Array<{ args: unknown; workflow: unknown }> = [];
     t.mock.method(console, 'error', () => undefined);
     t.mock.method(
@@ -119,14 +181,27 @@ describe('inbound featured Add/Remove', () => {
     return starts;
   };
 
-  const createRemoteActor = async (uri: URL) => {
+  const unsupportedActivityLogCount = () =>
+    logRecords.filter(
+      ({ category, message }) =>
+        category.join('.') === inboxCategory.join('.') &&
+        message.includes('Unsupported activity type'),
+    ).length;
+
+  const createStoredRemoteActor = async ({
+    instanceState = InstanceState.ACTIVE,
+    profileState = ProfileState.ACTIVE,
+  }: {
+    instanceState?: InstanceState;
+    profileState?: ProfileState;
+  } = {}): Promise<string> => {
     const instance = await db
       .insert(Instances)
       .values({
-        canonicalOrigin: uri.origin,
-        domain: uri.hostname,
+        canonicalOrigin: aliceUri.origin,
+        domain: aliceUri.hostname,
         kind: InstanceKind.ACTIVITYPUB,
-        state: InstanceState.ACTIVE,
+        state: instanceState,
       })
       .returning()
       .then(firstOrThrow);
@@ -138,7 +213,7 @@ describe('inbound featured Add/Remove', () => {
         handle: 'alice',
         instanceId: instance.id,
         normalizedHandle: 'alice',
-        state: ProfileState.ACTIVE,
+        state: profileState,
       })
       .returning()
       .then(firstOrThrow);
@@ -146,26 +221,58 @@ describe('inbound featured Add/Remove', () => {
       lastFetchedAt: Temporal.Now.instant(),
       profileId: profile.id,
       type: ActivityPubActorType.PERSON,
-      uri: uri.href,
+      uri: aliceUri.href,
     });
-    return profile;
+    return profile.id;
   };
 });
 
-const context = () => ({}) as InboxContext<void>;
-
-const addActivity = (target: URL) =>
-  new Add({
-    actor: actorUri,
-    id: new URL(`/activities/add-${crypto.randomUUID()}`, actorUri),
-    object: noteUri,
-    target,
+// alice의 키로 서명한 요청을 프로덕션 federation의 /inbox에 보내는 함수를 만든다.
+const createSignedInboxPoster = async () => {
+  const keyPair = await generateCryptoKeyPair('RSASSA-PKCS1-v1_5');
+  const key = new CryptographicKey({
+    id: aliceKeyUri,
+    owner: aliceUri,
+    publicKey: keyPair.publicKey,
+  });
+  const actor = new Person({ id: aliceUri, publicKey: key });
+  const documents = new Map<string, unknown>([
+    [aliceUri.href, await actor.toJsonLd({ format: 'expand' })],
+    [aliceKeyUri.href, await key.toJsonLd({ format: 'expand' })],
+  ]);
+  const documentLoader: DocumentLoader = async (url) => {
+    const document = documents.get(url);
+    if (!document) {
+      throw new Error(`Unexpected document URL: ${url}`);
+    }
+    return { contextUrl: null, document, documentUrl: url };
+  };
+  const federation = createKosmoFederation({
+    authenticatedDocumentLoaderFactory: () => documentLoader,
+    contextLoaderFactory: () => getDocumentLoader(),
+    documentLoaderFactory: () => documentLoader,
   });
 
-const removeActivity = (target: URL) =>
-  new Remove({
-    actor: actorUri,
-    id: new URL(`/activities/remove-${crypto.randomUUID()}`, actorUri),
-    object: noteUri,
-    target,
-  });
+  return async (activity: unknown) => {
+    const request = await signRequest(
+      new Request(new URL('/inbox', publicOrigin), {
+        body: JSON.stringify(activity),
+        headers: { 'content-type': 'application/activity+json' },
+        method: 'POST',
+      }),
+      keyPair.privateKey,
+      aliceKeyUri,
+    );
+    const response = await federation.fetch(request, { contextData: undefined });
+    return response.status;
+  };
+};
+
+const activity = (type: 'Add' | 'Remove', target: string) => ({
+  '@context': activityStreamsContext,
+  actor: aliceUri.href,
+  id: `https://remote.example/activities/${type.toLowerCase()}-${crypto.randomUUID()}`,
+  object: noteUri,
+  target,
+  type,
+});
