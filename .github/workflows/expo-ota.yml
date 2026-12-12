@@ -112,6 +112,8 @@ jobs:
           retention-days: 90
 
       - name: Upload source maps to Sentry
+        id: sourcemaps
+        continue-on-error: true
         working-directory: apps/app
         shell: bash
         env:
@@ -138,3 +140,7 @@ jobs:
           test -s "${EXPORT_DIRECTORY}/${bundle_path}.map"
           bundle_directory="$(dirname "${EXPORT_DIRECTORY}/${bundle_path}")"
           pnpm dlx @sentry/expo-upload-sourcemaps@8.24.0 "${bundle_directory}"
+
+      - name: Warn when source map upload failed
+        if: steps.sourcemaps.outcome == 'failure'
+        run: echo "::warning title=Sentry source map upload failed::이 release(${{ inputs.source_sha }})의 스택트레이스가 minified 상태로 보일 수 있습니다. 배포는 계속 진행합니다."
