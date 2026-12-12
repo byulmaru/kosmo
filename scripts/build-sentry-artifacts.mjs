@@ -81,7 +81,6 @@ if (missingUploadConfiguration.length > 0 && uploadRequired) {
 
 if (missingUploadConfiguration.length === 0) {
   const uploadEnvironment = { ...process.env, SENTRY_AUTH_TOKEN: authToken };
-  // Sentry 서버의 일시 장애(예: HTTP 499)로 이미지 빌드가 막히지 않도록 업로드 실패만 경고로 남긴다.
   try {
     run(
       sentryCli,
