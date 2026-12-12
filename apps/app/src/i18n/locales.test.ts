@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { describe, it } from 'node:test';
+import { describe, it, mock } from 'node:test';
 import vm from 'node:vm';
+import { createElement } from 'react';
+import { act, create } from 'react-test-renderer';
 import { isLocale, LOCALE_SWITCHING_ENABLED, matchLocale, resolveLocale } from './locales';
+import type { ReactTestRenderer } from 'react-test-renderer';
+import type { Locale } from './locales';
 
 describe('matchLocale', () => {
   it('matches by language and ignores region, script and case', () => {
@@ -49,7 +53,6 @@ describe('isLocale', () => {
 const html = readFileSync(new URL('../../public/index.html', import.meta.url), 'utf8');
 const bootstrapSource = /<script id="locale-bootstrap">([\s\S]*?)<\/script>/.exec(html)?.[1] ?? '';
 
-// 브라우저 대신 최소한의 전역만 주고 인라인 스크립트를 그대로 실행해, 첫 페인트 전에 정해지는 `lang`을 돌려준다.
 function runBootstrap({
   languages,
   source = bootstrapSource,
@@ -102,5 +105,34 @@ describe('locale switching gate', () => {
     assert.equal(runBootstrap({ languages: ['fr-FR'], source: on }), 'en');
     assert.equal(runBootstrap({ languages: ['en-US'], stored: 'ja', source: on }), 'ja');
     assert.equal(runBootstrap({ languages: ['ko-KR'], storageThrows: true, source: on }), 'ko');
+  });
+
+  it('ignores setLocale and skips reading storage while switching is off', async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const getItem = mock.fn(async () => 'en');
+    const setItem = mock.fn(async () => undefined);
+    mock.module('@react-native-async-storage/async-storage', {
+      exports: { default: { getItem, setItem } },
+    } as unknown as Parameters<typeof mock.module>[1]);
+    const { LocaleProvider, useLocale } = await import('./LocaleProvider');
+
+    let locale: Locale | undefined;
+    let setLocale: ((next: Locale) => void) | undefined;
+    const Probe = () => {
+      const value = useLocale();
+      locale = value.locale;
+      setLocale = value.setLocale;
+      return null;
+    };
+    let renderer: ReactTestRenderer | undefined;
+    act(() => {
+      renderer = create(createElement(LocaleProvider, null, createElement(Probe)));
+    });
+    act(() => setLocale?.('en'));
+
+    assert.equal(locale, 'ko');
+    assert.equal(getItem.mock.callCount(), 0);
+    assert.equal(setItem.mock.callCount(), 0);
+    act(() => renderer?.unmount());
   });
 });

@@ -2,7 +2,6 @@ import { Temporal } from 'temporal-polyfill';
 
 // 게시글 작성 시각 표시 helper. 컴포넌트마다 ad hoc으로 포맷하지 않고 여기서 정한다.
 
-// 앱 locale(ko/en/ja)을 Intl이 쓰는 BCP 47 태그로 옮긴다. 기본값 'ko'는 locale 도입 전의 출력을 그대로 유지한다.
 // 모르는 locale은 그대로 Intl에 넘겨 지역 태그(en-GB 등)도 받을 수 있게 한다.
 const dateTimeLocaleTags: Readonly<Record<string, string>> = {
   en: 'en-US',
@@ -14,7 +13,6 @@ export const toDateTimeLocaleTag = (locale: string) => dateTimeLocaleTags[locale
 
 const relativeTimeFormats = new Map<string, Intl.RelativeTimeFormat>();
 
-// 호출마다 formatter를 만들지 않도록 locale별로 캐시한다.
 const getRelativeTimeFormat = (locale: string) => {
   let format = relativeTimeFormats.get(locale);
   if (!format) {

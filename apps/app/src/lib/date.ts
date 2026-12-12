@@ -5,8 +5,6 @@ import {
 } from '@kosmo/core/datetime';
 import { Temporal } from 'temporal-polyfill';
 
-// locale 기본값 'ko'는 화면이 i18n으로 옮겨 가기 전의 출력을 유지한다.
-// 화면을 옮길 때 `useTranslation().i18n.language`를 넘긴다.
 export function formatTimelineTimestamp(
   value: string,
   now: Temporal.Instant = Temporal.Now.instant(),

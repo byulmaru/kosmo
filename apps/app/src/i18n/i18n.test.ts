@@ -26,7 +26,7 @@ type MessageNode = {
   children?: MessageNode[];
 };
 
-// intl-messageformat의 AST에서 변수 이름만 모은다. 6은 plural, 5는 select다.
+// 0(literal)과 7(#)은 변수 이름이 없어서 뺀다.
 const placeholderNames = (nodes: MessageNode[], names = new Set<string>()) => {
   for (const node of nodes) {
     if (node.type !== 0 && node.type !== 7 && node.value) {
