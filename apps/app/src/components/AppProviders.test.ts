@@ -246,6 +246,8 @@ mockModule(require.resolve('lucide-react-native'), {
 mockModule('react-native-safe-area-context', {
   useSafeAreaInsets: () => ({ bottom: 0, left: 0, right: 0, top: 0 }),
 });
+// expo-localization은 네이티브 모듈이라 Node에서 불러오지 못한다. 한국어 기기로 고정한다.
+mockModule('@/i18n/deviceLocales', { getDeviceLocaleTags: () => ['ko-KR'] });
 mockModule('@/observability/sentry', {
   captureHandledError: () => undefined,
 });

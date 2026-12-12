@@ -29,6 +29,33 @@
         document.querySelector('meta[name="theme-color"]').content = background;
       })();
     </script>
+    <script id="locale-bootstrap">
+      (() => {
+        // Mirror LocaleProvider's resolution (src/i18n/locales.ts) so the first paint has the right lang.
+        // Keep `enabled` equal to LOCALE_SWITCHING_ENABLED; a unit test checks it. While it is false the
+        // static lang="ko" stays because the screens are still Korean.
+        const enabled = false;
+        if (!enabled) {
+          return;
+        }
+        const supported = ['ko', 'en', 'ja'];
+        const match = (tag) => {
+          const language = String(tag).trim().toLowerCase().split(/[-_]/, 1)[0];
+          return supported.includes(language) ? language : undefined;
+        };
+        let stored;
+        try {
+          stored = localStorage.getItem('kosmo.locale');
+        } catch {
+          // Fall back to the browser languages.
+        }
+        const candidates = [
+          stored,
+          ...(navigator.languages?.length ? navigator.languages : [navigator.language]),
+        ];
+        document.documentElement.lang = candidates.map(match).find(Boolean) ?? 'en';
+      })();
+    </script>
     <script src="/channel.js"></script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="KOSMO" />

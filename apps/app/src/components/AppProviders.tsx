@@ -6,6 +6,7 @@ import { deleteSelectedProfile } from '@/auth/selectedProfileStorage';
 import { CoachmarkProvider } from '@/components/coachmark/CoachmarkProvider';
 import { FeatureFlagsProvider } from '@/components/FeatureFlagsContext';
 import { NativePushProvider } from '@/components/native-push/NativePushProvider';
+import { LocaleProvider } from '@/i18n/LocaleProvider';
 import { RelayActorProvider } from '@/relay/RelayActorProvider';
 import { SessionProvider, useSession } from '@/session/SessionProvider';
 import {
@@ -57,31 +58,33 @@ export function AppProviders({
   }, [resetSelectedProfilePending]);
 
   return (
-    <ThemePreferenceProvider onHydrated={onThemeReady}>
-      {resetSelectedProfilePending ? null : (
-        <NavigationThemeBoundary>
-          <ToastProvider>
-            <ThemeStorageErrorToast />
-            <GraphQLErrorBoundary>
-              <RelayActorProvider>
-                <SessionProvider>
-                  <AccountCoachmarkBoundary>
-                    <FeatureFlagsProvider>
-                      <AnalyticsSessionBridge />
-                      <NativePushProvider>
-                        <PostContentWarningRevealProvider>
-                          {children}
-                        </PostContentWarningRevealProvider>
-                      </NativePushProvider>
-                    </FeatureFlagsProvider>
-                  </AccountCoachmarkBoundary>
-                </SessionProvider>
-              </RelayActorProvider>
-            </GraphQLErrorBoundary>
-          </ToastProvider>
-        </NavigationThemeBoundary>
-      )}
-    </ThemePreferenceProvider>
+    <LocaleProvider>
+      <ThemePreferenceProvider onHydrated={onThemeReady}>
+        {resetSelectedProfilePending ? null : (
+          <NavigationThemeBoundary>
+            <ToastProvider>
+              <ThemeStorageErrorToast />
+              <GraphQLErrorBoundary>
+                <RelayActorProvider>
+                  <SessionProvider>
+                    <AccountCoachmarkBoundary>
+                      <FeatureFlagsProvider>
+                        <AnalyticsSessionBridge />
+                        <NativePushProvider>
+                          <PostContentWarningRevealProvider>
+                            {children}
+                          </PostContentWarningRevealProvider>
+                        </NativePushProvider>
+                      </FeatureFlagsProvider>
+                    </AccountCoachmarkBoundary>
+                  </SessionProvider>
+                </RelayActorProvider>
+              </GraphQLErrorBoundary>
+            </ToastProvider>
+          </NavigationThemeBoundary>
+        )}
+      </ThemePreferenceProvider>
+    </LocaleProvider>
   );
 }
 
