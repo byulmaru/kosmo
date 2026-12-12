@@ -11,7 +11,3 @@ export const themePreferenceOptions = [
 export function normalizeThemePreference(value: string | null | undefined): ThemePreference {
   return value === 'light' || value === 'dark' || value === 'system' ? value : 'system';
 }
-
-export function getThemePreferenceLabel(preference: ThemePreference): string {
-  return themePreferenceOptions.find((option) => option.value === preference)?.label ?? '시스템';
-}

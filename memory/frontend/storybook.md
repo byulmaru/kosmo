@@ -21,6 +21,7 @@ Read this entire file when adding or reviewing `apps/app` Storybook stories, Rel
 - 서로 다른 Production component를 하나의 `Catalog` title 아래 모으지 않는다. `Catalog` title은 아직 분리되지 않은 기존 대형 story의 임시 title이며 새 story에는 쓰지 않는다.
 - foundation token은 `KOSMO/Foundations/Tokens` 아래에서 종류별 story로 나눈다.
 - Theme은 Light·Dark story를 복제하지 않고 toolbar로 전환한다.
+- 문구 locale(ko, en, ja)도 story를 복제하지 않고 toolbar의 Locale로 전환한다. 번역된 화면은 `globals: { locale: 'en' }`처럼 locale을 고정한 story로 긴 문구 레이아웃을 확인한다. 기본값은 `ko`다.
 
 ## 재사용 UI story 표면
 

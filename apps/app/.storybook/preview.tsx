@@ -2,6 +2,7 @@ import './fonts.css';
 import './preview.css';
 
 import { Suspense } from 'react';
+import { I18nextProvider } from 'react-i18next';
 import { Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useArgs } from 'storybook/preview-api';
@@ -10,12 +11,14 @@ import { deleteSelectedProfile } from '@/auth/selectedProfileStorage';
 import { FeatureFlagsContext } from '@/components/FeatureFlagsContext';
 import { PostContentWarningRevealProvider } from '@/components/post/PostContentWarningRevealContext';
 import { ToastProvider } from '@/components/ui/ToastProvider';
+import { createI18n, isLocale, SOURCE_LOCALE, SUPPORTED_LOCALES } from '@/i18n';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 import { RouterMockProvider } from './mocks/expo-router';
 import { RelayStoryProvider } from './mocks/react-relay';
 import { StoryArgsUpdaterContext } from './StoryArgsUpdater';
 import type { Preview } from '@storybook/react-vite';
 import type { PropsWithChildren } from 'react';
+import type { Locale } from '@/i18n';
 
 // Storybook does not load the BFF channel script.
 Object.assign(globalThis, { __KOSMO_CHANNEL__: 'dev' });
@@ -24,6 +27,18 @@ sb.mock(import('../src/analytics/client.web.ts'), { spy: true });
 sb.mock(import('../src/auth/webLogin.ts'), { spy: true });
 sb.mock(import('../src/buildVersion.ts'), { spy: true });
 sb.mock(import('../src/observability/sentry.web.ts'), { spy: true });
+
+// locale마다 instance를 하나만 만들어 story가 다시 그려져도 번역 상태를 재사용한다.
+// 전역 instance를 바꾸면 이미 마운트된 story가 렌더 중에 갱신되므로 Provider로 주입한다.
+const i18nByLocale = new Map<Locale, ReturnType<typeof createI18n>>();
+const getI18n = (locale: Locale) => {
+  let instance = i18nByLocale.get(locale);
+  if (!instance) {
+    instance = createI18n(locale);
+    i18nByLocale.set(locale, instance);
+  }
+  return instance;
+};
 
 const preview: Preview = {
   beforeEach: deleteSelectedProfile,
@@ -41,58 +56,69 @@ const preview: Preview = {
 
       const theme = context.globals.theme === 'dark' ? 'dark' : 'light';
       const reduceMotion = context.globals.reduceMotion === true;
+      const locale = isLocale(context.globals.locale) ? context.globals.locale : SOURCE_LOCALE;
 
       return (
         <StoryArgsUpdaterContext.Provider value={updateArgs}>
-          <SafeAreaProvider>
-            <ThemeProvider mode={theme} reduceMotion={reduceMotion}>
-              <ToastProvider>
-                <PostContentWarningRevealProvider>
-                  <RelayStoryProvider
-                    actorBoundary={relay.actorBoundary}
-                    mutationError={relay.mutationError}
-                    mutationGraphQLErrors={relay.mutationGraphQLErrors}
-                    mutationLoading={relay.mutationLoading}
-                    mutationRequestObserver={relay.mutationRequestObserver}
-                    mutationResponse={relay.mutationResponse}
-                    paginationError={relay.paginationError}
-                    paginationLoading={relay.paginationLoading}
-                    paginationRequestObserver={relay.paginationRequestObserver}
-                    paginationResponse={relay.paginationResponse}
-                    paginationResponses={relay.paginationResponses}
-                    operationResponses={relay.operationResponses}
-                    queryData={relay.data}
-                    queryRequestObserver={relay.queryRequestObserver}
-                  >
-                    <RouterMockProvider
-                      onNavigate={router.onNavigate}
-                      params={router.params}
-                      pathname={router.pathname}
-                      segments={router.segments}
-                      slotLabel={router.slotLabel}
+          <I18nextProvider i18n={getI18n(locale)}>
+            <SafeAreaProvider>
+              <ThemeProvider mode={theme} reduceMotion={reduceMotion}>
+                <ToastProvider>
+                  <PostContentWarningRevealProvider>
+                    <RelayStoryProvider
+                      actorBoundary={relay.actorBoundary}
+                      mutationError={relay.mutationError}
+                      mutationGraphQLErrors={relay.mutationGraphQLErrors}
+                      mutationLoading={relay.mutationLoading}
+                      mutationRequestObserver={relay.mutationRequestObserver}
+                      mutationResponse={relay.mutationResponse}
+                      paginationError={relay.paginationError}
+                      paginationLoading={relay.paginationLoading}
+                      paginationRequestObserver={relay.paginationRequestObserver}
+                      paginationResponse={relay.paginationResponse}
+                      paginationResponses={relay.paginationResponses}
+                      operationResponses={relay.operationResponses}
+                      queryData={relay.data}
+                      queryRequestObserver={relay.queryRequestObserver}
                     >
-                      <Suspense
-                        fallback={
-                          <View style={{ padding: 24 }}>
-                            <Text>스토리를 불러오는 중입니다.</Text>
-                          </View>
-                        }
+                      <RouterMockProvider
+                        onNavigate={router.onNavigate}
+                        params={router.params}
+                        pathname={router.pathname}
+                        segments={router.segments}
+                        slotLabel={router.slotLabel}
                       >
-                        <ThemedStory>
-                          <Story />
-                        </ThemedStory>
-                      </Suspense>
-                    </RouterMockProvider>
-                  </RelayStoryProvider>
-                </PostContentWarningRevealProvider>
-              </ToastProvider>
-            </ThemeProvider>
-          </SafeAreaProvider>
+                        <Suspense
+                          fallback={
+                            <View style={{ padding: 24 }}>
+                              <Text>스토리를 불러오는 중입니다.</Text>
+                            </View>
+                          }
+                        >
+                          <ThemedStory>
+                            <Story />
+                          </ThemedStory>
+                        </Suspense>
+                      </RouterMockProvider>
+                    </RelayStoryProvider>
+                  </PostContentWarningRevealProvider>
+                </ToastProvider>
+              </ThemeProvider>
+            </SafeAreaProvider>
+          </I18nextProvider>
         </StoryArgsUpdaterContext.Provider>
       );
     },
   ],
   globalTypes: {
+    locale: {
+      description: '화면 문구의 locale을 선택합니다. 기본값은 원문인 ko입니다.',
+      name: 'Locale',
+      toolbar: {
+        icon: 'globe',
+        items: SUPPORTED_LOCALES.map((value) => ({ title: value, value })),
+      },
+    },
     reduceMotion: {
       description: 'OS reduced-motion 상태를 시뮬레이션합니다.',
       name: 'Reduced motion',
@@ -116,7 +142,12 @@ const preview: Preview = {
       },
     },
   },
-  initialGlobals: { backgrounds: { value: 'kosmoLight' }, reduceMotion: false, theme: 'light' },
+  initialGlobals: {
+    backgrounds: { value: 'kosmoLight' },
+    locale: SOURCE_LOCALE,
+    reduceMotion: false,
+    theme: 'light',
+  },
   parameters: {
     a11y: {
       // Preserve the existing Svelte/Figma #777 secondary-text token in this migration.

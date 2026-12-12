@@ -560,3 +560,9 @@ Checkbox와 SegmentedControl은 실제 Settings route나 저장 정책에 연결
 - 아직 승인되지 않은 설정 category·placeholder
 - 미래 category 전체를 위한 범용 registry나 현재 승인되지 않은 destination route
 - settings 밖 기존 route의 전역 shell·오른쪽 레일 동작 변경
+
+## 문구와 locale
+
+설정 목록(`SettingsNavigationList`)의 문구와 접근성 label은 `settings` namespace의 i18n 키이며 ko, en, ja를 제공한다.
+위에서 명시한 한국어 label(`프로필`, `일반`, `뮤트 및 차단` 등)은 `ko` 원문이고, 같은 키의 en, ja 문구가 같은 IA를 따른다. 다른 설정
+detail 화면은 아직 한국어 리터럴이며 이관 상태는 [`docs/i18n/README.md`](../i18n/README.md)가 관리한다.
