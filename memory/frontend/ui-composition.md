@@ -32,6 +32,7 @@ UI contract enforcement의 consumer와 feature PR의 경계, legacy migration �
 ## UI And Copy
 
 - 프로필 표시 문자열은 `Profile.relativeHandle`을 사용하고 `Profile.handle`은 lookup, validation, route parameter 정규화에만 사용한다.
+- 사용자에게 보이는 문구와 접근성 label은 i18n 키로 만든다. 키 규칙과 이관 절차는 [Frontend: i18n](./i18n.md)을 따른다. 한국어 문구를 컴포넌트에 새로 직접 쓰지 않는다.
 - backend error `message`를 그대로 노출할지 error code로 분기할지는 공용 정책에서 결정한다. 정책이 없으면 안전한 한국어 fallback을 우선한다.
 - Figma와 canonical design 수치가 theme token과 다르면 같은 변경에서 정렬한다. OpenSpec session harness의
   임시 수치는 추가 디자인 계약이 아니며, 그것만을 이유로 UI를 확장하지 않는다. 긴 문자열, 빈 값, RTL/줄바꿈처럼
