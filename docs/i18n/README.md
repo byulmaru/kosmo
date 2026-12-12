@@ -41,6 +41,12 @@ en과 ja는 LLM이 만든 초안을 파일로 커밋한다. 번역 서비스를 
 고친다. 네이티브는 locale에 맞는 `Intl` polyfill 데이터를 `LocaleProvider`가 불러온다(`apps/app/intl.ts`의
 `loadIntlLocale`).
 
+**전환 게이트.** 화면 문구 이관(phase 1)이 끝나기 전에는 `apps/app/src/i18n/locales.ts`의 `LOCALE_SWITCHING_ENABLED`가
+`false`이고, 저장값과 기기 설정을 무시하고 항상 `ko`다(`<html lang>`도 `ko`). 일부 화면만 번역된 채 en, ja로 바꾸면
+한국어 화면의 `lang`이 어긋나기 때문이다. 이관이 끝나는 PR에서 이 값을 `true`로 바꾸고 `public/index.html`의
+`locale-bootstrap`의 `enabled`도 같은 값으로 맞춘다(`locales.test.ts`가 둘이 같은지 검사한다). 게이트가 꺼진 동안
+번역은 Storybook(toolbar Locale)과 `i18n.changeLanguage`를 쓰는 테스트에서만 확인한다.
+
 ## 날짜와 숫자
 
 `@kosmo/core/datetime`과 `apps/app/src/lib/date.ts`의 함수는 마지막 인자로 locale(`'ko' | 'en' | 'ja'`)을 받는다.
