@@ -14,7 +14,9 @@ ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME/bin:$PATH
 
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends ca-certificates curl libatomic1 libzstd1 \
+  && apt-get install -y --no-install-recommends ca-certificates curl libatomic1 libc-bin libc6 libzstd1 \
+  && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libc6)" ge "2.41-12+deb13u6" \
+  && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libc-bin)" ge "2.41-12+deb13u6" \
   && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libzstd1)" ge "1.5.7+dfsg-1+deb13u1" \
   && rm -rf /var/lib/apt/lists/*
 
@@ -94,9 +96,9 @@ RUN --mount=type=cache,id=kosmo-pnpm-store,target=/var/cache/pnpm/store \
 
 FROM runtime-deps AS runtime
 
-# npm is supplied by the Node base image but is unused by runtime entrypoints.
-RUN rm -rf /usr/local/lib/node_modules/npm \
-  && rm -f /usr/local/bin/npm /usr/local/bin/npx
+# Runtime entrypoints use node directly; package managers are only needed during the build.
+RUN rm -rf /usr/local/lib/node_modules/npm /opt/pnpm \
+  && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/pnpm
 
 COPY --chown=app:app tsconfig.json ./
 COPY --chown=app:app apps/api ./apps/api
