@@ -1,0 +1,83 @@
+{
+  "navigation": {
+    "label": "設定一覧",
+    "group": {
+      "profile": "プロフィール",
+      "app": "アプリ",
+      "account": "アカウント"
+    },
+    "profilePicker": {
+      "select": "プロフィールを選択",
+      "switchFrom": "{name}、別のプロフィールを選択"
+    },
+    "item": {
+      "general": {
+        "label": "一般",
+        "a11yLabel": "一般設定を開く"
+      },
+      "muteAndBlock": {
+        "label": "ミュートとブロック",
+        "a11yLabel": "ミュートとブロックの設定を開く"
+      },
+      "profileMigration": {
+        "label": "他のサービスから移行",
+        "a11yLabel": "他のサービスから移行する設定を開く"
+      },
+      "smartFilter": {
+        "label": "スマートフィルター",
+        "a11yLabel": "スマートフィルターの設定を開く"
+      },
+      "theme": {
+        "label": "画面",
+        "a11yLabel": "画面設定を開く、{current}"
+      },
+      "byulmaruId": {
+        "label": "Byulmaru ID",
+        "a11yLabel": "Byulmaru IDのアカウント設定(外部サービス)へ移動"
+      },
+      "accountDeletion": {
+        "label": "KOSMOを退会",
+        "a11yLabel": "KOSMOの退会設定を開く"
+      },
+      "info": {
+        "label": "情報",
+        "a11yLabel": "情報の設定を開く"
+      }
+    },
+    "themePreference": {
+      "system": "システム",
+      "light": "ライト",
+      "dark": "ダーク"
+    }
+  },
+  "notification": {
+    "pending": {
+      "a11yLabel": "通知を設定中"
+    },
+    "native": {
+      "title": "通知設定",
+      "description": "端末の通知設定でプッシュ通知を管理できます。",
+      "openSettingsFailed": "端末の通知設定を開けませんでした。しばらくしてからもう一度お試しください。",
+      "requestFailed": "通知の許可をリクエストできませんでした。しばらくしてからもう一度お試しください。",
+      "a11yLabel": "OSの通知設定を開く"
+    },
+    "web": {
+      "installationRequired": "ホーム画面に追加したアプリで通知をオンにしてください。",
+      "unsupported": "このブラウザは通知に対応していません。",
+      "unavailable": "通知を利用できません。",
+      "blocked": {
+        "label": "通知がブロックされています。",
+        "description": "ブラウザの設定で通知を許可してください。"
+      },
+      "requestFailed": "ブラウザ通知の許可をリクエストできませんでした。しばらくしてからもう一度お試しください。",
+      "reconnect": {
+        "title": "通知を再接続",
+        "a11yLabel": "ブラウザ通知を再接続"
+      },
+      "enable": {
+        "title": "通知をオンにする",
+        "a11yLabel": "ブラウザ通知をオンにする"
+      }
+    }
+  }
+}

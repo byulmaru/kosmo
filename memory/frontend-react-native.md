@@ -9,3 +9,4 @@ Read the entire applicable topic file.
 - [UI composition and styles](frontend/ui-composition.md)
 - [UI contract enforcement](frontend/ui-contract-enforcement.md)
 - [Storybook](frontend/storybook.md)
+- [i18n](frontend/i18n.md)

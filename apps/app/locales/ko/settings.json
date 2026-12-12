@@ -1,0 +1,83 @@
+{
+  "navigation": {
+    "label": "설정 목록",
+    "group": {
+      "profile": "프로필",
+      "app": "앱",
+      "account": "계정"
+    },
+    "profilePicker": {
+      "select": "Profile 선택하기",
+      "switchFrom": "{name} 다른 Profile 선택"
+    },
+    "item": {
+      "general": {
+        "label": "일반",
+        "a11yLabel": "일반 설정 열기"
+      },
+      "muteAndBlock": {
+        "label": "뮤트 및 차단",
+        "a11yLabel": "뮤트 및 차단 설정 열기"
+      },
+      "profileMigration": {
+        "label": "다른 서비스에서 이전",
+        "a11yLabel": "다른 서비스에서 이전 설정 열기"
+      },
+      "smartFilter": {
+        "label": "스마트 필터",
+        "a11yLabel": "스마트 필터 설정 열기"
+      },
+      "theme": {
+        "label": "화면",
+        "a11yLabel": "화면 설정 열기, {current}"
+      },
+      "byulmaruId": {
+        "label": "별마루 ID",
+        "a11yLabel": "별마루 ID 계정 설정 외부 서비스로 이동"
+      },
+      "accountDeletion": {
+        "label": "코스모 탈퇴",
+        "a11yLabel": "코스모 탈퇴 설정 열기"
+      },
+      "info": {
+        "label": "정보",
+        "a11yLabel": "정보 설정 열기"
+      }
+    },
+    "themePreference": {
+      "system": "시스템",
+      "light": "라이트",
+      "dark": "다크"
+    }
+  },
+  "notification": {
+    "pending": {
+      "a11yLabel": "알림 설정 중"
+    },
+    "native": {
+      "title": "알림 설정",
+      "description": "기기의 알림 설정에서 Push 알림을 관리할 수 있어요.",
+      "openSettingsFailed": "기기의 알림 설정을 열지 못했어요. 잠시 후 다시 시도해 주세요.",
+      "requestFailed": "알림 권한을 요청하지 못했어요. 잠시 후 다시 시도해 주세요.",
+      "a11yLabel": "OS 알림 설정 열기"
+    },
+    "web": {
+      "installationRequired": "홈 화면에 추가한 앱에서 알림을 켜세요.",
+      "unsupported": "이 브라우저는 알림을 지원하지 않아요.",
+      "unavailable": "알림을 사용할 수 없어요.",
+      "blocked": {
+        "label": "알림이 차단됐어요.",
+        "description": "브라우저 설정에서 알림을 허용해 주세요."
+      },
+      "requestFailed": "브라우저 알림 권한을 요청하지 못했어요. 잠시 후 다시 시도해 주세요.",
+      "reconnect": {
+        "title": "알림 다시 연결",
+        "a11yLabel": "브라우저 알림 다시 연결"
+      },
+      "enable": {
+        "title": "알림 켜기",
+        "a11yLabel": "브라우저 알림 켜기"
+      }
+    }
+  }
+}

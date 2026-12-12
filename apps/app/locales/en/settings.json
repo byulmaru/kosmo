@@ -1,0 +1,83 @@
+{
+  "navigation": {
+    "label": "Settings",
+    "group": {
+      "profile": "Profile",
+      "app": "App",
+      "account": "Account"
+    },
+    "profilePicker": {
+      "select": "Select a profile",
+      "switchFrom": "{name}, switch to another profile"
+    },
+    "item": {
+      "general": {
+        "label": "General",
+        "a11yLabel": "Open general settings"
+      },
+      "muteAndBlock": {
+        "label": "Mutes and blocks",
+        "a11yLabel": "Open mute and block settings"
+      },
+      "profileMigration": {
+        "label": "Move from another service",
+        "a11yLabel": "Open settings for moving from another service"
+      },
+      "smartFilter": {
+        "label": "Smart filter",
+        "a11yLabel": "Open smart filter settings"
+      },
+      "theme": {
+        "label": "Appearance",
+        "a11yLabel": "Open appearance settings, {current}"
+      },
+      "byulmaruId": {
+        "label": "Byulmaru ID",
+        "a11yLabel": "Go to Byulmaru ID account settings (external site)"
+      },
+      "accountDeletion": {
+        "label": "Delete KOSMO account",
+        "a11yLabel": "Open KOSMO account deletion settings"
+      },
+      "info": {
+        "label": "About",
+        "a11yLabel": "Open about settings"
+      }
+    },
+    "themePreference": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    }
+  },
+  "notification": {
+    "pending": {
+      "a11yLabel": "Setting up notifications"
+    },
+    "native": {
+      "title": "Notification settings",
+      "description": "You can manage push notifications in your device's notification settings.",
+      "openSettingsFailed": "Couldn't open your device's notification settings. Please try again in a moment.",
+      "requestFailed": "Couldn't request notification permission. Please try again in a moment.",
+      "a11yLabel": "Open OS notification settings"
+    },
+    "web": {
+      "installationRequired": "Turn on notifications from the app you added to your home screen.",
+      "unsupported": "This browser doesn't support notifications.",
+      "unavailable": "Notifications are unavailable.",
+      "blocked": {
+        "label": "Notifications are blocked.",
+        "description": "Allow notifications in your browser settings."
+      },
+      "requestFailed": "Couldn't request browser notification permission. Please try again in a moment.",
+      "reconnect": {
+        "title": "Reconnect notifications",
+        "a11yLabel": "Reconnect browser notifications"
+      },
+      "enable": {
+        "title": "Turn on notifications",
+        "a11yLabel": "Turn on browser notifications"
+      }
+    }
+  }
+}
