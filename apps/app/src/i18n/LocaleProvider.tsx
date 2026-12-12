@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import { getDeviceLocaleTags } from './deviceLocales';
 import { i18n } from './index';
 import { loadIntlLocaleData } from './intlLocale';
-import { resolveLocale } from './locales';
+import { LOCALE_SWITCHING_ENABLED, resolveLocale, SOURCE_LOCALE } from './locales';
 import { readStoredLocale, writeStoredLocale } from './storage';
 import type { PropsWithChildren } from 'react';
 import type { Locale } from './locales';
@@ -14,6 +14,13 @@ type LocaleContextValue = Readonly<{
 }>;
 
 const LocaleContext = createContext<LocaleContextValue | null>(null);
+
+// 전환이 꺼져 있으면 저장값과 기기 설정을 모두 무시하고 원문 locale을 쓴다.
+function pickLocale(stored: Locale | null): Locale {
+  return LOCALE_SWITCHING_ENABLED
+    ? resolveLocale({ account: stored, device: getDeviceLocaleTags() })
+    : SOURCE_LOCALE;
+}
 
 function applyLocale(locale: Locale) {
   loadIntlLocaleData(locale);
@@ -27,7 +34,7 @@ export function LocaleProvider({ children }: PropsWithChildren) {
   // 기기 locale은 동기로 알 수 있으므로 첫 렌더부터 올바른 언어로 그린다.
   // 저장된 locale(계정 설정)은 비동기로 읽어 다르면 그때 바꾼다.
   const [locale, setLocaleState] = useState<Locale>(() => {
-    const initial = resolveLocale({ device: getDeviceLocaleTags() });
+    const initial = pickLocale(null);
     applyLocale(initial);
     return initial;
   });
@@ -40,8 +47,9 @@ export function LocaleProvider({ children }: PropsWithChildren) {
         if (!active || stored === null) {
           return;
         }
-        applyLocale(stored);
-        setLocaleState(stored);
+        const next = pickLocale(stored);
+        applyLocale(next);
+        setLocaleState(next);
       });
 
     return () => {

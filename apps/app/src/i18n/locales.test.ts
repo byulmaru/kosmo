@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { isLocale, matchLocale, resolveLocale } from './locales';
+import { isLocale, LOCALE_SWITCHING_ENABLED, matchLocale, resolveLocale } from './locales';
 
 describe('matchLocale', () => {
   it('matches by language and ignores region, script and case', () => {
@@ -41,5 +42,14 @@ describe('isLocale', () => {
     assert.equal(isLocale('ko'), true);
     assert.equal(isLocale('ko-KR'), false);
     assert.equal(isLocale(null), false);
+  });
+});
+
+describe('locale switching gate', () => {
+  it('keeps locale-bootstrap in sync with LOCALE_SWITCHING_ENABLED', () => {
+    const html = readFileSync(new URL('../../public/index.html', import.meta.url), 'utf8');
+    const enabled = /const enabled = (true|false);/.exec(html)?.[1];
+
+    assert.equal(enabled, String(LOCALE_SWITCHING_ENABLED));
   });
 });

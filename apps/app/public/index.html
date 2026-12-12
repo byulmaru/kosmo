@@ -32,6 +32,12 @@
     <script id="locale-bootstrap">
       (() => {
         // Mirror LocaleProvider's resolution (src/i18n/locales.ts) so the first paint has the right lang.
+        // Keep `enabled` equal to LOCALE_SWITCHING_ENABLED; a unit test checks it. While it is false the
+        // static lang="ko" stays because the screens are still Korean.
+        const enabled = false;
+        if (!enabled) {
+          return;
+        }
         const supported = ['ko', 'en', 'ja'];
         const match = (tag) => {
           const language = String(tag).trim().toLowerCase().split(/[-_]/, 1)[0];
