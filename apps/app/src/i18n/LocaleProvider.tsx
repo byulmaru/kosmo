@@ -24,19 +24,24 @@ function applyLocale(locale: Locale) {
 }
 
 export function LocaleProvider({ children }: PropsWithChildren) {
-  const [locale, setLocaleState] = useState<Locale | null>(null);
+  // 기기 locale은 동기로 알 수 있으므로 첫 렌더부터 올바른 언어로 그린다.
+  // 저장된 locale(계정 설정)은 비동기로 읽어 다르면 그때 바꾼다.
+  const [locale, setLocaleState] = useState<Locale>(() => {
+    const initial = resolveLocale({ device: getDeviceLocaleTags() });
+    applyLocale(initial);
+    return initial;
+  });
 
   useEffect(() => {
     let active = true;
     void readStoredLocale()
       .catch(() => null)
       .then((stored) => {
-        if (!active) {
+        if (!active || stored === null) {
           return;
         }
-        const next = resolveLocale({ account: stored, device: getDeviceLocaleTags() });
-        applyLocale(next);
-        setLocaleState(next);
+        applyLocale(stored);
+        setLocaleState(stored);
       });
 
     return () => {
@@ -49,11 +54,6 @@ export function LocaleProvider({ children }: PropsWithChildren) {
     setLocaleState(next);
     void writeStoredLocale(next).catch(() => undefined);
   }, []);
-
-  // 번역이 준비되기 전에 원문 locale로 한 번 그리지 않도록 첫 locale이 정해질 때까지 비워 둔다.
-  if (locale === null) {
-    return null;
-  }
 
   return <LocaleContext.Provider value={{ locale, setLocale }}>{children}</LocaleContext.Provider>;
 }
