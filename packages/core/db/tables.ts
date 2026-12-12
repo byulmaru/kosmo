@@ -84,6 +84,7 @@ export const ActivityPubActors = pgTable(
     followersUri: text('followers_uri'),
     followingUri: text('following_uri'),
     sharedInboxUri: text('shared_inbox_uri'),
+    featuredUri: text('featured_uri'),
     lastFetchedAt: datetime('last_fetched_at'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

@@ -525,7 +525,9 @@ const persistRemoteProfileActor = async (
     }
     throw error;
   }
+  const featuredUri = actor.featuredId?.href ?? null;
   const endpoints = {
+    featuredUri,
     followersUri: actor.followersId?.href ?? null,
     followingUri: actor.followingId?.href ?? null,
     inboxUri: actor.inboxId?.href ?? null,
@@ -533,7 +535,6 @@ const persistRemoteProfileActor = async (
     sharedInboxUri: actor.endpoints?.sharedInbox?.href ?? null,
   };
   const actorUri = actorId.href;
-  const featuredUri = actor.featuredId?.href ?? null;
   const actorType = toActorType(actor);
   const canonicalActorHostname = actorId.hostname.toLowerCase().replace(/\.$/, '');
   const canonicalRemoteInstance = await ensureRemoteInstance(

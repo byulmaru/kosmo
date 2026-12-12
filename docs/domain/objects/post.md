@@ -550,7 +550,7 @@ ActivityPub audience는 Post Visibility에서 다음과 같이 투영한다.
   요구하지 않는다. 전달 수단은 이 계약에서 고정하지 않으며, 전달 실패가 이미 확정된 Local 고정 상태를 되돌리지는 않는다.
 - Remote Featured collection은 원격 ActivityPub Profile이 광고한 collection을 페이지를 차례로 따라가며 동기화한다. 각 Note가 지정한 canonical
   작성자는 해당 collection을 광고한 원격 Profile의 canonical ActivityPub URI와 일치해야 하며, audience는 기존 Note 검증을 통과해야
-  한다. Public/Unlisted는 공개 조회를 지원하고, Followers Only Note는 원격 서버가 요구하는 인증으로 가져온다. 검증된 inbound Add/Remove는 발신 Actor와 같은 origin의 target collection에 대해 이 동기화를 시작한다.
+  한다. Public/Unlisted는 공개 조회를 지원하고, Followers Only Note는 원격 서버가 요구하는 인증으로 가져온다. 검증된 inbound Add/Remove는 target이 저장된 광고 Featured collection URI와 정확히 일치할 때만 같은 Featured sync를 시작한다. 광고 URI가 아직 저장되지 않은 Remote Profile의 Add/Remove는 다음 refresh까지 무시한다.
   Note 수신·저장은 Kosmo의 현재 Local Follow를 요구하지 않으며, 저장된 Post의 viewer 조회는 기존 Post Visibility와 Post
   Eligibility를 따른다. 다음 페이지 순환을 검출하고 구현이 정한 페이지·항목·크기 한도를 적용한다. 전체 순서 목록을
   가져와 검증한 성공 결과만 원자적으로 교체한다. 가져오기에 실패하면 새 목록을 쓰지 않으며 빈 collection의 근거가 아니다.

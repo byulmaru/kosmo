@@ -26,6 +26,7 @@ const aliceUri = new URL('https://remote.example/users/alice');
 const aliceKeyUri = new URL('#main-key', aliceUri);
 const featuredUri = 'https://remote.example/users/alice/collections/featured';
 const otherOriginFeaturedUri = 'https://other.example/users/alice/collections/featured';
+const sameOriginOtherFeaturedUri = 'https://remote.example/users/alice/collections/unrelated';
 const noteUri = 'https://remote.example/notes/1';
 const activityStreamsContext = 'https://www.w3.org/ns/activitystreams';
 const inboxCategory = ['fedify', 'federation', 'inbox'];
@@ -165,6 +166,50 @@ describe('inbound featured Add/Remove', () => {
     assert.deepEqual(starts, []);
   });
 
+  test('does not start a sync when the target is another collection of the same origin', async (t) => {
+    await createStoredRemoteActor();
+    const starts = mockWorkflowStarts(t);
+
+    assert.equal(await post(activity('Add', sameOriginOtherFeaturedUri)), 202);
+
+    assert.deepEqual(starts, []);
+    assert.equal(unsupportedActivityLogCount(), 0);
+  });
+
+  test('does not start a sync for an empty or non-http target', async (t) => {
+    await createStoredRemoteActor();
+    const starts = mockWorkflowStarts(t);
+
+    assert.equal(await post({ ...activity('Add', featuredUri), target: undefined }), 202);
+    assert.equal(await post(activity('Remove', 'urn:example:featured')), 202);
+
+    assert.deepEqual(starts, []);
+  });
+
+  test('does not start a sync when the stored actor has no advertised Featured URI', async (t) => {
+    await createStoredRemoteActor({ advertisedFeaturedUri: null });
+    const starts = mockWorkflowStarts(t);
+
+    assert.equal(await post(activity('Add', featuredUri)), 202);
+
+    assert.deepEqual(starts, []);
+  });
+
+  test('does not reactivate an UNRESPONSIVE instance for a target mismatch', async (t) => {
+    await createStoredRemoteActor({ instanceState: InstanceState.UNRESPONSIVE });
+    const starts = mockWorkflowStarts(t);
+
+    assert.equal(await post(activity('Add', sameOriginOtherFeaturedUri)), 202);
+
+    assert.deepEqual(starts, []);
+    const instance = await db
+      .select({ state: Instances.state })
+      .from(Instances)
+      .where(ne(Instances.id, localInstanceId))
+      .then(firstOrThrow);
+    assert.equal(instance.state, InstanceState.UNRESPONSIVE);
+  });
+
   // 실제 Temporal에 닿지 않도록 start를 실패시켜 호출된 Workflow와 인자만 기록한다.
   // startRemoteFeaturedSync는 실패를 로그로만 남기므로 요청 응답에는 영향이 없다.
   const mockWorkflowStarts = (t: TestContext) => {
@@ -189,9 +234,11 @@ describe('inbound featured Add/Remove', () => {
     ).length;
 
   const createStoredRemoteActor = async ({
+    advertisedFeaturedUri = featuredUri,
     instanceState = InstanceState.ACTIVE,
     profileState = ProfileState.ACTIVE,
   }: {
+    advertisedFeaturedUri?: string | null;
     instanceState?: InstanceState;
     profileState?: ProfileState;
   } = {}): Promise<string> => {
@@ -218,6 +265,7 @@ describe('inbound featured Add/Remove', () => {
       .returning()
       .then(firstOrThrow);
     await db.insert(ActivityPubActors).values({
+      featuredUri: advertisedFeaturedUri,
       lastFetchedAt: Temporal.Now.instant(),
       profileId: profile.id,
       type: ActivityPubActorType.PERSON,

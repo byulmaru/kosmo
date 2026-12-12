@@ -22,15 +22,13 @@ export const handleInboundFeaturedChange = async (
   const targetUri = activity.targetId;
   const activityType = activity instanceof Add ? 'Add' : 'Remove';
 
-  if (!isHttpUri(actorUri) || !isHttpUri(targetUri) || targetUri.origin !== actorUri.origin) {
+  if (!isHttpUri(actorUri)) {
     observeInbound({
       outcome: 'rejected',
       activityType,
-      actorOrigin: actorUri?.origin,
       handler: 'featured',
-      objectUri: targetUri?.href,
       phase: 'validation',
-      reasonCode: 'featured_target_origin_mismatch',
+      reasonCode: 'featured_target_mismatch',
     });
     return;
   }
@@ -53,6 +51,25 @@ export const handleInboundFeaturedChange = async (
     return;
   }
 
+  // 광고 URI가 저장되지 않았거나 target이 그것과 다르면 복구 전에 무시한다. 불일치 요청이 인스턴스 상태를 바꾸면 안 된다.
+  const advertisedFeaturedUri = stored.actor.featuredUri;
+  if (
+    advertisedFeaturedUri === null ||
+    !isHttpUri(targetUri) ||
+    targetUri.href !== advertisedFeaturedUri
+  ) {
+    observeInbound({
+      outcome: 'noop',
+      activityType,
+      actorOrigin: actorUri.origin,
+      handler: 'featured',
+      objectUri: isHttpUri(targetUri) ? targetUri.href : undefined,
+      phase: 'validation',
+      reasonCode: 'featured_target_mismatch',
+    });
+    return;
+  }
+
   // 서명 검증된 수신은 응답성 증거이고, worker의 featured 활동은 ACTIVE 인스턴스만 처리한다.
   if (stored.instance.state === InstanceState.UNRESPONSIVE) {
     await db
@@ -65,7 +82,7 @@ export const handleInboundFeaturedChange = async (
 
   await startRemoteFeaturedSync({
     actorUri: actorUri.href,
-    featuredUri: targetUri.href,
+    featuredUri: advertisedFeaturedUri,
     profileId: stored.profile.id,
   });
 };
