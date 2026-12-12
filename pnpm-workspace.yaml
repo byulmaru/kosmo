@@ -99,12 +99,14 @@ overrides:
   # 14.0.6 is outside both advisory ranges (Dependabot #210: >=9 <13.0.7, #211: >=13.0.5 <=14.0.5).
   # rimraf 5 (google-gax, gaxios) only imports glob/globSync, which glob 14 still exports.
   'glob@>=9.0.0 <14.0.6': ^14.0.6
-  # minimatch 11.0.8 is the only patched release for the >=7 <11.0.8 advisory range.
-  'minimatch@>=7.0.0 <11.0.8': ^11.0.8
+  # minimatch 11.0.10 is the only patched release for the >=11.0.6 <=11.0.9 advisory range; 11.0.8 fixed the earlier >=7 <11.0.8 one.
+  'minimatch@>=7.0.0 <11.0.10': ^11.0.10
   # Patched cross-spawn release for the Windows command/argument injection advisory.
   'cross-spawn@<7.1.0': ^7.1.0
   # faye-websocket reaches websocket-driver through this range; 0.8.2 is the patched release.
   'websocket-driver@<0.8.2': ^0.8.2
+  # css-what 8.1.0 is the first patched release (deeply nested selector stack exhaustion); react-native-svg's css-select@5.2.2 asks for ^6.1.0.
+  'css-what@<8.1.0': ^8.1.0
 patchedDependencies:
   '@react-native-firebase/app@26.4.0': patches/@react-native-firebase__app@26.4.0.patch
   expo-router@58.0.32: patches/expo-router@58.0.32.patch
