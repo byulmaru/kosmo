@@ -50,7 +50,7 @@ Current Content 교체는 원자적으로 함께 반영한다. Current Content�
 부분 변경이나 오래된 revision 덮어쓰기를 막는다. 처리 결과와 현재 값이 같으면 새 revision을 만들지 않는다.
 Post identity, Post 생성 시각, Author, Visibility와 그 밖의 관계는 바뀌지 않는다. 이 내부 재처리는 본문에서 Mention 대상을 다시
 계산하지 않으며 현재 Mentioned Profile 집합을 저장된 그대로 보존한다. 새 revision을 만들더라도 새 작성물 규칙을
-과거 내용에 소급 적용하지 않는다.
+과거 내용에 소급 적용하지 않는다. 재처리로 만든 revision은 수정 이력에서 같은 내용의 앞 revision과 접혀 나타나므로 별도의 수정 항목으로 보이지 않는다([ADR 0036](../decisions/0036-post-content-revision-history.md)).
 
 Remote Note 수신은 embedded typed ActivityPub `Hashtag`의 이름과 변환한 본문의 `#` token이 공통
 Hashtag 정규화 identity로 일치하는 occurrence만 Hashtag node와 관계로 저장한다. 본문 표기만으로는 연결하지 않으며,
@@ -215,7 +215,7 @@ handle snapshot만 저장한다. handle snapshot은 본문 해석 시점에 확�
   조건(Profile이 `ACTIVE`이고 소속 Instance가 `SUSPENDED`가 아님)을 사용하며, viewer별 Profile Domain Block 정책을
   이 관계에서 새로 조합하지 않는다. 본문 누름 동작과 부모 Post 이동은 유지하되, 활성
   Mention link를 누르면 본문 누름 동작과 부모 Post 이동이 함께 실행되지 않는다.
-  Post 접근과 현재 대상 집합은 Post의 현재 정책을 따르며 revision identity로 권한을 부여하지 않는다. 과거 revision 조회·복원 UI는 추가하지 않는다.
+  Post 접근과 현재 대상 집합은 Post의 현재 정책을 따르며 revision identity로 권한을 부여하지 않는다. 과거 revision 조회는 [ADR 0036](../decisions/0036-post-content-revision-history.md)에 따라 Post를 볼 수 있는 요청자에게만 제공하며, 복원 UI는 추가하지 않는다.
   구 reader 2.x 호환성 증거는 별도의 보류된 확인 조건으로 기록하고 Mention 전용 표시 완료를 막는 조건으로 사용하지 않는다.
 - Post Content의 Referenced Media 조회는 소유 Post의 조회 정책을 통과한 경로에서 실제 Media를 반환하며 Media 표시 값 조회
   권한을 함께 준다. Media의 URL, Media Type과 Alt Text는 이 권한이 있을 때 노출한다.
@@ -224,7 +224,7 @@ handle snapshot만 저장한다. handle snapshot은 본문 해석 시점에 확�
 - Referenced Media 목록은 non-null이며 빈 값이나 일부 목록으로 대체하지 않는다. 참조 Media가 없거나, Ready가
   아니거나, URL이 없으면 해당 Post Content 조회를 오류로 처리하고 그 Post의 content만 비운다. 목록 전체나 다른
   Post의 조회는 실패시키지 않으며, Post 자체의 조회 가능 여부는 이 규칙으로 바뀌지 않는다.
-- 과거 revision 조회와 복원 UI는 현재 범위에서 제공하지 않는다.
+- 과거 revision 조회는 [ADR 0036](../decisions/0036-post-content-revision-history.md)에서 정의하며 Post의 `contentRevisions` 연결 필드로 제공한다. 같은 내용으로 인접한 revision은 접고, 원격 revision의 시각은 수신 시각이다. 과거 revision으로 복원하는 UI는 현재 범위에서 제공하지 않는다.
 - Local ActivityPub Note 역참조는 현재 Post Content를 사용한다. Post Content 수정 후 `Update(Note)` 전달은 [ADR 0033](../decisions/0033-author-post-content-edit-update-note.md)를 따른다.
 
 ## Link Preview
@@ -272,5 +272,5 @@ Embed service가 반환한 metadata를 사용하며, iframe이나 embed 문서�
   inbound `Update(Note)`를 포함하지 않는다.
 - 기존 Media의 crop, filter 등 이미지 byte나 파생 표현을 편집하는 기능은 포함하지 않는다. 새 Post에 첨부할
   이미지의 선택적 AI 학습 방지 필터 처리는 새 Local Media 업로드에만 적용한다. 작성자 수정에서 새 이미지를 참조하는 규칙은 [ADR 0035](../decisions/0035-post-edit-new-media.md)를 따르며 필터를 적용하지 않는다.
-- revision 번호, 과거 revision 목록·복원과 Media 물리 삭제 정책은 후속 계약에서 정한다. 동시 수정은 [ADR 0033](../decisions/0033-author-post-content-edit-update-note.md)에 따라 나중에 저장한 수정이 현재 Post Content가 된다.
+- revision 번호, 과거 revision 복원과 Media 물리 삭제 정책은 후속 계약에서 정한다. 과거 revision 목록은 [ADR 0036](../decisions/0036-post-content-revision-history.md)에서 정의했다. 동시 수정은 [ADR 0033](../decisions/0033-author-post-content-edit-update-note.md)에 따라 나중에 저장한 수정이 현재 Post Content가 된다.
 - 기존 Post 수정 중 새 Media 첨부는 [ADR 0035](../decisions/0035-post-edit-new-media.md)에서 정의한다. Alt Text 수정은 현재 전달 범위에 포함하지 않는다.

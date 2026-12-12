@@ -25,7 +25,9 @@ import {
   parseNexusMediaUploadReference,
 } from '@kosmo/core/media-upload';
 import {
+  applyPostContentHashtags,
   canonicalizePostContentDocument,
+  findLocalPostContentHashtagCandidates,
   postContentDocumentFromText,
   postContentDocumentFromTextAndMedia,
 } from '@kosmo/core/post-content/server';
@@ -3088,7 +3090,342 @@ describe('Post Reply GraphQL 경계', () => {
 
     assertReplyDescendantIds(result, [first.id, second.id]);
   });
+
+  test('Post.contentRevisions는 PUBLIC Post의 revision을 최신순으로 익명 viewer에게 반환한다', async () => {
+    const author = await createAuthenticatedSession({ profileHandle: 'revision_public_author' });
+    const { post } = await createRevisionHistory(author.profile.id, {
+      documents: ['v1', 'v2', 'v3'].map((text) => postContentDocumentFromText(text)),
+    });
+
+    const result = await requestContentRevisions(post.id, { first: 10 });
+    assertNoGraphQLErrors(result);
+    assert.deepEqual(revisionBodyTexts(result), ['v3', 'v2', 'v1']);
+    assert.equal(result.data?.node?.contentRevisions.pageInfo.hasNextPage, false);
+  });
+
+  test('시각적으로 같은 hashtag 재처리 revision은 가장 이른 항목만 남기고 A에서 B를 거쳐 A로 돌아간 기록은 접지 않는다', async () => {
+    const author = await createAuthenticatedSession({ profileHandle: 'revision_fold_author' });
+    const plain = postContentDocumentFromText('Hello #Foo');
+    const hashtagged = applyPostContentHashtags(
+      plain,
+      findLocalPostContentHashtagCandidates(plain).map((candidate) => ({
+        ...candidate,
+        hashtagId: uuid(501),
+      })),
+    );
+    const { post, revisions } = await createRevisionHistory(author.profile.id, {
+      documents: [plain, hashtagged, postContentDocumentFromText('Hello #Foo edited')],
+    });
+
+    const folded = await requestContentRevisions(post.id, { first: 10 });
+    assertNoGraphQLErrors(folded);
+    assert.deepEqual(revisionIds(folded), [
+      encodeGlobalId('PostContent', revisions[2]!.id),
+      encodeGlobalId('PostContent', revisions[0]!.id),
+    ]);
+
+    const returned = await createRevisionHistory(author.profile.id, {
+      documents: ['A', 'B', 'A'].map((text) => postContentDocumentFromText(text)),
+    });
+    const returnedResult = await requestContentRevisions(returned.post.id, { first: 10 });
+    assertNoGraphQLErrors(returnedResult);
+    assert.deepEqual(revisionBodyTexts(returnedResult), ['A', 'B', 'A']);
+  });
+
+  test('FOLLOWERS, DIRECT, 차단, 삭제, 비팔로워 Post의 revision은 Post와 함께 숨긴다', async () => {
+    const author = await createAuthenticatedSession({ profileHandle: 'revision_denied_author' });
+    const stranger = await createAuthenticatedSession({
+      profileHandle: 'revision_denied_stranger',
+    });
+    const blockedViewer = await createAuthenticatedSession({
+      profileHandle: 'revision_denied_blocked',
+    });
+    const scenarios: Array<{
+      block?: boolean;
+      deleted?: boolean;
+      name: string;
+      token?: string;
+      visibility: PostVisibility;
+    }> = [
+      { name: '익명 FOLLOWERS', visibility: PostVisibility.FOLLOWERS },
+      { name: '비팔로워 FOLLOWERS', token: stranger.token, visibility: PostVisibility.FOLLOWERS },
+      { name: '익명 DIRECT', visibility: PostVisibility.DIRECT },
+      {
+        block: true,
+        name: '차단한 작성자의 PUBLIC',
+        token: blockedViewer.token,
+        visibility: PostVisibility.PUBLIC,
+      },
+      { deleted: true, name: '삭제된 PUBLIC', visibility: PostVisibility.PUBLIC },
+    ];
+
+    for (const scenario of scenarios) {
+      const { post, revisions } = await createRevisionHistory(author.profile.id, {
+        documents: ['old', 'current'].map((text) => postContentDocumentFromText(text)),
+        visibility: scenario.visibility,
+      });
+      if (scenario.block) {
+        await db.insert(ProfileBlocks).values({
+          ownerProfileId: author.profile.id,
+          targetProfileId: blockedViewer.profile.id,
+        });
+      }
+      if (scenario.deleted) {
+        await db.update(Posts).set({ state: PostState.DELETED }).where(eq(Posts.id, post.id));
+      }
+
+      const connection = await requestContentRevisions(post.id, { first: 10 }, scenario.token);
+      assert.equal(connection.data?.node, null, scenario.name);
+      for (const revision of revisions) {
+        const node = await requestRevisionNode(
+          encodeGlobalId('PostContent', revision.id),
+          scenario.token,
+        );
+        assert.equal(node.data?.node, null, `${scenario.name} 과거 revision`);
+      }
+    }
+  });
+
+  test('DIRECT 수신자는 현재 Content에서 Mention이 사라지면 과거 revision도 읽을 수 없다', async () => {
+    const author = await createAuthenticatedSession({ profileHandle: 'revision_direct_author' });
+    const recipient = await createAuthenticatedSession({
+      profileHandle: 'revision_direct_recipient',
+    });
+    const publicSource = await createContentfulPost(author.profile.id, {
+      bodyText: 'public source',
+    });
+    const recipientHandle = `@${recipient.profile.handle}`;
+    const bodyText = `private ${recipientHandle}`;
+    const recipientStart = bodyText.indexOf(recipientHandle);
+    const created = await requestCreatePost(
+      {
+        bodyText,
+        mentions: [
+          {
+            end: recipientStart + recipientHandle.length,
+            profileId: encodeGlobalId('Profile', recipient.profile.id),
+            start: recipientStart,
+          },
+        ],
+        repostSourceId: encodeGlobalId('Post', publicSource.id),
+        visibility: PostVisibility.DIRECT,
+      },
+      author.token,
+    );
+    assertNoGraphQLErrors(created);
+    const post = await storedPostByAuthor(author.profile.id, publicSource.id);
+
+    const beforeEdit = await requestContentRevisions(post.id, { first: 10 }, recipient.token);
+    assertNoGraphQLErrors(beforeEdit);
+    assert.deepEqual(revisionBodyTexts(beforeEdit), [bodyText]);
+
+    const edited = await requestEditPost(post.id, '멘션 없는 수정', author.token);
+    assertNoGraphQLErrors(edited);
+
+    const authorView = await requestContentRevisions(post.id, { first: 10 }, author.token);
+    assertNoGraphQLErrors(authorView);
+    assert.deepEqual(revisionBodyTexts(authorView), ['멘션 없는 수정', bodyText]);
+    const oldRevisionId = authorView.data?.node?.contentRevisions.edges[1]?.node?.id;
+    assert.ok(oldRevisionId);
+
+    const recipientView = await requestContentRevisions(post.id, { first: 10 }, recipient.token);
+    assert.equal(recipientView.data?.node, null);
+    const recipientOldNode = await requestRevisionNode(oldRevisionId, recipient.token);
+    assert.equal(recipientOldNode.data?.node, null);
+  });
+
+  test('revision이 없는 Repost는 Post는 유지하고 빈 connection을 반환한다', async () => {
+    const author = await createAuthenticatedSession({ profileHandle: 'revision_repost_author' });
+    const source = await createContentfulPost(author.profile.id, { bodyText: 'repost source' });
+    const repost = await db
+      .insert(Posts)
+      .values({
+        profileId: author.profile.id,
+        repostSourceId: source.id,
+        state: PostState.ACTIVE,
+        visibility: PostVisibility.PUBLIC,
+      })
+      .returning()
+      .then(firstOrThrow);
+
+    const result = await requestContentRevisions(repost.id, { first: 10 });
+    assertNoGraphQLErrors(result);
+    assert.equal(result.data?.node?.contentRevisions.edges.length, 0);
+    assert.equal(result.data?.node?.contentRevisions.pageInfo.hasNextPage, false);
+  });
+
+  test('Post.contentRevisions는 최신순 cursor 페이지를 안정적으로 나누고 새 revision이 생겨도 cursor 뒤 항목을 유지한다', async () => {
+    const author = await createAuthenticatedSession({ profileHandle: 'revision_page_author' });
+    const { post } = await createRevisionHistory(author.profile.id, {
+      documents: ['r1', 'r2', 'r3', 'r4'].map((text) => postContentDocumentFromText(text)),
+    });
+
+    const first = await requestContentRevisions(post.id, { first: 2 });
+    assertNoGraphQLErrors(first);
+    assert.deepEqual(revisionBodyTexts(first), ['r4', 'r3']);
+    const firstConnection = first.data?.node?.contentRevisions;
+    assert.ok(firstConnection);
+    assert.equal(firstConnection.pageInfo.hasNextPage, true);
+    assert.equal(firstConnection.pageInfo.hasPreviousPage, false);
+    const firstEnd = firstConnection.pageInfo.endCursor;
+    assert.ok(firstEnd);
+
+    // 새 편집이 맨 앞에 붙어도 기존 cursor 뒤의 항목은 그대로 이어져야 한다.
+    await db.insert(PostContents).values({
+      createdAt: Temporal.Instant.from('2026-07-01T00:00:10Z'),
+      document: postContentDocumentFromText('r5'),
+      postId: post.id,
+    });
+
+    const second = await requestContentRevisions(post.id, { after: firstEnd, first: 2 });
+    assertNoGraphQLErrors(second);
+    assert.deepEqual(revisionBodyTexts(second), ['r2', 'r1']);
+    const secondConnection = second.data?.node?.contentRevisions;
+    assert.ok(secondConnection);
+    assert.equal(secondConnection.pageInfo.hasNextPage, false);
+    assert.equal(secondConnection.pageInfo.hasPreviousPage, true);
+
+    const backward = await requestContentRevisions(post.id, {
+      before: secondConnection.pageInfo.startCursor,
+      last: 2,
+    });
+    assertNoGraphQLErrors(backward);
+    assert.deepEqual(revisionBodyTexts(backward), ['r4', 'r3']);
+    assert.equal(backward.data?.node?.contentRevisions.pageInfo.hasNextPage, true);
+
+    const invalid = await requestContentRevisions(post.id, { after: 'not+a+cursor', first: 1 });
+    assert.equal(invalid.errors?.[0]?.message, 'Invalid Post Content Revision cursor');
+  });
+
+  test('Media 하나가 불완전한 revision은 그 edge의 node만 null로 두고 나머지 revision은 유지한다', async () => {
+    const author = await createAuthenticatedSession({ profileHandle: 'revision_media_author' });
+    const media = await createReadyMedia(author.account.id, author.profile.id);
+    const { post } = await createRevisionHistory(author.profile.id, {
+      documents: [
+        postContentDocumentFromText('first'),
+        postContentDocumentFromTextAndMedia('second', [{ mediaId: media.id }]),
+        postContentDocumentFromText('third'),
+      ],
+    });
+    await db
+      .update(Media)
+      .set({ mediaType: null, readyAt: null, state: MediaState.UPLOADING, url: null })
+      .where(eq(Media.id, media.id));
+
+    const result = await requestContentRevisions(
+      post.id,
+      { first: 10 },
+      author.token,
+      'id bodyText media { id }',
+    );
+    assert.deepEqual(revisionBodyTexts(result), ['third', null, 'first']);
+    assert.equal(result.data?.node?.contentRevisions.pageInfo.hasNextPage, false);
+    const errors = result.errors ?? [];
+    assert.ok(errors.length > 0, 'Media 오류가 해당 edge에 보고되어야 한다');
+    assert.ok(
+      errors.every((error) =>
+        error.path?.join('.').startsWith('node.contentRevisions.edges.1.node'),
+      ),
+      JSON.stringify(errors),
+    );
+  });
 });
+
+const revisionHistoryBase = Temporal.Instant.from('2026-07-01T00:00:00Z');
+
+const createRevisionHistory = async (
+  profileId: string,
+  {
+    documents,
+    visibility = PostVisibility.PUBLIC,
+  }: {
+    documents: Array<ReturnType<typeof postContentDocumentFromText>>;
+    visibility?: PostVisibility;
+  },
+) => {
+  const post = await db
+    .insert(Posts)
+    .values({ profileId, state: PostState.ACTIVE, visibility })
+    .returning()
+    .then(firstOrThrow);
+  const revisions: Array<typeof PostContents.$inferSelect> = [];
+  for (const [index, document] of documents.entries()) {
+    const revision = await db
+      .insert(PostContents)
+      .values({
+        createdAt: revisionHistoryBase.add({ seconds: index }),
+        document,
+        postId: post.id,
+      })
+      .returning()
+      .then(firstOrThrow);
+    revisions.push(revision);
+  }
+  await db
+    .update(Posts)
+    .set({ currentContentId: revisions.at(-1)?.id ?? null })
+    .where(eq(Posts.id, post.id));
+  return { post, revisions };
+};
+
+type PostContentRevisionConnection = {
+  edges: Array<{ cursor: string; node: { bodyText: string; id: string } | null }>;
+  pageInfo: {
+    endCursor: string | null;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+    startCursor: string | null;
+  };
+};
+
+const requestContentRevisions = (
+  postId: string,
+  variables: {
+    after?: string | null;
+    before?: string | null;
+    first?: number | null;
+    last?: number | null;
+  },
+  token?: string,
+  selection = 'id bodyText',
+) =>
+  requestGraphQL<{ node: { contentRevisions: PostContentRevisionConnection } | null }>(
+    `query PostContentRevisions(
+      $postId: ID!
+      $first: Int
+      $after: String
+      $last: Int
+      $before: String
+    ) {
+      node(id: $postId) {
+        ... on Post {
+          contentRevisions(first: $first, after: $after, last: $last, before: $before) {
+            edges { cursor node { ${selection} } }
+            pageInfo { endCursor hasNextPage hasPreviousPage startCursor }
+          }
+        }
+      }
+    }`,
+    { postId: encodeGlobalId('Post', postId), ...variables },
+    token,
+  );
+
+const requestRevisionNode = (globalId: string, token?: string) =>
+  requestGraphQL<{ node: { id: string } | null }>(
+    `query PostContentRevisionNode($id: ID!) {
+      node(id: $id) { ... on PostContent { id } }
+    }`,
+    { id: globalId },
+    token,
+  );
+
+const revisionBodyTexts = (
+  result: GraphQLResult<{ node: { contentRevisions: PostContentRevisionConnection } | null }>,
+) => result.data?.node?.contentRevisions.edges.map((edge) => edge.node?.bodyText ?? null);
+
+const revisionIds = (
+  result: GraphQLResult<{ node: { contentRevisions: PostContentRevisionConnection } | null }>,
+) => result.data?.node?.contentRevisions.edges.map((edge) => edge.node?.id ?? null);
 
 type PostNode = {
   id: string;

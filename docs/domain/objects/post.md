@@ -312,6 +312,8 @@ Notification이 소유하며, Quote·Reply Parent·Repost Source의 구조와 �
   따른다. PROD-828의 Domain Gate 전환 승인은 해당 ADR에서 별도로 추적한다.
 - Post의 Repost 수는 해당 Post를 Repost Source로 직접 참조하면서 Content와 Reply Parent가 없는 eligible
   Active Repost만 포함하고 Quote는 포함하지 않는다.
+- Post의 `contentRevisions` 연결 필드는 Post를 조회할 수 있는 요청자에게 과거 PostContent를 최신순으로 제공하며 첫 항목은 현재 Post Content다. 볼 수 없는 Post의 PostContent를 node id로 직접 조회해도 어떤 revision도 반환하지 않는다. 같은 내용으로 인접한 revision은 가장 이른 항목만 남기고, 가장 오래된 항목을 원본으로 본다. 각 항목의 시각은 PostContent 생성 시각이다. 원격 Post의 과거 revision은 수신한 수정에 대해서만 있으며 시각은 수신 시각이다([ADR 0036](../decisions/0036-post-content-revision-history.md)).
+- DIRECT Post의 과거 revision 열람은 현재 Mention을 따른다. 과거 revision에서만 Mention되었고 이후 수정으로 빠진 Profile은 과거 revision을 포함한 Post 전체에 대한 접근을 잃는다.
 
 ### Reply 수
 
@@ -649,8 +651,8 @@ ActivityPub audience는 Post Visibility에서 다음과 같이 투영한다.
 
 - Repost 취소는 별도 행동이 아니라 Content와 Reply Parent 없이 Repost Source를 가진 Post에 대한 Post 삭제다.
 - Mentioned Profiles Post는 Repost할 수 없다.
-- 작성자 Post 수정은 [ADR 0033](../decisions/0033-author-post-content-edit-update-note.md)를 따른다. 새 Media 첨부는 [ADR 0035](../decisions/0035-post-edit-new-media.md)를 따른다. 현재 전달은 Alt Text 수정과 과거 revision 조회·복원을
-  제공하지 않는다. Post Visibility 변경은 지원하지 않는다.
+- 작성자 Post 수정은 [ADR 0033](../decisions/0033-author-post-content-edit-update-note.md)를 따른다. 새 Media 첨부는 [ADR 0035](../decisions/0035-post-edit-new-media.md)를 따른다. 현재 전달은 Alt Text 수정과 과거 revision 복원을
+  제공하지 않는다. 과거 revision 조회와 수정 이력 표시는 [ADR 0036](../decisions/0036-post-content-revision-history.md)을 따른다. Post Visibility 변경은 지원하지 않는다.
 - 본문의 canonical 표현은 schema version이 식별된 document다. Plain Text는 작성 입력과 읽기·검색·접근성 projection이며 별도 canonical 저장값이 아니다.
 - 현재 document V1은 paragraph, text, hard break, 안전한 HTTP(S) link와 Media node를 지원하며, 기존 identity 및 body 검증을 통과한 inbound
   typed Mention은 V1에 additive한 node로 보존한다. Mention node는 저장된 Profile의 stable identity만

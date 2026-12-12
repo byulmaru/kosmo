@@ -5,6 +5,7 @@ import { DOMSerializer } from 'prosemirror-model';
 import { ValidationError } from '../error';
 import { normalizeHashtag } from '../validation/hashtag';
 import {
+  getPostContentMediaIds,
   hasPostContentMentionTokenBoundaries,
   normalizePostContentHashtagId,
   normalizePostContentHashtagToken,
@@ -15,7 +16,11 @@ import {
 } from './index';
 import { postContentSchema } from './schema';
 import { normalizeLinkHref } from './schema/marks/link';
-import { canonicalizePostContentDocument } from './server-document';
+import {
+  canonicalizePostContentDocument,
+  getPostContentMentionProfileIds,
+  postContentDocumentToText,
+} from './server-document';
 import type { Match } from 'linkify-it';
 import type {
   PostContentDocumentV1,
@@ -819,4 +824,45 @@ export function arePostContentRevisionsEqual(left: unknown, right: unknown): boo
   const rightDocument = canonicalizePostContentDocument(right);
 
   return isDeepStrictEqual(leftDocument, rightDocument);
+}
+
+// 리비전 기록에서 사용자가 보는 내용이 같은지 판단한다. 해시태그 노드 재처리처럼
+// 저장 구조만 바뀐 리비전을 접기 위해 쓰며, 구조 비교인 arePostContentRevisionsEqual과 다르다.
+function postContentRevisionVisibleProjection(document: unknown): string {
+  const canonical = canonicalizePostContentDocument(document);
+  const mentionProfileIds = getPostContentMentionProfileIds(canonical);
+  // 멘션 이름은 현재 프로필 핸들에 따라 바뀔 수 있으므로 profileId 기준으로만 비교한다.
+  const mentionIdentity = new Map(mentionProfileIds.map((id) => [id, id]));
+
+  return JSON.stringify({
+    text: postContentDocumentToText(canonical, mentionIdentity),
+    summary: canonical.summary,
+    sensitiveMedia: canonical.body.attrs?.sensitiveMedia === true,
+    mediaIds: getPostContentMediaIds(canonical),
+    mentionProfileIds: [...mentionProfileIds].sort(),
+  });
+}
+
+export function isPostContentRevisionVisiblyEqual(left: unknown, right: unknown): boolean {
+  return postContentRevisionVisibleProjection(left) === postContentRevisionVisibleProjection(right);
+}
+
+// 오래된 순으로 정렬된 리비전에서 인접한 같은 내용의 연속 구간마다 가장 앞선 항목만 남긴다.
+// 비교 대상을 인접 항목으로 한정해야 A -> B -> A 같은 되돌림이 접히지 않는다.
+export function foldVisiblyEqualPostContentRevisions<T>(
+  revisions: readonly T[],
+  getDocument: (revision: T) => unknown,
+): T[] {
+  const folded: T[] = [];
+  let previousProjection: string | null = null;
+
+  for (const revision of revisions) {
+    const projection = postContentRevisionVisibleProjection(getDocument(revision));
+    if (projection !== previousProjection) {
+      folded.push(revision);
+    }
+    previousProjection = projection;
+  }
+
+  return folded;
 }
