@@ -149,6 +149,34 @@ describe('remote actor materialization', () => {
     assert.equal(stored.actor.lastFetchedAt?.toString(), now.toString());
   });
 
+  test('stores the advertised Featured collection URI and clears it when removed', async () => {
+    const featuredUri = new URL(`https://${remoteDomain}/users/alice/featured`);
+    const now = Temporal.Instant.from('2026-07-10T00:00:00Z');
+    const profile = await materializeRemoteProfileActor({
+      context: createLookupContext(async () => createActor({ featured: featuredUri })).context,
+      actorUri: remoteActorUri,
+      now,
+    });
+
+    const readFeaturedUri = async () =>
+      db
+        .select({ featuredUri: ActivityPubActors.featuredUri })
+        .from(ActivityPubActors)
+        .where(eq(ActivityPubActors.profileId, profile.id))
+        .then(firstOrThrow)
+        .then((row) => row.featuredUri);
+
+    assert.equal(await readFeaturedUri(), featuredUri.href);
+
+    await materializeRemoteProfileActor({
+      context: createLookupContext(async () => createActor()).context,
+      actorUri: remoteActorUri,
+      now: now.add({ seconds: 1 }),
+    });
+
+    assert.equal(await readFeaturedUri(), null);
+  });
+
   test('passes an optional document loader to actor lookup', async () => {
     const documentLoader: DocumentLoader = async (url) => ({
       contextUrl: null,
@@ -1418,6 +1446,7 @@ describe('remote actor materialization', () => {
     assert.deepEqual(
       columns.map((column) => [column.column_name, column.is_nullable]),
       [
+        ['featured_uri', 'YES'],
         ['followers_uri', 'YES'],
         ['following_uri', 'YES'],
         ['inbox_uri', 'YES'],

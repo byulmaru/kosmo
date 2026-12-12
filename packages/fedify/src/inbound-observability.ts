@@ -3,6 +3,7 @@ import type { InboxContext } from '@fedify/fedify';
 
 export type InboundActivityType =
   | 'Accept'
+  | 'Add'
   | 'Announce'
   | 'Block'
   | 'Create'
@@ -13,6 +14,7 @@ export type InboundActivityType =
   | 'EmojiReact'
   | 'QuoteRequest'
   | 'Reject'
+  | 'Remove'
   | 'Undo'
   | 'Update'
   | 'Unknown';
@@ -23,6 +25,7 @@ export type InboundHandler =
   | 'block'
   | 'create'
   | 'delete'
+  | 'featured'
   | 'follow'
   | 'move'
   | 'reaction'
@@ -72,6 +75,7 @@ export type InboundObservabilityReporter = {
 
 const activityTypes = new Set<InboundActivityType>([
   'Accept',
+  'Add',
   'Announce',
   'Block',
   'Create',
@@ -82,6 +86,7 @@ const activityTypes = new Set<InboundActivityType>([
   'EmojiReact',
   'QuoteRequest',
   'Reject',
+  'Remove',
   'Undo',
   'Update',
 ]);

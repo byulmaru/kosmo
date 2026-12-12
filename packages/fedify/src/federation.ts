@@ -1,6 +1,7 @@
 import { createFederation, MemoryKvStore } from '@fedify/fedify';
 import {
   Accept,
+  Add,
   Announce,
   Application,
   Block,
@@ -15,6 +16,7 @@ import {
   QuoteAuthorization,
   QuoteRequest,
   Reject,
+  Remove,
   Undo,
   Update,
 } from '@fedify/vocab';
@@ -28,6 +30,7 @@ import { handleUnverifiedRemoteActorDelete } from './inbound-actor-deletion';
 import { handleInboundAnnounce } from './inbound-announce';
 import { handleInboundCreate } from './inbound-create';
 import { handleInboundDelete } from './inbound-delete';
+import { handleInboundFeaturedChange } from './inbound-featured';
 import { handleInboundFollow, handleInboundUndo } from './inbound-follow';
 import { handleInboundMove } from './inbound-move';
 import {
@@ -336,6 +339,8 @@ export const createKosmoFederation = (
       hasCanonicalHost(context) ? { identifier: localInstanceActorIdentifier } : null,
     )
     .on(Accept, withInboundObservability('accept', handleInboundAccept))
+    // 원격 featured는 증분 반영하지 않고 collection 전체를 다시 동기화한다.
+    .on(Add, withInboundObservability('featured', handleInboundFeaturedChange))
     .on(Announce, withInboundObservability('announce', handleInboundAnnounce))
     .on(Block, withInboundObservability('block', handleInboundBlock))
     .on(
@@ -356,6 +361,7 @@ export const createKosmoFederation = (
     .on(Move, withInboundObservability('move', handleInboundMove))
     .on(QuoteRequest, withInboundObservability('quote', handleInboundQuoteRequest))
     .on(Reject, withInboundObservability('reject', handleInboundReject))
+    .on(Remove, withInboundObservability('featured', handleInboundFeaturedChange))
     .on(Undo, withInboundObservability('undo', handleInboundUndo))
     .on(
       Update,
