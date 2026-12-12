@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
+import vm from 'node:vm';
 import { isLocale, LOCALE_SWITCHING_ENABLED, matchLocale, resolveLocale } from './locales';
 
 describe('matchLocale', () => {
@@ -45,11 +46,61 @@ describe('isLocale', () => {
   });
 });
 
+const html = readFileSync(new URL('../../public/index.html', import.meta.url), 'utf8');
+const bootstrapSource = /<script id="locale-bootstrap">([\s\S]*?)<\/script>/.exec(html)?.[1] ?? '';
+
+// 브라우저 대신 최소한의 전역만 주고 인라인 스크립트를 그대로 실행해, 첫 페인트 전에 정해지는 `lang`을 돌려준다.
+function runBootstrap({
+  languages,
+  source = bootstrapSource,
+  stored,
+  storageThrows = false,
+}: {
+  languages: string[];
+  source?: string;
+  stored?: string;
+  storageThrows?: boolean;
+}) {
+  const document = { documentElement: { lang: 'ko' } };
+  const localStorage = {
+    getItem: (key: string) => {
+      if (storageThrows) {
+        throw new Error('blocked');
+      }
+      return key === 'kosmo.locale' ? (stored ?? null) : null;
+    },
+  };
+  vm.runInNewContext(source, {
+    document,
+    localStorage,
+    navigator: { language: languages[0], languages },
+  });
+  return document.documentElement.lang;
+}
+
 describe('locale switching gate', () => {
   it('keeps locale-bootstrap in sync with LOCALE_SWITCHING_ENABLED', () => {
-    const html = readFileSync(new URL('../../public/index.html', import.meta.url), 'utf8');
     const enabled = /const enabled = (true|false);/.exec(html)?.[1];
 
     assert.equal(enabled, String(LOCALE_SWITCHING_ENABLED));
+  });
+
+  it('leaves lang as ko for any browser language or stored locale while switching is off', () => {
+    assert.ok(bootstrapSource.length > 0);
+    assert.equal(runBootstrap({ languages: ['en-US'] }), 'ko');
+    assert.equal(runBootstrap({ languages: ['ja-JP'], stored: 'en' }), 'ko');
+    assert.equal(runBootstrap({ languages: ['fr-FR'], storageThrows: true }), 'ko');
+  });
+
+  // 게이트 끄기 검사가 실제로 스크립트를 실행하는지 증명한다: 켜면 같은 입력에서 lang이 바뀌어야 한다.
+  it('resolves the browser language the way resolveLocale does once switching is on', () => {
+    const on = bootstrapSource.replace('const enabled = false;', 'const enabled = true;');
+    assert.notEqual(on, bootstrapSource);
+
+    assert.equal(runBootstrap({ languages: ['en-US'], source: on }), 'en');
+    assert.equal(runBootstrap({ languages: ['fr-FR', 'ja-JP'], source: on }), 'ja');
+    assert.equal(runBootstrap({ languages: ['fr-FR'], source: on }), 'en');
+    assert.equal(runBootstrap({ languages: ['en-US'], stored: 'ja', source: on }), 'ja');
+    assert.equal(runBootstrap({ languages: ['ko-KR'], storageThrows: true, source: on }), 'ko');
   });
 });
