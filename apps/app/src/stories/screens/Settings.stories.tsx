@@ -278,8 +278,6 @@ export const CompactRootFirst: Story = {
   },
 };
 
-// locale toolbar와 같은 전역 값을 story에 고정해 en, ja 문구와 레이아웃을 자동 검증한다.
-// 상단 제목처럼 아직 옮기지 않은 문구는 ko로 남는다.
 export const CompactRootEnglish: Story = {
   beforeEach: () => setVisualViewportWidth(900, 'Settings compact English story'),
   globals: { locale: 'en', viewport: { isRotated: false, value: 'kosmoCompact' } },

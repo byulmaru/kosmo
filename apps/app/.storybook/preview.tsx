@@ -28,8 +28,7 @@ sb.mock(import('../src/auth/webLogin.ts'), { spy: true });
 sb.mock(import('../src/buildVersion.ts'), { spy: true });
 sb.mock(import('../src/observability/sentry.web.ts'), { spy: true });
 
-// locale마다 instance를 하나만 만들어 story가 다시 그려져도 번역 상태를 재사용한다.
-// 전역 instance를 바꾸면 이미 마운트된 story가 렌더 중에 갱신되므로 Provider로 주입한다.
+// 전역 instance를 바꾸면 마운트된 story가 렌더 중에 갱신되므로 locale별 instance를 Provider로 주입한다.
 const i18nByLocale = new Map<Locale, ReturnType<typeof createI18n>>();
 const getI18n = (locale: Locale) => {
   let instance = i18nByLocale.get(locale);
