@@ -81,25 +81,32 @@ if (missingUploadConfiguration.length > 0 && uploadRequired) {
 
 if (missingUploadConfiguration.length === 0) {
   const uploadEnvironment = { ...process.env, SENTRY_AUTH_TOKEN: authToken };
-  run(
-    sentryCli,
-    [
-      'sourcemaps',
-      'upload',
-      artifactPath,
-      '--org',
-      organization,
-      '--project',
-      project,
-      '--release',
-      release,
-      '--strict',
-      '--validate',
-      '--wait',
-      '--quiet',
-    ],
-    { env: uploadEnvironment },
-  );
+  // Sentry 서버의 일시 장애(예: HTTP 499)로 이미지 빌드가 막히지 않도록 업로드 실패만 경고로 남긴다.
+  try {
+    run(
+      sentryCli,
+      [
+        'sourcemaps',
+        'upload',
+        artifactPath,
+        '--org',
+        organization,
+        '--project',
+        project,
+        '--release',
+        release,
+        '--strict',
+        '--validate',
+        '--wait',
+        '--quiet',
+      ],
+      { env: uploadEnvironment },
+    );
+  } catch (error) {
+    console.log(
+      `::warning title=Sentry source map upload failed::${error.message}. 스택트레이스가 minified 상태로 보일 수 있습니다. 빌드는 계속 진행합니다.`,
+    );
+  }
 } else {
   console.log('Sentry upload skipped; generated source maps were validated locally.');
 }
