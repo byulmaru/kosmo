@@ -81,25 +81,31 @@ if (missingUploadConfiguration.length > 0 && uploadRequired) {
 
 if (missingUploadConfiguration.length === 0) {
   const uploadEnvironment = { ...process.env, SENTRY_AUTH_TOKEN: authToken };
-  run(
-    sentryCli,
-    [
-      'sourcemaps',
-      'upload',
-      artifactPath,
-      '--org',
-      organization,
-      '--project',
-      project,
-      '--release',
-      release,
-      '--strict',
-      '--validate',
-      '--wait',
-      '--quiet',
-    ],
-    { env: uploadEnvironment },
-  );
+  try {
+    run(
+      sentryCli,
+      [
+        'sourcemaps',
+        'upload',
+        artifactPath,
+        '--org',
+        organization,
+        '--project',
+        project,
+        '--release',
+        release,
+        '--strict',
+        '--validate',
+        '--wait',
+        '--quiet',
+      ],
+      { env: uploadEnvironment },
+    );
+  } catch (error) {
+    console.log(
+      `::warning title=Sentry source map upload failed::${error.message}. 스택트레이스가 minified 상태로 보일 수 있습니다. 빌드는 계속 진행합니다.`,
+    );
+  }
 } else {
   console.log('Sentry upload skipped; generated source maps were validated locally.');
 }
