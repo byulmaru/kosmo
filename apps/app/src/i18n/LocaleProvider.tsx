@@ -1,8 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { getPublicConfig } from '@/config/public';
 import { getDeviceLocaleTags } from './deviceLocales';
 import { i18n } from './index';
 import { loadIntlLocaleData } from './intlLocale';
-import { LOCALE_SWITCHING_ENABLED, resolveLocale, SOURCE_LOCALE } from './locales';
+import { resolveLocale, SOURCE_LOCALE } from './locales';
 import { readStoredLocale, writeStoredLocale } from './storage';
 import type { PropsWithChildren } from 'react';
 import type { Locale } from './locales';
@@ -14,8 +15,18 @@ type LocaleContextValue = Readonly<{
 
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
+// 화면 문구 이관(phase 1)이 끝나기 전에는 일부 화면만 번역되어 있어 prod에 en, ja가 나가면 안 된다.
+// 채널을 모를 때도 같은 이유로 막는다.
+export function isLocaleSwitchingEnabled(): boolean {
+  try {
+    return getPublicConfig('channel') === 'dev';
+  } catch {
+    return false;
+  }
+}
+
 function pickLocale(stored: Locale | null): Locale {
-  return LOCALE_SWITCHING_ENABLED
+  return isLocaleSwitchingEnabled()
     ? resolveLocale({ account: stored, device: getDeviceLocaleTags() })
     : SOURCE_LOCALE;
 }
@@ -37,7 +48,7 @@ export function LocaleProvider({ children }: PropsWithChildren) {
   });
 
   useEffect(() => {
-    if (!LOCALE_SWITCHING_ENABLED) {
+    if (!isLocaleSwitchingEnabled()) {
       return;
     }
     let active = true;
@@ -58,7 +69,7 @@ export function LocaleProvider({ children }: PropsWithChildren) {
   }, []);
 
   const setLocale = useCallback((next: Locale) => {
-    if (!LOCALE_SWITCHING_ENABLED) {
+    if (!isLocaleSwitchingEnabled()) {
       return;
     }
     applyLocale(next);

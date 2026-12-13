@@ -29,11 +29,11 @@
         document.querySelector('meta[name="theme-color"]').content = background;
       })();
     </script>
+    <script src="/channel.js"></script>
     <script id="locale-bootstrap">
       (() => {
-        // While disabled, the static lang="ko" stays because the screens are still Korean.
-        const enabled = false;
-        if (!enabled) {
+        // Until every screen is translated, en and ja must not reach prod, even when the channel is unknown.
+        if (globalThis.__KOSMO_CHANNEL__ !== 'dev') {
           return;
         }
         const supported = ['ko', 'en', 'ja'];
@@ -52,7 +52,6 @@
         document.documentElement.lang = candidates.map(match).find(Boolean) ?? 'en';
       })();
     </script>
-    <script src="/channel.js"></script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="KOSMO" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />

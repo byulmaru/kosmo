@@ -8,7 +8,7 @@
 - 법적 문서(개인정보 처리방침, 약관, 아동 안전 정책)는 첫 릴리스에서 한국어로만 제공하고 키로 옮기지 않는다.
 - 게시글 본문, 프로필 이름 같은 사용자 콘텐츠는 번역하지 않는다. 글꼴은 바꾸지 않고, URL에 locale 접두사를 두지 않는다.
 - `ko`가 원문이며 모든 키를 가진다. en과 ja는 LLM 초안을 JSON으로 커밋하고, 번역 서비스를 붙이기 전까지 repo의 JSON이 정본이다.
-- 화면 문구 이관(phase 1)이 끝나기 전에는 앱 locale이 `ko`로 고정된다(`src/i18n/locales.ts`의 `LOCALE_SWITCHING_ENABLED`가 `false`). 마지막 이관 PR에서 이 값과 `public/index.html`의 `locale-bootstrap`의 `enabled`를 함께 `true`로 바꾼다. 두 값이 다르면 `locales.test.ts`가 실패한다. 그 전에 번역은 Storybook toolbar의 Locale이나 `i18n.changeLanguage`를 쓰는 테스트에서만 확인한다.
+- 화면 문구 이관(phase 1)이 끝나기 전에는 dev 채널에서만 브라우저나 기기 언어를 따르고, prod에서는 앱 locale이 `ko`로 고정된다. 채널은 웹이 BFF `/channel.js`(Helm `env`로 정하는 `ENVIRONMENT`), 네이티브가 Expo Updates channel이나 개발 빌드로 정한다. 같은 규칙이 `src/i18n/LocaleProvider.tsx`의 `isLocaleSwitchingEnabled`와 `public/index.html`의 `locale-bootstrap`에 있고, 둘이 어긋나면 `locales.test.ts`가 실패한다. dev 웹에서는 `localStorage`의 `kosmo.locale`에 `ko`, `en`, `ja`를 넣고 새로고침해도 확인할 수 있다. 마지막 이관 PR에서 두 곳의 dev 조건을 함께 지운다.
 
 ## 파일과 namespace
 
