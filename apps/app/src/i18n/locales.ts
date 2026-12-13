@@ -4,10 +4,6 @@ export type Locale = (typeof SUPPORTED_LOCALES)[number];
 
 export const SOURCE_LOCALE: Locale = 'ko';
 
-// 화면 문구 이관(phase 1)이 끝나기 전에는 기기 언어를 따르지 않고 ko로 고정한다.
-// 일부 화면만 번역된 상태에서 en, ja로 바꾸면 한국어 화면에 `lang`이 어긋나기 때문이다.
-export const LOCALE_SWITCHING_ENABLED = false;
-
 export const DEFAULT_LOCALE: Locale = 'en';
 
 export const FALLBACK_LOCALES: readonly Locale[] = [DEFAULT_LOCALE, SOURCE_LOCALE];
