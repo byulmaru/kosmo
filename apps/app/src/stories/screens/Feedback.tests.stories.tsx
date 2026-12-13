@@ -1,4 +1,4 @@
-import { feedbackAttachmentMaxBytes } from '@kosmo/core/validation';
+import { feedbackAttachmentsMaxBytes } from '@kosmo/core/validation';
 import { useState } from 'react';
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test';
 import { FeedbackOverlay } from '@/components/feedback/FeedbackOverlay';
@@ -86,7 +86,6 @@ export const DiscardedImagePreviews: Story = {
     };
     try {
       const imageUri = () => URL.createObjectURL(new Blob(['preview'], { type: 'image/png' }));
-      const unsupported = imageUri();
       const oversized = imageUri();
       const retained = [imageUri(), imageUri(), imageUri()];
       const truncated = imageUri();
@@ -100,8 +99,7 @@ export const DiscardedImagePreviews: Story = {
       });
       setNextImagePickerResult({
         assets: [
-          asset(unsupported, 'unsupported.gif', 1024, 'image/gif'),
-          asset(oversized, 'oversized.png', feedbackAttachmentMaxBytes + 1, 'image/png'),
+          asset(oversized, 'oversized.png', feedbackAttachmentsMaxBytes + 1, 'image/png'),
           ...retained.map((uri, index) =>
             asset(uri, `retained-${index + 1}.png`, 1024, 'image/png'),
           ),
@@ -113,13 +111,13 @@ export const DiscardedImagePreviews: Story = {
       const canvas = within(canvasElement);
       await userEvent.click(canvas.getByRole('button', { name: '이미지 추가' }));
       await canvas.findByRole('button', { name: '첨부 이미지 3 제거' });
-      expect(revoked).toHaveLength(3);
-      expect(new Set(revoked)).toEqual(new Set([unsupported, oversized, truncated]));
+      expect(revoked).toHaveLength(2);
+      expect(new Set(revoked)).toEqual(new Set([oversized, truncated]));
       expect(retained.some((uri) => revoked.includes(uri))).toBe(false);
 
       await userEvent.click(canvas.getByRole('button', { name: '첨부 이미지 1 제거' }));
-      expect(revoked).toHaveLength(4);
-      expect(new Set(revoked)).toEqual(new Set([unsupported, oversized, truncated, retained[0]]));
+      expect(revoked).toHaveLength(3);
+      expect(new Set(revoked)).toEqual(new Set([oversized, truncated, retained[0]]));
     } finally {
       URL.revokeObjectURL = revokeObjectURL;
     }
@@ -169,7 +167,6 @@ export const SelectedImagesSubmission: Story = {
     expect(attachments).toSatisfy((value) => {
       const attachment = (value as Array<Record<string, unknown>>)[0];
       return (
-        attachment?.contentType === 'image/png' &&
         attachment?.filename === 'feedback-1.png' &&
         attachment?.data instanceof Uint8Array &&
         attachment.data.byteLength > 0

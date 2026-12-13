@@ -97,9 +97,8 @@ Form은 draft 변경 여부와 제출 중 여부만 presentation에 알리고 ov
 
 ## 선택적 이미지 첨부
 
-- 본문은 계속 필수이며 이미지만 제출하지 않는다. 이미지는 없어도 되고 최대 3장까지 선택한다.
-- JPEG·PNG·WebP 정적 이미지를 장당 5MB, 합계 15MB까지 받는다. MB는 1,000,000바이트이다.
-  HEIC/HEIF·GIF·SVG·문서는 지원하지 않는다. 지원 형식과 용량 초과 오류를 첨부 영역에 표시한다.
+- 본문은 계속 필수이며 이미지만 제출하지 않는다. 이미지는 없어도 되고 `packages/core/validation/feedback.ts`의 개수 제한 안에서 선택한다.
+- 허용 형식과 용량 제한은 `packages/core/validation/feedback.ts`를 따르며, 제한을 넘는 선택은 첨부 영역에 오류로 표시한다.
 - 스크린샷의 글자를 보존하기 위해 자동 축소·손실 변환 없이 선택한 파일을 전달한다.
 - 이미지 선택창 취소는 기존 draft를 보존한다. 선택만으로 전송하지 않고 피드백 제출 시 본문과 함께 전달한다.
 - 제출 전 이미지는 선택된 상태이며 업로드 완료로 표시하거나 읽히지 않는다. 피드백에는 컴포저의
@@ -113,7 +112,7 @@ Form은 draft 변경 여부와 제출 중 여부만 presentation에 알리고 ov
 ## 검증
 
 - Storybook에서 idle, validation, pending, success, failure와 로컬 준비·Web 전송 실패 후 입력 유지 및 재시도를 확인한다.
-- 이미지 0장·3장, 초과 개수·용량·형식, 선택 취소·제거, 첨부만 있는 dirty 확인, 로컬 준비 실패 후 첨부 유지와
+- 이미지 0장·3장, 초과 개수·용량, 선택 취소·제거, 첨부만 있는 dirty 확인, 로컬 준비 실패 후 첨부 유지와
   성공 초기화를 확인한다. 기존 컴포저의 미리보기·편집·재시도 동작도 함께 검증한다.
 - Web E2E에서 shell 버튼 open/close 동안 URL 불변, `feedback=open` 직접 query 무시, `/feedback` fallback,
   guest 비노출, dirty 확인, submitting 차단, success 연속 제출, focus·scroll 복원을 검증한다.

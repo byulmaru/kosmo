@@ -1,6 +1,6 @@
 import {
   feedbackAttachmentLimit,
-  feedbackAttachmentMaxBytes,
+  feedbackAttachmentsMaxBytes,
   feedbackBodySchema,
 } from '@kosmo/core/validation';
 import * as ImagePicker from 'expo-image-picker';
@@ -18,7 +18,7 @@ import { Text } from '@/components/ui/Text';
 import { TextArea } from '@/components/ui/TextField';
 import { captureFeedback } from '@/observability/sentry';
 import { layoutRecipes, spacing } from '@/theme/tokens';
-import { getFeedbackAssetContentType, prepareFeedbackAttachments } from './feedbackAttachments';
+import { prepareFeedbackAttachments } from './feedbackAttachments';
 import type { FeedbackKind } from '@kosmo/core/enums';
 import type { PostComposerSelectedMediaItem } from '@/components/post/PostComposerMediaItemsTarget';
 
@@ -125,26 +125,16 @@ export function FeedbackForm({ onStateChange }: Props) {
         return;
       }
       const discardedUris: string[] = [];
-      const supported = result.assets.filter((asset) => {
-        const isSupported = getFeedbackAssetContentType(asset) !== null;
-        if (!isSupported) {
-          discardedUris.push(asset.uri);
-        }
-        return isSupported;
-      });
-      if (supported.length !== result.assets.length) {
-        setAttachmentError('정적 JPEG, PNG, WebP 이미지만 첨부할 수 있어요.');
-      }
-      const withinSize = supported.filter((asset) => {
+      const withinSize = result.assets.filter((asset) => {
         const size = asset.file?.size ?? asset.fileSize;
-        const isWithinSize = size === undefined || size <= feedbackAttachmentMaxBytes;
+        const isWithinSize = size === undefined || size <= feedbackAttachmentsMaxBytes;
         if (!isWithinSize) {
           discardedUris.push(asset.uri);
         }
         return isWithinSize;
       });
-      if (withinSize.length !== supported.length) {
-        setAttachmentError('이미지는 한 장당 5MB 이하로 첨부해주세요.');
+      if (withinSize.length !== result.assets.length) {
+        setAttachmentError('이미지 용량이 너무 커서 첨부할 수 없어요.');
       }
       const next = withinSize.slice(0, available).map((asset) => ({
         asset,
