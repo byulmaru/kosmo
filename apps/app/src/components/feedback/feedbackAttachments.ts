@@ -3,7 +3,6 @@ import {
   feedbackAttachmentMaxBytes,
   feedbackAttachmentsMaxBytes,
   isFeedbackAttachmentContentType,
-  matchesFeedbackAttachmentSignature,
 } from '@kosmo/core/validation';
 import type { ImagePickerAsset } from 'expo-image-picker';
 
@@ -71,9 +70,6 @@ async function readFeedbackAttachment(
   }
   if (bytes.byteLength === 0) {
     throw new Error('이미지 파일을 읽을 수 없어요.');
-  }
-  if (!matchesFeedbackAttachmentSignature(contentType, bytes)) {
-    throw new Error('이미지 파일 형식을 확인해주세요.');
   }
   return {
     contentType,

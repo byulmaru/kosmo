@@ -7,45 +7,7 @@ const item = (file: File, extra: Record<string, unknown> = {}) => ({
   asset: { file, fileName: file.name, mimeType: file.type, uri: `blob:${file.name}`, ...extra },
 });
 
-const pngBytes = (size = 45, animated = false) => {
-  const bytes = new Uint8Array(size);
-  bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-  bytes.set([0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52], 8);
-  bytes.set([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 16);
-  if (animated) {
-    bytes.set([0, 0, 0, 0, 0x61, 0x63, 0x54, 0x4c, 0, 0, 0, 0], 33);
-    bytes.set([0, 0, 0, 0, 0x49, 0x45, 0x4e, 0x44, 0, 0, 0, 0], 45);
-    return bytes;
-  }
-  if (size === 45) {
-    bytes.set([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 29);
-    bytes.set([0, 0, 0, 0, 0x49, 0x45, 0x4e, 0x44, 0, 0, 0, 0], 33);
-    return bytes;
-  }
-  const fillerLength = size - 57;
-  bytes.set(
-    [
-      (fillerLength >>> 24) & 0xff,
-      (fillerLength >>> 16) & 0xff,
-      (fillerLength >>> 8) & 0xff,
-      fillerLength & 0xff,
-      0x49,
-      0x44,
-      0x41,
-      0x54,
-    ],
-    33,
-  );
-  bytes.set([0, 0, 0, 0, 0x49, 0x45, 0x4e, 0x44, 0, 0, 0, 0], size - 12);
-  return bytes;
-};
-
-const animatedWebpBytes = () => {
-  const bytes = new Uint8Array(20);
-  bytes.set([0x52, 0x49, 0x46, 0x46, 12, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]);
-  bytes.set([0, 0, 0, 0, 0x41, 0x4e, 0x49, 0x4d], 12);
-  return bytes;
-};
+const pngBytes = () => new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 test('지원 확장자를 MIME으로 추론하고 Sentry 첨부 바이트와 고정 파일명을 준비한다', async () => {
   const file = new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0xff, 0xd9])], 'photo.JPG', {
@@ -142,19 +104,32 @@ test('알 수 없는 형식과 빈 첨부 바이트를 거부한다', async () =
   );
 });
 
-test('정적 이미지가 아닌 APNG와 Animated WebP를 거부한다', async () => {
-  await assert.rejects(
-    prepareFeedbackAttachments([
-      item(new File([pngBytes(57, true)], 'animated.png', { type: 'image/png' })),
-    ]),
-    /이미지 파일 형식을 확인해주세요/u,
+test('허용 MIME이면 바이트 구조와 무관하게 원본 바이트를 그대로 전달한다', async () => {
+  const truncatedJpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x01]);
+  const brokenPng = new Uint8Array([...pngBytes(), 0x01, 0x02, 0x03]);
+  const brokenWebp = new Uint8Array([
+    0x52, 0x49, 0x46, 0x46, 0x10, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x01, 0x02, 0x03, 0x04, 0x05,
+  ]);
+  const prepared = await prepareFeedbackAttachments([
+    item(new File([truncatedJpeg], 'a.jpg', { type: 'image/jpeg' })),
+    item(new File([brokenPng], 'b.png', { type: 'image/png' })),
+    item(new File([brokenWebp], 'c.webp', { type: 'image/webp' })),
+  ]);
+  assert.deepEqual(
+    prepared.map(({ contentType, filename, data }) => [contentType, filename, [...data]]),
+    [
+      ['image/jpeg', 'feedback-1.jpg', [...truncatedJpeg]],
+      ['image/png', 'feedback-2.png', [...brokenPng]],
+      ['image/webp', 'feedback-3.webp', [...brokenWebp]],
+    ],
   );
-  await assert.rejects(
-    prepareFeedbackAttachments([
-      item(new File([animatedWebpBytes()], 'animated.webp', { type: 'image/webp' })),
-    ]),
-    /이미지 파일 형식을 확인해주세요/u,
-  );
+
+  const textBytes = new TextEncoder().encode('not an image');
+  const textAsPng = await prepareFeedbackAttachments([
+    item(new File([textBytes], 'notes.png', { type: 'image/png' })),
+  ]);
+  assert.equal(textAsPng[0]?.contentType, 'image/png');
+  assert.deepEqual([...textAsPng[0]!.data], [...textBytes]);
 });
 
 test('첨부 개수·개별 크기·전체 크기 제한을 로컬에서 검증한다', async () => {
