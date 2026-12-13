@@ -13,6 +13,7 @@ import {
   RecordSource,
   Store,
 } from 'relay-runtime';
+import { i18n } from '../../i18n';
 import UniversalShellQueryArtifact from '../shell/__generated__/UniversalShellQuery.graphql';
 import { ShellChromeProvider } from '../shell/ShellChromeContext';
 import { getSettingsMenuSelection } from './settingsNavigation';
@@ -321,6 +322,26 @@ afterEach(async () => {
 });
 
 describe('SettingsNavigationList', () => {
+  it('활성 locale의 문구로 그룹과 row를 렌더링한다', async () => {
+    await i18n.changeLanguage('en');
+    try {
+      await render();
+      assert.ok(renderer);
+
+      const text = textOf(renderer.root);
+      assert.match(text, /Mutes and blocks/);
+      assert.match(text, /Appearance/);
+      assert.doesNotMatch(text, /[가-힣]/);
+      assert.ok(
+        renderer.root.findAll(
+          (node) => node.props.accessibilityLabel === 'Open appearance settings, System',
+        ).length > 0,
+      );
+    } finally {
+      await i18n.changeLanguage('ko');
+    }
+  });
+
   it('그룹의 각 direct destination으로 이동하면 현재 route가 표시된다', async () => {
     await renderAtPath('/settings');
 

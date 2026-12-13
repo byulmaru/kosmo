@@ -278,6 +278,27 @@ export const CompactRootFirst: Story = {
   },
 };
 
+export const CompactRootEnglish: Story = {
+  beforeEach: () => setVisualViewportWidth(900, 'Settings compact English story'),
+  globals: { locale: 'en', viewport: { isRotated: false, value: 'kosmoCompact' } },
+  play: ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    expect(canvas.getByRole('navigation', { name: 'Settings' })).toBeVisible();
+    expect(canvas.getByRole('link', { name: 'Open general settings' })).toBeVisible();
+    expect(canvas.getByRole('link', { name: 'Open mute and block settings' })).toBeVisible();
+  },
+};
+
+export const CompactRootJapanese: Story = {
+  beforeEach: () => setVisualViewportWidth(900, 'Settings compact Japanese story'),
+  globals: { locale: 'ja', viewport: { isRotated: false, value: 'kosmoCompact' } },
+  play: ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    expect(canvas.getByRole('navigation', { name: '設定一覧' })).toBeVisible();
+    expect(canvas.getByRole('link', { name: '一般設定を開く' })).toBeVisible();
+  },
+};
+
 export const ThemeDetail: Story = {
   globals: { viewport: { isRotated: false, value: 'kosmoMobile' } },
   parameters: {
