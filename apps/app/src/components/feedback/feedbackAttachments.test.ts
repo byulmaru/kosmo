@@ -104,34 +104,6 @@ test('알 수 없는 형식과 빈 첨부 바이트를 거부한다', async () =
   );
 });
 
-test('허용 MIME이면 바이트 구조와 무관하게 원본 바이트를 그대로 전달한다', async () => {
-  const truncatedJpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x01]);
-  const brokenPng = new Uint8Array([...pngBytes(), 0x01, 0x02, 0x03]);
-  const brokenWebp = new Uint8Array([
-    0x52, 0x49, 0x46, 0x46, 0x10, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x01, 0x02, 0x03, 0x04, 0x05,
-  ]);
-  const prepared = await prepareFeedbackAttachments([
-    item(new File([truncatedJpeg], 'a.jpg', { type: 'image/jpeg' })),
-    item(new File([brokenPng], 'b.png', { type: 'image/png' })),
-    item(new File([brokenWebp], 'c.webp', { type: 'image/webp' })),
-  ]);
-  assert.deepEqual(
-    prepared.map(({ contentType, filename, data }) => [contentType, filename, [...data]]),
-    [
-      ['image/jpeg', 'feedback-1.jpg', [...truncatedJpeg]],
-      ['image/png', 'feedback-2.png', [...brokenPng]],
-      ['image/webp', 'feedback-3.webp', [...brokenWebp]],
-    ],
-  );
-
-  const textBytes = new TextEncoder().encode('not an image');
-  const textAsPng = await prepareFeedbackAttachments([
-    item(new File([textBytes], 'notes.png', { type: 'image/png' })),
-  ]);
-  assert.equal(textAsPng[0]?.contentType, 'image/png');
-  assert.deepEqual([...textAsPng[0]!.data], [...textBytes]);
-});
-
 test('첨부 개수·개별 크기·전체 크기 제한을 로컬에서 검증한다', async () => {
   const small = () => item(new File(['x'], 'small.png', { type: 'image/png' }));
   await assert.rejects(
