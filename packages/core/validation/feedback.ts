@@ -3,8 +3,8 @@ import { z } from 'zod';
 export const feedbackBodyMaxLength = 2_000;
 
 export const feedbackAttachmentLimit = 3;
-// Sentry Relay의 요청당 첨부 합계 기본 한도(max_attachments_size)와 맞춘다.
-export const feedbackAttachmentsMaxBytes = 100 * 1024 * 1024;
+// Sentry 요청 크기 한도(40MB)에서 본문·헤더 몫으로 1MB를 남긴다.
+export const feedbackAttachmentsMaxBytes = 39_000_000;
 
 export const feedbackBodySchema = z
   .string()
