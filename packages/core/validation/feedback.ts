@@ -3,15 +3,8 @@ import { z } from 'zod';
 export const feedbackBodyMaxLength = 2_000;
 
 export const feedbackAttachmentLimit = 3;
-export const feedbackAttachmentMaxBytes = 5_000_000;
-export const feedbackAttachmentsMaxBytes = 15_000_000;
-
-export type FeedbackAttachmentContentType = 'image/jpeg' | 'image/png' | 'image/webp';
-
-export const isFeedbackAttachmentContentType = (
-  value: string,
-): value is FeedbackAttachmentContentType =>
-  value === 'image/jpeg' || value === 'image/png' || value === 'image/webp';
+// Sentry Relay의 요청당 첨부 합계 기본 한도(max_attachments_size)와 맞춘다.
+export const feedbackAttachmentsMaxBytes = 100 * 1024 * 1024;
 
 export const feedbackBodySchema = z
   .string()
