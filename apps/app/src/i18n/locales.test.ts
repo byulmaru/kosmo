@@ -54,6 +54,34 @@ describe('isLocale', () => {
 const html = readFileSync(new URL('../../public/index.html', import.meta.url), 'utf8');
 const bootstrapSource = /<script id="locale-bootstrap">([\s\S]*?)<\/script>/.exec(html)?.[1] ?? '';
 
+const channelScript = readFileSync(new URL('../../public/channel.js', import.meta.url), 'utf8');
+const documentScripts = [
+  ...html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g),
+];
+
+function runDocumentScripts({
+  channelSource,
+  language,
+}: {
+  channelSource: string;
+  language: string;
+}) {
+  const document = { documentElement: { lang: 'ko' } };
+  const context = vm.createContext({
+    document,
+    localStorage: { getItem: () => null },
+    navigator: { language, languages: [language] },
+  });
+  for (const [, attributes, inline] of documentScripts) {
+    if (/\bsrc="\/channel\.js"/.test(attributes) && !/\b(async|defer)\b/.test(attributes)) {
+      vm.runInContext(channelSource, context);
+    } else if (attributes.includes('id="locale-bootstrap"')) {
+      vm.runInContext(inline, context);
+    }
+  }
+  return document.documentElement.lang;
+}
+
 function runBootstrap({
   channel,
   languages,
@@ -154,10 +182,15 @@ async function renderProvider(stored: string | null) {
 }
 
 describe('locale switching gate', () => {
-  it('loads /channel.js before locale-bootstrap reads the channel', () => {
-    const channelScript = html.indexOf('<script src="/channel.js"></script>');
-    assert.ok(channelScript >= 0);
-    assert.ok(channelScript < html.indexOf('<script id="locale-bootstrap">'));
+  it('reads the channel set by /channel.js, which runs before locale-bootstrap', () => {
+    assert.equal(runDocumentScripts({ channelSource: channelScript, language: 'en-US' }), 'en');
+    assert.equal(
+      runDocumentScripts({
+        channelSource: "globalThis.__KOSMO_CHANNEL__ = 'prod';",
+        language: 'en-US',
+      }),
+      'ko',
+    );
   });
 
   it('turns switching on only for the dev channel, in locale-bootstrap and LocaleProvider alike', () => {
