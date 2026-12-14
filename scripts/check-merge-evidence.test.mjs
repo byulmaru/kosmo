@@ -249,6 +249,149 @@ describe('evaluateMergeEvidence', () => {
   });
 });
 
+describe('GFM structure', () => {
+  const STATE = ['stateDiagram-v2', '  [*] --> Idle'];
+  const NON_UI = ['packages/core/src/a.ts'];
+  const IMG = '![x](https://example.com/x.png)';
+  const mermaid = (lines = STATE) => [`${FENCE}mermaid`, ...lines, FENCE].join('\n');
+  const sectioned = ({ interrogate = '- 결과: 1건', statechart = mermaid(), screenshots = '' }) =>
+    [
+      `<!-- kosmo-merge-evidence v1 head=${HEAD} -->`,
+      '',
+      '## interrogate',
+      '',
+      interrogate,
+      '',
+      '## statechart',
+      '',
+      statechart,
+      '',
+      '## screenshots',
+      '',
+      screenshots,
+    ].join('\n');
+
+  it('keeps an inline-code comment opener from swallowing the statechart', async () => {
+    const result = await evaluate({
+      body: sectioned({ interrogate: '- `<!--`로 시작하는 주석은 무시한다' }),
+      files: NON_UI,
+    });
+    assert.deepEqual(result.errors, []);
+  });
+
+  it('accepts the documented template copied with a two-space indent', async () => {
+    const body = evidenceBody()
+      .split('\n')
+      .map((line) => (line.startsWith('<!--') ? line : `  ${line}`))
+      .join('\n');
+    assert.deepEqual((await evaluate({ body })).errors, []);
+  });
+
+  it('finishes a long heading line in linear time', async () => {
+    const body = `## a${' '.repeat(4000)}b\n${evidenceBody()}`;
+    const started = performance.now();
+    await evaluate({ body, files: NON_UI });
+    assert.ok(performance.now() - started < 2000);
+  });
+
+  it('rejects a mermaid fence or image inside an indented code block', async () => {
+    const indent = (text) => text.replace(/^/gm, '    ');
+    const result = await evaluate({
+      body: sectioned({ statechart: indent(mermaid()), screenshots: indent(IMG) }),
+    });
+    assert.match(result.errors[0], /닫힌 ```mermaid 블록이 없습니다/);
+    assert.match(result.errors.at(-1), /screenshots/);
+  });
+
+  it('does not read a one-line triple-backtick span as a fence opener', async () => {
+    const lead = `${FENCE}x${FENCE}`;
+    const quoted = await evaluate({
+      body: sectioned({
+        statechart: [lead, FENCE, mermaid(), FENCE].join('\n'),
+        screenshots: [lead, FENCE, IMG, FENCE].join('\n'),
+      }),
+    });
+    assert.match(quoted.errors[0], /닫힌 ```mermaid 블록이 없습니다/);
+    assert.match(quoted.errors.at(-1), /screenshots/);
+    const real = await evaluate({
+      body: sectioned({ statechart: `${lead}\n\n${mermaid()}`, screenshots: `${lead}\n\n${IMG}` }),
+    });
+    assert.deepEqual(real.errors, []);
+  });
+
+  it('rejects a mermaid block quoted in another fence after an inline comment opener', async () => {
+    const result = await evaluate({
+      body: sectioned({
+        statechart: `\`<!--\`\n\n${FENCE}\`text\n-->\n${mermaid()}\n${FENCE}\``,
+      }),
+      files: NON_UI,
+    });
+    assert.match(result.errors[0], /닫힌 ```mermaid 블록이 없습니다/);
+  });
+
+  it('rejects images in multi-line code, unclosed comments, and unclosed parentheses', async () => {
+    for (const screenshots of [
+      `\`a\n${IMG}\nb\``,
+      `<!-- 메모\n${IMG}`,
+      '![](https://example.com/x.png',
+    ]) {
+      const result = await evaluate({ body: sectioned({ screenshots }) });
+      assert.match(result.errors[0], /screenshots/, screenshots);
+    }
+  });
+
+  it('accepts brackets in the alt text and an angle-bracket URL', async () => {
+    for (const screenshots of [
+      '![홈 [다크] 화면](https://example.com/x.png)',
+      '![홈](<https://example.com/x.png>)',
+    ]) {
+      const result = await evaluate({ body: sectioned({ screenshots }) });
+      assert.deepEqual(result.errors, [], screenshots);
+    }
+  });
+
+  it('accepts a multi-line init directive and a companion flowchart', async () => {
+    const directive = ['%%{', '  init: {"theme": "neutral"}', '}%%', ...STATE];
+    const flow = [`${FENCE}mermaid`, 'flowchart TD', '  A --> B', FENCE].join('\n');
+    for (const statechart of [mermaid(directive), `${flow}\n\n${mermaid()}`]) {
+      const result = await evaluate({ body: sectioned({ statechart }), files: NON_UI });
+      assert.deepEqual(result.errors, [], statechart);
+    }
+  });
+
+  it('rejects a statechart section with only a flowchart', async () => {
+    const result = await evaluate({
+      body: sectioned({ statechart: mermaid(['flowchart TD', '  A --> B']) }),
+      files: NON_UI,
+    });
+    assert.match(result.errors[0], /stateDiagram-v2/);
+  });
+
+  it('uses a real marker even when an older marker is quoted in code first', async () => {
+    const body = [
+      `정정: \`<!-- kosmo-merge-evidence v1 head=${OLD_HEAD} -->\` 코멘트를 갱신했습니다.`,
+      '',
+      evidenceBody(),
+    ].join('\n');
+    const result = await evaluate({ body });
+    assert.deepEqual(result.errors, []);
+  });
+
+  it('does not take a marker quoted in code as evidence', async () => {
+    const result = await evaluate({
+      comments: [
+        { body: evidenceBody(), authorAssociation: 'MEMBER', url: 'evidence' },
+        {
+          body: `\`<!-- kosmo-merge-evidence v1 head=${HEAD} -->\``,
+          authorAssociation: 'MEMBER',
+          url: 'quote',
+        },
+      ],
+    });
+    assert.equal(result.evidenceUrl, 'evidence');
+  });
+});
+
 describe('command line', () => {
   const directory = mkdtempSync(path.join(tmpdir(), 'merge-evidence-'));
   after(() => rmSync(directory, { recursive: true, force: true }));

@@ -17,96 +17,103 @@ const NOT_UI = [
   /\/__tests__\//,
   /(?:^|\/)(?:\+server|[^/]+\.server)\.[jt]s$/,
 ];
-const HTML_COMMENT = /<!--[\s\S]*?-->/g;
-const H2 = /^##\s+(.+?)\s*#*\s*$/;
-const OPEN_FENCE = /^\s*(`{3,}|~{3,})\s*([^\s`]*)/;
-const IMAGE = /!\[[^\]]*\]\(\s*https:\/\/[^\s)]+|<img\b[^>]*\bsrc=["']https:\/\/[^"']+/i;
+const HTML_COMMENT = /<!--[\s\S]*?(?:-->|$)/g;
+const MARKER_GLOBAL = new RegExp(MARKER.source, 'g');
+const IMG_TAG = /^img\b[^>]*\bsrc=["']https:\/\/[^"']+/i;
 const FORMAT_GUIDE = 'memory/git-pr-workflow.md의 "Merge Evidence" 형식';
 
-function isClosingFence(line, open) {
-  const trimmed = line.trim();
-  return (
-    trimmed.length >= open.length &&
-    [...trimmed].every((char) => char === open[0]) &&
-    trimmed.startsWith(open)
+let markedModule;
+async function loadMarked() {
+  // 면제 PR은 파싱이 필요 없으므로, node_modules 없는 체크아웃에서도 면제 판정은 돌게 늦게 불러온다.
+  markedModule ??= import('marked').then((module) => module.marked);
+  return markedModule;
+}
+
+function* walk(tokens = []) {
+  for (const token of tokens) {
+    yield token;
+    yield* walk(token.tokens);
+    yield* walk(token.items);
+    for (const cell of [...(token.header ?? []), ...(token.rows ?? []).flat()]) {
+      yield* walk(cell.tokens);
+    }
+  }
+}
+
+function markerHeads(tokens) {
+  const heads = [];
+  for (const token of walk(tokens)) {
+    if (token.type === 'html') {
+      for (const match of token.raw.matchAll(MARKER_GLOBAL)) {
+        heads.push(match[1]);
+      }
+    }
+  }
+  return heads;
+}
+
+function splitSections(tokens) {
+  const sections = new Map();
+  let current = null;
+  for (const token of tokens) {
+    if (token.type === 'heading' && token.depth === 2) {
+      current = token.text.trim().toLowerCase();
+      sections.set(current, []);
+    } else if (current) {
+      sections.get(current).push(token);
+    }
+  }
+  return sections;
+}
+
+function hasVisibleText(tokens) {
+  return [...walk(tokens)].some((token) => {
+    if (token.tokens || token.items) {
+      return false;
+    }
+    const text = token.type === 'html' ? token.raw.replace(HTML_COMMENT, '') : (token.text ?? '');
+    return text.trim() !== '';
+  });
+}
+
+// 닫는 펜스가 없으면 GFM은 문서 끝까지를 코드로 보지만, 증거로는 닫힌 블록만 인정한다.
+function isClosedFence(raw) {
+  const lines = raw.trimEnd().split('\n');
+  const open = /^ {0,3}(`{3,}|~{3,})/.exec(lines[0])?.[1];
+  const close = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(lines.at(-1))?.[1];
+  return Boolean(
+    open && close && lines.length > 1 && close[0] === open[0] && close.length >= open.length,
   );
 }
 
-// 펜스 안의 `##`는 헤딩이 아니므로 펜스를 따라가며 섹션을 자른다.
-function splitSections(body) {
-  const sections = new Map();
-  let current = null;
-  let fence = null;
-  for (const line of body.replace(HTML_COMMENT, '').split(/\r?\n/)) {
-    if (fence) {
-      if (isClosingFence(line, fence)) {
-        fence = null;
-      }
-    } else {
-      const open = OPEN_FENCE.exec(line);
-      if (open) {
-        fence = open[1];
-      } else {
-        const heading = H2.exec(line);
-        if (heading) {
-          current = heading[1].trim().toLowerCase();
-          sections.set(current, []);
-          continue;
-        }
-      }
-    }
-    if (current) {
-      sections.get(current).push(line);
-    }
-  }
-  return new Map([...sections].map(([name, lines]) => [name, lines.join('\n')]));
+function mermaidBlocks(tokens) {
+  return tokens
+    .filter(
+      (token) =>
+        token.type === 'code' &&
+        token.codeBlockStyle !== 'indented' &&
+        token.lang?.trim().split(/\s+/)[0].toLowerCase() === 'mermaid' &&
+        isClosedFence(token.raw),
+    )
+    .map((token) => token.text);
 }
 
-function withoutCode(text) {
-  const kept = [];
-  let fence = null;
-  for (const line of text.split('\n')) {
-    if (fence) {
-      if (isClosingFence(line, fence)) {
-        fence = null;
-      }
-      continue;
+function hasHttpsImage(tokens) {
+  for (const token of walk(tokens)) {
+    if (token.type === 'image' && /^https:\/\//i.test(token.href)) {
+      return true;
     }
-    const open = OPEN_FENCE.exec(line);
-    if (open) {
-      fence = open[1];
-    } else {
-      kept.push(line.replace(/(`+).*?\1/g, ''));
+    if (
+      token.type === 'html' &&
+      token.raw
+        .replace(HTML_COMMENT, '')
+        .split('<')
+        .some((piece) => IMG_TAG.test(piece))
+    ) {
+      return true;
     }
   }
-  return kept.join('\n');
-}
-
-function mermaidBlocks(text) {
-  const blocks = [];
-  let fence = null;
-  let isMermaid = false;
-  let lines = [];
-  for (const line of text.split('\n')) {
-    if (fence) {
-      if (isClosingFence(line, fence)) {
-        if (isMermaid) {
-          blocks.push(lines.join('\n'));
-        }
-        fence = null;
-      } else if (isMermaid) {
-        lines.push(line);
-      }
-      continue;
-    }
-    const open = OPEN_FENCE.exec(line);
-    if (open) {
-      fence = open[1];
-      isMermaid = open[2].toLowerCase() === 'mermaid';
-      lines = [];
-    }
-  }
-  return blocks;
+  return false;
 }
 
 // mermaid는 v1 `stateDiagram`도 같은 diagramType으로 돌려주므로 선언 줄을 직접 본다.
@@ -114,7 +121,15 @@ function diagramDeclaration(source) {
   const lines = source.split('\n');
   let index = 0;
   const skipBlankAndDirectives = () => {
-    while (index < lines.length && (!lines[index].trim() || lines[index].trim().startsWith('%%'))) {
+    while (index < lines.length) {
+      const line = lines[index].trim();
+      if (line.startsWith('%%{')) {
+        while (index < lines.length && !lines[index].includes('}%%')) {
+          index += 1;
+        }
+      } else if (line && !line.startsWith('%%')) {
+        return;
+      }
       index += 1;
     }
   };
@@ -127,7 +142,7 @@ function diagramDeclaration(source) {
     index += 1;
     skipBlankAndDirectives();
   }
-  return lines[index]?.trim() ?? '';
+  return lines[index]?.trim().split(/\s+/)[0] ?? '';
 }
 
 let mermaidModule;
@@ -143,19 +158,18 @@ function loadMermaid() {
   return mermaidModule;
 }
 
-async function stateDiagramError(source) {
-  if (diagramDeclaration(source) !== 'stateDiagram-v2') {
-    return '첫 선언 줄이 `stateDiagram-v2`가 아닙니다.';
-  }
+async function parseMermaid(source) {
   const mermaid = await loadMermaid();
   try {
     const { diagramType } = await mermaid.parse(source);
-    return diagramType === 'stateDiagram' ? null : `${diagramType}로 해석됩니다.`;
+    return { diagramType };
   } catch (error) {
-    return String(error?.message ?? error)
-      .split('\n')
-      .slice(0, 3)
-      .join(' ');
+    return {
+      error: String(error?.message ?? error)
+        .split('\n')
+        .slice(0, 3)
+        .join(' '),
+    };
   }
 }
 
@@ -191,18 +205,22 @@ export async function evaluateMergeEvidence({
     return { ok: true, ...result };
   }
 
-  const marked = comments
-    .map((comment) => ({ ...comment, head: MARKER.exec(comment.body ?? '')?.[1] }))
-    .filter((comment) => comment.head);
+  const lex = (await loadMarked()).lexer;
+  const parsed = comments.map((comment) => {
+    const body = comment.body ?? '';
+    const tokens = body.includes('kosmo-merge-evidence') ? lex(body, { gfm: true }) : [];
+    return { ...comment, tokens, heads: markerHeads(tokens) };
+  });
+  const marked = parsed.filter((comment) => comment.heads.length > 0);
   const trusted = marked.filter(
     (comment) =>
       comment.author === authorLogin || TRUSTED_ASSOCIATIONS.has(comment.authorAssociation),
   );
-  const evidence = trusted.findLast((comment) => comment.head === headSha);
+  const evidence = trusted.findLast((comment) => comment.heads.includes(headSha));
   if (!evidence) {
     if (trusted.length > 0) {
       result.errors.push(
-        `증거 코멘트가 현재 head ${headSha}가 아니라 ${trusted.at(-1).head}에 묶여 있습니다. 새 head로 증거를 갱신하세요.`,
+        `증거 코멘트가 현재 head ${headSha}가 아니라 ${trusted.at(-1).heads.at(-1)}에 묶여 있습니다. 새 head로 증거를 갱신하세요.`,
       );
     } else if (marked.length > 0) {
       result.errors.push(
@@ -217,21 +235,31 @@ export async function evaluateMergeEvidence({
   }
 
   result.evidenceUrl = evidence.url ?? null;
-  const sections = splitSections(evidence.body);
-  if (!sections.get('interrogate')?.trim()) {
+  const sections = splitSections(evidence.tokens);
+  if (!hasVisibleText(sections.get('interrogate') ?? [])) {
     result.errors.push('`## interrogate` 섹션에 결과가 없습니다.');
   }
-  const blocks = mermaidBlocks(sections.get('statechart') ?? '');
+  const blocks = mermaidBlocks(sections.get('statechart') ?? []);
   if (blocks.length === 0) {
     result.errors.push('`## statechart` 섹션에 닫힌 ```mermaid 블록이 없습니다.');
   }
+  let hasStateDiagram = false;
+  let hasParseError = false;
   for (const [index, block] of blocks.entries()) {
-    const error = await stateDiagramError(block);
+    const { diagramType, error } = await parseMermaid(block);
     if (error) {
+      hasParseError = true;
       result.errors.push(`statechart ${index + 1}번째 mermaid 블록: ${error}`);
+    } else if (diagramType === 'stateDiagram' && diagramDeclaration(block) === 'stateDiagram-v2') {
+      hasStateDiagram = true;
     }
   }
-  if (required.uiFile && !IMAGE.test(withoutCode(sections.get('screenshots') ?? ''))) {
+  if (blocks.length > 0 && !hasParseError && !hasStateDiagram) {
+    result.errors.push(
+      '`## statechart` 섹션에 첫 선언 줄이 `stateDiagram-v2`인 mermaid 블록이 없습니다.',
+    );
+  }
+  if (required.uiFile && !hasHttpsImage(sections.get('screenshots') ?? [])) {
     result.errors.push(
       `UI 파일(${required.uiFile})이 바뀌었는데 \`## screenshots\` 섹션에 https 이미지가 없습니다.`,
     );
