@@ -344,9 +344,20 @@ describe('GFM structure', () => {
     for (const screenshots of [
       '<img data-src="https://example.com/x.png" />',
       '<img alt="a src=\'https://example.com/x.png\'" />',
+      '<img alt="<img src=\'https://example.com/x.png\'>" />',
     ]) {
       const result = await evaluate({ body: sectioned({ screenshots }) });
       assert.match(result.errors[0], /screenshots/, screenshots);
+    }
+  });
+
+  it('accepts an img tag after a quoted img example and with a bare src', async () => {
+    for (const screenshots of [
+      '<img alt="<img>" src="https://example.com/x.png" />',
+      '<p>a</p><img src=https://example.com/x.png>',
+    ]) {
+      const result = await evaluate({ body: sectioned({ screenshots }) });
+      assert.deepEqual(result.errors, [], screenshots);
     }
   });
 

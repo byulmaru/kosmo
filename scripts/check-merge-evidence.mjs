@@ -19,8 +19,8 @@ const NOT_UI = [
 ];
 const HTML_COMMENT = /<!--[\s\S]*?(?:-->|$)/g;
 const MARKER_GLOBAL = new RegExp(MARKER.source, 'g');
-const IMG_TAG = /^img\b/i;
-const ATTRIBUTE = /\s([^\s"'<>/=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+const IMG_OPEN = /<img\b/iy;
+const ATTRIBUTE = /[\s/]*([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>`=]+)))?/y;
 const FORMAT_GUIDE = 'memory/git-pr-workflow.md의 "Merge Evidence" 형식';
 
 let markedModule;
@@ -99,18 +99,28 @@ function mermaidBlocks(tokens) {
     .map((token) => token.text);
 }
 
+// 따옴표 안의 `<img`는 태그가 아니므로 태그 하나를 끝까지 읽고 그 뒤에서 다시 찾는다.
 function hasHttpsImgTag(html) {
-  return html
-    .replace(HTML_COMMENT, '')
-    .split('<')
-    .some(
-      (piece) =>
-        IMG_TAG.test(piece) &&
-        [...piece.matchAll(ATTRIBUTE)].some(
-          ([, name, double, single]) =>
-            name.toLowerCase() === 'src' && /^https:\/\//i.test(double ?? single),
-        ),
-    );
+  const text = html.replace(HTML_COMMENT, '');
+  let index = text.indexOf('<');
+  while (index !== -1) {
+    IMG_OPEN.lastIndex = index;
+    if (!IMG_OPEN.test(text)) {
+      index = text.indexOf('<', index + 1);
+      continue;
+    }
+    let end = IMG_OPEN.lastIndex;
+    ATTRIBUTE.lastIndex = end;
+    for (let match = ATTRIBUTE.exec(text); match; match = ATTRIBUTE.exec(text)) {
+      const [, name, double, single, bare] = match;
+      if (name.toLowerCase() === 'src' && /^https:\/\//i.test(double ?? single ?? bare ?? '')) {
+        return true;
+      }
+      end = ATTRIBUTE.lastIndex;
+    }
+    index = text.indexOf('<', end);
+  }
+  return false;
 }
 
 function hasHttpsImage(tokens) {
