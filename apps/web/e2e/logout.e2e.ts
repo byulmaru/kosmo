@@ -4,6 +4,7 @@ import { SessionState } from '@kosmo/core/enums';
 import { eq } from 'drizzle-orm';
 import { createE2ESession, resetE2EDatabase, setE2ESessionCookie } from './db-fixtures';
 import { expect, test } from './fixtures';
+import { trackGraphQLReads } from './graphql-read-gate';
 import type { BrowserContext, Page } from '@playwright/test';
 
 const logoutSurfaces = [
@@ -147,12 +148,14 @@ test('화면을 연 뒤 이미 폐기된 Session도 로그아웃 성공으로 �
 
   await setE2ESessionCookie(context, viewer.token);
   await page.setViewportSize({ height: 800, width: 1440 });
+  const graphQLReads = trackGraphQLReads(page);
   await page.goto('/home');
   // 첫 로드 actor 확정 전에 메뉴를 열면 세션 Splash가 클릭을 가로챈다.
   await expect(page.getByRole('tablist', { name: '타임라인' })).toBeVisible();
   const logout = await logoutControl(page, 'full sidebar');
   await expect(logout).toBeVisible();
   await expect(logout).toBeEnabled();
+  const releaseGraphQLReads = await graphQLReads.drainAndHold();
   await db
     .update(Sessions)
     .set({ state: SessionState.REVOKED })
@@ -165,6 +168,7 @@ test('화면을 연 뒤 이미 폐기된 Session도 로그아웃 성공으로 �
   await logout.click();
 
   expect((await logoutResponse).status()).toBe(204);
+  await releaseGraphQLReads();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole('link', { name: 'KOSMO에서 계속하기' })).toBeVisible();
   expect(await sessionCookie(context)).toBeUndefined();

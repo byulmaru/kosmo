@@ -264,8 +264,6 @@ async function createHomeFixture(width: number) {
   };
 }
 
-test.use({ trace: 'retain-on-failure' });
-
 test.beforeEach(async () => {
   await resetE2EDatabase();
 });

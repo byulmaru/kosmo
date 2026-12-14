@@ -70,6 +70,7 @@ export default defineConfig({
     baseURL: webOrigin,
     ...(browserChannel ? { channel: browserChannel } : {}),
     screenshot: 'only-on-failure',
+    trace: 'retain-on-failure',
     // E2E의 한국어 단언이 러너의 기본 locale(en-US)에 흔들리지 않게 고정한다.
     locale: 'ko-KR',
     userAgent: browserUserAgent,

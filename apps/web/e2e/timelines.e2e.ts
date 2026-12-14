@@ -13,8 +13,6 @@ import { isGraphQLOperation, waitForGraphQLOperation } from './graphql';
 import { installHomeRevalidationReadiness } from './home-revalidation';
 import type { Page } from '@playwright/test';
 
-test.use({ trace: 'retain-on-failure' });
-
 const minute = 60_000;
 const day = 24 * 60 * minute;
 
