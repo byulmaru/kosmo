@@ -21,7 +21,7 @@ test.beforeEach(async () => {
   await resetE2EDatabase();
 });
 
-test.use({ hasTouch: true, trace: 'retain-on-failure' });
+test.use({ hasTouch: true });
 
 async function signIn(page: Page, handle = 'e2e-navigation-scroll') {
   const session = await createE2ESession({ handle });
