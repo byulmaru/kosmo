@@ -19,7 +19,8 @@ const NOT_UI = [
 ];
 const HTML_COMMENT = /<!--[\s\S]*?(?:-->|$)/g;
 const MARKER_GLOBAL = new RegExp(MARKER.source, 'g');
-const IMG_TAG = /^img\b[^>]*\bsrc=["']https:\/\/[^"']+/i;
+const IMG_TAG = /^img\b/i;
+const ATTRIBUTE = /\s([^\s"'<>/=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
 const FORMAT_GUIDE = 'memory/git-pr-workflow.md의 "Merge Evidence" 형식';
 
 let markedModule;
@@ -98,18 +99,26 @@ function mermaidBlocks(tokens) {
     .map((token) => token.text);
 }
 
+function hasHttpsImgTag(html) {
+  return html
+    .replace(HTML_COMMENT, '')
+    .split('<')
+    .some(
+      (piece) =>
+        IMG_TAG.test(piece) &&
+        [...piece.matchAll(ATTRIBUTE)].some(
+          ([, name, double, single]) =>
+            name.toLowerCase() === 'src' && /^https:\/\//i.test(double ?? single),
+        ),
+    );
+}
+
 function hasHttpsImage(tokens) {
   for (const token of walk(tokens)) {
     if (token.type === 'image' && /^https:\/\//i.test(token.href)) {
       return true;
     }
-    if (
-      token.type === 'html' &&
-      token.raw
-        .replace(HTML_COMMENT, '')
-        .split('<')
-        .some((piece) => IMG_TAG.test(piece))
-    ) {
+    if (token.type === 'html' && hasHttpsImgTag(token.raw)) {
       return true;
     }
   }

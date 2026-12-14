@@ -340,6 +340,16 @@ describe('GFM structure', () => {
     }
   });
 
+  it('does not accept an img tag without a real src attribute', async () => {
+    for (const screenshots of [
+      '<img data-src="https://example.com/x.png" />',
+      '<img alt="a src=\'https://example.com/x.png\'" />',
+    ]) {
+      const result = await evaluate({ body: sectioned({ screenshots }) });
+      assert.match(result.errors[0], /screenshots/, screenshots);
+    }
+  });
+
   it('accepts brackets in the alt text and an angle-bracket URL', async () => {
     for (const screenshots of [
       '![홈 [다크] 화면](https://example.com/x.png)',
