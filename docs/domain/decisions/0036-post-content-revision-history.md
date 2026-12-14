@@ -19,7 +19,7 @@ Accepted
 - 과거 revision은 Post의 현재 Visibility를 따른다. 요청자가 Post를 볼 수 있으면 그 Post의 과거 revision을 읽을 수 있다. 요청자가 Post를 볼 수 없으면 PostContent node id를 직접 지정해도 어떤 revision도 읽지 못한다.
 - DIRECT Post의 열람은 현재 revision의 Mention만 따른다. 과거 revision에서만 Mention되었고 이후 수정으로 빠진 Profile은 과거 revision을 포함한 Post 전체에 대한 접근을 잃는다. 이는 의도된 개인정보 보호 성질이다.
 - API는 Post의 연결 필드 `Post.contentRevisions`로 PostContent node 목록을 제공한다. 순서는 최신순이며, 첫 항목은 항상 현재 버전을 나타낸다.
-- 열람자에게 같은 내용으로 보이는 revision은 인접한 구간에서 하나로 접는다. 같은 내용이란 본문 텍스트, Content Warning, Sensitive Media 표시, Media 순서, Mentioned Profile 집합이 모두 같은 경우다. 접힌 구간은 그 구간에서 가장 이른 revision을 남긴다. 그래서 Hashtag 재처리처럼 내용을 바꾸지 않는 revision은 수정 이력에 나타나지 않는다.
+- 열람자에게 같은 내용으로 보이는 revision은 인접한 구간에서 하나로 접는다. 같은 내용이란 문단 구성과 줄바꿈, 본문 텍스트와 링크 대상, Content Warning, Sensitive Media 표시, Media 순서, 각 자리의 Mention 대상 Profile이 모두 같은 경우다. Hashtag는 표시 글자로만 비교하고 Mention의 표시 handle은 비교하지 않는다. 저장된 revision을 읽을 수 없으면 접지 않고 그 항목만 오류로 처리한다. 접힌 구간은 그 구간에서 가장 이른 revision을 남긴다. 그래서 Hashtag 재처리처럼 내용을 바꾸지 않는 revision은 수정 이력에 나타나지 않는다.
 - 인접하지 않은 같은 내용(A, B, A)은 접지 않는다. 가장 오래된 revision은 원본으로 표시한다.
 - 각 revision의 시각은 PostContent의 `createdAt`이다.
 - 원격 Post의 과거 revision은 2026-12-06 이후 ADR 0034에 따라 수신한 수정에 대해서만 존재한다. 이 revision의 시각은 kosmo가 수정을 수신한 시각이며 Note의 `updated` 값이 아니다. Post에는 가장 최근 `updated` 값만 마지막 수정 시각으로 보관한다.

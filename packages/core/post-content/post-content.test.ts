@@ -1914,3 +1914,89 @@ test('returns a single revision unchanged and an empty list for no revisions', (
     [],
   );
 });
+
+const remoteHtmlDocument = (content: string) =>
+  projectRemoteNoteContent({ content, mediaType: 'text/html', summary: null });
+
+test('does not fold a remote edit that only changes a link target', () => {
+  const before = remoteHtmlDocument('<p>Donate <a href="https://example.com/donate">label</a></p>');
+  const after = remoteHtmlDocument('<p>Donate <a href="https://evil.example/phish">label</a></p>');
+
+  assert.equal(arePostContentRevisionsEqual(before, after), false);
+  assert.equal(isPostContentRevisionVisiblyEqual(before, after), false);
+  assert.deepEqual(
+    foldVisiblyEqualPostContentRevisions(
+      [
+        { id: 'r1', document: before },
+        { id: 'r2', document: after },
+      ],
+      (revision) => revision.document,
+    ).map((revision) => revision.id),
+    ['r1', 'r2'],
+  );
+});
+
+test('does not fold adding or removing a link', () => {
+  const plain = remoteHtmlDocument('<p>Donate label</p>');
+  const linked = remoteHtmlDocument('<p>Donate <a href="https://example.com/donate">label</a></p>');
+
+  assert.equal(isPostContentRevisionVisiblyEqual(plain, linked), false);
+  assert.equal(isPostContentRevisionVisiblyEqual(linked, plain), false);
+});
+
+test('does not fold a paragraph break into two hard breaks', () => {
+  const twoParagraphs: PostContentDocumentV1 = {
+    version: 1,
+    summary: null,
+    body: {
+      type: 'doc',
+      content: [
+        { type: 'paragraph', content: [{ type: 'text', text: 'a' }] },
+        { type: 'paragraph', content: [{ type: 'text', text: 'b' }] },
+      ],
+    },
+  };
+  const hardBreaks: PostContentDocumentV1 = {
+    version: 1,
+    summary: null,
+    body: {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: 'a' },
+            { type: 'hard_break' },
+            { type: 'hard_break' },
+            { type: 'text', text: 'b' },
+          ],
+        },
+      ],
+    },
+  };
+
+  assert.equal(isPostContentRevisionVisiblyEqual(twoParagraphs, hardBreaks), false);
+});
+
+test('keeps an unreadable stored revision instead of failing the whole fold', () => {
+  const valid = postContentDocumentFromText('A');
+  const unreadable = {
+    version: 1,
+    summary: '',
+    body: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'A' }] }] },
+  };
+  assert.throws(() => canonicalizePostContentDocument(unreadable));
+
+  assert.deepEqual(
+    foldVisiblyEqualPostContentRevisions(
+      [
+        { id: 'r1', document: valid },
+        { id: 'r2', document: unreadable },
+        { id: 'r3', document: unreadable },
+        { id: 'r4', document: valid },
+      ],
+      (revision) => revision.document,
+    ).map((revision) => revision.id),
+    ['r1', 'r2', 'r3', 'r4'],
+  );
+});

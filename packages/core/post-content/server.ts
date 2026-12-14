@@ -16,11 +16,7 @@ import {
 } from './index';
 import { postContentSchema } from './schema';
 import { normalizeLinkHref } from './schema/marks/link';
-import {
-  canonicalizePostContentDocument,
-  getPostContentMentionProfileIds,
-  postContentDocumentToText,
-} from './server-document';
+import { canonicalizePostContentDocument } from './server-document';
 import type { Match } from 'linkify-it';
 import type {
   PostContentDocumentV1,
@@ -826,20 +822,46 @@ export function arePostContentRevisionsEqual(left: unknown, right: unknown): boo
   return isDeepStrictEqual(leftDocument, rightDocument);
 }
 
+type PostContentVisibleInline =
+  | { readonly text: string; readonly href: string | null }
+  | { readonly mentionProfileId: string }
+  | { readonly hardBreak: true };
+
 // 해시태그 노드 재처리처럼 저장 구조만 바뀐 리비전을 접어야 해서, 구조 비교인
-// arePostContentRevisionsEqual과 달리 사용자가 보는 값만 비교한다.
+// arePostContentRevisionsEqual과 달리 hashtag 노드를 글자로 되돌려 이웃 글자와 합친 뒤 비교한다.
+// 링크 대상과 문단 구성은 화면에 드러나므로 비교에 남긴다.
 function postContentRevisionVisibleProjection(document: unknown): string {
   const canonical = canonicalizePostContentDocument(document);
-  const mentionProfileIds = getPostContentMentionProfileIds(canonical);
-  // 멘션 이름은 현재 프로필 핸들에 따라 바뀔 수 있으므로 profileId 기준으로만 비교한다.
-  const mentionIdentity = new Map(mentionProfileIds.map((id) => [id, id]));
+  const paragraphs = canonical.body.content.flatMap((block) => {
+    if (block.type !== 'paragraph') {
+      return [];
+    }
+    const inlines: PostContentVisibleInline[] = [];
+    for (const node of block.content ?? []) {
+      const inline: PostContentVisibleInline =
+        node.type === 'text'
+          ? { text: node.text, href: node.marks?.[0]?.attrs.href ?? null }
+          : node.type === 'hashtag'
+            ? { text: node.attrs.token, href: null }
+            : // 멘션 handle은 프로필 handle 변경으로 바뀔 수 있어 profileId로만 비교한다.
+              node.type === 'mention'
+              ? { mentionProfileId: node.attrs.profileId }
+              : { hardBreak: true };
+      const previous = inlines.at(-1);
+      if (previous && 'text' in previous && 'text' in inline && previous.href === inline.href) {
+        inlines[inlines.length - 1] = { text: previous.text + inline.text, href: inline.href };
+      } else {
+        inlines.push(inline);
+      }
+    }
+    return [inlines];
+  });
 
   return JSON.stringify({
-    text: postContentDocumentToText(canonical, mentionIdentity),
     summary: canonical.summary,
     sensitiveMedia: canonical.body.attrs?.sensitiveMedia === true,
     mediaIds: getPostContentMediaIds(canonical),
-    mentionProfileIds: [...mentionProfileIds].sort(),
+    paragraphs,
   });
 }
 
@@ -856,8 +878,15 @@ export function foldVisiblyEqualPostContentRevisions<T>(
   let previousProjection: string | null = null;
 
   for (const revision of revisions) {
-    const projection = postContentRevisionVisibleProjection(getDocument(revision));
-    if (projection !== previousProjection) {
+    let projection: string | null;
+    try {
+      projection = postContentRevisionVisibleProjection(getDocument(revision));
+    } catch {
+      // 읽을 수 없는 문서 하나가 이력 전체와 부모 Post를 비우지 않도록 그 행은 접지 않고 남긴다.
+      // 오류는 그 edge의 node를 해석할 때 다시 드러나 그 node만 null이 된다.
+      projection = null;
+    }
+    if (projection === null || projection !== previousProjection) {
       folded.push(revision);
     }
     previousProjection = projection;

@@ -29,7 +29,7 @@ import {
   postContentDocumentFromTextAndMedia,
   validateLocalPostContentDocument,
 } from '@kosmo/core/post-content/server';
-import { and, eq, inArray, isNotNull } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { assertLocalPostRequestAuthorization } from './post-create-authorization';
 import type { Transaction } from '@kosmo/core/db';
 import type {
@@ -182,6 +182,7 @@ const editPostInTransaction = async (
   }
   await tx.insert(PostContents).values({
     id: input.contentId,
+    createdAt: sql`clock_timestamp()`,
     document,
     postId: input.postId,
   });
