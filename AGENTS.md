@@ -35,6 +35,7 @@
 - Completion means the scoped implementation, required documentation, and focused validation are finished, including repairs for failures caused by the change. Keep optional follow-ups separate.
 - For implementation requests, default delivery includes an official `gh-stack` PR with required CI checks passing on its latest head, unless the user asks for local-only or no PR. See [`memory/git-pr-workflow.md#ci-and-pr-completion`](memory/git-pr-workflow.md#ci-and-pr-completion) for timing and check handling.
 - When a PR's own scoped implementation and required verification are complete, mark it Ready for review unless the user asked for a Draft.
+- Before merging, leave a merge evidence comment (`interrogate` result, `stateDiagram-v2` statechart, UI screenshots) bound to the current head SHA. The `Merge evidence` check reads it; format: [`memory/git-pr-workflow.md#merge-evidence`](memory/git-pr-workflow.md#merge-evidence).
 
 ## OpenSpec Workflow
 
