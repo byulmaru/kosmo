@@ -3152,7 +3152,7 @@ describe('Post Reply GraphQL 경계', () => {
       { name: '익명 DIRECT', visibility: PostVisibility.DIRECT },
       {
         block: true,
-        name: '차단한 작성자의 PUBLIC',
+        name: '요청자를 차단한 작성자의 PUBLIC',
         token: blockedViewer.token,
         visibility: PostVisibility.PUBLIC,
       },
@@ -3232,6 +3232,103 @@ describe('Post Reply GraphQL 경계', () => {
     assert.equal(recipientView.data?.node, null);
     const recipientOldNode = await requestRevisionNode(oldRevisionId, recipient.token);
     assert.equal(recipientOldNode.data?.node, null);
+  });
+
+  test('Post.contentRevisions는 Post 직접 조회, content, PostContent node와 같은 차단 방향을 따른다', async () => {
+    const scenarios: Array<{
+      authorBlocksViewer?: boolean;
+      follows?: boolean;
+      name: string;
+      viewerBlocksAuthor?: boolean;
+      visibility: PostVisibility;
+      visible: boolean;
+    }> = [
+      {
+        name: '요청자만 작성자를 차단한 PUBLIC',
+        viewerBlocksAuthor: true,
+        visibility: PostVisibility.PUBLIC,
+        visible: true,
+      },
+      {
+        name: '요청자만 작성자를 차단한 UNLISTED',
+        viewerBlocksAuthor: true,
+        visibility: PostVisibility.UNLISTED,
+        visible: true,
+      },
+      {
+        authorBlocksViewer: true,
+        name: '작성자만 요청자를 차단한 PUBLIC',
+        visibility: PostVisibility.PUBLIC,
+        visible: false,
+      },
+      {
+        authorBlocksViewer: true,
+        name: '서로 차단한 PUBLIC',
+        viewerBlocksAuthor: true,
+        visibility: PostVisibility.PUBLIC,
+        visible: false,
+      },
+      {
+        follows: true,
+        name: '팔로우 중 차단 없는 FOLLOWERS',
+        visibility: PostVisibility.FOLLOWERS,
+        visible: true,
+      },
+      {
+        follows: true,
+        name: '팔로우 중 요청자가 작성자를 차단한 FOLLOWERS',
+        viewerBlocksAuthor: true,
+        visibility: PostVisibility.FOLLOWERS,
+        visible: false,
+      },
+    ];
+
+    for (const [index, scenario] of scenarios.entries()) {
+      const author = await createAuthenticatedSession({
+        profileHandle: `revision_block_author_${index}`,
+      });
+      const viewer = await createAuthenticatedSession({
+        profileHandle: `revision_block_viewer_${index}`,
+      });
+      const { post, revisions } = await createRevisionHistory(author.profile.id, {
+        documents: ['old', 'current'].map((text) => postContentDocumentFromText(text)),
+        visibility: scenario.visibility,
+      });
+      if (scenario.follows) {
+        await db.insert(ProfileFollows).values({
+          followerProfileId: viewer.profile.id,
+          followeeProfileId: author.profile.id,
+        });
+      }
+      if (scenario.viewerBlocksAuthor) {
+        await db.insert(ProfileBlocks).values({
+          ownerProfileId: viewer.profile.id,
+          targetProfileId: author.profile.id,
+        });
+      }
+      if (scenario.authorBlocksViewer) {
+        await db.insert(ProfileBlocks).values({
+          ownerProfileId: author.profile.id,
+          targetProfileId: viewer.profile.id,
+        });
+      }
+
+      const result = await requestRevisionAccessSurfaces(post.id, revisions[0]!.id, viewer.token);
+      assertNoGraphQLErrors(result);
+      const postNode = result.data?.post ?? null;
+      assert.deepEqual(
+        {
+          content: postNode?.content != null,
+          oldRevisionNode: result.data?.oldRevision != null,
+          post: postNode !== null,
+          revisionCount: postNode?.contentRevisions.edges.length ?? 0,
+        },
+        scenario.visible
+          ? { content: true, oldRevisionNode: true, post: true, revisionCount: 2 }
+          : { content: false, oldRevisionNode: false, post: false, revisionCount: 0 },
+        scenario.name,
+      );
+    }
   });
 
   test('revision이 없는 Repost는 Post는 유지하고 빈 connection을 반환한다', async () => {
@@ -3416,6 +3513,30 @@ const requestRevisionNode = (globalId: string, token?: string) =>
       node(id: $id) { ... on PostContent { id } }
     }`,
     { id: globalId },
+    token,
+  );
+
+const requestRevisionAccessSurfaces = (postId: string, oldRevisionId: string, token: string) =>
+  requestGraphQL<{
+    oldRevision: { id: string } | null;
+    post: {
+      content: { id: string } | null;
+      contentRevisions: { edges: Array<{ node: { id: string } | null }> };
+    } | null;
+  }>(
+    `query PostRevisionAccessSurfaces($postId: ID!, $oldRevisionId: ID!) {
+      post: node(id: $postId) {
+        ... on Post {
+          content { id }
+          contentRevisions(first: 10) { edges { node { id } } }
+        }
+      }
+      oldRevision: node(id: $oldRevisionId) { ... on PostContent { id } }
+    }`,
+    {
+      oldRevisionId: encodeGlobalId('PostContent', oldRevisionId),
+      postId: encodeGlobalId('Post', postId),
+    },
     token,
   );
 

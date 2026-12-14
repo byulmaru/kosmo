@@ -826,8 +826,8 @@ export function arePostContentRevisionsEqual(left: unknown, right: unknown): boo
   return isDeepStrictEqual(leftDocument, rightDocument);
 }
 
-// 리비전 기록에서 사용자가 보는 내용이 같은지 판단한다. 해시태그 노드 재처리처럼
-// 저장 구조만 바뀐 리비전을 접기 위해 쓰며, 구조 비교인 arePostContentRevisionsEqual과 다르다.
+// 해시태그 노드 재처리처럼 저장 구조만 바뀐 리비전을 접어야 해서, 구조 비교인
+// arePostContentRevisionsEqual과 달리 사용자가 보는 값만 비교한다.
 function postContentRevisionVisibleProjection(document: unknown): string {
   const canonical = canonicalizePostContentDocument(document);
   const mentionProfileIds = getPostContentMentionProfileIds(canonical);
@@ -847,7 +847,6 @@ export function isPostContentRevisionVisiblyEqual(left: unknown, right: unknown)
   return postContentRevisionVisibleProjection(left) === postContentRevisionVisibleProjection(right);
 }
 
-// 오래된 순으로 정렬된 리비전에서 인접한 같은 내용의 연속 구간마다 가장 앞선 항목만 남긴다.
 // 비교 대상을 인접 항목으로 한정해야 A -> B -> A 같은 되돌림이 접히지 않는다.
 export function foldVisiblyEqualPostContentRevisions<T>(
   revisions: readonly T[],
