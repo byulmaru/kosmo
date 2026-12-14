@@ -95,6 +95,32 @@
 - `gh stack push` 또는 `gh stack submit` 뒤 최신 PR head SHA와 해당 commit의 필수 check 상태를 다시 조회한다. 변경으로 인한 CI 실패는 수정한 뒤 `gh stack push`로 게시하고 새 head SHA의 필수 CI 결과를 확인한다. 필요한 check가 누락·차단되었거나 외부 사유로 확인 불가능하면 최신 SHA와 check 상태를 근거로 완료가 미해결임을 보고하며 통과로 간주하지 않는다.
 - CI 성공은 PR check에 포함된 범위의 증거다. production·remote Sentry·device 동작 검증이나 merge·배포 승인을 뜻하지 않는다.
 
+## Merge Evidence
+
+- merge 전에 PR에 아래 형식의 코멘트를 남긴다. PR 작성자나 저장소 권한자(OWNER, MEMBER, COLLABORATOR)의 코멘트만 인정하고, 현재 head SHA에 묶인 것 중 가장 최근 코멘트를 쓴다. push로 head가 바뀌면 코멘트를 새로 쓰거나 마커의 SHA와 내용을 갱신한다.
+
+  ````markdown
+  <!-- kosmo-merge-evidence v1 head=<현재 head 40자 SHA> -->
+
+  ## interrogate
+
+  - 결과: 검증된 발견 N건, 보고서: <링크>
+
+  ## statechart
+
+  ```mermaid
+  stateDiagram-v2
+    [*] --> Idle
+  ```
+
+  ## screenshots
+
+  - ![설명](<GitHub에 붙여 넣은 이미지 URL>)
+  ````
+
+- `Merge evidence` check가 `scripts/check-merge-evidence.mjs`로 이 코멘트를 검사한다. 스크린샷이 필요한 UI 경로와 면제 조건(문서 전용 PR, bot PR, `merge-evidence:waived` 라벨)은 그 스크립트가 정본이다.
+- `merge-evidence:waived` 라벨은 CODEOWNERS 소유자만 붙인다.
+
 ## Edit A PR
 
 - 열린 PR의 제목, 본문, Draft/Ready 상태 같은 Stack 구조와 무관한 변경에는 일반 `gh pr` 명령을

@@ -1,0 +1,71 @@
+name: Merge Evidence Rerun
+
+# issue_comment는 main에서 돌아 PR head에 체크를 남기지 못한다.
+# 그래서 PR head의 Merge Evidence run을 다시 돌려 체크 이름과 출처를 하나로 유지한다.
+on:
+  issue_comment:
+    types: [created, edited, deleted]
+
+permissions: {}
+
+jobs:
+  rerun:
+    name: Rerun merge evidence
+    if: >-
+      github.event.issue.pull_request &&
+      (github.event.comment.user.login == github.event.issue.user.login ||
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)) &&
+      (contains(github.event.comment.body, 'kosmo-merge-evidence') ||
+      contains(github.event.changes.body.from, 'kosmo-merge-evidence'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: write
+      pull-requests: read
+    concurrency:
+      group: merge-evidence-rerun-${{ github.event.issue.number }}
+      cancel-in-progress: true
+    steps:
+      - name: Rerun the check for the current head
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          PR_NUMBER: ${{ github.event.issue.number }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const { data: pr } = await github.rest.pulls.get({
+              owner,
+              repo,
+              pull_number: Number(process.env.PR_NUMBER),
+            });
+            if (pr.state !== 'open') {
+              core.info('열린 PR이 아니라 건너뜁니다.');
+              return;
+            }
+            const latestRun = async () =>
+              (
+                await github.rest.actions.listWorkflowRuns({
+                  owner,
+                  repo,
+                  workflow_id: 'merge-evidence.yml',
+                  event: 'pull_request',
+                  head_sha: pr.head.sha,
+                  per_page: 1,
+                })
+              ).data.workflow_runs[0];
+            let run = await latestRun();
+            // 실행 중인 run은 rerun할 수 없다. 코멘트를 읽기 전에 시작했을 수 있으니 끝난 뒤 다시 돌린다.
+            for (let attempt = 0; run && run.status !== 'completed' && attempt < 60; attempt += 1) {
+              await new Promise((resolve) => setTimeout(resolve, 10_000));
+              run = await latestRun();
+            }
+            if (!run) {
+              core.notice(`head ${pr.head.sha}의 Merge Evidence run이 없습니다. push하면 체크가 돕니다.`);
+              return;
+            }
+            if (run.status !== 'completed') {
+              core.setFailed(`run ${run.html_url}이 10분 안에 끝나지 않았습니다.`);
+              return;
+            }
+            await github.rest.actions.reRunWorkflow({ owner, repo, run_id: run.id });
+            core.info(`${run.html_url}을 다시 실행했습니다.`);
