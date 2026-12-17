@@ -883,7 +883,8 @@ export function foldVisiblyEqualPostContentRevisions<T>(
       projection = postContentRevisionVisibleProjection(getDocument(revision));
     } catch {
       // 읽을 수 없는 문서 하나가 이력 전체와 부모 Post를 비우지 않도록 그 행은 접지 않고 남긴다.
-      // 오류는 그 edge의 node를 해석할 때 다시 드러나 그 node만 null이 된다.
+      // 문서를 해석하는 필드(bodyText)를 고를 때 오류가 드러나 그 edge의 node만 null이 된다.
+      // 다른 필드만 고르면 기존 PostContent 동작대로 검증 없이 반환된다.
       projection = null;
     }
     if (projection === null || projection !== previousProjection) {
