@@ -104,20 +104,26 @@ function dockerfileInstructions(source) {
   return instructions;
 }
 
+function readWorkflows(root) {
+  const workflowDir = '.github/workflows';
+  const workflowsAbsolute = path.join(root, workflowDir);
+  if (!fs.existsSync(workflowsAbsolute)) {
+    return [];
+  }
+  return fs
+    .readdirSync(workflowsAbsolute)
+    .filter((name) => name.endsWith('.yml'))
+    .sort()
+    .map((name) => {
+      const file = path.join(workflowDir, name);
+      return { file, workflow: parseYaml(read(root, file)) ?? {} };
+    });
+}
+
 // A token in workflow or job env, or in a build arg, reaches steps beyond the uploader and can persist in image layers.
 export function checkSentryTokenBoundary(root) {
   const errors = [];
-  const workflowDir = '.github/workflows';
-  const workflowsAbsolute = path.join(root, workflowDir);
-  const workflows = fs.existsSync(workflowsAbsolute)
-    ? fs
-        .readdirSync(workflowsAbsolute)
-        .filter((name) => name.endsWith('.yml'))
-        .sort()
-    : [];
-  for (const name of workflows) {
-    const file = path.join(workflowDir, name);
-    const workflow = parseYaml(read(root, file)) ?? {};
+  for (const { file, workflow } of readWorkflows(root)) {
     const reason = (where) =>
       `${file}: SENTRY_AUTH_TOKEN must be passed only to the uploader or build step, not workflow- or job-level env (${where})`;
     if (hasSentryTokenKey(workflow.env)) {
@@ -153,11 +159,134 @@ export function checkSentryTokenBoundary(root) {
   return errors;
 }
 
+const sentryReleaseCommitsWorkflow = '.github/workflows/sentry-release-commits.yml';
+const releaseNames = new Set(['SENTRY_RELEASE', 'EXPO_PUBLIC_SENTRY_RELEASE']);
+const releaseValues = new Set([
+  '${{ github.sha }}',
+  '${{ inputs.source_sha }}',
+  '${{ github.event.workflow_run.head_sha }}',
+  '${{ env.SENTRY_RELEASE }}',
+]);
+
+function releaseAssignments(workflow) {
+  const assignments = [];
+  const fromEnv = (env, where) => {
+    if (isMapping(env)) {
+      for (const [name, value] of Object.entries(env)) {
+        if (releaseNames.has(name)) {
+          assignments.push({ name, value: String(value).trim(), where });
+        }
+      }
+    }
+  };
+  fromEnv(workflow.env, 'env');
+  for (const [jobName, job] of Object.entries(workflow.jobs ?? {})) {
+    fromEnv(job?.env, `jobs.${jobName}.env`);
+    (job?.steps ?? []).forEach((step, index) => {
+      const where = `jobs.${jobName}.steps[${index}]`;
+      fromEnv(step?.env, `${where}.env`);
+      const buildArgs = step?.with?.['build-args'];
+      if (typeof buildArgs === 'string') {
+        for (const line of buildArgs.split('\n')) {
+          const [name, ...value] = line.trim().split('=');
+          if (releaseNames.has(name)) {
+            assignments.push({
+              name,
+              value: value.join('=').trim(),
+              where: `${where}.with.build-args`,
+            });
+          }
+        }
+      }
+    });
+  }
+  return assignments;
+}
+
+// Sentry releases and their Code Mappings assume the release is the full commit SHA of the built source.
+export function checkSentryReleaseValues(root) {
+  const errors = [];
+  for (const { file, workflow } of readWorkflows(root)) {
+    for (const { name, value, where } of releaseAssignments(workflow)) {
+      if (!releaseValues.has(value)) {
+        errors.push(
+          `${file}: ${name} must be one of ${[...releaseValues].join(', ')}; found ${JSON.stringify(value)} (${where})`,
+        );
+      }
+    }
+  }
+  return errors;
+}
+
+// A Sentry release gets commits only when the workflow that names it triggers the commit linker.
+export function checkSentryReleaseCommitLink(root) {
+  const workflows = readWorkflows(root);
+  const linker = workflows.find(({ file }) => file === sentryReleaseCommitsWorkflow)?.workflow;
+  const linked = new Set(linker?.on?.workflow_run?.workflows ?? []);
+  const errors = [];
+  for (const { file, workflow } of workflows) {
+    if (file === sentryReleaseCommitsWorkflow) {
+      continue;
+    }
+    const createsRelease = releaseAssignments(workflow).some(
+      ({ name }) => name === 'SENTRY_RELEASE',
+    );
+    const triggers = isMapping(workflow.on) ? Object.keys(workflow.on) : [workflow.on].flat();
+    const reusableOnly = triggers.length === 1 && triggers[0] === 'workflow_call';
+    if (createsRelease && !reusableOnly && !linked.has(workflow.name)) {
+      errors.push(
+        `${file}: workflow "${workflow.name}" sets SENTRY_RELEASE but is not in ${sentryReleaseCommitsWorkflow} on.workflow_run.workflows`,
+      );
+    }
+  }
+  return errors;
+}
+
+// Deploy Dev and Production release gate on the Docker Build conclusion, so a Sentry outage there blocks deploys.
+export function checkDockerBuildHasNoSentryCalls(root) {
+  const file = '.github/workflows/docker-build.yml';
+  const workflow = readWorkflows(root).find((entry) => entry.file === file)?.workflow ?? {};
+  const errors = [];
+  for (const [jobName, job] of Object.entries(workflow.jobs ?? {})) {
+    (job?.steps ?? []).forEach((step, index) => {
+      if (
+        /sentry-cli|@sentry\/cli/.test(step?.run ?? '') ||
+        /^getsentry\//.test(step?.uses ?? '')
+      ) {
+        errors.push(
+          `${file}: jobs.${jobName}.steps[${index}] calls Sentry; move it to ${sentryReleaseCommitsWorkflow} so deploy gates do not depend on Sentry`,
+        );
+      }
+    });
+  }
+  return errors;
+}
+
+// The Sentry Code Mapping for server runtimes strips this stack root.
+export function checkServerWorkdir(root) {
+  const workdirs = dockerfileInstructions(read(root, 'Dockerfile')).filter(({ text }) =>
+    /^WORKDIR\s/i.test(text),
+  );
+  if (workdirs.length === 0) {
+    return ['Dockerfile: WORKDIR /app is required by the Sentry Code Mapping stack root'];
+  }
+  return workdirs
+    .filter(({ text }) => text.split(/\s+/)[1] !== '/app')
+    .map(
+      ({ line, text }) =>
+        `Dockerfile:${line}: ${text} breaks the Sentry Code Mapping stack root /app/; keep WORKDIR /app`,
+    );
+}
+
 export function checkRepositoryPolicy(root) {
   return [
     ...checkProductionReleaseTrigger(root),
     ...checkForbiddenTokens(root),
     ...checkSentryTokenBoundary(root),
+    ...checkSentryReleaseValues(root),
+    ...checkSentryReleaseCommitLink(root),
+    ...checkDockerBuildHasNoSentryCalls(root),
+    ...checkServerWorkdir(root),
   ];
 }
 

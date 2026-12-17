@@ -138,6 +138,7 @@ jobs:
           bundle_path="$(jq -er --arg platform "${PLATFORM}" '.fileMetadata[$platform].bundle' "${EXPORT_DIRECTORY}/metadata.json")"
           test -s "${EXPORT_DIRECTORY}/${bundle_path}"
           test -s "${EXPORT_DIRECTORY}/${bundle_path}.map"
+          node ../../scripts/check-sentry-source-maps.mjs "${EXPORT_DIRECTORY}/${bundle_path}.map"
           bundle_directory="$(dirname "${EXPORT_DIRECTORY}/${bundle_path}")"
           pnpm dlx @sentry/expo-upload-sourcemaps@8.24.0 "${bundle_directory}"
 
