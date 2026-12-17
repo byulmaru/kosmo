@@ -46,6 +46,12 @@ test('accepts only the known synthetic virtual sources', () => {
   assert.match(errors[0], /__unknown__/);
 });
 
+test('reports non-string sources instead of throwing', () => {
+  const errors = sourceMapErrors({ sources: [null, 123], sourcesContent: ['', ''] });
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /null, 123/);
+});
+
 test('rejects maps without sourcesContent', () => {
   assert.deepEqual(sourceMapErrors({ sources: ['/apps/app/index.ts'] }), [
     'missing sourcesContent',

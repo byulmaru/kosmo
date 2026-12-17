@@ -28,8 +28,11 @@ export function sourceMapErrors(sourceMap) {
     .flatMap((map) => map.sources ?? [])
     .filter(
       (source) =>
-        !mappedSourcePrefixes.some((prefix) => source.startsWith(prefix)) &&
-        !virtualSourceNames.has(source),
+        !(
+          typeof source === 'string' &&
+          (mappedSourcePrefixes.some((prefix) => source.startsWith(prefix)) ||
+            virtualSourceNames.has(source))
+        ),
     );
   if (unmapped.length > 0) {
     errors.push(
