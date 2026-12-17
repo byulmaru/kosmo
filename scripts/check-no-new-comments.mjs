@@ -34,50 +34,53 @@ const RULE = String.raw`[@\w./-]+`;
 const RULE_LIST = String.raw`${RULE}(?:\s*,\s*${RULE})*`;
 const KEY_VALUE = String.raw`[\w-]+=[\w,./-]+`;
 const DIRECTIVE_BODIES = [
-  String.raw`eslint-(?:disable|enable)(?:-next-line|-line)?(?:\s+${RULE_LIST})?`,
-  String.raw`eslint-env\s+[\w-]+(?:\s*,\s*[\w-]+)*`,
-  String.raw`eslint\s+${RULE}:\s*[\w"']+(?:\s*,\s*${RULE}:\s*[\w"']+)*`,
-  String.raw`@ts-(?:expect-error|ignore|check|nocheck)`,
-  String.raw`prettier-ignore(?:-start|-end)?`,
-  String.raw`biome-ignore(?:-all|-start|-end)?(?:\s+[\w/]+)?`,
-  String.raw`svelte-ignore\s+[\w-]+(?:\s*,\s*[\w-]+)*`,
-  String.raw`shellcheck\s+${KEY_VALUE}(?:\s+${KEY_VALUE})*`,
-  String.raw`yaml-language-server:\s*\$schema=\S+`,
-  String.raw`syntax=\S+`,
-  String.raw`escape=\S`,
-  String.raw`check=\S+`,
-  String.raw`tflint-ignore(?:-file)?:\s*[\w-]+(?:\s*,\s*[\w-]+)*`,
-  String.raw`nosemgrep(?::\s*[\w.-]+(?:\s*,\s*[\w.-]+)*)?`,
-  String.raw`nosec`,
-  String.raw`trivy:ignore:[\w.-]+(?:\s+trivy:ignore:[\w.-]+)*`,
-  String.raw`checkov:skip=[\w,]+`,
-  String.raw`rubocop:(?:disable|enable|todo)\s+[\w/]+(?:\s*,\s*[\w/]+)*`,
-  String.raw`frozen_string_literal:\s*(?:true|false)`,
-  String.raw`typed:\s*\w+`,
-  String.raw`coding[:=]\s*[\w-]+`,
-  String.raw`encoding:\s*[\w-]+`,
-  String.raw`(?:istanbul|c8|v8) ignore(?: (?:next|start|stop|file|if|else))?(?: \d+)?`,
-  String.raw`@(?:vitest|jest)-environment\s+[\w-]+`,
-  String.raw`@jsxImportSource\s+\S+`,
-  String.raw`@jsx\s+\S+`,
-  String.raw`@refresh\s+(?:reset|reload)`,
-  String.raw`@flow(?:\s+\w+)?`,
-  String.raw`[@#]__PURE__`,
-  String.raw`@__NO_SIDE_EFFECTS__`,
-  String.raw`webpackIgnore:\s*(?:true|false)`,
-  String.raw`vite-ignore`,
-  String.raw`noinspection\s+\w+(?:\s*,\s*\w+)*`,
-  String.raw`@type\s+\{[^{}]*\}`,
-  String.raw`@satisfies\s+\{[^{}]*\}`,
-  String.raw`@deprecated`,
-  String.raw`@generated\s+expo-cli\s+sync-\w+`,
-  String.raw`@end\s+expo-cli`,
-  String.raw`<reference\s+(?:path|types|lib)="[^"]+"\s*/>`,
-  String.raw`>\s*statement-breakpoint`,
-  String.raw`kosmo:transaction (?:on|off)`,
-  String.raw`kosmo-share-metadata:(?:start|end)`,
+  [String.raw`eslint-(?:disable|enable)(?:-next-line|-line)?(?:\s+${RULE_LIST})?`, 'js'],
+  [String.raw`eslint-env\s+[\w-]+(?:\s*,\s*[\w-]+)*`, 'js'],
+  [String.raw`eslint\s+${RULE}:\s*[\w"']+(?:\s*,\s*${RULE}:\s*[\w"']+)*`, 'js'],
+  [String.raw`@ts-(?:expect-error|ignore|check|nocheck)`, 'js'],
+  [String.raw`prettier-ignore(?:-start|-end)?`, 'js css yaml markup'],
+  [String.raw`biome-ignore(?:-all|-start|-end)?(?:\s+[\w/]+)?`, 'js css'],
+  [String.raw`svelte-ignore\s+[\w-]+(?:\s*,\s*[\w-]+)*`, 'svelte'],
+  [String.raw`shellcheck\s+${KEY_VALUE}(?:\s+${KEY_VALUE})*`, 'shell'],
+  [String.raw`yaml-language-server:\s*\$schema=\S+`, 'yaml'],
+  [String.raw`syntax=\S+`, 'docker'],
+  [String.raw`escape=\S`, 'docker'],
+  [String.raw`check=\S+`, 'docker'],
+  [String.raw`tflint-ignore(?:-file)?:\s*[\w-]+(?:\s*,\s*[\w-]+)*`, 'tf'],
+  [String.raw`nosemgrep(?::\s*[\w.-]+(?:\s*,\s*[\w.-]+)*)?`, '*'],
+  [String.raw`nosec`, '*'],
+  [String.raw`trivy:ignore:[\w.-]+(?:\s+trivy:ignore:[\w.-]+)*`, 'tf yaml docker'],
+  [String.raw`checkov:skip=[\w,]+`, 'tf yaml docker'],
+  [String.raw`rubocop:(?:disable|enable|todo)\s+[\w/]+(?:\s*,\s*[\w/]+)*`, 'ruby'],
+  [String.raw`frozen_string_literal:\s*(?:true|false)`, 'ruby'],
+  [String.raw`typed:\s*\w+`, 'ruby'],
+  [String.raw`coding[:=]\s*[\w-]+`, 'ruby'],
+  [String.raw`encoding:\s*[\w-]+`, 'ruby'],
+  [String.raw`(?:istanbul|c8|v8) ignore(?: (?:next|start|stop|file|if|else))?(?: \d+)?`, 'js'],
+  [String.raw`@(?:vitest|jest)-environment\s+[\w-]+`, 'js'],
+  [String.raw`@jsxImportSource\s+\S+`, 'js'],
+  [String.raw`@jsx\s+\S+`, 'js'],
+  [String.raw`@refresh\s+(?:reset|reload)`, 'js'],
+  [String.raw`@flow(?:\s+\w+)?`, 'js'],
+  [String.raw`[@#]__PURE__`, 'js'],
+  [String.raw`@__NO_SIDE_EFFECTS__`, 'js'],
+  [String.raw`webpackIgnore:\s*(?:true|false)`, 'js'],
+  [String.raw`vite-ignore`, 'js'],
+  [String.raw`noinspection\s+\w+(?:\s*,\s*\w+)*`, 'js'],
+  [String.raw`@type\s+\{[^{}]*\}`, 'js'],
+  [String.raw`@satisfies\s+\{[^{}]*\}`, 'js'],
+  [String.raw`@deprecated`, 'js'],
+  [String.raw`@generated\s+expo-cli\s+sync-\w+`, 'gitignore'],
+  [String.raw`@end\s+expo-cli`, 'gitignore'],
+  [String.raw`<reference\s+(?:path|types|lib)="[^"]+"\s*/>`, 'js'],
+  [String.raw`>\s*statement-breakpoint`, 'sql'],
+  [String.raw`kosmo:transaction (?:on|off)`, 'sql'],
+  [String.raw`kosmo-share-metadata:(?:start|end)`, 'markup'],
 ];
-const DIRECTIVE = new RegExp(`^(?:${DIRECTIVE_BODIES.join('|')})$`);
+const DIRECTIVES = DIRECTIVE_BODIES.map(([pattern, families]) => ({
+  pattern: new RegExp(`^(?:${pattern})$`),
+  families: families.split(' '),
+}));
 const VERSION_PIN = /^v?\d+(?:\.\d+)*$/;
 const VERSION_PIN_LINE = /^\s*-?\s*uses:\s*\S+\s*$/;
 const LICENSE_START =
@@ -170,7 +173,7 @@ const LINE_START_HASH = { lineMarks: ['#'], lineStartOnly: true, quotes: [] };
 const LINE_START_NPMRC = { lineMarks: ['#', ';'], lineStartOnly: true, quotes: [] };
 
 const BASENAME_KINDS = new Map([
-  ['Dockerfile', { scan: LINE_START_HASH }],
+  ['Dockerfile', { docker: true }],
   ['Gemfile', { scan: RUBY }],
   ['Fastfile', { scan: RUBY }],
   ['Appfile', { scan: RUBY }],
@@ -524,6 +527,36 @@ function scanText(text, config) {
   return comments;
 }
 
+const DOCKER_SHELL_INSTRUCTION =
+  /^[ \t]*(?:RUN|CMD|ENTRYPOINT|HEALTHCHECK[ \t]+(?:--\S+[ \t]+)*CMD)[ \t]+(?!\[)/i;
+
+function dockerfileComments(text) {
+  const comments = scanText(text, LINE_START_HASH);
+  const known = new Set(comments.map((comment) => comment.start));
+  const lines = text.split('\n');
+  for (let index = 0; index < lines.length; index += 1) {
+    const match = DOCKER_SHELL_INSTRUCTION.exec(lines[index]);
+    if (!match) {
+      continue;
+    }
+    const snippet = [' '.repeat(match[0].length) + lines[index].slice(match[0].length)];
+    let last = index;
+    while (lines[last].replace(/\r$/, '').endsWith('\\') && last + 1 < lines.length) {
+      last += 1;
+      snippet.push(lines[last]);
+    }
+    for (const comment of scanText(snippet.join('\n'), SHELL)) {
+      const start = index + comment.start;
+      if (!known.has(start)) {
+        known.add(start);
+        comments.push({ ...comment, start, end: index + comment.end });
+      }
+    }
+    index = last;
+  }
+  return comments;
+}
+
 function tsComments(text, scriptKind, fileName) {
   const sourceFile = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true, scriptKind);
   const toLine = lineIndex(text);
@@ -708,6 +741,8 @@ export function extractComments(filePath, text) {
   let comments;
   if (kind.ts !== undefined) {
     comments = tsComments(text, kind.ts, basename);
+  } else if (kind.docker) {
+    comments = dockerfileComments(text);
   } else if (kind.scan) {
     comments = scanText(text, kind.scan);
   } else if (kind.yaml) {
@@ -723,7 +758,49 @@ export function extractComments(filePath, text) {
   return comments.sort((first, second) => first.start - second.start);
 }
 
-function isDirective(comment) {
+const FAMILIES_BY_EXTENSION = new Map([
+  ['.ts', ['js']],
+  ['.mts', ['js']],
+  ['.cts', ['js']],
+  ['.tsx', ['js']],
+  ['.js', ['js']],
+  ['.mjs', ['js']],
+  ['.cjs', ['js']],
+  ['.jsx', ['js']],
+  ['.svelte', ['js', 'svelte', 'markup', 'css']],
+  ['.html', ['js', 'markup', 'css']],
+  ['.xml', ['markup']],
+  ['.svg', ['markup']],
+  ['.plist', ['markup']],
+  ['.css', ['css']],
+  ['.sh', ['shell']],
+  ['.bash', ['shell']],
+  ['.yaml', ['yaml', 'shell']],
+  ['.yml', ['yaml', 'shell']],
+  ['.tpl', ['yaml']],
+  ['.rb', ['ruby']],
+  ['.sql', ['sql']],
+  ['.tf', ['tf']],
+  ['.hcl', ['tf']],
+]);
+const FAMILIES_BY_BASENAME = new Map([
+  ['Dockerfile', ['docker', 'shell']],
+  ['Gemfile', ['ruby']],
+  ['Fastfile', ['ruby']],
+  ['Appfile', ['ruby']],
+  ['pre-commit', ['shell']],
+  ['.gitignore', ['gitignore']],
+]);
+
+function directiveFamilies(filePath) {
+  return new Set(
+    FAMILIES_BY_BASENAME.get(path.posix.basename(filePath)) ??
+      FAMILIES_BY_EXTENSION.get(path.posix.extname(filePath)) ??
+      [],
+  );
+}
+
+function isDirective(comment, families) {
   if (comment.start === 1 && comment.marker === '#!') {
     return true;
   }
@@ -731,9 +808,13 @@ function isDirective(comment) {
     return false;
   }
   if (VERSION_PIN.test(comment.body)) {
-    return comment.kind === 'line' && VERSION_PIN_LINE.test(comment.before);
+    return families.has('yaml') && comment.kind === 'line' && VERSION_PIN_LINE.test(comment.before);
   }
-  return DIRECTIVE.test(comment.body);
+  return DIRECTIVES.some(
+    ({ pattern, families: allowedIn }) =>
+      pattern.test(comment.body) &&
+      (allowedIn[0] === '*' || allowedIn.some((family) => families.has(family))),
+  );
 }
 
 function isFullLine(comment) {
@@ -780,7 +861,7 @@ function isLicenseGroup(group) {
   );
 }
 
-function allowedComments(groups) {
+function allowedComments(groups, families) {
   const allowed = new Set();
   for (const group of groups) {
     const license = isLicenseGroup(group);
@@ -789,7 +870,7 @@ function allowedComments(groups) {
         comment.kind === 'line' &&
         comment.start <= LICENSE_HEADER_MAX_LINE &&
         LICENSE_LINE.test(comment.body);
-      if (license || licenseLine || isDirective(comment)) {
+      if (license || licenseLine || isDirective(comment, families)) {
         allowed.add(comment);
       }
     }
@@ -817,7 +898,7 @@ export function findNewComments({
     return [];
   }
   const groups = groupComments(head);
-  const allowed = allowedComments(groups);
+  const allowed = allowedComments(groups, directiveFamilies(filePath));
   const available = baseText
     ? countKeys(groupComments(extractComments(filePath, baseText) ?? []))
     : new Map();

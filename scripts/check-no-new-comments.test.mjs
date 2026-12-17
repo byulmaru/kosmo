@@ -100,7 +100,7 @@ const NOT_FLAGGED = [
   ['a.sh', '#!/bin/sh\necho "$#" ${x#y} "a # b" \'# c\' \\# d\n'],
   ['a.sh', 'cat <<EOF\n# data\nEOF\necho ok\n'],
   ['a.sh', '# shellcheck disable=SC2086\necho $a\n'],
-  ['Dockerfile', '# syntax=docker/dockerfile:1\nFROM node\nRUN echo a # b\n'],
+  ['Dockerfile', '# syntax=docker/dockerfile:1\nFROM node\nRUN echo "a # b"\n'],
   ['a.rb', 'puts "#{x} # y" if /a#b/.match?(s)\nputs \'# z\'\n'],
   ['a.rb', 'x.match?(/"quoted/)\n# frozen_string_literal: true\n'],
   ['a.rb', 'text = <<~EOS\n  # heredoc body\nEOS\n'],
@@ -380,6 +380,31 @@ describe('workflow scalars', () => {
     assert.deepEqual(added('.github/workflows/x.yml', url), []);
     assert.equal(added('.github/workflows/x.yml', body('// why')).length, 1);
     assert.deepEqual(added('.github/workflows/x.yml', body('const a = `PR #${n}`;')), []);
+  });
+});
+
+describe('dockerfile', () => {
+  it('checks shell form instructions for trailing comments', () => {
+    assert.equal(added('Dockerfile', 'FROM node\nRUN echo ok # temporary reason\n').length, 1);
+    assert.equal(added('Dockerfile', 'FROM node\nRUN a \\\n  && b # why\n').length, 1);
+    assert.deepEqual(added('Dockerfile', 'FROM node\nRUN echo "a # b" && echo $#\n'), []);
+    assert.deepEqual(added('Dockerfile', 'FROM node\nCMD ["node", "#x"]\n'), []);
+  });
+
+  it('reports a comment line inside a continued instruction once', () => {
+    assert.equal(added('Dockerfile', 'FROM node\nRUN a \\\n  # why\n  && b\n').length, 1);
+  });
+});
+
+describe('directives per file type', () => {
+  it('rejects directives that belong to another file type', () => {
+    assert.equal(added('a.ts', 'const value = 1; // syntax=why\n').length, 1);
+    assert.equal(added('a.sh', '# syntax=docker/dockerfile:1\n').length, 1);
+    assert.equal(added('a.ts', '// frozen_string_literal: true\n').length, 1);
+    assert.equal(added('a.rb', '# @ts-ignore\n').length, 1);
+    assert.equal(added('a.sql', '-- yaml-language-server: $schema=x\n').length, 1);
+    assert.equal(added('a.ts', '// kosmo:transaction off\n').length, 1);
+    assert.deepEqual(added('Dockerfile', '# syntax=docker/dockerfile:1\nFROM node\n'), []);
   });
 });
 
