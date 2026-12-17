@@ -1,0 +1,43 @@
+name: Sentry Release Commits
+
+# Deploy gates read the Docker Build conclusion, so a Sentry outage must fail this workflow instead.
+on:
+  workflow_run:
+    workflows: [Docker Build, Native Store Distribution]
+    branches: [main]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  link_commits:
+    name: Link commits to Sentry release
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Link commits to Sentry release
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+          SENTRY_URL: ${{ vars.SENTRY_URL || 'https://sentry.byulma.run/' }}
+          SENTRY_RELEASE: ${{ github.event.workflow_run.head_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          : "${SENTRY_AUTH_TOKEN:?SENTRY_AUTH_TOKEN secret is required}"
+          : "${SENTRY_ORG:?SENTRY_ORG variable is required}"
+          : "${SENTRY_PROJECT:?SENTRY_PROJECT variable is required}"
+
+          npx --yes @sentry/cli@3.6.0 releases new "$SENTRY_RELEASE"
+          npx --yes @sentry/cli@3.6.0 releases set-commits "$SENTRY_RELEASE" --auto

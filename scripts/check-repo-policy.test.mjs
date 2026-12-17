@@ -5,9 +5,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
 import {
+  checkDockerBuildHasNoSentryCalls,
   checkForbiddenTokens,
   checkProductionReleaseTrigger,
+  checkSentryReleaseCommitLink,
+  checkSentryReleaseValues,
   checkSentryTokenBoundary,
+  checkServerWorkdir,
 } from './check-repo-policy.mjs';
 
 const fixtureRoots = [];
@@ -175,4 +179,117 @@ test('allows the Sentry token only through a RUN secret mount', () => {
 test('returns no errors when the repository has no workflow directory', () => {
   const root = fixture({ 'README.md': '# Kosmo\n' });
   assert.deepEqual(checkSentryTokenBoundary(root), []);
+});
+
+test('accepts only full commit SHA expressions as the Sentry release', () => {
+  const workflow = (release) =>
+    fixture({
+      '.github/workflows/build.yml': `name: Build
+on: push
+env:
+  SENTRY_RELEASE: \${{ github.sha }}
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    env:
+      EXPO_PUBLIC_SENTRY_RELEASE: \${{ inputs.source_sha }}
+    steps:
+      - uses: docker/build-push-action@v7
+        with:
+          build-args: |
+            SENTRY_ORG=byulmaru
+            SENTRY_RELEASE=${release}
+`,
+    });
+  assert.deepEqual(checkSentryReleaseValues(workflow('${{ env.SENTRY_RELEASE }}')), []);
+
+  const errors = checkSentryReleaseValues(workflow('${{ github.ref_name }}'));
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /SENTRY_RELEASE must be one of/);
+  assert.match(errors[0], /jobs\.image\.steps\[0\]\.with\.build-args/);
+});
+
+test('requires a workflow that sets SENTRY_RELEASE to trigger the commit linker', () => {
+  const files = (linked) => ({
+    '.github/workflows/sentry-release-commits.yml': `name: Sentry Release Commits
+on:
+  workflow_run:
+    workflows: [${linked}]
+    types: [completed]
+jobs: {}
+`,
+    '.github/workflows/build.yml': `name: Build
+on: push
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    env:
+      SENTRY_RELEASE: \${{ github.sha }}
+    steps:
+      - run: echo build
+`,
+    '.github/workflows/export.yml': `name: Export
+on:
+  workflow_call:
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          SENTRY_RELEASE: \${{ inputs.source_sha }}
+        run: echo export
+`,
+    '.github/workflows/e2e.yml': `name: E2E
+on: pull_request
+env:
+  EXPO_PUBLIC_SENTRY_RELEASE: \${{ github.sha }}
+jobs: {}
+`,
+  });
+  assert.deepEqual(checkSentryReleaseCommitLink(fixture(files('Build'))), []);
+
+  const errors = checkSentryReleaseCommitLink(fixture(files('Other')));
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /^\.github\/workflows\/build\.yml: workflow "Build" sets SENTRY_RELEASE/);
+});
+
+test('rejects Sentry calls in the Docker Build workflow that deploys gate on', () => {
+  const dockerBuild = (step) =>
+    fixture({
+      '.github/workflows/docker-build.yml': `name: Docker Build
+on: push
+jobs:
+  docker_build:
+    runs-on: ubuntu-latest
+    steps:
+${step}
+`,
+    });
+  assert.deepEqual(
+    checkDockerBuildHasNoSentryCalls(dockerBuild('      - uses: docker/build-push-action@v7')),
+    [],
+  );
+  assert.equal(
+    checkDockerBuildHasNoSentryCalls(
+      dockerBuild('      - run: npx --yes @sentry/cli@3.6.0 releases set-commits "$SHA" --auto'),
+    ).length,
+    1,
+  );
+  assert.equal(
+    checkDockerBuildHasNoSentryCalls(dockerBuild('      - uses: getsentry/action-release@v3'))
+      .length,
+    1,
+  );
+});
+
+test('keeps the server image WORKDIR at /app', () => {
+  assert.deepEqual(checkServerWorkdir(fixture({ Dockerfile: 'FROM node:22\nWORKDIR /app\n' })), []);
+
+  const moved = checkServerWorkdir(
+    fixture({ Dockerfile: 'FROM node:22\nWORKDIR /app\nFROM node:22\nWORKDIR /srv\n' }),
+  );
+  assert.equal(moved.length, 1);
+  assert.match(moved[0], /^Dockerfile:4: WORKDIR \/srv/);
+
+  assert.equal(checkServerWorkdir(fixture({ Dockerfile: 'FROM node:22\n' })).length, 1);
 });

@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
+import { checkSourceMapFiles } from './check-sentry-source-maps.mjs';
 
 const workspaceRoot = process.cwd();
 const sentryCli = path.join(workspaceRoot, 'node_modules/.bin/sentry-cli');
@@ -39,26 +40,9 @@ if (mapFiles.length === 0) {
   throw new Error(`No source maps were generated under ${artifactPath}`);
 }
 
-const hasSourcesContent = (sourceMap) => {
-  // Since Expo SDK 58 the web export writes indexed maps (`sections`), which keep
-  // sourcesContent inside each section instead of at the top level.
-  if (Array.isArray(sourceMap.sections)) {
-    return (
-      sourceMap.sections.length > 0 &&
-      sourceMap.sections.every(
-        (section) =>
-          Array.isArray(section.map?.sourcesContent) && section.map.sourcesContent.length > 0,
-      )
-    );
-  }
-  return Array.isArray(sourceMap.sourcesContent) && sourceMap.sourcesContent.length > 0;
-};
-
-for (const mapFile of mapFiles) {
-  const sourceMap = JSON.parse(await readFile(mapFile, 'utf8'));
-  if (!hasSourcesContent(sourceMap)) {
-    throw new Error(`Source map is missing sourcesContent: ${mapFile}`);
-  }
+const sourceMapErrors = await checkSourceMapFiles(mapFiles);
+if (sourceMapErrors.length > 0) {
+  throw new Error(`Invalid source maps:\n${sourceMapErrors.join('\n')}`);
 }
 
 const authToken = process.env.SENTRY_AUTH_TOKEN;

@@ -132,6 +132,17 @@ Sentry의 기본 개인정보 전송은 활성화하지 않지만, SDK event에�
 
 Web·Native source map과 Native debug symbol은 각 build·release workflow가 full commit SHA release에 업로드한다. 업로드 성공은 실제 event의 symbolication 증거와 구분하며, OTA artifact와 R2 map 경계는 [Expo OTA 운영](./expo-ota.md)을 따른다.
 
+Release의 commit 연결은 `Sentry Release Commits` workflow가 맡는다. main의 Docker Build 또는 Native Store Distribution이 성공하면 같은 SHA release에 `byulmaru/kosmo` commit을 연결한다. Dev 배포와 Production release가 Docker Build 결론을 게이트로 쓰므로 release 생성과 커밋 연결은 Docker Build에 두지 않는다(source map 업로드는 실패해도 경고로만 남는다). 연결이 실패하면 이 workflow만 실패하며, 해당 run을 다시 실행해 복구한다.
+
+Suspect commit과 GitHub source link는 `kosmo` project의 Code Mapping(repository `byulmaru/kosmo`, branch `main`)이 처리한다. 아래 두 mapping은 Sentry가 자동으로 만들었다.
+
+| Stack root | Source root | Runtime                                       |
+| ---------- | ----------- | --------------------------------------------- |
+| `/app/`    | 빈 값       | API, Web BFF, Fedify consumer, Worker (image) |
+| `/`        | 빈 값       | Web browser, Native, OTA source map           |
+
+Stack root가 바뀌지 않도록 `lint:policy`가 image `WORKDIR /app`을, source map 검사가 workspace root 기준 `sources` 경로를 확인한다.
+
 ## 배포 후 검증
 
 각 [Production release](./production-release.md) 뒤 실제 서비스에 상시 검증 route나 오류 button을 남기지 않는다. 임시 검증 branch에서 기존 전역 경계까지 도달하는 오류를 만들고 배포한 뒤 확인 즉시 제거한다.
