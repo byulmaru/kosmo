@@ -7,6 +7,11 @@ metadata:
     argocd.argoproj.io/sync-options: Prune=confirm
 spec:
   instances: 3
+  # 롤링 업데이트가 primary를 switchover 없이 재시작하면 쓰기가 끊긴다. 기본값 restart에 맡기지 않는다.
+  primaryUpdateStrategy: unsupervised
+  primaryUpdateMethod: switchover
+  # 풀러의 장기 연결 때문에 smart shutdown은 끝나지 않고 종료만 늦춘다. 생략하면 기존 Cluster에 저장된 180이 남는다.
+  smartShutdownTimeout: 0
   affinity:
     podAntiAffinityType: required
     topologyKey: kubernetes.io/hostname
