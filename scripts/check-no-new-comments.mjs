@@ -520,19 +520,21 @@ function workflowRunComments(text) {
       if (
         (key === 'run' || key === 'script') &&
         isScalar(value) &&
-        value.type === 'BLOCK_LITERAL' &&
-        typeof value.value === 'string'
+        typeof value.value === 'string' &&
+        value.range
       ) {
-        const headerLine = toLine(value.range[0]);
         const found =
           key === 'script'
             ? tsComments(value.value, ts.ScriptKind.JS, 'script.js')
             : scanText(value.value, SHELL);
+        const isLiteral = value.type === 'BLOCK_LITERAL';
+        const firstLine = toLine(value.range[0]);
+        const lastLine = toLine(Math.max(value.range[0], value.range[1] - 1));
         for (const comment of found) {
           comments.push({
             ...comment,
-            start: headerLine + comment.start,
-            end: headerLine + comment.end,
+            start: isLiteral ? firstLine + comment.start : firstLine,
+            end: isLiteral ? firstLine + comment.end : lastLine,
           });
         }
       }
