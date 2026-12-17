@@ -436,6 +436,12 @@ describe('directives per file type', () => {
 });
 
 describe('tokenizers', () => {
+  it('reports a newly added empty comment', () => {
+    assert.equal(added('a.ts', '//\nexport {};\n').length, 1);
+    assert.equal(added('a.ts', '/**/\nexport {};\n').length, 1);
+    assert.equal(added('a.sh', 'echo a\n#\n').length, 1);
+  });
+
   it('limits license names and reads lowercase Ruby squiggly heredocs', () => {
     assert.equal(
       added(

@@ -989,7 +989,7 @@ export function findNewComments({
     }
     for (const comment of group.items) {
       const line = touchedLine(comment);
-      if (line !== null && comment.body !== '' && !allowed.has(comment)) {
+      if (line !== null && !allowed.has(comment)) {
         violations.push({ filePath, line, text: comment.body });
       }
     }
