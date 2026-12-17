@@ -239,6 +239,14 @@ describe('findNewComments', () => {
     assert.deepEqual(added('a.sh', '#!/usr/bin/env bash\necho a\n'), []);
     assert.equal(added('a.sh', 'echo a\n#!/usr/bin/env bash\n').length, 1);
   });
+
+  it('rejects a first-line #! that is not an interpreter path or sits in a non-script file', () => {
+    assert.equal(added('a.yaml', '#! this setting is needed\nkey: 1\n').length, 1);
+    assert.equal(added('a.yaml', '#!/bin/sh\nkey: 1\n').length, 1);
+    assert.equal(added('a.sh', '#! this explains the script\necho a\n').length, 1);
+    assert.equal(added('a.sh', '#!/bin/sh because we need it\necho a\n').length, 1);
+    assert.deepEqual(added('a.sh', '#!/usr/bin/env -S node --flag\necho a\n'), []);
+  });
 });
 
 const DIRECTIVE_PAIRS = [

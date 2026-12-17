@@ -853,10 +853,15 @@ function directiveFamilies(filePath) {
   );
 }
 
+const SHEBANG_FAMILIES = ['shell', 'ruby', 'js'];
+const SHEBANG_BODY = /^!\s*\/\S+(?:\s+-\S+)*(?:\s+[\w.-]+)?(?:\s+-\S+)*\s*$/;
+
 function isDirective(comment, fileFamilies) {
   const families = comment.origin ? new Set([comment.origin]) : fileFamilies;
   if (comment.start === 1 && comment.marker === '#!') {
-    return true;
+    return (
+      SHEBANG_FAMILIES.some((family) => families.has(family)) && SHEBANG_BODY.test(comment.body)
+    );
   }
   if (comment.start !== comment.end) {
     return false;
