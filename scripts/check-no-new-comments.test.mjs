@@ -436,6 +436,17 @@ describe('directives per file type', () => {
 });
 
 describe('tokenizers', () => {
+  it('scans ONBUILD shell triggers and skips Ruby percent literals', () => {
+    assert.equal(
+      added('Dockerfile', 'FROM node\nONBUILD RUN echo ok # temporary reason\n').length,
+      1,
+    );
+    assert.deepEqual(added('Dockerfile', 'FROM node\nONBUILD RUN echo "a # b"\n'), []);
+    assert.deepEqual(added('a.rb', 'message = %q{URL #fragment}\nputs message\n'), []);
+    assert.deepEqual(added('a.rb', 'list = %w[a #b c]\nputs "#{list}"\n'), []);
+    assert.equal(added('a.rb', 'message = %q{URL #fragment}\n# why\n').length, 1);
+  });
+
   it('rejects text after license phrases, reads CRLF line starts and shell comments inside expansions', () => {
     assert.equal(
       added(

@@ -109,6 +109,23 @@ const SHELL = {
     { open: '"', escape: true, multiline: true, interpolation: [['$(', ')']] },
   ],
 };
+const RUBY_PERCENT_LITERALS = [...'qQwWiIrsx'].flatMap((kind) =>
+  [
+    ['(', ')'],
+    ['[', ']'],
+    ['{', '}'],
+    ['<', '>'],
+    ['|', '|'],
+    ['!', '!'],
+    ['/', '/'],
+  ].map(([open, close]) => ({
+    open: `%${kind}${open}`,
+    close,
+    escape: true,
+    multiline: true,
+    interpolation: /[QWIrx]/.test(kind) ? [['#{', '}']] : undefined,
+  })),
+);
 const RUBY = {
   lineMarks: ['#'],
   rubyBlock: true,
@@ -119,6 +136,7 @@ const RUBY = {
     { open: "'", escape: true, multiline: true },
     { open: '"', escape: true, multiline: true, interpolation: [['#{', '}']] },
     { open: '`', escape: true, multiline: true, interpolation: [['#{', '}']] },
+    ...RUBY_PERCENT_LITERALS,
   ],
 };
 const SQL = {
@@ -564,7 +582,7 @@ function scanText(text, config) {
 }
 
 const DOCKER_SHELL_INSTRUCTION =
-  /^[ \t]*(?:RUN|CMD|ENTRYPOINT|HEALTHCHECK[ \t]+(?:--\S+[ \t]+)*CMD)[ \t]+(?!\[)/i;
+  /^[ \t]*(?:ONBUILD[ \t]+)?(?:RUN|CMD|ENTRYPOINT|HEALTHCHECK[ \t]+(?:--\S+[ \t]+)*CMD)[ \t]+(?!\[)/i;
 
 function dockerfileComments(text) {
   const comments = scanText(text, LINE_START_HASH);
