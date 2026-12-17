@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
@@ -661,6 +661,22 @@ describe('checkRange', () => {
       const message = formatViolations(violations);
       assert.match(message, /src\/a\.ts:3/);
       assert.match(message, /주석 대신 이유는 PR 본문에 적는다/);
+    });
+  });
+
+  it('checks a path whose type changed from a symlink to a regular file', () => {
+    inRepository((directory) => {
+      commit(directory, { 'src/real.ts': 'export {};\n' }, 'base');
+      symlinkSync('real.ts', path.join(directory, 'src/link.ts'));
+      git(directory, 'add', '-A');
+      git(directory, 'commit', '--quiet', '-m', 'link');
+      git(directory, 'switch', '--quiet', '-c', 'feature');
+      rmSync(path.join(directory, 'src/link.ts'));
+      commit(directory, { 'src/link.ts': '// why\nexport const a = 1;\n' }, 'convert');
+      assert.deepEqual(
+        check().map((violation) => `${violation.filePath}:${violation.line}`),
+        ['src/link.ts:1'],
+      );
     });
   });
 

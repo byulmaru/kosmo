@@ -1064,7 +1064,7 @@ export function checkRange({ base, head }) {
     mergeBase = base;
   }
   const entries = parseNameStatus(
-    git(['diff', '--name-status', '-z', '--find-renames', '--diff-filter=AMRD', mergeBase, head]),
+    git(['diff', '--name-status', '-z', '--find-renames', '--diff-filter=AMRDT', mergeBase, head]),
   );
   const generated = findGeneratedPaths(
     [...new Set(entries.flatMap((entry) => [entry.oldPath, entry.path]))],
