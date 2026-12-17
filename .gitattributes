@@ -1,7 +1,5 @@
 pnpm-lock.yaml linguist-generated
 apps/api/schema.graphql linguist-generated
 apps/terraform/.terraform.lock.hcl linguist-generated
-**/__generated__/** linguist-generated
-*.generated.* linguist-generated
 .agents/skills/** linguist-generated
 .codex/skills/** linguist-generated

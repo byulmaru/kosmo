@@ -83,15 +83,24 @@ const DIRECTIVES = DIRECTIVE_BODIES.map(([pattern, families]) => ({
 }));
 const VERSION_PIN = /^v?\d+(?:\.\d+)*$/;
 const VERSION_PIN_LINE = /^\s*-?\s*uses:\s*\S+\s*$/;
-const COPYRIGHT_NOTICE = String.raw`(?:copyright|\(c\)|©)(?:\s+(?:\(c\)|©))?\s+\d{4}(?:\s*[-–,]\s*\d{4})*(?:\s+[\p{L}\d(<][\p{L}\d.,&@<>()'’-]*){0,6}`;
+const COPYRIGHT_PREFIX =
+  /^(?:spdx-filecopyrighttext:\s*)?(?:copyright|\(c\)|©)(?:\s+(?:\(c\)|©))?\s+\d{4}(?:\s*[-–,]\s*\d{4})*(.*)$/iu;
+const COPYRIGHT_HOLDER =
+  /^(?:\s+(?:\p{Lu}[\p{L}\d.,'’-]*|&|and|<[^\s<>]+@[^\s<>]+>)){0,5}$|^\s+\p{Script=Hangul}{2,6}$/u;
 const SPDX_EXPRESSION = String.raw`[\w.+-]+(?:\s+(?:and|or|with)\s+[\w.+()-]+)*`;
 const LICENSE_NAME = String.raw`(?:mit|apache|bsd(?:[ -]\d-clause)?|isc|mpl|lgpl|agpl|gpl)(?:[ -]v?\d[\w.]*)?`;
-const LICENSE_LINE = new RegExp(
-  `^(?:${COPYRIGHT_NOTICE}|spdx-filecopyrighttext:\\s*${COPYRIGHT_NOTICE}|spdx-license-identifier:\\s*${SPDX_EXPRESSION}|all rights reserved\\.?|licensed under the ${LICENSE_NAME} licen[sc]e(?:,? version [\\d.]+)?\\.?|see (?:the )?license(?: file| in [\\w./-]+)?\\.?|this source code is licensed under the ${LICENSE_NAME} licen[sc]e found in the (?:license|licen[sc]e) file(?: in the root directory of this source tree)?\\.?)$`,
+const NON_COPYRIGHT_LICENSE_LINE = new RegExp(
+  `^(?:spdx-license-identifier:\\s*${SPDX_EXPRESSION}|all rights reserved\\.?|licensed under the ${LICENSE_NAME} licen[sc]e(?:,? version [\\d.]+)?\\.?|see (?:the )?license(?: file| in [\\w./-]+)?\\.?|this source code is licensed under the ${LICENSE_NAME} licen[sc]e found in the (?:license|licen[sc]e) file(?: in the root directory of this source tree)?\\.?)$`,
   'iu',
 );
+const LICENSE_LINE = {
+  test(body) {
+    const copyright = COPYRIGHT_PREFIX.exec(body);
+    return copyright ? COPYRIGHT_HOLDER.test(copyright[1]) : NON_COPYRIGHT_LICENSE_LINE.test(body);
+  },
+};
 const LICENSE_START = new RegExp(
-  `^(?:${COPYRIGHT_NOTICE}|spdx-license-identifier:\\s*${SPDX_EXPRESSION}|permission is hereby granted|licensed under the (?:apache|mit)\\b|redistribution and use in source and binary forms)`,
+  `^(?:(?:copyright|\\(c\\)|©)(?:\\s+(?:\\(c\\)|©))?\\s+\\d{4}|spdx-license-identifier:\\s*${SPDX_EXPRESSION}|permission is hereby granted|licensed under the (?:apache|mit)\\b|redistribution and use in source and binary forms)`,
   'iu',
 );
 const LICENSE_HEADER_MAX_LINE = 5;
@@ -108,6 +117,16 @@ const SHELL = {
     { open: '$"', close: '"', escape: true, multiline: true, interpolation: [['$(', ')']] },
     { open: "'", escape: false, multiline: true },
     { open: '"', escape: true, multiline: true, interpolation: [['$(', ')']] },
+  ],
+};
+const PYTHON = {
+  lineMarks: ['#'],
+  backslashOutside: true,
+  quotes: [
+    { open: "'''", escape: true, multiline: true },
+    { open: '"""', escape: true, multiline: true },
+    { open: "'", escape: true },
+    { open: '"', escape: true },
   ],
 };
 const RUBY_PERCENT_LITERALS = [...'qQwWiIrsx'].flatMap((kind) =>
@@ -696,6 +715,10 @@ function workflowRunComments(text) {
       const value = pair.value;
       const step = ancestors.findLast((node) => isMap(node) && node.has('uses'));
       const uses = step?.get('uses');
+      const stepMap = ancestors.findLast((node) => isMap(node));
+      const stepShell = stepMap?.get('shell');
+      const isPython =
+        key === 'run' && typeof stepShell === 'string' && /^python\d*(?:\s|$)/.test(stepShell);
       const isGithubScript =
         key === 'script' && typeof uses === 'string' && /^actions\/github-script(?:@|$)/.test(uses);
       if (
@@ -706,14 +729,14 @@ function workflowRunComments(text) {
       ) {
         const found = isGithubScript
           ? tsComments(value.value, ts.ScriptKind.JS, 'script.js')
-          : scanText(value.value, SHELL);
+          : scanText(value.value, isPython ? PYTHON : SHELL);
         const isLiteral = value.type === 'BLOCK_LITERAL';
         const firstLine = toLine(value.range[0]);
         const lastLine = toLine(Math.max(value.range[0], value.range[1] - 1));
         for (const comment of found) {
           comments.push({
             ...comment,
-            origin: isGithubScript ? 'js' : 'shell',
+            origin: isGithubScript ? 'js' : isPython ? 'python' : 'shell',
             start: isLiteral ? firstLine + comment.start : firstLine,
             end: isLiteral ? firstLine + comment.end : lastLine,
           });

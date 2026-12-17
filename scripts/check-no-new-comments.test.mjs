@@ -383,6 +383,25 @@ describe('workflow scalars', () => {
     assert.deepEqual(violationsAfterInserting(extra), []);
   });
 
+  it('reads a shell: python run block with python quoting rules', () => {
+    const workflowText = (body) =>
+      `jobs:\n  a:\n    steps:\n      - shell: python\n        run: |\n${body}`;
+    const found = (body) => {
+      const headText = workflowText(body);
+      const addedLines = new Set(headText.split('\n').map((_, index) => index + 1));
+      return findNewComments({
+        filePath: '.github/workflows/a.yml',
+        headText,
+        baseText: null,
+        addedLines,
+      });
+    };
+    assert.deepEqual(found("          print('it\\'s #1')\n"), []);
+    assert.deepEqual(found('          text = """a # b"""\n'), []);
+    assert.equal(found('          print(1)  # why\n').length, 1);
+    assert.equal(found('          # why\n').length, 1);
+  });
+
   it('reports a shell comment in a non github-script script', () => {
     const result = violationsAfterInserting('            # Maestro needs the app first\n');
     assert.equal(result.length, 1);
@@ -436,6 +455,18 @@ describe('directives per file type', () => {
 });
 
 describe('tokenizers', () => {
+  it('allows only a holder name after the copyright year', () => {
+    assert.equal(added('a.ts', '// Copyright 2026 캐시 때문에 이렇게 짰다\nx;\n').length, 1);
+    assert.equal(added('a.ts', '// Copyright 2026 we cache this on purpose\nx;\n').length, 1);
+    assert.equal(added('a.ts', '// Copyright 2026 Example because caching\nx;\n').length, 1);
+    assert.deepEqual(added('a.ts', '// Copyright 2026 Example Inc.\nx;\n'), []);
+    assert.deepEqual(
+      added('a.ts', '// Copyright (c) 2020-2026 Jane Doe <jane@example.com>\nx;\n'),
+      [],
+    );
+    assert.deepEqual(added('a.ts', '// Copyright 2026 별마루\nx;\n'), []);
+  });
+
   it('reports a newly added empty comment', () => {
     assert.equal(added('a.ts', '//\nexport {};\n').length, 1);
     assert.equal(added('a.ts', '/**/\nexport {};\n').length, 1);
@@ -879,6 +910,27 @@ describe('checkRange', () => {
         'self exempting',
       );
       assert.equal(check().length, 1);
+    });
+  });
+
+  it('does not exempt files only because of a generated-looking name', () => {
+    inRepository((directory) => {
+      commit(directory, { 'src/a.ts': 'export {};\n' }, 'base');
+      git(directory, 'switch', '--quiet', '-c', 'feature');
+      commit(
+        directory,
+        {
+          'src/a.generated.ts': '// why\nexport {};\n',
+          'src/__generated__/hand.ts': '// why\nexport {};\n',
+        },
+        'names',
+      );
+      assert.deepEqual(
+        check()
+          .map((violation) => violation.filePath)
+          .sort(),
+        ['src/__generated__/hand.ts', 'src/a.generated.ts'],
+      );
     });
   });
 
