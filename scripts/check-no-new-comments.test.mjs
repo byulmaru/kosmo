@@ -333,6 +333,12 @@ describe('directive allow list', () => {
     const spdx = '// SPDX-License-Identifier: MIT\n// why this file is special\nx;\n';
     assert.equal(added('a.ts', spdx).length, 1);
     assert.equal(added('a.ts', '// copyright 처리 로직은 여기서 한다\nx;\n').length, 1);
+    const dashed = '/*\n * Copyright (c) 2026 Example -- this helper handles auth\n */\nx;\n';
+    assert.equal(added('a.ts', dashed).length, 1);
+    assert.equal(
+      added('a.ts', '// SPDX-License-Identifier: MIT because it is small\nx;\n').length,
+      1,
+    );
     const block = '/*\n * Copyright (c) 2026 Example\n * 이 파일은 복사본이다\n */\nx;\n';
     assert.equal(added('a.ts', block).length, 1);
     assert.equal(
@@ -438,6 +444,12 @@ describe('tokenizers', () => {
     assert.equal(added('a.sh', 'title="$(printf "x" "$n")" # why\n').length, 1);
     assert.deepEqual(added('a.sh', "IFS=$'\\n'\necho 'tag is #1'\n"), []);
     assert.equal(added('a.sh', "IFS=$'\\n'\n# why\n").length, 1);
+  });
+
+  it('does not read arithmetic shifts as heredocs', () => {
+    assert.equal(added('a.sh', 'x=$((mask << width))\n# why\n').length, 1);
+    assert.equal(added('a.sh', '(( y = 1 << n ))\n# why\n').length, 1);
+    assert.deepEqual(added('a.sh', 'x=$((1 << 2))\ncat <<EOF\n# data\nEOF\n'), []);
   });
 
   it('skips heredoc bodies written as <<\\EOF', () => {

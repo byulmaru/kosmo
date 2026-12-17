@@ -83,10 +83,16 @@ const DIRECTIVES = DIRECTIVE_BODIES.map(([pattern, families]) => ({
 }));
 const VERSION_PIN = /^v?\d+(?:\.\d+)*$/;
 const VERSION_PIN_LINE = /^\s*-?\s*uses:\s*\S+\s*$/;
-const LICENSE_START =
-  /^(?:(?:copyright|\(c\)|©)\s.*\d{4}|spdx-license-identifier:\s*[\w.()+\s-]+|permission is hereby granted|licensed under the (?:apache|mit)\b|redistribution and use in source and binary forms)/i;
-const LICENSE_LINE =
-  /^(?:(?:copyright|\(c\)|©)\s.*\d{4}.*|spdx-(?:license-identifier|filecopyrighttext):\s*[\w.()+<>@\s,-]+|all rights reserved\.?|licensed under the [\w .,-]+ licen[sc]e(?:,? version [\d.]+)?\.?|see (?:the )?license(?: file)?[\w ./-]*|this source code is licensed under the .* found in the license file.*)$/i;
+const COPYRIGHT_NOTICE = String.raw`(?:copyright|\(c\)|©)(?:\s+(?:\(c\)|©))?\s+\d{4}(?:\s*[-–,]\s*\d{4})*(?:\s+[\p{L}\d(<][\p{L}\d.,&@<>()'’-]*){0,6}`;
+const SPDX_EXPRESSION = String.raw`[\w.+-]+(?:\s+(?:and|or|with)\s+[\w.+()-]+)*`;
+const LICENSE_LINE = new RegExp(
+  `^(?:${COPYRIGHT_NOTICE}|spdx-filecopyrighttext:\\s*${COPYRIGHT_NOTICE}|spdx-license-identifier:\\s*${SPDX_EXPRESSION}|all rights reserved\\.?|licensed under the [\\w .,-]+ licen[sc]e(?:,? version [\\d.]+)?\\.?|see (?:the )?license(?: file)?[\\w ./-]*|this source code is licensed under the .* found in the license file.*)$`,
+  'iu',
+);
+const LICENSE_START = new RegExp(
+  `^(?:${COPYRIGHT_NOTICE}|spdx-license-identifier:\\s*${SPDX_EXPRESSION}|permission is hereby granted|licensed under the (?:apache|mit)\\b|redistribution and use in source and binary forms)`,
+  'iu',
+);
 const LICENSE_BOILERPLATE =
   /permission is hereby granted|licensed under the apache license|redistribution and use in source and binary forms/i;
 const LICENSE_HEADER_MAX_LINE = 5;
@@ -96,6 +102,7 @@ const SHELL = {
   hashWordStart: true,
   backslashOutside: true,
   dollarBrace: true,
+  arithmetic: true,
   heredoc: true,
   quotes: [
     { open: "$'", close: "'", escape: true, multiline: true },
@@ -451,6 +458,37 @@ function scanText(text, config) {
     }
   }
 
+  function startsArithmetic() {
+    if (text.startsWith('$((', position)) {
+      return true;
+    }
+    if (!text.startsWith('((', position)) {
+      return false;
+    }
+    let cursor = position - 1;
+    while (cursor >= 0 && (text[cursor] === ' ' || text[cursor] === '\t')) {
+      cursor -= 1;
+    }
+    return cursor < 0 || /[\n;&|{]/.test(text[cursor]);
+  }
+
+  function skipParentheses() {
+    position = text.indexOf('(', position);
+    let depth = 0;
+    while (position < length) {
+      const character = text[position];
+      position += 1;
+      if (character === '(') {
+        depth += 1;
+      } else if (character === ')') {
+        depth -= 1;
+        if (depth === 0) {
+          return;
+        }
+      }
+    }
+  }
+
   function readCode(closer) {
     let depth = 0;
     while (position < length) {
@@ -506,6 +544,10 @@ function scanText(text, config) {
           position = end;
           continue;
         }
+      }
+      if (config.arithmetic && startsArithmetic()) {
+        skipParentheses();
+        continue;
       }
       if (config.dollarBrace && text.startsWith('${', position)) {
         position += 1;
