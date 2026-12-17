@@ -86,7 +86,7 @@ const VERSION_PIN_LINE = /^\s*-?\s*uses:\s*\S+\s*$/;
 const COPYRIGHT_NOTICE = String.raw`(?:copyright|\(c\)|©)(?:\s+(?:\(c\)|©))?\s+\d{4}(?:\s*[-–,]\s*\d{4})*(?:\s+[\p{L}\d(<][\p{L}\d.,&@<>()'’-]*){0,6}`;
 const SPDX_EXPRESSION = String.raw`[\w.+-]+(?:\s+(?:and|or|with)\s+[\w.+()-]+)*`;
 const LICENSE_LINE = new RegExp(
-  `^(?:${COPYRIGHT_NOTICE}|spdx-filecopyrighttext:\\s*${COPYRIGHT_NOTICE}|spdx-license-identifier:\\s*${SPDX_EXPRESSION}|all rights reserved\\.?|licensed under the [\\w .,-]+ licen[sc]e(?:,? version [\\d.]+)?\\.?|see (?:the )?license(?: file)?[\\w ./-]*|this source code is licensed under the .* found in the license file.*)$`,
+  `^(?:${COPYRIGHT_NOTICE}|spdx-filecopyrighttext:\\s*${COPYRIGHT_NOTICE}|spdx-license-identifier:\\s*${SPDX_EXPRESSION}|all rights reserved\\.?|licensed under the [\\w .,-]+ licen[sc]e(?:,? version [\\d.]+)?\\.?|see (?:the )?license(?: file| in [\\w./-]+)?\\.?|this source code is licensed under the [\\w .,-]+ licen[sc]e found in the (?:license|licen[sc]e) file(?: in the root directory of this source tree)?\\.?)$`,
   'iu',
 );
 const LICENSE_START = new RegExp(
@@ -320,7 +320,7 @@ function scanText(text, config) {
   function atLineStart(index) {
     let cursor = index - 1;
     while (cursor >= 0 && text[cursor] !== '\n') {
-      if (text[cursor] !== ' ' && text[cursor] !== '\t') {
+      if (text[cursor] !== ' ' && text[cursor] !== '\t' && text[cursor] !== '\r') {
         return false;
       }
       cursor -= 1;
@@ -381,22 +381,6 @@ function scanText(text, config) {
         continue;
       }
       position += 1;
-    }
-  }
-
-  function skipDollarBrace() {
-    let depth = 0;
-    while (position < length) {
-      const character = text[position];
-      position += 1;
-      if (character === '{') {
-        depth += 1;
-      } else if (character === '}') {
-        depth -= 1;
-        if (depth === 0) {
-          return;
-        }
-      }
     }
   }
 
@@ -550,8 +534,8 @@ function scanText(text, config) {
         continue;
       }
       if (config.dollarBrace && text.startsWith('${', position)) {
-        position += 1;
-        skipDollarBrace();
+        position += 2;
+        readCode('}');
         continue;
       }
       if (config.heredoc && text.startsWith('<<', position) && !text.startsWith('<<<', position)) {

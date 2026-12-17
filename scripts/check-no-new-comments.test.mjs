@@ -436,6 +436,27 @@ describe('directives per file type', () => {
 });
 
 describe('tokenizers', () => {
+  it('rejects text after license phrases, reads CRLF line starts and shell comments inside expansions', () => {
+    assert.equal(
+      added(
+        'a.ts',
+        '// This source code is licensed under the MIT License found in the license file; this helper handles auth.\nexport {};\n',
+      ).length,
+      1,
+    );
+    assert.deepEqual(
+      added(
+        'a.ts',
+        '// This source code is licensed under the MIT License found in the LICENSE file in the root directory of this source tree.\nexport {};\n',
+      ),
+      [],
+    );
+    assert.equal(added('Dockerfile', 'FROM node\r\n# why\r\nRUN echo\r\n').length, 1);
+    assert.equal(added('.gitignore', 'a\r\n# why\r\n').length, 1);
+    assert.equal(added('a.sh', 'value=${value:-$(printf default # reason\n)}\n').length, 1);
+    assert.deepEqual(added('a.sh', 'echo ${#value} ${value#x} ${v:-"a # b"}\n'), []);
+  });
+
   it('does not trust a license opening phrase followed by other text in a block', () => {
     assert.equal(
       added(
