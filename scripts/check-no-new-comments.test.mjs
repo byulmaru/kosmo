@@ -750,6 +750,22 @@ describe('checkRange', () => {
     });
   });
 
+  it('trusts generated-file attributes only from the base, not from the PR itself', () => {
+    inRepository((directory) => {
+      commit(directory, { 'src/a.ts': 'export {};\n' }, 'base');
+      git(directory, 'switch', '--quiet', '-c', 'feature');
+      commit(
+        directory,
+        {
+          '.gitattributes': 'src/new.ts linguist-generated\n',
+          'src/new.ts': '// why\nexport {};\n',
+        },
+        'self exempting',
+      );
+      assert.equal(check().length, 1);
+    });
+  });
+
   it('skips only linguist-generated files and warns about unsupported types', () => {
     inRepository((directory) => {
       commit(

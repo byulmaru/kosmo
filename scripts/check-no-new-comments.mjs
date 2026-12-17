@@ -1007,17 +1007,15 @@ export function parseGeneratedPaths(output) {
   return generated;
 }
 
-function findGeneratedPaths(paths, head) {
+function findGeneratedPaths(paths, revision) {
   if (paths.length === 0) {
     return new Set();
   }
   const input = `${paths.join('\0')}\0`;
-  let output;
-  try {
-    output = git(['check-attr', '--source', head, '-z', '--stdin', 'linguist-generated'], input);
-  } catch {
-    output = git(['check-attr', '-z', '--stdin', 'linguist-generated'], input);
-  }
+  const output = git(
+    ['check-attr', '--source', revision, '-z', '--stdin', 'linguist-generated'],
+    input,
+  );
   return parseGeneratedPaths(output);
 }
 
@@ -1033,7 +1031,7 @@ export function checkRange({ base, head }) {
   );
   const generated = findGeneratedPaths(
     [...new Set(entries.flatMap((entry) => [entry.oldPath, entry.path]))],
-    head,
+    mergeBase,
   );
   const targets = entries.filter((entry) => !generated.has(entry.path));
   const warnings = targets
