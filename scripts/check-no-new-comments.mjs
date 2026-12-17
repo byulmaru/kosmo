@@ -93,8 +93,6 @@ const LICENSE_START = new RegExp(
   `^(?:${COPYRIGHT_NOTICE}|spdx-license-identifier:\\s*${SPDX_EXPRESSION}|permission is hereby granted|licensed under the (?:apache|mit)\\b|redistribution and use in source and binary forms)`,
   'iu',
 );
-const LICENSE_BOILERPLATE =
-  /permission is hereby granted|licensed under the apache license|redistribution and use in source and binary forms/i;
 const LICENSE_HEADER_MAX_LINE = 5;
 
 const SHELL = {
@@ -913,16 +911,9 @@ function isLicenseGroup(group) {
     return false;
   }
   if (first.kind !== 'line') {
-    return (
-      group.items.length === 1 &&
-      (LICENSE_BOILERPLATE.test(first.body) || first.lines.every((line) => LICENSE_LINE.test(line)))
-    );
+    return group.items.length === 1 && first.lines.every((line) => LICENSE_LINE.test(line));
   }
-  const text = group.items.map((comment) => comment.body).join(' ');
-  return (
-    LICENSE_BOILERPLATE.test(text) ||
-    group.items.every((comment) => comment.body === '' || LICENSE_LINE.test(comment.body))
-  );
+  return group.items.every((comment) => comment.body === '' || LICENSE_LINE.test(comment.body));
 }
 
 function allowedComments(groups, families) {

@@ -436,6 +436,22 @@ describe('directives per file type', () => {
 });
 
 describe('tokenizers', () => {
+  it('does not trust a license opening phrase followed by other text in a block', () => {
+    assert.equal(
+      added(
+        'a.ts',
+        '/* Licensed under the Apache License, Version 2.0\n * but we vendor this for speed */\nexport {};\n',
+      ).length,
+      1,
+    );
+    assert.equal(
+      added('a.ts', '/* Permission is hereby granted, so we copied this helper */\nexport {};\n')
+        .length,
+      1,
+    );
+    assert.deepEqual(added('a.ts', '/* SPDX-License-Identifier: MIT */\nexport {};\n'), []);
+  });
+
   it('reads the whole heredoc delimiter including dots and dashes', () => {
     assert.deepEqual(added('a.sh', 'cat <<CONFIG.yaml\nkey: 1\nCONFIG.yaml\necho a\n'), []);
     assert.equal(added('a.sh', 'cat <<CONFIG.yaml\nkey: 1\nCONFIG.yaml\n# why\n').length, 1);
