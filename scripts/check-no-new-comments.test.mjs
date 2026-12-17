@@ -33,6 +33,8 @@ const FLAGGED = [
   ['a.tsx', 'const a = <div>{/* why */}</div>;\n'],
   ['a.mjs', '// why\n'],
   ['a.cjs', 'module.exports = {}; // why\n'],
+  ['a.ts', '// kosmo: why this exists\nexport {};\n'],
+  ['a.sql', '-- kosmo:transaction because of why\nSELECT 1;\n'],
   ['a.json', '{\n  // why\n  "a": 1\n}\n'],
   ['a.css', 'a { color: red; /* why */ }\n'],
   ['a.sh', 'echo hi # why\n'],
