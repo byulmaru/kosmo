@@ -436,6 +436,23 @@ describe('directives per file type', () => {
 });
 
 describe('tokenizers', () => {
+  it('limits license names and reads lowercase Ruby squiggly heredocs', () => {
+    assert.equal(
+      added(
+        'a.ts',
+        '// Licensed under the MIT License. This helper supports legacy license\nexport {};\n',
+      ).length,
+      1,
+    );
+    assert.deepEqual(
+      added('a.ts', '// Licensed under the Apache License, Version 2.0\nexport {};\n'),
+      [],
+    );
+    assert.deepEqual(added('a.ts', '// Licensed under the MIT License\nexport {};\n'), []);
+    assert.deepEqual(added('a.rb', 'body = <<~text\n# heading\ntext\nputs body\n'), []);
+    assert.equal(added('a.rb', 'body = <<~text\n# heading\ntext\n# why\n').length, 1);
+  });
+
   it('scans ONBUILD shell triggers and skips Ruby percent literals', () => {
     assert.equal(
       added('Dockerfile', 'FROM node\nONBUILD RUN echo ok # temporary reason\n').length,

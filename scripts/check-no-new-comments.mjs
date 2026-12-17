@@ -85,8 +85,9 @@ const VERSION_PIN = /^v?\d+(?:\.\d+)*$/;
 const VERSION_PIN_LINE = /^\s*-?\s*uses:\s*\S+\s*$/;
 const COPYRIGHT_NOTICE = String.raw`(?:copyright|\(c\)|©)(?:\s+(?:\(c\)|©))?\s+\d{4}(?:\s*[-–,]\s*\d{4})*(?:\s+[\p{L}\d(<][\p{L}\d.,&@<>()'’-]*){0,6}`;
 const SPDX_EXPRESSION = String.raw`[\w.+-]+(?:\s+(?:and|or|with)\s+[\w.+()-]+)*`;
+const LICENSE_NAME = String.raw`(?:mit|apache|bsd(?:[ -]\d-clause)?|isc|mpl|lgpl|agpl|gpl)(?:[ -]v?\d[\w.]*)?`;
 const LICENSE_LINE = new RegExp(
-  `^(?:${COPYRIGHT_NOTICE}|spdx-filecopyrighttext:\\s*${COPYRIGHT_NOTICE}|spdx-license-identifier:\\s*${SPDX_EXPRESSION}|all rights reserved\\.?|licensed under the [\\w .,-]+ licen[sc]e(?:,? version [\\d.]+)?\\.?|see (?:the )?license(?: file| in [\\w./-]+)?\\.?|this source code is licensed under the [\\w .,-]+ licen[sc]e found in the (?:license|licen[sc]e) file(?: in the root directory of this source tree)?\\.?)$`,
+  `^(?:${COPYRIGHT_NOTICE}|spdx-filecopyrighttext:\\s*${COPYRIGHT_NOTICE}|spdx-license-identifier:\\s*${SPDX_EXPRESSION}|all rights reserved\\.?|licensed under the ${LICENSE_NAME} licen[sc]e(?:,? version [\\d.]+)?\\.?|see (?:the )?license(?: file| in [\\w./-]+)?\\.?|this source code is licensed under the ${LICENSE_NAME} licen[sc]e found in the (?:license|licen[sc]e) file(?: in the root directory of this source tree)?\\.?)$`,
   'iu',
 );
 const LICENSE_START = new RegExp(
@@ -422,7 +423,7 @@ function scanText(text, config) {
       return false;
     }
     const word = match[2] ?? match[3] ?? match[4];
-    if (config.rubyBlock && !/^[A-Z_]/.test(word)) {
+    if (config.rubyBlock && !match[1] && !/^[A-Z_]/.test(word)) {
       return false;
     }
     pendingHeredocs.push({ word, indented: Boolean(match[1]) });
