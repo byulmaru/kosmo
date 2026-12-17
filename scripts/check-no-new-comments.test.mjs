@@ -397,6 +397,17 @@ describe('dockerfile', () => {
 });
 
 describe('directives per file type', () => {
+  it('allows shell directives only where the comment is really shell', () => {
+    assert.equal(added('a.yaml', '# shellcheck disable=SC2086\na: 1\n').length, 1);
+    const run = 'a:\n  - run: |\n      # shellcheck disable=SC2086\n      echo $a\n';
+    assert.deepEqual(added('.github/workflows/x.yml', run), []);
+    assert.deepEqual(
+      added('Dockerfile', 'FROM node\nRUN echo $a # shellcheck disable=SC2086\n'),
+      [],
+    );
+    assert.equal(added('Dockerfile', 'FROM node\n# shellcheck disable=SC2086\n').length, 1);
+  });
+
   it('rejects directives that belong to another file type', () => {
     assert.equal(added('a.ts', 'const value = 1; // syntax=why\n').length, 1);
     assert.equal(added('a.sh', '# syntax=docker/dockerfile:1\n').length, 1);

@@ -549,7 +549,7 @@ function dockerfileComments(text) {
       const start = index + comment.start;
       if (!known.has(start)) {
         known.add(start);
-        comments.push({ ...comment, start, end: index + comment.end });
+        comments.push({ ...comment, origin: 'shell', start, end: index + comment.end });
       }
     }
     index = last;
@@ -658,6 +658,7 @@ function workflowRunComments(text) {
         for (const comment of found) {
           comments.push({
             ...comment,
+            origin: isGithubScript ? 'js' : 'shell',
             start: isLiteral ? firstLine + comment.start : firstLine,
             end: isLiteral ? firstLine + comment.end : lastLine,
           });
@@ -775,8 +776,8 @@ const FAMILIES_BY_EXTENSION = new Map([
   ['.css', ['css']],
   ['.sh', ['shell']],
   ['.bash', ['shell']],
-  ['.yaml', ['yaml', 'shell']],
-  ['.yml', ['yaml', 'shell']],
+  ['.yaml', ['yaml']],
+  ['.yml', ['yaml']],
   ['.tpl', ['yaml']],
   ['.rb', ['ruby']],
   ['.sql', ['sql']],
@@ -784,7 +785,7 @@ const FAMILIES_BY_EXTENSION = new Map([
   ['.hcl', ['tf']],
 ]);
 const FAMILIES_BY_BASENAME = new Map([
-  ['Dockerfile', ['docker', 'shell']],
+  ['Dockerfile', ['docker']],
   ['Gemfile', ['ruby']],
   ['Fastfile', ['ruby']],
   ['Appfile', ['ruby']],
@@ -800,7 +801,8 @@ function directiveFamilies(filePath) {
   );
 }
 
-function isDirective(comment, families) {
+function isDirective(comment, fileFamilies) {
+  const families = comment.origin ? new Set([comment.origin]) : fileFamilies;
   if (comment.start === 1 && comment.marker === '#!') {
     return true;
   }
