@@ -3,17 +3,89 @@ import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
-import { isScalar, parseDocument, Parser as YamlParser, visit } from 'yaml';
+import { isMap, isScalar, parseDocument, Parser as YamlParser, visit } from 'yaml';
 
 const GUIDANCE = '주석 대신 이유는 PR 본문에 적는다.';
 
-const DOCUMENT_EXTENSIONS = new Set(['.md', '.mdx', '.txt', '.rst', '.patch', '.lock', '.pem']);
-const GENERATED_PATH =
-  /(^|\/)(\.agents\/skills|\.codex\/skills|pnpm-lock\.yaml|schema\.graphql|\.terraform\.lock\.hcl|__generated__|vendor|node_modules)(\/|$)|\.generated\.|\.snap$/;
+const SILENT_EXTENSIONS = new Set([
+  '.md',
+  '.mdx',
+  '.txt',
+  '.rst',
+  '.patch',
+  '.lock',
+  '.pem',
+  '.snap',
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.gif',
+  '.webp',
+  '.ico',
+  '.woff',
+  '.woff2',
+  '.ttf',
+  '.otf',
+  '.pdf',
+]);
+const SILENT_BASENAMES = new Set(['LICENSE', '.gitkeep']);
 
-const DIRECTIVE =
-  /^(?:eslint-(?:disable|enable|env)\b|eslint\s+[\w/@-]+:|@ts-(?:expect-error|ignore|check|nocheck)\b|prettier-ignore|biome-ignore\b|svelte-ignore\b|shellcheck\b|yaml-language-server:|syntax=|escape=|check=|tflint-ignore|nosemgrep|nosec\b|trivy:ignore|checkov:skip|rubocop:(?:disable|enable|todo)\b|frozen_string_literal:|typed:|coding[:=]|encoding:|istanbul ignore|c8 ignore|v8 ignore|@vitest-environment|@jest-environment|@jsxImportSource|@jsx\b|@refresh\b|@flow\b|@preserve|@license|@__PURE__|@__NO_SIDE_EFFECTS__|#__PURE__|webpackIgnore|vite-ignore|noinspection|@type\b|v?\d+(?:\.\d+)*$|@deprecated\b|@generated\b|@end\b|kosmo:transaction (?:on|off)$|kosmo-share-metadata:(?:start|end)$|@satisfies\b|@typedef\b|<reference\s|>\s*statement-breakpoint)/;
-const LICENSE = /copyright|spdx-license-identifier|licensed under|permission is hereby granted/i;
+const RULE = String.raw`[@\w./-]+`;
+const RULE_LIST = String.raw`${RULE}(?:\s*,\s*${RULE})*`;
+const KEY_VALUE = String.raw`[\w-]+=[\w,./-]+`;
+const DIRECTIVE_BODIES = [
+  String.raw`eslint-(?:disable|enable)(?:-next-line|-line)?(?:\s+${RULE_LIST})?`,
+  String.raw`eslint-env\s+[\w-]+(?:\s*,\s*[\w-]+)*`,
+  String.raw`eslint\s+${RULE}:\s*[\w"']+(?:\s*,\s*${RULE}:\s*[\w"']+)*`,
+  String.raw`@ts-(?:expect-error|ignore|check|nocheck)`,
+  String.raw`prettier-ignore(?:-start|-end)?`,
+  String.raw`biome-ignore(?:-all|-start|-end)?(?:\s+[\w/]+)?`,
+  String.raw`svelte-ignore\s+[\w-]+(?:\s*,\s*[\w-]+)*`,
+  String.raw`shellcheck\s+${KEY_VALUE}(?:\s+${KEY_VALUE})*`,
+  String.raw`yaml-language-server:\s*\$schema=\S+`,
+  String.raw`syntax=\S+`,
+  String.raw`escape=\S`,
+  String.raw`check=\S+`,
+  String.raw`tflint-ignore(?:-file)?:\s*[\w-]+(?:\s*,\s*[\w-]+)*`,
+  String.raw`nosemgrep(?::\s*[\w.-]+(?:\s*,\s*[\w.-]+)*)?`,
+  String.raw`nosec`,
+  String.raw`trivy:ignore:[\w.-]+(?:\s+trivy:ignore:[\w.-]+)*`,
+  String.raw`checkov:skip=[\w,]+`,
+  String.raw`rubocop:(?:disable|enable|todo)\s+[\w/]+(?:\s*,\s*[\w/]+)*`,
+  String.raw`frozen_string_literal:\s*(?:true|false)`,
+  String.raw`typed:\s*\w+`,
+  String.raw`coding[:=]\s*[\w-]+`,
+  String.raw`encoding:\s*[\w-]+`,
+  String.raw`(?:istanbul|c8|v8) ignore(?: (?:next|start|stop|file|if|else))?(?: \d+)?`,
+  String.raw`@(?:vitest|jest)-environment\s+[\w-]+`,
+  String.raw`@jsxImportSource\s+\S+`,
+  String.raw`@jsx\s+\S+`,
+  String.raw`@refresh\s+(?:reset|reload)`,
+  String.raw`@flow(?:\s+\w+)?`,
+  String.raw`[@#]__PURE__`,
+  String.raw`@__NO_SIDE_EFFECTS__`,
+  String.raw`webpackIgnore:\s*(?:true|false)`,
+  String.raw`vite-ignore`,
+  String.raw`noinspection\s+\w+(?:\s*,\s*\w+)*`,
+  String.raw`@type\s+\{[^{}]*\}`,
+  String.raw`@satisfies\s+\{[^{}]*\}`,
+  String.raw`@deprecated`,
+  String.raw`@generated\s+expo-cli\s+sync-\w+`,
+  String.raw`@end\s+expo-cli`,
+  String.raw`<reference\s+(?:path|types|lib)="[^"]+"\s*/>`,
+  String.raw`>\s*statement-breakpoint`,
+  String.raw`kosmo:transaction (?:on|off)`,
+  String.raw`kosmo-share-metadata:(?:start|end)`,
+];
+const DIRECTIVE = new RegExp(`^(?:${DIRECTIVE_BODIES.join('|')})$`);
+const VERSION_PIN = /^v?\d+(?:\.\d+)*$/;
+const VERSION_PIN_LINE = /^\s*-?\s*uses:\s*\S+\s*$/;
+const LICENSE_START =
+  /^(?:(?:copyright|\(c\)|©)\s.*\d{4}|spdx-license-identifier:\s*[\w.()+\s-]+|permission is hereby granted|licensed under the (?:apache|mit)\b|redistribution and use in source and binary forms)/i;
+const LICENSE_LINE =
+  /^(?:(?:copyright|\(c\)|©)\s.*\d{4}.*|spdx-(?:license-identifier|filecopyrighttext):\s*[\w.()+<>@\s,-]+|all rights reserved\.?|licensed under the [\w .,-]+ licen[sc]e(?:,? version [\d.]+)?\.?|see (?:the )?license(?: file)?[\w ./-]*|this source code is licensed under the .* found in the license file.*)$/i;
+const LICENSE_BOILERPLATE =
+  /permission is hereby granted|licensed under the apache license|redistribution and use in source and binary forms/i;
 const LICENSE_HEADER_MAX_LINE = 5;
 
 const SHELL = {
@@ -23,8 +95,10 @@ const SHELL = {
   dollarBrace: true,
   heredoc: true,
   quotes: [
+    { open: "$'", close: "'", escape: true, multiline: true },
+    { open: '$"', close: '"', escape: true, multiline: true, interpolation: [['$(', ')']] },
     { open: "'", escape: false, multiline: true },
-    { open: '"', escape: true, multiline: true },
+    { open: '"', escape: true, multiline: true, interpolation: [['$(', ')']] },
   ],
 };
 const RUBY = {
@@ -35,8 +109,8 @@ const RUBY = {
   heredoc: true,
   quotes: [
     { open: "'", escape: true, multiline: true },
-    { open: '"', escape: true, multiline: true, interpolation: '#{' },
-    { open: '`', escape: true, multiline: true, interpolation: '#{' },
+    { open: '"', escape: true, multiline: true, interpolation: [['#{', '}']] },
+    { open: '`', escape: true, multiline: true, interpolation: [['#{', '}']] },
   ],
 };
 const SQL = {
@@ -52,7 +126,17 @@ const TERRAFORM = {
   lineMarks: ['#', '//'],
   blockMarks: [['/*', '*/']],
   heredoc: true,
-  quotes: [{ open: '"', escape: true, interpolation: ['${', '%{'], dollarEscape: true }],
+  quotes: [
+    {
+      open: '"',
+      escape: true,
+      interpolation: [
+        ['${', '}'],
+        ['%{', '}'],
+      ],
+      dollarEscape: true,
+    },
+  ],
 };
 const TOML = {
   lineMarks: ['#'],
@@ -98,6 +182,7 @@ const BASENAME_KINDS = new Map([
   ['.prettierrc', { scan: JSON_WITH_COMMENTS }],
   ['pre-commit', { scan: SHELL }],
   ['.env.test', { scan: LINE_START_HASH }],
+  ['.gitattributes', { scan: LINE_START_HASH }],
 ]);
 
 const EXTENSION_KINDS = new Map([
@@ -123,7 +208,7 @@ const EXTENSION_KINDS = new Map([
   ['.graphql', { scan: GRAPHQL }],
   ['.yaml', { yaml: true }],
   ['.yml', { yaml: true }],
-  ['.tpl', { goTemplate: true }],
+  ['.tpl', { yaml: true }],
   ['.svelte', { markup: true }],
   ['.html', { markup: true }],
   ['.xml', { markup: true }],
@@ -193,7 +278,10 @@ function stripMarkers(raw, kind) {
 
 function makeComment(text, toLine, start, end, kind) {
   const raw = text.slice(start, end);
+  const lineStart = text.lastIndexOf('\n', start - 1) + 1;
   return {
+    before: text.slice(lineStart, start),
+    marker: raw.slice(0, 2),
     start: toLine(start),
     end: toLine(Math.max(start, end - 1)),
     kind,
@@ -245,6 +333,7 @@ function scanText(text, config) {
   }
 
   function readString(quote) {
+    const closing = quote.close ?? quote.open;
     position += quote.open.length;
     while (position < length) {
       const character = text[position];
@@ -259,19 +348,18 @@ function scanText(text, config) {
         position += 2;
         continue;
       }
-      if (text.startsWith(quote.open, position)) {
-        if (quote.doubling && text.startsWith(quote.open, position + quote.open.length)) {
-          position += quote.open.length * 2;
+      if (text.startsWith(closing, position)) {
+        if (quote.doubling && text.startsWith(closing, position + closing.length)) {
+          position += closing.length * 2;
           continue;
         }
-        position += quote.open.length;
+        position += closing.length;
         return;
       }
-      const interpolations = [quote.interpolation ?? []].flat();
-      const opener = interpolations.find((token) => text.startsWith(token, position));
+      const opener = (quote.interpolation ?? []).find(([open]) => text.startsWith(open, position));
       if (opener) {
-        position += opener.length;
-        readCode(true);
+        position += opener[0].length;
+        readCode(opener[1]);
         continue;
       }
       position += 1;
@@ -305,16 +393,17 @@ function scanText(text, config) {
   }
 
   function tryHeredoc() {
-    const match = /^<<(-|~)?[ \t]*(['"]?)([A-Za-z_]\w*)\2/.exec(
+    const match = /^<<(-|~)?[ \t]*(?:'([A-Za-z_]\w*)'|"([A-Za-z_]\w*)"|\\?([A-Za-z_]\w*))/.exec(
       text.slice(position, position + 80),
     );
     if (!match) {
       return false;
     }
-    if (config.rubyBlock && !/^[A-Z_]/.test(match[3])) {
+    const word = match[2] ?? match[3] ?? match[4];
+    if (config.rubyBlock && !/^[A-Z_]/.test(word)) {
       return false;
     }
-    pendingHeredocs.push({ word: match[3], indented: Boolean(match[1]) });
+    pendingHeredocs.push({ word, indented: Boolean(match[1]) });
     position += match[0].length;
     return true;
   }
@@ -349,7 +438,7 @@ function scanText(text, config) {
     }
   }
 
-  function readCode(untilBrace) {
+  function readCode(closer) {
     let depth = 0;
     while (position < length) {
       const character = text[position];
@@ -371,10 +460,10 @@ function scanText(text, config) {
         position = end;
         continue;
       }
-      if (untilBrace) {
-        if (character === '{') {
+      if (closer) {
+        if (character === (closer === '}' ? '{' : '(')) {
           depth += 1;
-        } else if (character === '}') {
+        } else if (character === closer) {
           if (depth === 0) {
             position += 1;
             return;
@@ -431,7 +520,7 @@ function scanText(text, config) {
     }
   }
 
-  readCode(false);
+  readCode(null);
   return comments;
 }
 
@@ -514,19 +603,22 @@ function workflowRunComments(text) {
     return comments;
   }
   visit(document, {
-    Pair(_, pair) {
+    Pair(_, pair, ancestors) {
       const key = isScalar(pair.key) ? pair.key.value : undefined;
       const value = pair.value;
+      const step = ancestors.findLast((node) => isMap(node) && node.has('uses'));
+      const uses = step?.get('uses');
+      const isGithubScript =
+        key === 'script' && typeof uses === 'string' && /^actions\/github-script(?:@|$)/.test(uses);
       if (
         (key === 'run' || key === 'script') &&
         isScalar(value) &&
         typeof value.value === 'string' &&
         value.range
       ) {
-        const found =
-          key === 'script'
-            ? tsComments(value.value, ts.ScriptKind.JS, 'script.js')
-            : scanText(value.value, SHELL);
+        const found = isGithubScript
+          ? tsComments(value.value, ts.ScriptKind.JS, 'script.js')
+          : scanText(value.value, SHELL);
         const isLiteral = value.type === 'BLOCK_LITERAL';
         const firstLine = toLine(value.range[0]);
         const lastLine = toLine(Math.max(value.range[0], value.range[1] - 1));
@@ -545,11 +637,13 @@ function workflowRunComments(text) {
 }
 
 function maskGoTemplateActions(text) {
-  return text.replace(/\{\{-?[\s\S]*?-?\}\}/g, (action) => {
-    const whole = new RegExp(
-      `(^|\\n)[ \\t]*${action.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[ \\t]*(?=\\r?\\n|$)`,
-    );
-    return whole.test(text) ? action.replace(/[^\r\n]/g, ' ') : action.replace(/[^\r\n]/g, 'x');
+  const action = /\{\{-?(?:"(?:[^"\\]|\\.)*"|`[^`]*`|[\s\S])*?-?\}\}/g;
+  return text.replace(action, (matched, offset) => {
+    const lineStart = text.lastIndexOf('\n', offset - 1) + 1;
+    const lineEnd = text.indexOf('\n', offset + matched.length);
+    const after = text.slice(offset + matched.length, lineEnd === -1 ? text.length : lineEnd);
+    const alone = text.slice(lineStart, offset).trim() === '' && after.trim() === '';
+    return matched.replace(/[^\r\n]/g, alone ? ' ' : 'x');
   });
 }
 
@@ -590,11 +684,17 @@ function markupComments(text, fileName) {
 }
 
 export function isCheckedPath(filePath) {
-  const extension = path.posix.extname(filePath);
-  if (DOCUMENT_EXTENSIONS.has(extension) || GENERATED_PATH.test(filePath)) {
-    return false;
-  }
-  return BASENAME_KINDS.has(path.posix.basename(filePath)) || EXTENSION_KINDS.has(extension);
+  return (
+    BASENAME_KINDS.has(path.posix.basename(filePath)) ||
+    EXTENSION_KINDS.has(path.posix.extname(filePath))
+  );
+}
+
+function isSilentPath(filePath) {
+  return (
+    SILENT_EXTENSIONS.has(path.posix.extname(filePath)) ||
+    SILENT_BASENAMES.has(path.posix.basename(filePath))
+  );
 }
 
 export function extractComments(filePath, text) {
@@ -603,7 +703,8 @@ export function extractComments(filePath, text) {
   }
   const basename = path.posix.basename(filePath);
   const kind = BASENAME_KINDS.get(basename) ?? EXTENSION_KINDS.get(path.posix.extname(filePath));
-  const isHelm = filePath.startsWith('apps/helm/templates/') || kind.goTemplate;
+  const isHelm =
+    filePath.startsWith('apps/helm/templates/') || path.posix.extname(filePath) === '.tpl';
   let comments;
   if (kind.ts !== undefined) {
     comments = tsComments(text, kind.ts, basename);
@@ -616,8 +717,6 @@ export function extractComments(filePath, text) {
       ...(isHelm ? goTemplateComments(text) : []),
       ...(filePath.startsWith('.github/workflows/') ? workflowRunComments(text) : []),
     ];
-  } else if (kind.goTemplate) {
-    comments = goTemplateComments(text);
   } else {
     comments = markupComments(text, basename);
   }
@@ -625,39 +724,85 @@ export function extractComments(filePath, text) {
 }
 
 function isDirective(comment) {
-  if (comment.start === 1 && /^!/.test(comment.body)) {
+  if (comment.start === 1 && comment.marker === '#!') {
     return true;
+  }
+  if (comment.start !== comment.end) {
+    return false;
+  }
+  if (VERSION_PIN.test(comment.body)) {
+    return comment.kind === 'line' && VERSION_PIN_LINE.test(comment.before);
   }
   return DIRECTIVE.test(comment.body);
 }
 
-function allowedLines(comments) {
-  const allowed = new Set();
-  comments.forEach((comment) => {
-    if (isDirective(comment)) {
-      allowed.add(comment);
-    }
-  });
-  let groupStart = 0;
-  while (groupStart < comments.length) {
-    let groupEnd = groupStart;
-    while (
-      groupEnd + 1 < comments.length &&
-      comments[groupEnd + 1].start <= comments[groupEnd].end + 1 &&
-      comments[groupEnd + 1].kind === comments[groupStart].kind
-    ) {
-      groupEnd += 1;
-    }
-    const group = comments.slice(groupStart, groupEnd + 1);
+function isFullLine(comment) {
+  return comment.before.trim() === '';
+}
+
+function groupComments(comments) {
+  const groups = [];
+  for (const comment of comments) {
+    const last = groups[groups.length - 1];
+    const previous = last?.items[last.items.length - 1];
     if (
-      group[0].start <= LICENSE_HEADER_MAX_LINE &&
-      LICENSE.test(group.map((comment) => comment.body).join(' '))
+      previous &&
+      comment.kind === 'line' &&
+      previous.kind === 'line' &&
+      comment.start === previous.end + 1 &&
+      isFullLine(comment) &&
+      isFullLine(previous)
     ) {
-      group.forEach((comment) => allowed.add(comment));
+      last.items.push(comment);
+    } else {
+      groups.push({ items: [comment] });
     }
-    groupStart = groupEnd + 1;
+  }
+  for (const group of groups) {
+    const bodies = group.items.map((comment) => comment.body).filter(Boolean);
+    group.key = `${group.items[0].kind}:${bodies.join(' ')}`;
+  }
+  return groups;
+}
+
+function isLicenseGroup(group) {
+  const [first] = group.items;
+  if (first.start > LICENSE_HEADER_MAX_LINE || !LICENSE_START.test(first.body)) {
+    return false;
+  }
+  if (first.kind !== 'line') {
+    return group.items.length === 1;
+  }
+  const text = group.items.map((comment) => comment.body).join(' ');
+  return (
+    LICENSE_BOILERPLATE.test(text) ||
+    group.items.every((comment) => comment.body === '' || LICENSE_LINE.test(comment.body))
+  );
+}
+
+function allowedComments(groups) {
+  const allowed = new Set();
+  for (const group of groups) {
+    const license = isLicenseGroup(group);
+    for (const comment of group.items) {
+      const licenseLine =
+        comment.kind === 'line' &&
+        comment.start <= LICENSE_HEADER_MAX_LINE &&
+        LICENSE_LINE.test(comment.body);
+      if (license || licenseLine || isDirective(comment)) {
+        allowed.add(comment);
+      }
+    }
   }
   return allowed;
+}
+
+function countKeys(groups) {
+  const counts = new Map();
+  for (const group of groups) {
+    counts.set(group.key, (counts.get(group.key) ?? 0) + 1);
+  }
+  return counts;
 }
 
 export function findNewComments({
@@ -671,14 +816,11 @@ export function findNewComments({
   if (!head) {
     return [];
   }
-  const allowed = allowedLines(head);
-  const available = new Map();
-  if (baseText) {
-    for (const comment of extractComments(filePath, baseText) ?? []) {
-      const baseKey = `${comment.kind}:${comment.body}`;
-      available.set(baseKey, (available.get(baseKey) ?? 0) + 1);
-    }
-  }
+  const groups = groupComments(head);
+  const allowed = allowedComments(groups);
+  const available = baseText
+    ? countKeys(groupComments(extractComments(filePath, baseText) ?? []))
+    : new Map();
   const touchedLine = (comment) => {
     for (let line = comment.start; line <= comment.end; line += 1) {
       if (addedLines.has(line)) {
@@ -687,78 +829,56 @@ export function findNewComments({
     }
     return null;
   };
-  const key = (comment) => `${comment.kind}:${comment.body}`;
-  for (const comment of head) {
-    if (touchedLine(comment) === null && available.has(key(comment))) {
-      available.set(key(comment), available.get(key(comment)) - 1);
+  const isTouched = (group) => group.items.some((comment) => touchedLine(comment) !== null);
+  for (const group of groups) {
+    if (!isTouched(group) && (available.get(group.key) ?? 0) > 0) {
+      available.set(group.key, available.get(group.key) - 1);
     }
   }
   const violations = [];
-  for (const comment of head) {
-    const touched = touchedLine(comment);
-    if (touched === null || comment.body === '' || allowed.has(comment)) {
+  for (const group of groups) {
+    if (!isTouched(group)) {
       continue;
     }
-    const commentKey = key(comment);
-    if ((available.get(commentKey) ?? 0) > 0) {
-      available.set(commentKey, available.get(commentKey) - 1);
+    if ((available.get(group.key) ?? 0) > 0) {
+      available.set(group.key, available.get(group.key) - 1);
       continue;
     }
-    if ((removedElsewhere.get(commentKey) ?? 0) > 0) {
-      removedElsewhere.set(commentKey, removedElsewhere.get(commentKey) - 1);
+    if ((removedElsewhere.get(group.key) ?? 0) > 0) {
+      removedElsewhere.set(group.key, removedElsewhere.get(group.key) - 1);
       continue;
     }
-    violations.push({ filePath, line: touched, text: comment.body });
+    for (const comment of group.items) {
+      const line = touchedLine(comment);
+      if (line !== null && comment.body !== '' && !allowed.has(comment)) {
+        violations.push({ filePath, line, text: comment.body });
+      }
+    }
   }
   return violations;
 }
 
-export function parseUnifiedDiff(diffText) {
-  const files = new Map();
-  let current = null;
-  let oldPath = null;
-  let inHunk = false;
+export function parseAddedLines(diffText) {
+  const added = new Set();
   for (const line of diffText.split('\n')) {
-    if (line.startsWith('diff --git ')) {
-      current = null;
-      oldPath = null;
-      inHunk = false;
-    } else if (inHunk && !line.startsWith('@@')) {
-      continue;
-    } else if (line.startsWith('rename from ')) {
-      oldPath = line.slice('rename from '.length);
-    } else if (line.startsWith('+++ ')) {
-      const target = line.slice(4).replace(/\t.*$/, '');
-      if (target === '/dev/null') {
-        current = null;
-      } else {
-        const filePath = target.replace(/^b\//, '').replace(/^"|"$/g, '');
-        current = { oldPath: oldPath ?? filePath, added: new Set() };
-        files.set(filePath, current);
-      }
-    } else if (line.startsWith('@@')) {
-      inHunk = true;
-      if (!current) {
-        continue;
-      }
-      const match = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/.exec(line);
-      if (match) {
-        const first = Number(match[1]);
-        const count = match[2] === undefined ? 1 : Number(match[2]);
-        for (let offset = 0; offset < count; offset += 1) {
-          current.added.add(first + offset);
-        }
+    const match = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/.exec(line);
+    if (match) {
+      const first = Number(match[1]);
+      const count = match[2] === undefined ? 1 : Number(match[2]);
+      for (let offset = 0; offset < count; offset += 1) {
+        added.add(first + offset);
       }
     }
   }
-  return files;
+  return added;
 }
 
-function git(args) {
+function git(args, input) {
   return execFileSync('git', args, {
     encoding: 'utf8',
     maxBuffer: 256 * 1024 * 1024,
-    stdio: ['ignore', 'pipe', 'pipe'],
+    input,
+    stdio: ['pipe', 'pipe', 'pipe'],
   });
 }
 
@@ -771,41 +891,51 @@ function gitShow(revision, filePath) {
 }
 
 function commentKeys(filePath, text) {
-  const keys = new Map();
   if (text === null) {
-    return keys;
+    return new Map();
   }
-  for (const comment of extractComments(filePath, text) ?? []) {
-    const key = `${comment.kind}:${comment.body}`;
-    keys.set(key, (keys.get(key) ?? 0) + 1);
-  }
-  return keys;
+  return countKeys(groupComments(extractComments(filePath, text) ?? []));
 }
 
-function collectRemovedComments({ mergeBase, head }) {
-  const removed = new Map();
-  const paths = git([
-    '-c',
-    'core.quotepath=off',
-    'diff',
-    '--name-only',
-    '--no-renames',
-    mergeBase,
-    head,
-  ])
-    .split('\n')
-    .filter((filePath) => filePath && isCheckedPath(filePath));
-  for (const filePath of paths) {
-    const before = commentKeys(filePath, gitShow(mergeBase, filePath));
-    const after = commentKeys(filePath, gitShow(head, filePath));
-    for (const [key, count] of before) {
-      const gone = count - (after.get(key) ?? 0);
-      if (gone > 0) {
-        removed.set(key, (removed.get(key) ?? 0) + gone);
-      }
+export function parseNameStatus(output) {
+  const tokens = output.split('\0').filter(Boolean);
+  const entries = [];
+  for (let index = 0; index < tokens.length; ) {
+    const status = tokens[index][0];
+    if (status === 'R' || status === 'C') {
+      entries.push({ status, oldPath: tokens[index + 1], path: tokens[index + 2] });
+      index += 3;
+    } else {
+      entries.push({ status, oldPath: tokens[index + 1], path: tokens[index + 1] });
+      index += 2;
     }
   }
-  return removed;
+  return entries;
+}
+
+export function parseGeneratedPaths(output) {
+  const tokens = output.split('\0');
+  const generated = new Set();
+  for (let index = 0; index + 2 < tokens.length; index += 3) {
+    if (tokens[index + 2] === 'set' || tokens[index + 2] === 'true') {
+      generated.add(tokens[index]);
+    }
+  }
+  return generated;
+}
+
+function findGeneratedPaths(paths, head) {
+  if (paths.length === 0) {
+    return new Set();
+  }
+  const input = `${paths.join('\0')}\0`;
+  let output;
+  try {
+    output = git(['check-attr', '--source', head, '-z', '--stdin', 'linguist-generated'], input);
+  } catch {
+    output = git(['check-attr', '-z', '--stdin', 'linguist-generated'], input);
+  }
+  return parseGeneratedPaths(output);
 }
 
 export function checkRange({ base, head }) {
@@ -815,38 +945,67 @@ export function checkRange({ base, head }) {
   } catch {
     mergeBase = base;
   }
-  const diff = git([
-    '-c',
-    'core.quotepath=off',
-    'diff',
-    '--no-color',
-    '--unified=0',
-    '--find-renames',
-    '--diff-filter=AMR',
-    mergeBase,
+  const entries = parseNameStatus(
+    git(['diff', '--name-status', '-z', '--find-renames', '--diff-filter=AMRD', mergeBase, head]),
+  );
+  const generated = findGeneratedPaths(
+    [...new Set(entries.flatMap((entry) => [entry.oldPath, entry.path]))],
     head,
-  ]);
-  const removedElsewhere = collectRemovedComments({ mergeBase, head });
-  const violations = [];
-  for (const [filePath, info] of parseUnifiedDiff(diff)) {
-    if (!isCheckedPath(filePath)) {
+  );
+  const targets = entries.filter((entry) => !generated.has(entry.path));
+  const warnings = targets
+    .filter(
+      (entry) => entry.status !== 'D' && !isCheckedPath(entry.path) && !isSilentPath(entry.path),
+    )
+    .map((entry) => `경고: 검사하지 못한 파일 형식이라 건너뜀: ${entry.path}`);
+
+  const removedElsewhere = new Map();
+  for (const entry of targets) {
+    if (!isCheckedPath(entry.oldPath)) {
       continue;
     }
-    const headText = gitShow(head, filePath);
+    const before = commentKeys(entry.oldPath, gitShow(mergeBase, entry.oldPath));
+    const after =
+      entry.status === 'D' ? new Map() : commentKeys(entry.path, gitShow(head, entry.path));
+    for (const [key, count] of before) {
+      const gone = count - (after.get(key) ?? 0);
+      if (gone > 0) {
+        removedElsewhere.set(key, (removedElsewhere.get(key) ?? 0) + gone);
+      }
+    }
+  }
+
+  const violations = [];
+  for (const entry of targets) {
+    if (entry.status === 'D' || !isCheckedPath(entry.path)) {
+      continue;
+    }
+    const headText = gitShow(head, entry.path);
     if (headText === null) {
       continue;
     }
+    const pathspec = entry.status === 'R' ? [entry.oldPath, entry.path] : [entry.path];
+    const diff = git([
+      'diff',
+      '--no-color',
+      '--unified=0',
+      '--find-renames',
+      mergeBase,
+      head,
+      '--',
+      ...pathspec,
+    ]);
     violations.push(
       ...findNewComments({
-        filePath,
+        filePath: entry.path,
         headText,
-        baseText: gitShow(mergeBase, info.oldPath),
-        addedLines: info.added,
+        baseText: entry.status === 'A' ? null : gitShow(mergeBase, entry.oldPath),
+        addedLines: parseAddedLines(diff),
         removedElsewhere,
       }),
     );
   }
-  return violations;
+  return { violations, warnings };
 }
 
 export function formatViolations(violations) {
@@ -875,7 +1034,10 @@ export function parseArguments(argv, environment = process.env) {
 }
 
 function main() {
-  const violations = checkRange(parseArguments(process.argv.slice(2)));
+  const { violations, warnings } = checkRange(parseArguments(process.argv.slice(2)));
+  for (const warning of warnings) {
+    console.error(warning);
+  }
   if (violations.length > 0) {
     console.error(formatViolations(violations));
     process.exitCode = 1;

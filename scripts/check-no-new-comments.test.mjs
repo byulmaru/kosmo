@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
@@ -10,8 +10,9 @@ import {
   findNewComments,
   formatViolations,
   isCheckedPath,
+  parseAddedLines,
   parseArguments,
-  parseUnifiedDiff,
+  parseNameStatus,
 } from './check-no-new-comments.mjs';
 
 function allLines(text) {
@@ -79,14 +80,14 @@ const NOT_FLAGGED = [
   ['a.ts', 'const t = `a // b ${"c" + `// d`} # e`;\n'],
   ['a.tsx', "const a = <p>don't visit http://example.com // now</p>;\n"],
   ['a.tsx', 'const a = <a href="//cdn">it\'s /* not */ a comment</a>;\n'],
-  ['a.ts', '/** @deprecated use b */\nexport const a = 1;\n'],
-  ['a.ts', '// @ts-expect-error legacy typing\nconst a: number = "x";\n'],
+  ['a.ts', '/** @deprecated */\nexport const a = 1;\n'],
+  ['a.ts', '// @ts-expect-error\nconst a: number = "x";\n'],
   ['a.ts', '// @ts-ignore\nconst a: number = "x";\n'],
   ['a.ts', '// @ts-check\n'],
-  ['a.ts', '// eslint-disable-next-line no-console -- reason\nconsole.log(1);\n'],
+  ['a.ts', '// eslint-disable-next-line no-console\nconsole.log(1);\n'],
   ['a.ts', '/* eslint-disable no-console */\n'],
   ['a.ts', '// prettier-ignore\nconst a = [1,2];\n'],
-  ['a.ts', '// biome-ignore lint/suspicious/noExplicitAny: x\nlet a: any;\n'],
+  ['a.ts', '// biome-ignore lint/suspicious/noExplicitAny\nlet a: any;\n'],
   ['a.ts', '/// <reference types="vite/client" />\n'],
   [
     'a.ts',
@@ -123,11 +124,10 @@ const NOT_FLAGGED = [
   ],
   [
     '.github/workflows/x.yml',
-    'a:\n  - script: |\n      const title = `PR #${n} // ${t}`;\n      core.setOutput("a", title);\n',
+    'a:\n  - uses: actions/github-script@abc\n    with:\n      script: |\n        const title = `PR #${n} // ${t}`;\n        core.setOutput("a", title);\n',
   ],
   ['.github/workflows/x.yml', 'a:\n  - run: echo "$#" \'#x\'\n'],
   ['.env.test', 'KEY=value # not a comment\n'],
-  ['.codex/skills/x/agents/openai.yaml', '# vendored\na: 1\n'],
   ['apps/helm/templates/x.yaml', 'a: {{ .Values.a | quote }}\nb: "{{ .Values.b }}#c"\n'],
   ['a.html', '<a href="#top">top</a>\n<script>const a = "//x";</script>\n'],
   ['a.svelte', '<script lang="ts">\n  const a = "// x";\n</script>\n<p>it\'s // fine</p>\n'],
@@ -135,8 +135,6 @@ const NOT_FLAGGED = [
   ['a.svelte', '<!-- prettier-ignore -->\n<div></div>\n'],
   ['a.md', '<!-- why -->\n# heading\n'],
   ['a.mdx', '{/* why */}\n'],
-  ['pnpm-lock.yaml', '# why\na: 1\n'],
-  ['apps/api/schema.graphql', '# why\ntype A { a: Int }\n'],
   ['a.png', '// binary\n'],
   ['LICENSE', '# not code\n'],
 ];
@@ -243,11 +241,176 @@ describe('findNewComments', () => {
   });
 });
 
+const DIRECTIVE_PAIRS = [
+  ['a.ts', '// eslint-disable-next-line no-console, no-alert', '-- reason'],
+  ['a.ts', '/* eslint-disable no-console */', '-- reason'],
+  ['a.ts', '// eslint-enable no-console', 'because reason'],
+  ['a.ts', '/* eslint-env node */', 'because reason'],
+  ['a.cjs', '/* eslint @typescript-eslint/no-require-imports: off */', '-- reason'],
+  ['a.ts', '// @ts-expect-error', 'legacy typing'],
+  ['a.ts', '// @ts-ignore', 'legacy typing'],
+  ['a.ts', '// @ts-nocheck', 'legacy typing'],
+  ['a.ts', '// prettier-ignore', 'keep alignment'],
+  ['a.ts', '// biome-ignore lint/suspicious/noExplicitAny', ': reason'],
+  ['a.svelte', '<!-- svelte-ignore a11y_click_events_have_key_events -->', 'because'],
+  ['a.sh', '# shellcheck disable=SC2086', 'quoting is intended'],
+  ['a.yaml', '# yaml-language-server: $schema=https://example.com/a.json', 'for editors'],
+  ['Dockerfile', '# syntax=docker/dockerfile:1', 'pinned'],
+  ['a.tf', '# tflint-ignore: terraform_unused_declarations', 'kept for later'],
+  ['a.rb', '# nosemgrep: ruby.lang.security.dangerous-exec.dangerous-exec', 'fixture values'],
+  ['a.rb', '# frozen_string_literal: true', 'for speed'],
+  ['a.rb', '# rubocop:disable Style/Foo', 'because'],
+  ['a.ts', '/* istanbul ignore next */', 'hard to reach'],
+  ['a.ts', '// @vitest-environment jsdom', 'needs dom'],
+  ['a.ts', '/** @type {import("x").Config} */', 'config object'],
+  ['a.ts', '/** @deprecated */', 'use b instead'],
+  ['a.ts', '/// <reference types="vite/client" />', 'for env types'],
+  ['a.sql', '--> statement-breakpoint', 'split here'],
+  ['a.sql', '-- kosmo:transaction off', 'concurrent index'],
+  ['a.html', '<!-- kosmo-share-metadata:start -->', 'generated block'],
+  [
+    '.gitignore',
+    '# @generated expo-cli sync-2b81b286409207a5da26e14c78851eb30d8ccbdb',
+    'owned by expo',
+  ],
+];
+
+function withExplanation(comment, extra) {
+  if (comment.startsWith('/*')) {
+    return comment.replace(/\s*\*\/$/, ` ${extra} */`);
+  }
+  if (comment.startsWith('<!--')) {
+    return comment.replace(/\s*-->$/, ` ${extra} -->`);
+  }
+  return `${comment} ${extra}`;
+}
+
+describe('directive allow list', () => {
+  for (const [filePath, directive, explanation] of DIRECTIVE_PAIRS) {
+    it(`allows ${directive} and rejects it with an explanation`, () => {
+      assert.deepEqual(added(filePath, `${directive}\nx\n`), []);
+      assert.equal(added(filePath, `${withExplanation(directive, explanation)}\nx\n`).length, 1);
+    });
+  }
+
+  it('allows an action version pin only at the end of a uses line', () => {
+    const pinned = 'steps:\n  - uses: actions/checkout@abc # v6.0.3\n';
+    assert.deepEqual(added('.github/workflows/x.yml', pinned), []);
+    assert.equal(added('.github/workflows/x.yml', 'a: 1 # v6.0.3\n').length, 1);
+    assert.equal(added('a.ts', '// 42\nexport {};\n').length, 1);
+    assert.equal(added('a.ts', '// 1.2.3\nexport {};\n').length, 1);
+  });
+
+  it('rejects a directive-looking comment that continues over several lines', () => {
+    assert.equal(
+      added('a.ts', '/* eslint-disable no-console\n   because reason */\nx;\n').length,
+      1,
+    );
+    assert.equal(added('a.ts', '/*! why */\nx;\n').length, 1);
+  });
+
+  it('allows only a real shebang on the first line', () => {
+    assert.deepEqual(added('a.sh', '#!/bin/sh\necho\n'), []);
+    assert.equal(added('a.sh', 'echo\n#!/bin/sh\n').length, 1);
+  });
+
+  it('allows a license header made only of license text', () => {
+    assert.deepEqual(
+      added('a.ts', '// Copyright 2026 Example Inc.\n// All rights reserved.\nx;\n'),
+      [],
+    );
+    assert.deepEqual(added('a.ts', '// SPDX-License-Identifier: MIT\nx;\n'), []);
+    assert.deepEqual(
+      added(
+        'a.ts',
+        '/*\n * Copyright (c) 2026 Example\n * Licensed under the MIT License.\n */\nx;\n',
+      ),
+      [],
+    );
+  });
+
+  it('rejects explanations placed in or around a license header', () => {
+    const spdx = '// SPDX-License-Identifier: MIT\n// why this file is special\nx;\n';
+    assert.equal(added('a.ts', spdx).length, 1);
+    assert.equal(added('a.ts', '// copyright 처리 로직은 여기서 한다\nx;\n').length, 1);
+    assert.equal(
+      added('a.ts', '// Copyright 2026 Example\n// 이 파일은 복사본이다\nx;\n').length,
+      1,
+    );
+  });
+});
+
+describe('workflow scalars', () => {
+  const workflowPath = '.github/workflows/mobile-e2e.yml';
+  const workflow = readFileSync(workflowPath, 'utf8');
+  const marker = '          script: |\n';
+  const at = workflow.indexOf(marker);
+
+  function violationsAfterInserting(extra) {
+    const headText =
+      workflow.slice(0, at + marker.length) + extra + workflow.slice(at + marker.length);
+    const firstLine = workflow.slice(0, at + marker.length).split('\n').length;
+    const count = extra.split('\n').length - 1;
+    const addedLines = new Set(Array.from({ length: count }, (_, index) => firstLine + index));
+    return findNewComments({ filePath: workflowPath, headText, baseText: workflow, addedLines });
+  }
+
+  it('finds the android emulator runner script in the real workflow', () => {
+    assert.ok(at > 0);
+    assert.match(workflow.slice(at - 600, at), /android-emulator-runner/);
+  });
+
+  it('does not report URLs in a non github-script script as comments', () => {
+    const extra =
+      '            adb shell am start -W -a android.intent.action.VIEW -d kosmo://home moe.kos\n' +
+      '            curl --fail http://10.0.2.2:8081/status\n';
+    assert.deepEqual(violationsAfterInserting(extra), []);
+  });
+
+  it('reports a shell comment in a non github-script script', () => {
+    const result = violationsAfterInserting('            # Maestro needs the app first\n');
+    assert.equal(result.length, 1);
+    assert.match(result[0].text, /Maestro needs/);
+  });
+
+  it('keeps github-script bodies as JavaScript', () => {
+    const body = (line) =>
+      `a:\n  - uses: actions/github-script@abc\n    with:\n      script: |\n        ${line}\n`;
+    const url = body('const url = "http://example.com//x";');
+    assert.deepEqual(added('.github/workflows/x.yml', url), []);
+    assert.equal(added('.github/workflows/x.yml', body('// why')).length, 1);
+    assert.deepEqual(added('.github/workflows/x.yml', body('const a = `PR #${n}`;')), []);
+  });
+});
+
+describe('tokenizers', () => {
+  it('reads helm .tpl files as yaml too', () => {
+    assert.equal(added('apps/helm/templates/_helpers.tpl', '# Pooler names\nx: 1\n').length, 1);
+    assert.equal(added('apps/helm/templates/_helpers.tpl', '{{- /* why */ -}}\n').length, 1);
+    assert.deepEqual(added('apps/helm/templates/_helpers.tpl', 'x: {{ .a }}\n'), []);
+  });
+
+  it('masks only the action itself in helm templates', () => {
+    const text = '{{ $tag }}\nimage: repo:{{ $tag }}#frag\nx: "{{ "}}" }}#y"\n';
+    assert.deepEqual(added('apps/helm/templates/x.yaml', text), []);
+  });
+
+  it('keeps quotes balanced inside shell command substitutions', () => {
+    assert.deepEqual(added('a.sh', 'title="$(printf "Release #%s" "$n")"\n'), []);
+    assert.equal(added('a.sh', 'title="$(printf "x" "$n")" # why\n').length, 1);
+    assert.deepEqual(added('a.sh', "IFS=$'\\n'\necho 'tag is #1'\n"), []);
+    assert.equal(added('a.sh', "IFS=$'\\n'\n# why\n").length, 1);
+  });
+
+  it('skips heredoc bodies written as <<\\EOF', () => {
+    assert.deepEqual(added('a.sh', 'cat <<\\EOF\n# Title\nEOF\n'), []);
+  });
+});
+
 describe('extractComments', () => {
-  it('returns null for documents and generated files', () => {
+  it('returns null for documents and unsupported files', () => {
     assert.equal(extractComments('docs/a.md', '<!-- a -->'), null);
-    assert.equal(extractComments('pnpm-lock.yaml', '# a'), null);
-    assert.equal(isCheckedPath('apps/app/src/__generated__/a.ts'), false);
+    assert.equal(isCheckedPath('apps/app/src/a.png'), false);
     assert.equal(isCheckedPath('apps/app/src/a.ts'), true);
   });
 
@@ -289,15 +452,9 @@ describe('extractComments', () => {
   });
 });
 
-describe('parseUnifiedDiff', () => {
-  it('collects added line numbers and rename sources', () => {
+describe('parseAddedLines', () => {
+  it('collects added line numbers from hunk headers only', () => {
     const diff = [
-      'diff --git a/old.ts b/new.ts',
-      'similarity index 80%',
-      'rename from old.ts',
-      'rename to new.ts',
-      '--- a/old.ts',
-      '+++ b/new.ts',
       '@@ -3,0 +4,2 @@',
       '+a',
       '+b',
@@ -306,19 +463,33 @@ describe('parseUnifiedDiff', () => {
       '+d',
       '@@ -20,2 +22,0 @@',
       '-e',
-      '++ not a header',
-      '+++ b/also-not-a-header.ts',
-      'diff --git a/gone.ts b/gone.ts',
-      '--- a/gone.ts',
-      '+++ /dev/null',
-      '@@ -1 +0,0 @@',
-      '-x',
+      '+++ b/looks-like-a-header.ts',
       '',
     ].join('\n');
-    const files = parseUnifiedDiff(diff);
-    assert.deepEqual([...files.keys()], ['new.ts']);
-    assert.equal(files.get('new.ts').oldPath, 'old.ts');
-    assert.deepEqual([...files.get('new.ts').added], [4, 5, 12]);
+    assert.deepEqual([...parseAddedLines(diff)], [4, 5, 12]);
+  });
+});
+
+describe('parseNameStatus', () => {
+  it('reads NUL separated entries including renames and unusual paths', () => {
+    const output = [
+      'M',
+      'a b.ts',
+      'R087',
+      'old.ts',
+      'new.ts',
+      'D',
+      'we"ird\tname.ts',
+      'A',
+      'x.sh',
+      '',
+    ].join('\0');
+    assert.deepEqual(parseNameStatus(output), [
+      { status: 'M', oldPath: 'a b.ts', path: 'a b.ts' },
+      { status: 'R', oldPath: 'old.ts', path: 'new.ts' },
+      { status: 'D', oldPath: 'we"ird\tname.ts', path: 'we"ird\tname.ts' },
+      { status: 'A', oldPath: 'x.sh', path: 'x.sh' },
+    ]);
   });
 });
 
@@ -336,6 +507,10 @@ describe('parseArguments', () => {
     assert.throws(() => parseArguments(['--nope', 'x'], {}), /Usage/);
   });
 });
+
+function check() {
+  return checkRange({ base: 'main', head: 'HEAD' }).violations;
+}
 
 describe('checkRange', () => {
   function git(directory, ...args) {
@@ -376,7 +551,7 @@ describe('checkRange', () => {
         { 'src/a.ts': '// existing\nexport const a = 1;\n// why\nexport const b = 2;\n' },
         'add',
       );
-      const violations = checkRange({ base: 'main', head: 'HEAD' });
+      const violations = check();
       assert.deepEqual(
         violations.map((violation) => `${violation.filePath}:${violation.line}`),
         ['src/a.ts:3'],
@@ -405,7 +580,7 @@ describe('checkRange', () => {
         },
         'change',
       );
-      assert.deepEqual(checkRange({ base: 'main', head: 'HEAD' }), []);
+      assert.deepEqual(check(), []);
     });
   });
 
@@ -422,9 +597,9 @@ describe('checkRange', () => {
         { 'src/a.ts': 'export {};\n', 'src/b.ts': '// why it works\nexport const a = 1;\n' },
         'move',
       );
-      assert.deepEqual(checkRange({ base: 'main', head: 'HEAD' }), []);
+      assert.deepEqual(check(), []);
       commit(directory, { 'src/c.ts': '// why it works\nexport const c = 1;\n' }, 'copy');
-      assert.equal(checkRange({ base: 'main', head: 'HEAD' }).length, 1);
+      assert.equal(check().length, 1);
     });
   });
 
@@ -438,7 +613,7 @@ describe('checkRange', () => {
         { 'src/b.ts': '// existing\nexport const a = 1;\nexport const c = 3;\n' },
         'rename',
       );
-      assert.deepEqual(checkRange({ base: 'main', head: 'HEAD' }), []);
+      assert.deepEqual(check(), []);
     });
   });
 
@@ -450,7 +625,115 @@ describe('checkRange', () => {
       git(directory, 'switch', '--quiet', 'main');
       commit(directory, { 'src/c.ts': '// landed on main\nexport const c = 1;\n' }, 'main work');
       git(directory, 'switch', '--quiet', 'feature');
-      assert.deepEqual(checkRange({ base: 'main', head: 'HEAD' }), []);
+      assert.deepEqual(check(), []);
+    });
+  });
+  it('passes diffs that only touch existing comments', () => {
+    const cases = [
+      [
+        'indent',
+        'function f() {\n  // existing reason\n  return 1;\n}\n',
+        'function f() {\n    // existing reason\n    return 1;\n}\n',
+      ],
+      [
+        'tabs',
+        'function f() {\n  // existing reason\n  return 1;\n}\n',
+        'function f() {\n\t// existing reason\n\treturn 1;\n}\n',
+      ],
+      ['same-line value', 'const a = 1; // existing reason\n', 'const a = 2; // existing reason\n'],
+      [
+        'crlf to lf',
+        '// existing reason\r\nconst a = 1;\r\n',
+        '// existing reason\nconst a = 1;\n',
+      ],
+      [
+        'move in file',
+        '// existing reason\nconst a = 1;\nconst b = 2;\n',
+        'const b = 2;\n// existing reason\nconst a = 1;\n',
+      ],
+      [
+        'reflow lines',
+        '// one two\n// three four\nconst a = 1;\n',
+        '// one\n// two three\n// four\nconst a = 1;\n',
+      ],
+      [
+        'reflow block',
+        '/*\n * one two\n * three\n */\nconst a = 1;\n',
+        '/* one two three */\nconst a = 1;\n',
+      ],
+    ];
+    for (const [name, before, after] of cases) {
+      inRepository((directory) => {
+        commit(directory, { 'src/a.ts': before }, 'base');
+        git(directory, 'switch', '--quiet', '-c', 'feature');
+        commit(directory, { 'src/a.ts': after }, 'touch');
+        assert.deepEqual(check(), [], name);
+      });
+    }
+  });
+
+  it('passes a comment moved to another file but not a copy of it', () => {
+    inRepository((directory) => {
+      commit(
+        directory,
+        { 'src/a.ts': '// existing reason\nconst a = 1;\n', 'src/b.ts': 'export {};\n' },
+        'base',
+      );
+      git(directory, 'switch', '--quiet', '-c', 'feature');
+      commit(
+        directory,
+        { 'src/a.ts': 'const a = 1;\n', 'src/b.ts': '// existing reason\nexport {};\n' },
+        'move',
+      );
+      assert.deepEqual(check(), []);
+      commit(directory, { 'src/c.ts': '// existing reason\nexport {};\n' }, 'copy');
+      assert.equal(check().length, 1);
+    });
+  });
+
+  it('does not let a renamed file pay for a copy of its comment twice', () => {
+    inRepository((directory) => {
+      commit(directory, { 'src/x.ts': '// existing reason\nexport const x = 1;\n' }, 'base');
+      git(directory, 'switch', '--quiet', '-c', 'feature');
+      git(directory, 'mv', 'src/x.ts', 'src/x.native.ts');
+      commit(
+        directory,
+        { 'src/other.ts': '// existing reason\nexport const y = 1;\n' },
+        'rename and copy',
+      );
+      assert.equal(check().length, 1);
+    });
+  });
+
+  it('checks paths that git would quote', () => {
+    inRepository((directory) => {
+      commit(directory, { 'src/a.ts': 'export {};\n' }, 'base');
+      git(directory, 'switch', '--quiet', '-c', 'feature');
+      commit(directory, { 'src/we"ird\tname.ts': '// why\nexport {};\n' }, 'odd path');
+      assert.equal(check().length, 1);
+    });
+  });
+
+  it('skips only linguist-generated files and warns about unsupported types', () => {
+    inRepository((directory) => {
+      commit(
+        directory,
+        { '.gitattributes': 'src/gen.ts linguist-generated\n', 'src/a.ts': 'export {};\n' },
+        'base',
+      );
+      git(directory, 'switch', '--quiet', '-c', 'feature');
+      commit(
+        directory,
+        { 'src/gen.ts': '// scaffolded\nexport {};\n', 'src/notes.xyz': 'a\n' },
+        'generated',
+      );
+      const result = checkRange({ base: 'main', head: 'HEAD' });
+      assert.deepEqual(result.violations, []);
+      assert.deepEqual(result.warnings, [
+        '경고: 검사하지 못한 파일 형식이라 건너뜀: src/notes.xyz',
+      ]);
+      commit(directory, { 'src/plain.ts': '// scaffolded\nexport {};\n' }, 'plain');
+      assert.equal(check().length, 1);
     });
   });
 });
