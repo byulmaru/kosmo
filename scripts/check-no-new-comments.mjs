@@ -413,9 +413,11 @@ function scanText(text, config) {
   }
 
   function tryHeredoc() {
-    const match = /^<<(-|~)?[ \t]*(?:'([A-Za-z_]\w*)'|"([A-Za-z_]\w*)"|\\?([A-Za-z_]\w*))/.exec(
-      text.slice(position, position + 80),
-    );
+    const wordPattern = config.rubyBlock ? '[A-Za-z_]\\w*' : '[^\\s;&|<>()\'"\\\\$`]+';
+    const quotedPattern = config.rubyBlock ? '[A-Za-z_]\\w*' : '[^\'"\\n]+';
+    const match = new RegExp(
+      `^<<(-|~)?[ \\t]*(?:'(${quotedPattern})'|"(${quotedPattern})"|\\\\?(${wordPattern}))`,
+    ).exec(text.slice(position, position + 200));
     if (!match) {
       return false;
     }

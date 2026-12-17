@@ -436,6 +436,13 @@ describe('directives per file type', () => {
 });
 
 describe('tokenizers', () => {
+  it('reads the whole heredoc delimiter including dots and dashes', () => {
+    assert.deepEqual(added('a.sh', 'cat <<CONFIG.yaml\nkey: 1\nCONFIG.yaml\necho a\n'), []);
+    assert.equal(added('a.sh', 'cat <<CONFIG.yaml\nkey: 1\nCONFIG.yaml\n# why\n').length, 1);
+    assert.equal(added('a.sh', "cat <<'END-OF-FILE'\n# body\nEND-OF-FILE\n# why\n").length, 1);
+    assert.deepEqual(added('a.sh', "cat <<'END-OF-FILE'\n# body\nEND-OF-FILE\n"), []);
+  });
+
   it('reads helm .tpl files as yaml too', () => {
     assert.equal(added('apps/helm/templates/_helpers.tpl', '# Pooler names\nx: 1\n').length, 1);
     assert.equal(added('apps/helm/templates/_helpers.tpl', '{{- /* why */ -}}\n').length, 1);
