@@ -52,6 +52,10 @@ const FLAGGED = [
     '.github/workflows/x.yml',
     'jobs:\n  a:\n    steps:\n      - run: |\n          echo hi\n          # why\n',
   ],
+  [
+    '.github/workflows/x.yml',
+    'a:\n  - uses: actions/github-script@abc\n    with:\n      script: |\n        // why\n        const a = 1;\n',
+  ],
   ['apps/helm/templates/x.yaml', '{{/* why */}}\na: 1\n'],
   ['apps/helm/templates/x.yaml', 'a: 1 # why\n'],
   ['apps/helm/templates/_helpers.tpl', '{{- /* why */ -}}\n'],
@@ -113,7 +117,12 @@ const NOT_FLAGGED = [
     '.github/workflows/x.yml',
     'a:\n  - run: |\n      echo "$#" "# x"\n      # shellcheck disable=SC2086\n      echo $a\n',
   ],
-  ['.github/workflows/x.yml', 'a:\n  - script: |\n      echo "x" | sed "s/#//"\n'],
+  [
+    '.github/workflows/x.yml',
+    'a:\n  - script: |\n      const title = `PR #${n} // ${t}`;\n      core.setOutput("a", title);\n',
+  ],
+  ['.env.test', 'KEY=value # not a comment\n'],
+  ['.codex/skills/x/agents/openai.yaml', '# vendored\na: 1\n'],
   ['apps/helm/templates/x.yaml', 'a: {{ .Values.a | quote }}\nb: "{{ .Values.b }}#c"\n'],
   ['a.html', '<a href="#top">top</a>\n<script>const a = "//x";</script>\n'],
   ['a.svelte', '<script lang="ts">\n  const a = "// x";\n</script>\n<p>it\'s // fine</p>\n'],
@@ -292,6 +301,8 @@ describe('parseUnifiedDiff', () => {
       '+d',
       '@@ -20,2 +22,0 @@',
       '-e',
+      '++ not a header',
+      '+++ b/also-not-a-header.ts',
       'diff --git a/gone.ts b/gone.ts',
       '--- a/gone.ts',
       '+++ /dev/null',
@@ -390,6 +401,25 @@ describe('checkRange', () => {
         'change',
       );
       assert.deepEqual(checkRange({ base: 'main', head: 'HEAD' }), []);
+    });
+  });
+
+  it('passes a comment that moved to another file in the same PR but not a copy of it', () => {
+    inRepository((directory) => {
+      commit(
+        directory,
+        { 'src/a.ts': '// why it works\nexport const a = 1;\n', 'src/b.ts': 'export {};\n' },
+        'base',
+      );
+      git(directory, 'switch', '--quiet', '-c', 'feature');
+      commit(
+        directory,
+        { 'src/a.ts': 'export {};\n', 'src/b.ts': '// why it works\nexport const a = 1;\n' },
+        'move',
+      );
+      assert.deepEqual(checkRange({ base: 'main', head: 'HEAD' }), []);
+      commit(directory, { 'src/c.ts': '// why it works\nexport const c = 1;\n' }, 'copy');
+      assert.equal(checkRange({ base: 'main', head: 'HEAD' }).length, 1);
     });
   });
 

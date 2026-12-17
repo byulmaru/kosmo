@@ -9,10 +9,10 @@ const GUIDANCE = '주석 대신 이유는 PR 본문에 적는다.';
 
 const DOCUMENT_EXTENSIONS = new Set(['.md', '.mdx', '.txt', '.rst', '.patch', '.lock', '.pem']);
 const GENERATED_PATH =
-  /(^|\/)(pnpm-lock\.yaml|schema\.graphql|\.terraform\.lock\.hcl|__generated__|vendor|node_modules)(\/|$)|\.generated\.|\.snap$/;
+  /(^|\/)(\.agents\/skills|\.codex\/skills|pnpm-lock\.yaml|schema\.graphql|\.terraform\.lock\.hcl|__generated__|vendor|node_modules)(\/|$)|\.generated\.|\.snap$/;
 
 const DIRECTIVE =
-  /^(?:eslint-(?:disable|enable|env)\b|eslint\s+[\w/@-]+:|globals?\s|@ts-(?:expect-error|ignore|check|nocheck)\b|prettier-ignore|biome-ignore\b|svelte-ignore\b|shellcheck\b|yaml-language-server:|syntax=|escape=|check=|tflint-ignore|nosemgrep|nosec\b|trivy:ignore|checkov:skip|rubocop:(?:disable|enable|todo)\b|frozen_string_literal:|typed:|coding[:=]|encoding:|istanbul ignore|c8 ignore|v8 ignore|@vitest-environment|@jest-environment|@jsxImportSource|@jsx\b|@refresh\b|@flow\b|@preserve|@license|@__PURE__|@__NO_SIDE_EFFECTS__|#__PURE__|webpackIgnore|vite-ignore|noinspection|@type\b|v?\d+(?:\.\d+)*$|@deprecated\b|@generated\b|@end\b|kosmo:|kosmo-share-metadata:|@satisfies\b|@typedef\b|<reference\s|>\s*statement-breakpoint)/i;
+  /^(?:eslint-(?:disable|enable|env)\b|eslint\s+[\w/@-]+:|@ts-(?:expect-error|ignore|check|nocheck)\b|prettier-ignore|biome-ignore\b|svelte-ignore\b|shellcheck\b|yaml-language-server:|syntax=|escape=|check=|tflint-ignore|nosemgrep|nosec\b|trivy:ignore|checkov:skip|rubocop:(?:disable|enable|todo)\b|frozen_string_literal:|typed:|coding[:=]|encoding:|istanbul ignore|c8 ignore|v8 ignore|@vitest-environment|@jest-environment|@jsxImportSource|@jsx\b|@refresh\b|@flow\b|@preserve|@license|@__PURE__|@__NO_SIDE_EFFECTS__|#__PURE__|webpackIgnore|vite-ignore|noinspection|@type\b|v?\d+(?:\.\d+)*$|@deprecated\b|@generated\b|@end\b|kosmo:|kosmo-share-metadata:|@satisfies\b|@typedef\b|<reference\s|>\s*statement-breakpoint)/;
 const LICENSE = /copyright|spdx-license-identifier|licensed under|permission is hereby granted/i;
 const LICENSE_HEADER_MAX_LINE = 5;
 
@@ -97,6 +97,7 @@ const BASENAME_KINDS = new Map([
   ['.npmrc', { scan: LINE_START_NPMRC }],
   ['.prettierrc', { scan: JSON_WITH_COMMENTS }],
   ['pre-commit', { scan: SHELL }],
+  ['.env.test', { scan: LINE_START_HASH }],
 ]);
 
 const EXTENSION_KINDS = new Map([
@@ -523,11 +524,15 @@ function workflowRunComments(text) {
         typeof value.value === 'string'
       ) {
         const headerLine = toLine(value.range[0]);
-        for (const found of scanText(value.value, SHELL)) {
+        const found =
+          key === 'script'
+            ? tsComments(value.value, ts.ScriptKind.JS, 'script.js')
+            : scanText(value.value, SHELL);
+        for (const comment of found) {
           comments.push({
-            ...found,
-            start: headerLine + found.start,
-            end: headerLine + found.end,
+            ...comment,
+            start: headerLine + comment.start,
+            end: headerLine + comment.end,
           });
         }
       }
@@ -653,7 +658,13 @@ function allowedLines(comments) {
   return allowed;
 }
 
-export function findNewComments({ filePath, headText, baseText, addedLines }) {
+export function findNewComments({
+  filePath,
+  headText,
+  baseText,
+  addedLines,
+  removedElsewhere = new Map(),
+}) {
   const head = extractComments(filePath, headText);
   if (!head) {
     return [];
@@ -691,6 +702,10 @@ export function findNewComments({ filePath, headText, baseText, addedLines }) {
       available.set(commentKey, available.get(commentKey) - 1);
       continue;
     }
+    if ((removedElsewhere.get(commentKey) ?? 0) > 0) {
+      removedElsewhere.set(commentKey, removedElsewhere.get(commentKey) - 1);
+      continue;
+    }
     violations.push({ filePath, line: touched, text: comment.body });
   }
   return violations;
@@ -700,10 +715,14 @@ export function parseUnifiedDiff(diffText) {
   const files = new Map();
   let current = null;
   let oldPath = null;
+  let inHunk = false;
   for (const line of diffText.split('\n')) {
     if (line.startsWith('diff --git ')) {
       current = null;
       oldPath = null;
+      inHunk = false;
+    } else if (inHunk && !line.startsWith('@@')) {
+      continue;
     } else if (line.startsWith('rename from ')) {
       oldPath = line.slice('rename from '.length);
     } else if (line.startsWith('+++ ')) {
@@ -715,7 +734,11 @@ export function parseUnifiedDiff(diffText) {
         current = { oldPath: oldPath ?? filePath, added: new Set() };
         files.set(filePath, current);
       }
-    } else if (current && line.startsWith('@@')) {
+    } else if (line.startsWith('@@')) {
+      inHunk = true;
+      if (!current) {
+        continue;
+      }
       const match = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/.exec(line);
       if (match) {
         const first = Number(match[1]);
@@ -745,6 +768,44 @@ function gitShow(revision, filePath) {
   }
 }
 
+function commentKeys(filePath, text) {
+  const keys = new Map();
+  if (text === null) {
+    return keys;
+  }
+  for (const comment of extractComments(filePath, text) ?? []) {
+    const key = `${comment.kind}:${comment.body}`;
+    keys.set(key, (keys.get(key) ?? 0) + 1);
+  }
+  return keys;
+}
+
+function collectRemovedComments({ mergeBase, head }) {
+  const removed = new Map();
+  const paths = git([
+    '-c',
+    'core.quotepath=off',
+    'diff',
+    '--name-only',
+    '--no-renames',
+    mergeBase,
+    head,
+  ])
+    .split('\n')
+    .filter((filePath) => filePath && isCheckedPath(filePath));
+  for (const filePath of paths) {
+    const before = commentKeys(filePath, gitShow(mergeBase, filePath));
+    const after = commentKeys(filePath, gitShow(head, filePath));
+    for (const [key, count] of before) {
+      const gone = count - (after.get(key) ?? 0);
+      if (gone > 0) {
+        removed.set(key, (removed.get(key) ?? 0) + gone);
+      }
+    }
+  }
+  return removed;
+}
+
 export function checkRange({ base, head }) {
   let mergeBase = base;
   try {
@@ -763,6 +824,7 @@ export function checkRange({ base, head }) {
     mergeBase,
     head,
   ]);
+  const removedElsewhere = collectRemovedComments({ mergeBase, head });
   const violations = [];
   for (const [filePath, info] of parseUnifiedDiff(diff)) {
     if (!isCheckedPath(filePath)) {
@@ -778,6 +840,7 @@ export function checkRange({ base, head }) {
         headText,
         baseText: gitShow(mergeBase, info.oldPath),
         addedLines: info.added,
+        removedElsewhere,
       }),
     );
   }
