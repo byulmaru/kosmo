@@ -279,12 +279,22 @@ function stripMarkers(raw, kind) {
   return body.replace(/\s+/g, ' ').trim();
 }
 
+function blockLines(raw) {
+  return raw
+    .replace(/^\/\*+/, '')
+    .replace(/\*+\/$/, '')
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*\*+ ?/, '').trim())
+    .filter(Boolean);
+}
+
 function makeComment(text, toLine, start, end, kind) {
   const raw = text.slice(start, end);
   const lineStart = text.lastIndexOf('\n', start - 1) + 1;
   return {
     before: text.slice(lineStart, start),
     marker: raw.slice(0, 2),
+    lines: kind === 'block' ? blockLines(raw) : [],
     start: toLine(start),
     end: toLine(Math.max(start, end - 1)),
     kind,
@@ -854,7 +864,10 @@ function isLicenseGroup(group) {
     return false;
   }
   if (first.kind !== 'line') {
-    return group.items.length === 1;
+    return (
+      group.items.length === 1 &&
+      (LICENSE_BOILERPLATE.test(first.body) || first.lines.every((line) => LICENSE_LINE.test(line)))
+    );
   }
   const text = group.items.map((comment) => comment.body).join(' ');
   return (

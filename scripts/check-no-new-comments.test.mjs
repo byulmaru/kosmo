@@ -333,6 +333,8 @@ describe('directive allow list', () => {
     const spdx = '// SPDX-License-Identifier: MIT\n// why this file is special\nx;\n';
     assert.equal(added('a.ts', spdx).length, 1);
     assert.equal(added('a.ts', '// copyright 처리 로직은 여기서 한다\nx;\n').length, 1);
+    const block = '/*\n * Copyright (c) 2026 Example\n * 이 파일은 복사본이다\n */\nx;\n';
+    assert.equal(added('a.ts', block).length, 1);
     assert.equal(
       added('a.ts', '// Copyright 2026 Example\n// 이 파일은 복사본이다\nx;\n').length,
       1,
