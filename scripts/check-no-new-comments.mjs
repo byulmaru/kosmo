@@ -48,7 +48,6 @@ const DIRECTIVE_BODIES = [
   [String.raw`check=\S+`, 'docker'],
   [String.raw`tflint-ignore(?:-file)?:\s*[\w-]+(?:\s*,\s*[\w-]+)*`, 'tf'],
   [String.raw`nosemgrep(?::\s*[\w.-]+(?:\s*,\s*[\w.-]+)*)?`, '*'],
-  [String.raw`nosec`, '*'],
   [String.raw`trivy:ignore:[\w.-]+(?:\s+trivy:ignore:[\w.-]+)*`, 'tf yaml docker'],
   [String.raw`checkov:skip=[\w,]+`, 'tf yaml docker'],
   [String.raw`rubocop:(?:disable|enable|todo)\s+[\w/]+(?:\s*,\s*[\w/]+)*`, 'ruby'],

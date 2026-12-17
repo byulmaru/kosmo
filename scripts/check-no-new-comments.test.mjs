@@ -455,6 +455,11 @@ describe('directives per file type', () => {
 });
 
 describe('tokenizers', () => {
+  it('reports nosec, a Python-only directive, in script files', () => {
+    assert.equal(added('a.ts', 'const a = 1; // nosec\n').length, 1);
+    assert.equal(added('a.sh', 'echo a # nosec\n').length, 1);
+  });
+
   it('allows only a holder name after the copyright year', () => {
     assert.equal(added('a.ts', '// Copyright 2026 캐시 때문에 이렇게 짰다\nx;\n').length, 1);
     assert.equal(added('a.ts', '// Copyright 2026 we cache this on purpose\nx;\n').length, 1);
