@@ -70,10 +70,10 @@ data:
                   refId: B
             noDataState: Alerting
             execErrState: Alerting
-            for: 2m
+            for: 1m
             annotations:
               summary: Kosmo PostgreSQL primary is unavailable
-              description: Prometheus has not reported a freshly scraped healthy primary in kosmo-prod/kosmo-postgres, or Grafana could not evaluate the query, for 2 minutes. Investigate metric collection, query errors, and the database; this is not an end-to-end connectivity check.
+              description: Prometheus has not reported a freshly scraped healthy primary in kosmo-prod/kosmo-postgres, or Grafana could not evaluate the query, for 1 minute. Investigate metric collection, query errors, and the database; this is not an end-to-end connectivity check.
               owner: Platform/SRE
               runbook_url: https://github.com/byulmaru/kosmo/blob/main/docs/operations/postgres-primary-unavailable.md#kosmo-postgresql-primary-unavailable
             labels:
