@@ -3339,7 +3339,6 @@ function expectThreadBodiesInOrder(
   expectVisibleContentInOrder(posts.map(({ body }) => body));
   return posts;
 }
-
 export const BodyTimeAndLayoutStates: Story = {
   globals: { viewport: { isRotated: false, value: 'kosmoMobile' } },
   play: async ({ canvasElement }) => {

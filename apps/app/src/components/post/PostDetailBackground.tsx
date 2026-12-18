@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useMemo, useRef } from 'react';
 import { View } from 'react-native';
 import { createPostDetailBackgroundResponder } from './postDetailBackgroundResponder';
 import type { ViewProps } from 'react-native';
@@ -16,9 +16,9 @@ export function PostDetailBackground({
   ...props
 }: ViewProps & { onBackgroundPress?: () => void }) {
   const setPressed = useContext(PostDetailBackgroundFeedbackContext);
-  const [size, setSize] = useState({ width: 0, height: 0 });
+  const sizeRef = useRef({ width: 0, height: 0 });
   const handledRef = useRef(false);
-  // Keep host geometry across callback changes; keep the gesture across feedback renders.
+  // Keep host geometry out of React state while preserving resize cancellation in the responder.
   const responder = useMemo(
     () =>
       onBackgroundPress
@@ -27,11 +27,11 @@ export function PostDetailBackground({
               handledRef.current = true;
               onBackgroundPress();
             },
-            size,
+            sizeRef,
             setPressed,
           )
         : undefined,
-    [onBackgroundPress, size, setPressed],
+    [onBackgroundPress, setPressed, sizeRef],
   );
   // 웹은 응답자가 눌림을 처리해도 click이 따로 올라가 바깥 Pressable의 onPress를 또 부른다.
   // 이 배경이 실제로 처리한 눌림의 click만 막아 바깥 행 누름이 한 번 더 실행되지 않게 하고,
@@ -46,10 +46,11 @@ export function PostDetailBackground({
         },
       }
     : undefined;
+  const { handleLayout, ...responderProps } = responder ?? {};
   return (
     <View
       {...props}
-      {...responder}
+      {...responderProps}
       {...webClickGuard}
       onResponderGrant={(event) => {
         // 이전 제스처에서 click이 오지 않고 남은 표시가 이번 click을 막지 않게 초기화한다.
@@ -66,10 +67,12 @@ export function PostDetailBackground({
         onResponderTerminate?.(event);
       }}
       onLayout={(event) => {
-        const { width, height } = event.nativeEvent.layout;
-        setSize((current) =>
-          current.width === width && current.height === height ? current : { width, height },
-        );
+        if (handleLayout) {
+          handleLayout(event);
+        } else {
+          const { width, height } = event.nativeEvent.layout;
+          sizeRef.current = { height, width };
+        }
         onLayout?.(event);
       }}
     />
