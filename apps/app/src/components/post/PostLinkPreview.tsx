@@ -1,7 +1,9 @@
 import { Image, Linking, StyleSheet, View } from 'react-native';
+import { NavigationLink } from '@/components/shell/NavigationLink';
 import { PressableSurface } from '@/components/ui/PressableSurface';
 import { Surface } from '@/components/ui/Surface';
 import { Text } from '@/components/ui/Text';
+import { resolveAppLink } from '@/lib/appLink';
 import { space } from '@/theme/tokens';
 
 export type PostLinkPreviewData = Readonly<{
@@ -66,7 +68,8 @@ export function PostLinkPreviewCard({
   );
   const style = [styles.card, largeImage ? styles.largeCard : undefined];
 
-  if (!interactive) {
+  const target = interactive ? resolveAppLink(preview.url) : null;
+  if (!target) {
     return (
       <Surface
         border="default"
@@ -81,7 +84,7 @@ export function PostLinkPreviewCard({
     );
   }
 
-  return (
+  const card = (
     <PressableSurface
       accessibilityLabel={`${preview.title}, ${hostname}`}
       accessibilityRole="link"
@@ -89,9 +92,11 @@ export function PostLinkPreviewCard({
       border="default"
       feedback="none"
       onPress={(event) => {
-        event.preventDefault();
         event.stopPropagation();
-        void Linking.openURL(preview.url);
+        if (target.kind === 'external') {
+          event.preventDefault();
+          void Linking.openURL(target.href);
+        }
       }}
       radius={12}
       style={[styles.card, styles.interactivePadding, largeImage ? styles.largeCard : undefined]}
@@ -99,6 +104,12 @@ export function PostLinkPreviewCard({
     >
       {content}
     </PressableSurface>
+  );
+
+  return target.kind === 'internal' ? (
+    <NavigationLink href={target.href}>{card}</NavigationLink>
+  ) : (
+    card
   );
 }
 
