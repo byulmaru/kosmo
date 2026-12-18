@@ -97,6 +97,4 @@ data:
             annotations:
               summary: Kosmo home timeline has a high server error rate
               description: Home timeline GraphQL reads exceeded a 10% server error rate for 5 minutes, with at least 30 eligible reads in each rolling 5-minute window. Check API errors in Sentry and the status of timeline cache and database reads.
-            notification_settings:
-              receiver: platform-slack-monitoring
 {{- end }}
