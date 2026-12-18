@@ -16,15 +16,23 @@ import {
   sql,
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
-import { db, Instances, PostMentions, Posts, Profiles } from '../db';
+import { db, Instances, PostMentions, Posts, ProfileFollows, Profiles } from '../db';
 import { homePostListWhere } from '../visibility/home-post-list';
 import { currentPostMentionWhere } from '../visibility/post';
 import { getCachedHomeTimelinePostIds } from './membership';
 import { filterHomeTimelinePosts } from './natural-language-mute';
+import type { AnyColumn } from 'drizzle-orm';
 
 type PostRow = typeof Posts.$inferSelect;
 const HomeFollowReplyParents = alias(Posts, 'home_timeline_follow_reply_parent');
 const HomeFollowRepostSources = alias(Posts, 'home_timeline_follow_repost_source');
+const HomeCandidateOwnPosts = alias(Posts, 'home_candidate_own_post');
+const HomeCandidateFolloweePosts = alias(Posts, 'home_candidate_followee_post');
+const HomeCandidateViewerPosts = alias(Posts, 'home_candidate_viewer_post');
+const HomeCandidateReplies = alias(Posts, 'home_candidate_reply');
+const homeCandidateBatchSize = 64;
+const homeCandidateMaximumBatchSize = 256;
+const homeCandidateMaximumBatches = 16;
 
 const homeTimelineFollowCandidateWhere = (
   profileId: string,
@@ -170,6 +178,103 @@ export const queryHomeTimelineForFollowChanges = async ({
     .limit(limit);
 };
 
+const homeCandidateRangeWhere = (
+  id: AnyColumn,
+  after: string | undefined,
+  before: string | undefined,
+) =>
+  sql`${after ? sql`and ${id} < ${after}` : sql``} ${before ? sql`and ${id} > ${before}` : sql``}`;
+
+const selectHomeTimelineCandidateIds = async ({
+  profileId,
+  after,
+  before,
+  limit,
+  inverted,
+}: {
+  readonly profileId: string;
+  readonly after: string | undefined;
+  readonly before: string | undefined;
+  readonly limit: number;
+  readonly inverted: boolean;
+}): Promise<string[]> => {
+  const order = inverted ? sql`asc nulls first` : sql`desc nulls last`;
+  const rows = await db
+    .select({ id: sql<string>`"home_candidate"."id"` })
+    .from(
+      sql`((select ${HomeCandidateOwnPosts.id} from ${Posts} as ${HomeCandidateOwnPosts} where ${HomeCandidateOwnPosts.profileId} = ${profileId} ${homeCandidateRangeWhere(HomeCandidateOwnPosts.id, after, before)} order by ${HomeCandidateOwnPosts.id} ${order} limit ${limit}) union (select "home_candidate_followee_page"."id" from ${ProfileFollows} cross join lateral (select ${HomeCandidateFolloweePosts.id} from ${Posts} as ${HomeCandidateFolloweePosts} where ${HomeCandidateFolloweePosts.profileId} = ${ProfileFollows.followeeProfileId} ${homeCandidateRangeWhere(HomeCandidateFolloweePosts.id, after, before)} order by ${HomeCandidateFolloweePosts.id} ${order} limit ${limit}) as "home_candidate_followee_page" where ${ProfileFollows.followerProfileId} = ${profileId}) union (select "home_candidate_reply_page"."id" from ${Posts} as ${HomeCandidateViewerPosts} cross join lateral (select ${HomeCandidateReplies.id} from ${Posts} as ${HomeCandidateReplies} where ${HomeCandidateReplies.replyParentId} = ${HomeCandidateViewerPosts.id} ${homeCandidateRangeWhere(HomeCandidateReplies.id, after, before)} order by ${HomeCandidateReplies.id} ${order} limit ${limit}) as "home_candidate_reply_page" where ${HomeCandidateViewerPosts.profileId} = ${profileId})) as "home_candidate"`,
+    )
+    .orderBy(sql`"home_candidate"."id" ${order}`)
+    .limit(limit);
+  return rows.map(({ id }) => id);
+};
+
+export const queryHomeTimelineByCandidates = async ({
+  profileId,
+  after,
+  before,
+  limit,
+  inverted,
+}: {
+  readonly profileId: string;
+  readonly after: string | undefined;
+  readonly before: string | undefined;
+  readonly limit: number;
+  readonly inverted: boolean;
+}): Promise<PostRow[]> => {
+  const rows: PostRow[] = [];
+  let upperBound = after;
+  let lowerBound = before;
+  let batchSize = limit;
+
+  for (let batch = 0; batch < homeCandidateMaximumBatches; batch += 1) {
+    const candidateIds = await selectHomeTimelineCandidateIds({
+      profileId,
+      after: upperBound,
+      before: lowerBound,
+      limit: batchSize,
+      inverted,
+    });
+    if (candidateIds.length === 0) {
+      return rows;
+    }
+
+    rows.push(
+      ...(await queryHomeTimeline({
+        profileId,
+        postIds: candidateIds,
+        limit: limit - rows.length,
+        inverted,
+      })),
+    );
+    if (rows.length >= limit || candidateIds.length < batchSize) {
+      return rows;
+    }
+
+    const boundary = candidateIds.at(-1);
+    if (inverted) {
+      lowerBound = boundary;
+    } else {
+      upperBound = boundary;
+    }
+    batchSize = Math.min(
+      Math.max(batchSize * 4, homeCandidateBatchSize),
+      homeCandidateMaximumBatchSize,
+    );
+  }
+
+  return [
+    ...rows,
+    ...(await queryHomeTimeline({
+      profileId,
+      after: upperBound,
+      before: lowerBound,
+      limit: limit - rows.length,
+      inverted,
+    })),
+  ];
+};
+
 export const queryHomeTimelineForInsertion = async ({
   profileId,
   after,
@@ -189,14 +294,10 @@ export const queryHomeTimelineForInsertion = async ({
     return { candidates: [], includedPosts: [] };
   }
 
-  const candidates = await queryHomeTimeline({
-    profileId,
-    after,
-    before,
-    limit,
-    inverted,
-    ...(postIds === undefined ? {} : { postIds }),
-  });
+  const candidates =
+    postIds === undefined
+      ? await queryHomeTimelineByCandidates({ profileId, after, before, limit, inverted })
+      : await queryHomeTimeline({ profileId, after, before, limit, inverted, postIds });
   if (candidates.length === 0) {
     return { candidates, includedPosts: [] };
   }

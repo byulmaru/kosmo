@@ -94,31 +94,29 @@ export const homePostListWhere = ({
         ),
       ),
   );
-  const replyParentAuthorIsFollowee = exists(
-    db
-      .select({ id: HomeReplyParentFollowPosts.id })
-      .from(HomeReplyParentFollowPosts)
-      .innerJoin(
-        ProfileFollows,
-        eq(ProfileFollows.followeeProfileId, HomeReplyParentFollowPosts.profileId),
-      )
-      .where(
-        and(
-          eq(HomeReplyParentFollowPosts.id, Posts.replyParentId),
-          eq(ProfileFollows.followerProfileId, viewerProfileId),
-          profileBlockVisibilityWhere({
-            database: db,
-            ownerProfileId: ProfileFollows.followerProfileId,
-            targetProfileId: ProfileFollows.followeeProfileId,
-          }),
-          profileBlockVisibilityWhere({
-            database: db,
-            ownerProfileId: ProfileFollows.followeeProfileId,
-            targetProfileId: ProfileFollows.followerProfileId,
-          }),
-        ),
+  const replyParentAuthorIsFollowee = sql<boolean>`exists (${db
+    .select({ id: HomeReplyParentFollowPosts.id })
+    .from(HomeReplyParentFollowPosts)
+    .innerJoin(
+      ProfileFollows,
+      eq(ProfileFollows.followeeProfileId, HomeReplyParentFollowPosts.profileId),
+    )
+    .where(
+      and(
+        eq(HomeReplyParentFollowPosts.id, Posts.replyParentId),
+        eq(ProfileFollows.followerProfileId, viewerProfileId),
+        profileBlockVisibilityWhere({
+          database: db,
+          ownerProfileId: ProfileFollows.followerProfileId,
+          targetProfileId: ProfileFollows.followeeProfileId,
+        }),
+        profileBlockVisibilityWhere({
+          database: db,
+          ownerProfileId: ProfileFollows.followeeProfileId,
+          targetProfileId: ProfileFollows.followerProfileId,
+        }),
       ),
-  );
+    )} offset 0)`;
   const homeCandidateWhere = or(
     eq(Posts.profileId, viewerProfileId),
     and(isNull(Posts.replyParentId), followeeWhere),
