@@ -12,6 +12,9 @@ import documentedContracts, {
 import uiContract from './scripts/eslint-ui-contract.mjs';
 import workflowEffects from './scripts/eslint-workflow-effects.mjs';
 
+const directive =
+  /^\s*(?:eslint[\s-]|@ts-(?:expect-error|ignore|nocheck|check)\b|svelte-ignore\s|prettier-ignore\b)/;
+
 const appSourceFiles = ['apps/app/src/**/*.{js,jsx,ts,tsx}'];
 const appTestFiles = ['apps/app/src/**/*.{test,stories}.{js,jsx,ts,tsx}'];
 const appFixtureFiles = [...appTestFiles, 'apps/app/src/stories/**'];
@@ -335,6 +338,30 @@ const config = ts.config(
     languageOptions: {
       parser: ts.parser,
     },
+  },
+  {
+    files: ['**/*.{js,jsx,mjs,cjs,ts,tsx,svelte}'],
+    plugins: {
+      local: {
+        rules: {
+          'no-new-comments': {
+            create: (context) => ({
+              Program() {
+                for (const comment of context.sourceCode.getAllComments()) {
+                  if (comment.type !== 'Shebang' && !directive.test(comment.value)) {
+                    context.report({
+                      loc: comment.loc,
+                      message: 'No new comments. Put the reason in the PR body.',
+                    });
+                  }
+                }
+              },
+            }),
+          },
+        },
+      },
+    },
+    rules: { 'local/no-new-comments': 'error' },
   },
   {
     ignores: [

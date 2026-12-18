@@ -1,12 +1,12 @@
 import { execFileSync } from 'node:child_process';
 
-const LANGUAGES = ['TypeScript', 'Tsx', 'JavaScript', 'Yaml', 'Css', 'Html', 'Ruby', 'Bash'];
+const LANGUAGES = ['Yaml', 'Css', 'Html', 'Ruby', 'Bash'];
 const RULES = LANGUAGES.map((l) => `id: ${l}\nlanguage: ${l}\nrule:\n  kind: comment`).join(
   '\n---\n',
 );
 const SKIPPED = /^apps\/helm\/templates\/|\.(?:md|mdx|lock)$/;
 const ALLOWED = new RegExp(
-  '^(?:#!|(?:\\/\\/|\\/\\*|#|<!--)\\s*(?:eslint(?:-disable|-enable|\\s)|@ts-(?:expect-error|ignore|nocheck)|nosemgrep|kosmo-share-metadata:|v\\d+(?:\\.\\d+)*$))',
+  '^(?:#!|(?:\\/\\/|\\/\\*|#|<!--)\\s*(?:nosemgrep|kosmo-share-metadata:|v\\d+(?:\\.\\d+)*$))',
 );
 const squash = (text) => text.replace(/\s+/g, ' ').trim();
 const git = (...args) =>

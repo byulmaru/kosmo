@@ -1,3 +1,6 @@
 export default {
-  '*': ['eslint --fix --no-warn-ignored', 'prettier --write --ignore-unknown'],
+  '*': [
+    'eslint --fix --no-warn-ignored --pass-on-unpruned-suppressions',
+    'prettier --write --ignore-unknown',
+  ],
 };
