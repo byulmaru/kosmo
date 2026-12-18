@@ -2,6 +2,7 @@ import type { NodeOptions } from '@sentry/node';
 
 type TransactionEvent = Parameters<NonNullable<NodeOptions['beforeSendTransaction']>>[0];
 type SpanData = { data?: Record<string, unknown> };
+type DataCollection = NonNullable<NodeOptions['dataCollection']>;
 
 const credentialHeaders = new Set(['authorization', 'proxy-authorization', 'cookie']);
 
@@ -52,4 +53,20 @@ export const scrubTransaction = (event: TransactionEvent): TransactionEvent => {
   }
 
   return scrubbed;
+};
+
+export const restrictedDataCollection: DataCollection = {
+  cookies: false,
+  databaseQueryData: false,
+  genAI: { inputs: false, outputs: false },
+  graphQL: { document: false, variables: false },
+  httpBodies: ['incomingRequest'],
+  httpHeaders: {
+    request: { deny: ['forwarded', '-ip', 'remote-', 'via', '-user'] },
+    response: { deny: ['forwarded', '-ip', 'remote-', 'via', '-user'] },
+  },
+  mcp: { inputs: false, outputs: false },
+  queues: false,
+  urlQueryParams: { deny: ['forwarded', '-ip', 'remote-', 'via', '-user'] },
+  userInfo: false,
 };

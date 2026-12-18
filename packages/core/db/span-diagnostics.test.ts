@@ -284,7 +284,6 @@ describe('slow query logs', () => {
       },
       defaultIntegrations: false,
       dsn: 'https://public@example.invalid/1',
-      enableLogs: true,
     });
   });
 
@@ -350,14 +349,14 @@ describe('slow query logs', () => {
     assert.equal(endCalls.length, 2);
   });
 
-  it('finishes the span before a failing log sink throws', () => {
+  it('finishes the span when the log sink fails', () => {
     const pool = poolContext('pool-failing-sink');
     const { fake, span, attributeCalls, endCalls } = makeSpan();
     trackDatabaseSpan(span, 'SELECT 1', pool);
     failLogs = true;
     now = 1500;
 
-    assert.throws(() => fake.end(5), /log sink failed/);
+    fake.end(5);
     assert.deepEqual(endCalls, [5]);
     assert.equal(attributeCalls.length, 1);
     assert.equal(attributeCalls[0]?.['kosmo.db.connections_opened'], 0);

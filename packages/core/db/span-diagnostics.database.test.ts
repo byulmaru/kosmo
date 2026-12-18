@@ -18,7 +18,6 @@ before(async () => {
     },
     defaultIntegrations: false,
     dsn: 'https://public@example.invalid/1',
-    enableLogs: true,
     integrations: [Sentry.postgresJsIntegration({ requestHook: trackDatabaseSpan })],
     tracesSampleRate: 0,
   });
@@ -31,7 +30,7 @@ after(async () => {
   await Sentry.close(0);
 });
 
-it('logs slow queries from unsampled requests without bind values', async () => {
+it('logs slow queries with or without a parent span, without bind values', async () => {
   const [recording, orphan] = await Promise.all([
     Sentry.startSpan({ name: 'unsampled request' }, async (span) => {
       const [tagged, unsafe, fast] = await Promise.all([
@@ -50,6 +49,7 @@ it('logs slow queries from unsampled requests without bind values', async () => 
   assert.equal(recording, false);
   assert.equal(orphan[0]?.email, 'orphan-email@example.invalid');
   assert.deepEqual(logs.map(({ attributes }) => attributes?.['db.query.text']).sort(), [
+    'select pg_sleep(?), $1::text as email',
     'select pg_sleep(?), $1::text as email',
     'select pg_sleep(?), $1::text as token',
   ]);

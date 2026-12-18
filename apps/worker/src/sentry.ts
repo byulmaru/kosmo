@@ -1,5 +1,5 @@
 import { trackDatabaseSpan } from '@kosmo/core/db/span-diagnostics';
-import { scrubTransaction } from '@kosmo/core/sentry-trace';
+import { restrictedDataCollection, scrubTransaction } from '@kosmo/core/sentry-trace';
 import * as Sentry from '@sentry/node';
 import { nodeProfilingIntegration } from '@sentry/profiling-node';
 import type { ActivityInterceptorsFactory } from '@temporalio/worker';
@@ -14,26 +14,28 @@ if (dsn && environment && release) {
   Sentry.init({
     beforeBreadcrumb: () => null,
     beforeSendTransaction: scrubTransaction,
+    dataCollection: restrictedDataCollection,
     // Worker failures stay in Temporal history, so only tracing instrumentation is enabled.
     defaultIntegrations: false,
     dsn,
-    enableLogs: true,
+    enableOpenTelemetrySetup: true,
     environment,
     initialScope: { tags: { runtime: 'worker' } },
     integrations: [
       // The Worker only serves health checks and metrics scrapes over HTTP.
       Sentry.httpIntegration({
         disableIncomingRequestSpans: true,
-        trackIncomingRequestsAsSessions: false,
+        sessions: false,
       }),
       Sentry.nativeNodeFetchIntegration(),
       Sentry.postgresJsIntegration({ requestHook: trackDatabaseSpan }),
       Sentry.redisIntegration(),
       nodeProfilingIntegration(),
     ],
-    profilesSampleRate: sampleRate,
+    profileLifecycle: 'trace',
+    profileSessionSampleRate: 1,
     release,
-    sendDefaultPii: false,
+    traceLifecycle: 'static',
     // Trace headers go only to Kosmo origins, and the Worker calls none of them over HTTP.
     tracePropagationTargets: [],
     tracesSampleRate: sampleRate,

@@ -1,5 +1,5 @@
 import { trackDatabaseSpan } from '@kosmo/core/db/span-diagnostics';
-import { scrubTransaction } from '@kosmo/core/sentry-trace';
+import { restrictedDataCollection, scrubTransaction } from '@kosmo/core/sentry-trace';
 import * as Sentry from '@sentry/node';
 import { nodeProfilingIntegration } from '@sentry/profiling-node';
 
@@ -12,8 +12,9 @@ if (dsn && environment && release) {
   Sentry.init({
     beforeBreadcrumb: () => null,
     beforeSendTransaction: scrubTransaction,
+    dataCollection: restrictedDataCollection,
     dsn,
-    enableLogs: true,
+    enableOpenTelemetrySetup: true,
     environment,
     initialScope: { tags: { runtime: 'fedify-consumer' } },
     integrations: [
@@ -22,9 +23,10 @@ if (dsn && environment && release) {
       Sentry.postgresJsIntegration({ requestHook: trackDatabaseSpan }),
       nodeProfilingIntegration(),
     ],
-    profilesSampleRate: sampleRate,
+    profileLifecycle: 'trace',
+    profileSessionSampleRate: 1,
     release,
-    sendDefaultPii: false,
+    traceLifecycle: 'static',
     // Trace headers go only to Kosmo origins, and remote ActivityPub servers are not among them.
     tracePropagationTargets: [],
     tracesSampleRate: sampleRate,

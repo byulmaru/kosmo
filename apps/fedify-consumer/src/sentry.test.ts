@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const cwd = fileURLToPath(new URL('..', import.meta.url));
 const dsn = 'http://public@127.0.0.1:1/1';
 
-test('initializes Sentry Logs with consumer metadata when enabled', () => {
+test('initializes Sentry with consumer metadata when enabled', () => {
   const result = spawnSync(
     process.execPath,
     [
@@ -21,11 +21,11 @@ test('initializes Sentry Logs with consumer metadata when enabled', () => {
         if (!options) process.exitCode = 1;
         console.log(JSON.stringify({
           beforeBreadcrumb: options?.beforeBreadcrumb?.({ category: 'test' }),
-          enableLogs: options?.enableLogs,
+          enableOpenTelemetrySetup: options?.enableOpenTelemetrySetup,
           environment: options?.environment,
           initialScope: options?.initialScope,
           release: options?.release,
-          sendDefaultPii: options?.sendDefaultPii,
+          traceLifecycle: options?.traceLifecycle,
         }));
       `,
     ],
@@ -44,11 +44,11 @@ test('initializes Sentry Logs with consumer metadata when enabled', () => {
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(JSON.parse(result.stdout), {
     beforeBreadcrumb: null,
-    enableLogs: true,
+    enableOpenTelemetrySetup: true,
     environment: 'test',
     initialScope: { tags: { runtime: 'fedify-consumer' } },
     release: 'fedify-consumer-test',
-    sendDefaultPii: false,
+    traceLifecycle: 'static',
   });
 });
 
