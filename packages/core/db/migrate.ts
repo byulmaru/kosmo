@@ -3,6 +3,7 @@ import { readMigrationFiles } from 'drizzle-orm/migrator';
 import postgres from 'postgres';
 import drizzleConfig from '../drizzle.config';
 import type { MigrationMeta } from 'drizzle-orm/migrator';
+import type { ISql, ReservedSql } from 'postgres';
 
 // ASCII: "KOSM", "MIGR"
 export const migrationLock = [0x4b4f534d, 0x4d494752] as const;
@@ -19,7 +20,7 @@ type LegacyMigrationHistoryRow = Pick<MigrationHistoryRow, 'id' | 'hash'> & {
   createdAt: string | number | null;
 };
 
-type MigrationClient = ReturnType<typeof postgres>;
+type MigrationClient = ISql;
 
 function migrationTableReference(sql: MigrationClient) {
   return sql`${sql(migrationsSchema)}.${sql(migrationsTable)}`;
@@ -408,8 +409,7 @@ export async function runDatabaseMigrations({
     },
   };
   const client = databaseUrl ? postgres(databaseUrl, clientOptions) : postgres(clientOptions);
-  type ReservedMigrationClient = Awaited<ReturnType<MigrationClient['reserve']>>;
-  let session: ReservedMigrationClient | undefined;
+  let session: ReservedSql | undefined;
   let lockAcquired = false;
 
   try {

@@ -21,7 +21,7 @@
     "@opentelemetry/sdk-metrics": "2.8.0",
     "drizzle-orm": "1.0.0-beta.22",
     "entities": "^8.0.0",
-    "postgres": "^3.4.9",
+    "postgres": "^4.3.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

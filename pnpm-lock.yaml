@@ -144,7 +144,7 @@ importers:
         version: 3.1.1(@opentelemetry/api@1.9.1)(@sveltejs/vite-plugin-svelte@7.3.0(svelte@5.57.2(@typescript-eslint/types@8.62.1))(vite@8.1.7(@types/node@25.6.2)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.22.4)(yaml@2.9.1)))(svelte@5.57.2(@typescript-eslint/types@8.62.1))(typescript@6.0.3)(vite@8.1.7(@types/node@25.6.2)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.22.4)(yaml@2.9.1))
       drizzle-orm:
         specifier: 1.0.0-beta.22
-        version: 1.0.0-beta.22(@opentelemetry/api@1.9.1)(postgres@3.4.9)(zod@4.6.7)
+        version: 1.0.0-beta.22(@opentelemetry/api@1.9.1)(postgres@4.3.0)(zod@4.6.7)
       svelte:
         specifier: ^5.57.2
         version: 5.57.2(@typescript-eslint/types@8.62.1)
@@ -250,7 +250,7 @@ importers:
         version: 2.2.3
       drizzle-orm:
         specifier: 1.0.0-beta.22
-        version: 1.0.0-beta.22(@opentelemetry/api@1.9.1)(postgres@3.4.9)(zod@4.6.7)
+        version: 1.0.0-beta.22(@opentelemetry/api@1.9.1)(postgres@4.3.0)(zod@4.6.7)
       fast-json-stable-stringify:
         specifier: ^2.1.0
         version: 2.1.0
@@ -592,7 +592,7 @@ importers:
         version: 11.26.0(webpack@5.109.2(@swc/core@1.15.47(@swc/helpers@0.5.23))(esbuild@0.28.1)(lightningcss@1.32.0)(postcss@8.5.25))
       drizzle-orm:
         specifier: 1.0.0-beta.22
-        version: 1.0.0-beta.22(@opentelemetry/api@1.9.1)(postgres@3.4.9)(zod@4.6.7)
+        version: 1.0.0-beta.22(@opentelemetry/api@1.9.1)(postgres@4.3.0)(zod@4.6.7)
       hono:
         specifier: ^4.13.16
         version: 4.13.16
@@ -656,7 +656,7 @@ importers:
         version: 1.25.0(long@5.3.2)(protobufjs@8.8.1)
       drizzle-orm:
         specifier: 1.0.0-beta.22
-        version: 1.0.0-beta.22(@opentelemetry/api@1.9.1)(postgres@3.4.9)(zod@4.6.7)
+        version: 1.0.0-beta.22(@opentelemetry/api@1.9.1)(postgres@4.3.0)(zod@4.6.7)
       firebase-admin:
         specifier: ^14.4.0
         version: 14.4.0(@firebase/app-compat@0.5.16)(@firebase/app@0.16.0)(supports-color@8.1.1)
@@ -702,13 +702,13 @@ importers:
         version: 3.49.0
       drizzle-orm:
         specifier: 1.0.0-beta.22
-        version: 1.0.0-beta.22(@opentelemetry/api@1.9.1)(postgres@3.4.9)(zod@4.6.7)
+        version: 1.0.0-beta.22(@opentelemetry/api@1.9.1)(postgres@4.3.0)(zod@4.6.7)
       emoji-datasource-google:
         specifier: 16.0.0
         version: 16.0.0
       fraci:
         specifier: 0.19.0
-        version: 0.19.0(drizzle-orm@1.0.0-beta.22(@opentelemetry/api@1.9.1)(postgres@3.4.9)(zod@4.6.7))
+        version: 0.19.0(drizzle-orm@1.0.0-beta.22(@opentelemetry/api@1.9.1)(postgres@4.3.0)(zod@4.6.7))
       jsdom:
         specifier: ^29.1.1
         version: 29.1.1(@noble/hashes@2.4.0)
@@ -716,8 +716,8 @@ importers:
         specifier: 6.1.0
         version: 6.1.0
       postgres:
-        specifier: ^3.4.9
-        version: 3.4.9
+        specifier: ^4.3.0
+        version: 4.3.0
       prosemirror-model:
         specifier: ^1.25.10
         version: 1.25.10
@@ -751,7 +751,7 @@ importers:
         version: 2.4.5(@fedify/fedify@2.4.5)
       '@fedify/postgres':
         specifier: 2.4.0
-        version: 2.4.0(@fedify/fedify@2.4.5)(postgres@3.4.9)
+        version: 2.4.0(@fedify/fedify@2.4.5)(postgres@4.3.0)
       '@fedify/vocab':
         specifier: 2.4.5
         version: 2.4.5
@@ -772,13 +772,13 @@ importers:
         version: 2.8.0(@opentelemetry/api@1.9.1)
       drizzle-orm:
         specifier: 1.0.0-beta.22
-        version: 1.0.0-beta.22(@opentelemetry/api@1.9.1)(postgres@3.4.9)(zod@4.6.7)
+        version: 1.0.0-beta.22(@opentelemetry/api@1.9.1)(postgres@4.3.0)(zod@4.6.7)
       entities:
         specifier: ^8.0.0
         version: 8.0.0
       postgres:
-        specifier: ^3.4.9
-        version: 3.4.9
+        specifier: ^4.3.0
+        version: 4.3.0
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -8140,9 +8140,9 @@ packages:
     resolution: {integrity: sha512-DTPx3RWSSnWyzLxQnlH0rJP+EW5ekl16ZU4/psbIhA0e53kJfdgaN5vKM+xP7yJtXVu+nfdVFmlgFDEKAe4Pyw==}
     engines: {node: ^10 || ^12 || >=14}
 
-  postgres@3.4.9:
-    resolution: {integrity: sha512-GD3qdB0x1z9xgFI6cdRD6xu2Sp2WCOEoe3mtnyB5Ee0XrrL5Pe+e4CCnJrRMnL1zYtRDZmQQVbvOttLnKDLnaw==}
-    engines: {node: '>=12'}
+  postgres@4.3.0:
+    resolution: {integrity: sha512-szNqTXEd4J7oYteLv420B2uDz1dVciUuS15aLjiJUdLma3vRpgxXJgX6cbYiAK8BfLmSwhhdnqe8xgC5Dsuy2w==}
+    engines: {node: '>=18'}
 
   posthog-js@1.417.4:
     resolution: {integrity: sha512-7hJ8k66qQ9+C390ahfXwna2dljkEk+l0Ks6lYhMlhrMLtG4Q02qLe3GCJE7IU8zyd08aky2p9mAqDliu2yuIqQ==}
@@ -11072,11 +11072,11 @@ snapshots:
       '@fedify/vocab-runtime': 2.4.5
       temporal-polyfill: 1.0.5
 
-  '@fedify/postgres@2.4.0(@fedify/fedify@2.4.5)(postgres@3.4.9)':
+  '@fedify/postgres@2.4.0(@fedify/fedify@2.4.5)(postgres@4.3.0)':
     dependencies:
       '@fedify/fedify': 2.4.5
       '@logtape/logtape': 2.4.3
-      postgres: 3.4.9
+      postgres: 4.3.0
       temporal-polyfill: 1.0.5
 
   '@fedify/uri-template@2.4.5': {}
@@ -15044,10 +15044,10 @@ snapshots:
       get-tsconfig: 4.14.0
       jiti: 2.7.0
 
-  drizzle-orm@1.0.0-beta.22(@opentelemetry/api@1.9.1)(postgres@3.4.9)(zod@4.6.7):
+  drizzle-orm@1.0.0-beta.22(@opentelemetry/api@1.9.1)(postgres@4.3.0)(zod@4.6.7):
     optionalDependencies:
       '@opentelemetry/api': 1.9.1
-      postgres: 3.4.9
+      postgres: 4.3.0
       zod: 4.6.7
 
   dunder-proto@1.0.1:
@@ -16051,9 +16051,9 @@ snapshots:
     dependencies:
       fetch-blob: 3.2.0
 
-  fraci@0.19.0(drizzle-orm@1.0.0-beta.22(@opentelemetry/api@1.9.1)(postgres@3.4.9)(zod@4.6.7)):
+  fraci@0.19.0(drizzle-orm@1.0.0-beta.22(@opentelemetry/api@1.9.1)(postgres@4.3.0)(zod@4.6.7)):
     optionalDependencies:
-      drizzle-orm: 1.0.0-beta.22(@opentelemetry/api@1.9.1)(postgres@3.4.9)(zod@4.6.7)
+      drizzle-orm: 1.0.0-beta.22(@opentelemetry/api@1.9.1)(postgres@4.3.0)(zod@4.6.7)
 
   fresh@0.5.2: {}
 
@@ -17873,7 +17873,7 @@ snapshots:
       picocolors: 1.1.1
       source-map-js: 1.2.2
 
-  postgres@3.4.9: {}
+  postgres@4.3.0: {}
 
   posthog-js@1.417.4:
     dependencies:

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { readMigrationFiles } from 'drizzle-orm/migrator';
 import postgres from 'postgres';
 import drizzleConfig from '../drizzle.config';
+import type { ISql } from 'postgres';
 
 const databaseUrl = process.env.DATABASE_URL;
 
@@ -139,7 +140,7 @@ try {
 
   const objects = await sql<{ objectName: string | null }[]>`
     SELECT to_regclass(object_name)::text AS "objectName"
-    FROM unnest(${sql.array([
+    FROM unnest(${[
       'public.account',
       'public.profile',
       'public.post',
@@ -152,7 +153,7 @@ try {
       'public.profile_media',
       'public.profile_mute',
       'public.hashtag',
-    ])}::text[]) AS object_name
+    ]}::text[]) AS object_name
   `;
 
   assert.deepEqual(
@@ -176,10 +177,10 @@ try {
 
   const actorHelpers = await sql<{ functionName: string | null }[]>`
     SELECT to_regprocedure(function_name)::text AS "functionName"
-    FROM unnest(${sql.array([
+    FROM unnest(${[
       'public.kosmo_current_account_id()',
       'public.kosmo_current_profile_id()',
-    ])}::text[]) AS function_name
+    ]}::text[]) AS function_name
   `;
   assert.deepEqual(
     actorHelpers.map(({ functionName }) => functionName),
@@ -260,7 +261,7 @@ async function assertRuntimeAcl(sql: ReturnType<typeof postgres>) {
       rolreplication AS "replication",
       rolbypassrls AS "bypassRls"
     FROM pg_roles
-    WHERE rolname = ANY(${sql.array([...runtimeRoles])}::text[])
+    WHERE rolname = ANY(${[...runtimeRoles]}::text[])
     ORDER BY rolname
   `,
   );
@@ -308,7 +309,7 @@ async function assertRuntimeAcl(sql: ReturnType<typeof postgres>) {
     FROM pg_auth_members
     JOIN pg_roles AS member ON member.oid = pg_auth_members.member
     JOIN pg_roles AS granted ON granted.oid = pg_auth_members.roleid
-    WHERE member.rolname = ANY(${sql.array([...runtimeRoles])}::text[])
+    WHERE member.rolname = ANY(${[...runtimeRoles]}::text[])
     ORDER BY member.rolname, granted.rolname
   `,
   );
@@ -326,7 +327,7 @@ async function assertRuntimeAcl(sql: ReturnType<typeof postgres>) {
     ) AS acl
     JOIN pg_roles AS grantee ON grantee.oid = acl.grantee
     WHERE namespace.nspname = 'public'
-      AND grantee.rolname = ANY(${sql.array([...runtimeRoles])}::text[])
+      AND grantee.rolname = ANY(${[...runtimeRoles]}::text[])
     ORDER BY grantee.rolname, privilege_type
   `,
   );
@@ -380,7 +381,7 @@ async function assertRuntimeAcl(sql: ReturnType<typeof postgres>) {
     JOIN pg_roles AS grantee ON grantee.oid = acl.grantee
     WHERE namespace.nspname = 'public'
       AND class.relkind IN ('r', 'p')
-      AND grantee.rolname = ANY(${sql.array([...runtimeRoles])}::text[])
+      AND grantee.rolname = ANY(${[...runtimeRoles]}::text[])
     ORDER BY class.relname, grantee.rolname, privilege_type
   `,
   );
@@ -441,7 +442,7 @@ async function assertRuntimeAcl(sql: ReturnType<typeof postgres>) {
     LEFT JOIN pg_namespace AS namespace ON namespace.oid = default_acl.defaclnamespace
     CROSS JOIN LATERAL aclexplode(default_acl.defaclacl) AS acl
     JOIN pg_roles AS grantee ON grantee.oid = acl.grantee
-    WHERE grantee.rolname = ANY(${sql.array([...runtimeRoles])}::text[])
+    WHERE grantee.rolname = ANY(${[...runtimeRoles]}::text[])
     ORDER BY default_acl.defaclobjtype, grantee.rolname, privilege_type
   `,
   );
@@ -482,7 +483,7 @@ async function assertRuntimeAcl(sql: ReturnType<typeof postgres>) {
     JOIN pg_roles AS grantee ON grantee.oid = acl.grantee
     WHERE namespace.nspname = 'public'
       AND class.relkind = 'S'
-      AND grantee.rolname = ANY(${sql.array([...runtimeRoles])}::text[])
+      AND grantee.rolname = ANY(${[...runtimeRoles]}::text[])
   `,
   );
   assert.deepEqual(publicSequenceAcl, [], 'PROD-724 must not grant application sequence access.');
@@ -528,7 +529,7 @@ async function assertFutureTableDefaultAcl(sql: ReturnType<typeof postgres>) {
       JOIN pg_roles AS grantee ON grantee.oid = acl.grantee
       WHERE namespace.nspname = 'public'
         AND class.relname = ${tableName}
-        AND grantee.rolname = ANY(${sql.array([...runtimeRoles])}::text[])
+        AND grantee.rolname = ANY(${[...runtimeRoles]}::text[])
       ORDER BY grantee.rolname, privilege_type
     `,
     );
@@ -621,7 +622,7 @@ async function assertDenied(
   sql: ReturnType<typeof postgres>,
   role: string,
   label: string,
-  operation: (session: ReturnType<typeof postgres>) => Promise<unknown>,
+  operation: (session: ISql) => Promise<unknown>,
   cleanup: () => Promise<unknown>,
 ) {
   const session = await sql.reserve();
