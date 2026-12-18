@@ -137,8 +137,8 @@ Reaction/Repost의 사진을 게시글 이동 영역에서 분리한다.
   흐름에서 현재 Account의 Profile membership를 확인해 전환한 뒤 그 경로로 직접 이동한다.
   알림 식별자로 목적지를 조회하지 않는다. 실제 목적지가 없거나 삭제됐거나 접근할 수 없는 경우는 해당 화면의
   기존 처리를 따른다.
-- Operational Notification Push는 저장된 주소로 직접 이동한다. 내부 앱 경로는 앱에서 열고 HTTP(S) 외부 링크는
-  브라우저에서 열며 Profile을 전환하지 않는다. 주소가 없거나 안전한 목적지 형식이 아니면 Profile을 전환하지 않고
+- Operational Notification Push는 저장된 주소로 직접 이동한다. 앱 루트 경로와 현재 KOSMO Web origin의 절대 주소는
+  앱에서 열고 다른 origin의 HTTP(S) 외부 링크는 브라우저에서 열며 Profile을 전환하지 않는다. 주소가 없거나 안전한 목적지 형식이 아니면 Profile을 전환하지 않고
   일반 알림 목록을 연다. 로그인되지 않은 상태에서 Push를 탭하면 원래 target을 버리고 일반 로그인 흐름을 따르며,
   로그인 뒤 Push target으로 자동 복귀하지 않는다. Push tap은 canonical Read State를 바꾸지 않는다.
 - Notification 생성 시각부터 24시간이 지나면 해당 Push의 전달을 시도하지 않는다. 이 24시간은 최초
