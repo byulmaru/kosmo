@@ -48,7 +48,6 @@ describe('API Sentry configuration', () => {
 
     const options = Sentry.getClient()?.getOptions();
     assert.equal(options?.beforeBreadcrumb?.({ category: 'test' }, {}), null);
-    assert.equal(options?.enableLogs, true);
 
     const beforeSendTransaction = options?.beforeSendTransaction;
     assert.ok(beforeSendTransaction);

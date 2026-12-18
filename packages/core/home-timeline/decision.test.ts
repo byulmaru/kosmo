@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as Sentry from '@sentry/node';
+import { restrictedDataCollection } from '../sentry-trace';
 import { evaluateNaturalLanguageMute } from './decision';
 import type { Event, NodeOptions } from '@sentry/node';
 import type { NaturalLanguageMuteInput } from './decision';
@@ -23,9 +24,11 @@ function initializeSentry(): CapturedEnvelope[] {
 
   const envelopes: CapturedEnvelope[] = [];
   Sentry.init({
+    dataCollection: restrictedDataCollection,
     dsn: 'https://public@example.invalid/1',
     environment: 'test',
     release: 'kosmo@test',
+    traceLifecycle: 'static',
     tracesSampleRate: 1,
     transport: () => ({
       send: async (envelope) => {

@@ -225,7 +225,7 @@ describe('Fedify inbox routes', () => {
       },
       captureException: () => 'event-id',
       getActiveSpan: () => undefined,
-      getClient: () => ({ getOptions: () => ({ enableLogs: true }) }),
+      getClient: () => ({ getOptions: () => ({}) }),
       getIsolationScope: () => undefined,
       logger: {
         error: (message, attributes) => sentryLogs.push({ message: String(message), attributes }),

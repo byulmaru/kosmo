@@ -1,5 +1,5 @@
 import { trackDatabaseSpan } from '@kosmo/core/db/span-diagnostics';
-import { scrubTransaction } from '@kosmo/core/sentry-trace';
+import { restrictedDataCollection, scrubTransaction } from '@kosmo/core/sentry-trace';
 import * as Sentry from '@sentry/node';
 import { nodeProfilingIntegration } from '@sentry/profiling-node';
 
@@ -13,8 +13,9 @@ if (enabled) {
   Sentry.init({
     beforeBreadcrumb: () => null,
     beforeSendTransaction: scrubTransaction,
+    dataCollection: restrictedDataCollection,
     dsn,
-    enableLogs: true,
+    enableOpenTelemetrySetup: true,
     environment,
     integrations: (integrations) => [
       ...integrations.filter(
@@ -27,9 +28,10 @@ if (enabled) {
       nodeProfilingIntegration(),
     ],
     initialScope: { tags: { runtime: 'api' } },
-    profilesSampleRate: sampleRate,
+    profileLifecycle: 'trace',
+    profileSessionSampleRate: 1,
     release,
-    sendDefaultPii: false,
+    traceLifecycle: 'static',
     // Trace headers go only to Kosmo origins, and the API calls none of them over HTTP.
     tracePropagationTargets: [],
     tracesSampleRate: sampleRate,

@@ -1,5 +1,5 @@
 import { trackDatabaseSpan } from '@kosmo/core/db/span-diagnostics';
-import { scrubTransaction } from '@kosmo/core/sentry-trace';
+import { restrictedDataCollection, scrubTransaction } from '@kosmo/core/sentry-trace';
 import * as Sentry from '@sentry/node';
 import { nodeProfilingIntegration } from '@sentry/profiling-node';
 import type { InboundCaptureContext } from '@kosmo/fedify';
@@ -15,8 +15,9 @@ if (enabled) {
   Sentry.init({
     beforeBreadcrumb: () => null,
     beforeSendTransaction: scrubTransaction,
+    dataCollection: restrictedDataCollection,
     dsn,
-    enableLogs: true,
+    enableOpenTelemetrySetup: true,
     environment,
     integrations: (integrations) => [
       ...integrations.filter(
@@ -31,9 +32,10 @@ if (enabled) {
       nodeProfilingIntegration(),
     ],
     initialScope: { tags: { runtime: 'web-bff' } },
-    profilesSampleRate: sampleRate,
+    profileLifecycle: 'trace',
+    profileSessionSampleRate: 1,
     release,
-    sendDefaultPii: false,
+    traceLifecycle: 'static',
     // Trace headers go only to Kosmo origins: the API behind the GraphQL proxy.
     tracePropagationTargets: internalApiOrigin
       ? [new RegExp(`^${RegExp.escape(internalApiOrigin)}/`, 'u')]
