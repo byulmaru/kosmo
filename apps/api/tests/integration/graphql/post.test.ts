@@ -3362,6 +3362,34 @@ describe('Post Reply GraphQL 경계', () => {
     assert.equal(invalid.errors?.[0]?.message, 'Invalid Post Content Revision cursor');
   });
 
+  test('Post.contentRevisions는 이 Post의 revision이 아니거나 볼 수 없거나 정규 형식이 아닌 cursor를 거부한다', async () => {
+    const author = await createAuthenticatedSession({ profileHandle: 'revision_cursor_author' });
+    const documents = ['old', 'current'].map((text) => postContentDocumentFromText(text));
+    const { post } = await createRevisionHistory(author.profile.id, { documents });
+    const other = await createRevisionHistory(author.profile.id, { documents });
+    const hidden = await createRevisionHistory(author.profile.id, {
+      documents,
+      visibility: PostVisibility.FOLLOWERS,
+    });
+    const encode = (id: string) => Buffer.from(id).toString('base64url');
+    const cursors = [
+      encode(other.revisions[0]!.id),
+      encode(hidden.revisions[0]!.id),
+      encode(uuid(9999)),
+      `${encode(post.id)}=`,
+    ];
+
+    for (const cursor of cursors) {
+      for (const variables of [
+        { after: cursor, first: 10 },
+        { before: cursor, last: 10 },
+      ]) {
+        const result = await requestContentRevisions(post.id, variables);
+        assert.equal(result.errors?.[0]?.message, 'Invalid Post Content Revision cursor', cursor);
+      }
+    }
+  });
+
   test('Media 하나가 불완전한 revision은 그 edge의 node만 null로 두고 나머지 revision은 유지한다', async () => {
     const author = await createAuthenticatedSession({ profileHandle: 'revision_media_author' });
     const media = await createReadyMedia(author.account.id, author.profile.id);

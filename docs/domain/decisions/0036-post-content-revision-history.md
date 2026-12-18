@@ -22,7 +22,7 @@ Accepted
 - 목록은 저장된 revision을 모두 반환한다. 내용이 같은 revision도 하나로 합치지 않으므로 보이는 내용을 바꾸지 않는 revision(예: Hashtag 재처리)도 별도 항목으로 나타난다. 가장 오래된 revision은 원본으로 표시한다.
 - 각 revision의 시각은 PostContent의 `createdAt`이다.
 - 원격 Post의 과거 revision은 2026-12-06 이후 ADR 0034에 따라 수신한 수정에 대해서만 존재한다. 이 revision의 시각은 kosmo가 수정을 수신한 시각이며 Note의 `updated` 값이 아니다. Post에는 가장 최근 `updated` 값만 마지막 수정 시각으로 보관한다.
-- 클라이언트는 가장 최신 항목에 `Post.lastEditedAt`을, 원본 항목에 `Post.createdAt`을 표시한다.
+- 클라이언트는 각 항목에 그 revision의 `createdAt`을 표시한다. `Post.lastEditedAt`은 작성자나 원격 수정의 시각이며 Hashtag 재처리로 만든 revision에는 반영되지 않으므로 최신 항목의 시각으로 쓰지 않는다.
 - 과거 revision은 공유된 Media row를 통해 Media를 보여 준다. 이후 수정으로 제거된 이미지도 수정 이력에서 계속 읽을 수 있다. 수정은 Media row를 삭제하지 않는다.
 - Alt Text는 Media row에 저장되므로 과거 revision도 현재 Alt Text를 보여 준다. 이는 수용한 제한이다([ADR 0035](./0035-post-edit-new-media.md)와 [GitHub #1656](https://github.com/byulmaru/kosmo/issues/1656) 참고). Media 권리와 AI 학습 방지 표시도 Media row 단위다.
 
