@@ -17,6 +17,7 @@ if (dsn && environment && release) {
     // Worker failures stay in Temporal history, so only tracing instrumentation is enabled.
     defaultIntegrations: false,
     dsn,
+    enableLogs: true,
     environment,
     initialScope: { tags: { runtime: 'worker' } },
     integrations: [

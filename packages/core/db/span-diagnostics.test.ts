@@ -2,15 +2,18 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import net from 'node:net';
 import { describe, it } from 'node:test';
+import * as Sentry from '@sentry/node';
 import { trackDatabaseSpan } from './span-diagnostics';
 import type { AddressInfo } from 'node:net';
-import type { Span } from '@sentry/node';
+import type { NodeOptions, Span } from '@sentry/node';
 
 type FakeSpan = {
   isRecording: () => boolean;
   setAttributes: (attributes: Record<string, unknown>) => void;
   end: (endTimestamp?: unknown) => void;
 };
+
+type SentryLog = Parameters<NonNullable<NodeOptions['beforeSendLog']>>[0];
 
 const makeSpan = (recording = true) => {
   const attributeCalls: Record<string, unknown>[] = [];
@@ -260,6 +263,77 @@ describe('trackDatabaseSpan', () => {
     } finally {
       sockets.forEach((socket) => socket.destroy());
       await closeServer(server);
+    }
+  });
+});
+
+describe('slow query logs', () => {
+  it('logs slow queries from unsampled requests without bind values', async () => {
+    const logs: SentryLog[] = [];
+    Sentry.init({
+      beforeSendLog: (log) => {
+        logs.push(log);
+        return null;
+      },
+      defaultIntegrations: false,
+      dsn: 'https://public@example.invalid/1',
+      enableLogs: true,
+      integrations: [Sentry.postgresJsIntegration({ requestHook: trackDatabaseSpan })],
+      tracesSampleRate: 0,
+    });
+    const { default: postgres } = await import('postgres');
+    const stalled = await listen();
+    const refused = await listen();
+    await closeServer(refused.server);
+    const sockets: net.Socket[] = [];
+    stalled.server.on('connection', (socket) => sockets.push(socket));
+    const slowSql = postgres({ host: '127.0.0.1', port: stalled.port, connect_timeout: 2 });
+    const fastSql = postgres({ host: '127.0.0.1', port: refused.port });
+    try {
+      const recording = await Sentry.startSpan({ name: 'unsampled request' }, async (span) => {
+        await Promise.allSettled([
+          slowSql`select ${'tagged-email@example.invalid'}::text as email, ${'tagged-token'}::text as token`,
+          slowSql.unsafe('select $1::text as token', ['unsafe-token']),
+          fastSql`select ${'fast-email@example.invalid'}::text as email`,
+        ]);
+        return span.isRecording();
+      });
+
+      assert.equal(recording, false);
+      assert.deepEqual(
+        logs
+          .map(({ level, message, attributes }) => ({
+            level,
+            message,
+            query: attributes?.['db.query.text'],
+          }))
+          .sort((left, right) => String(left.query).localeCompare(String(right.query))),
+        [
+          {
+            level: 'warn',
+            message: 'Slow database query',
+            query: 'select $1::text as email, $2::text as token',
+          },
+          { level: 'warn', message: 'Slow database query', query: 'select $1::text as token' },
+        ],
+      );
+      for (const { attributes } of logs) {
+        assert.ok(Number(attributes?.['kosmo.db.duration_ms']) >= 1000);
+      }
+      const serialized = JSON.stringify(logs);
+      for (const value of [
+        'tagged-email@example.invalid',
+        'tagged-token',
+        'unsafe-token',
+        'fast-email@example.invalid',
+      ]) {
+        assert.equal(serialized.includes(value), false, value);
+      }
+    } finally {
+      sockets.forEach((socket) => socket.destroy());
+      await Promise.all([slowSql.end({ timeout: 0 }), fastSql.end({ timeout: 0 })]);
+      await closeServer(stalled.server);
+      await Sentry.close(0);
     }
   });
 });

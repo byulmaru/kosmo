@@ -1,5 +1,6 @@
 import * as dc from 'node:diagnostics_channel';
 import { performance } from 'node:perf_hooks';
+import * as Sentry from '@sentry/node';
 import { watchEventLoopDelay } from '../event-loop-delay';
 import type { Socket } from 'node:net';
 import type { Span } from '@sentry/node';
@@ -10,6 +11,7 @@ type ConnectionWatch = { port: string; opened: number; maxConnectMs: number };
 const inFlightByPool = new Map<string, number>();
 const connectionWatches = new Set<ConnectionWatch>();
 let subscribed = false;
+const slowQueryThresholdMs = 1000;
 
 const roundMs = (value: number): number => Math.round(value * 10) / 10;
 
@@ -54,7 +56,8 @@ const addConnectionWatch = (port: string): ConnectionWatch => {
 
 // Passed as the Sentry postgresJs requestHook. The SDK opens the db span before postgres.js picks a connection and closes it on the result, so pool wait, connecting, server time and event loop stalls all land in one duration.
 // In-flight queries are counted for every query, sampled or not, so a sampled query behind unsampled ones still sees the true pool load.
-export const trackDatabaseSpan = (span: Span, _query?: string, context?: PoolContext): void => {
+export const trackDatabaseSpan = (span: Span, query?: string, context?: PoolContext): void => {
+  const startedAt = performance.now();
   const key = poolKey(context);
   const inFlightAtStart = inFlightByPool.get(key) ?? 0;
   inFlightByPool.set(key, inFlightAtStart + 1);
@@ -72,6 +75,16 @@ export const trackDatabaseSpan = (span: Span, _query?: string, context?: PoolCon
     if (!ended) {
       ended = true;
       releaseInFlight(key);
+      const durationMs = performance.now() - startedAt;
+      if (durationMs >= slowQueryThresholdMs) {
+        Sentry.logger.warn('Slow database query', {
+          'db.query.text': query,
+          'db.system.name': 'postgres',
+          'kosmo.db.duration_ms': roundMs(durationMs),
+          'kosmo.db.in_flight_at_start': inFlightAtStart,
+          'kosmo.db.pool': key,
+        });
+      }
       if (stopWatching) {
         const attributes: Parameters<Span['setAttributes']>[0] = {
           'kosmo.event_loop.max_delay_ms': roundMs(stopWatching()),
