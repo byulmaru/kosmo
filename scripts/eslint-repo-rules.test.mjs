@@ -169,3 +169,43 @@ describe('pre-existing selectors in overlapping files', () => {
     assert.equal(ruleErrors(errors, noRestrictedSyntaxRule).length, 1);
   });
 });
+
+describe('local/no-new-comments', () => {
+  const rule = 'local/no-new-comments';
+  const strict = new ESLint({
+    cwd: repositoryRoot,
+    overrideConfigFile: 'eslint.comments.config.mjs',
+    overrideConfig: { linterOptions: { noInlineConfig: true } },
+  });
+
+  it('rejects a directive that disables the rule', async () => {
+    const [result] = await strict.lintText('/* eslint-disable local/no-new-comments */\n', {
+      filePath: 'scripts/example.mjs',
+    });
+    assert.equal(result.messages.filter(({ ruleId }) => ruleId === rule).length, 1);
+  });
+
+  it('rejects prose that only starts like a directive', async () => {
+    const errors = await errorsFor('// eslint-ish note\nexport {};\n', 'scripts/example.mjs');
+    assert.equal(ruleErrors(errors, rule).length, 1);
+  });
+
+  it('accepts ponytail markers and @deprecated', async () => {
+    const source =
+      '// shortcut: bounded, raise when needed\n/** @deprecated use y */\nexport const x = 1;\n';
+    assert.deepEqual(ruleErrors(await errorsFor(source, 'scripts/example.mjs'), rule), []);
+  });
+
+  it('checks .mts files', async () => {
+    const errors = await errorsFor('// why\nexport {};\n', 'scripts/example.mts');
+    assert.equal(ruleErrors(errors, rule).length, 1);
+  });
+
+  it('keeps a line break where a block comment had one', async () => {
+    const fixing = new ESLint({ cwd: repositoryRoot, fix: true });
+    const [result] = await fixing.lintText('export const f = () => {\n  return /*\n*/ 42;\n};\n', {
+      filePath: 'scripts/example.mjs',
+    });
+    assert.match(result.output, /return\s*\n\s*42/);
+  });
+});

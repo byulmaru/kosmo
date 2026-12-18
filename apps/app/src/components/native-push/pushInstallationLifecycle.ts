@@ -13,7 +13,9 @@ export async function syncPushInstallationToken({
     try {
       await updateInstallation(installationId, token);
       return installationId;
-    } catch {}
+    } catch {
+      // ponytail: any update error may reset the epoch; classify errors if strict epochs are required.
+    }
   }
 
   return registerInstallation(token);

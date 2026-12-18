@@ -25,6 +25,7 @@ self.addEventListener('notificationclick', (event) => {
         key = new URL(`/__kosmo-push-taps/${tapId}`, self.location.origin).href;
         cache = await self.caches.open(cacheName);
 
+        // shortcut: page-load failures can leave routing-only entries; prune them if they cause storage pressure.
         await cache.put(
           key,
           new Response(JSON.stringify(routingData), {
