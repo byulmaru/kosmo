@@ -26,8 +26,7 @@ import type { AnyColumn } from 'drizzle-orm';
 type PostRow = typeof Posts.$inferSelect;
 const HomeFollowReplyParents = alias(Posts, 'home_timeline_follow_reply_parent');
 const HomeFollowRepostSources = alias(Posts, 'home_timeline_follow_repost_source');
-const HomeCandidateOwnPosts = alias(Posts, 'home_candidate_own_post');
-const HomeCandidateFolloweePosts = alias(Posts, 'home_candidate_followee_post');
+const HomeCandidateAuthorPosts = alias(Posts, 'home_candidate_author_post');
 const HomeCandidateViewerPosts = alias(Posts, 'home_candidate_viewer_post');
 const HomeCandidateReplies = alias(Posts, 'home_candidate_reply');
 const homeCandidateBatchSize = 64;
@@ -202,7 +201,7 @@ const selectHomeTimelineCandidateIds = async ({
   const rows = await db
     .select({ id: sql<string>`"home_candidate"."id"` })
     .from(
-      sql`((select ${HomeCandidateOwnPosts.id} from ${Posts} as ${HomeCandidateOwnPosts} where ${HomeCandidateOwnPosts.profileId} = ${profileId} ${homeCandidateRangeWhere(HomeCandidateOwnPosts.id, after, before)} order by ${HomeCandidateOwnPosts.id} ${order} limit ${limit}) union (select "home_candidate_followee_page"."id" from ${ProfileFollows} cross join lateral (select ${HomeCandidateFolloweePosts.id} from ${Posts} as ${HomeCandidateFolloweePosts} where ${HomeCandidateFolloweePosts.profileId} = ${ProfileFollows.followeeProfileId} ${homeCandidateRangeWhere(HomeCandidateFolloweePosts.id, after, before)} order by ${HomeCandidateFolloweePosts.id} ${order} limit ${limit}) as "home_candidate_followee_page" where ${ProfileFollows.followerProfileId} = ${profileId}) union (select "home_candidate_reply_page"."id" from ${Posts} as ${HomeCandidateViewerPosts} cross join lateral (select ${HomeCandidateReplies.id} from ${Posts} as ${HomeCandidateReplies} where ${HomeCandidateReplies.replyParentId} = ${HomeCandidateViewerPosts.id} ${homeCandidateRangeWhere(HomeCandidateReplies.id, after, before)} order by ${HomeCandidateReplies.id} ${order} limit ${limit}) as "home_candidate_reply_page" where ${HomeCandidateViewerPosts.profileId} = ${profileId})) as "home_candidate"`,
+      sql`((select "home_candidate_author_page"."id" from (select ${ProfileFollows.followeeProfileId} as "profile_id" from ${ProfileFollows} where ${ProfileFollows.followerProfileId} = ${profileId} union select ${profileId}::uuid) as "home_candidate_author" cross join lateral (select ${HomeCandidateAuthorPosts.id} from ${Posts} as ${HomeCandidateAuthorPosts} where ${HomeCandidateAuthorPosts.profileId} = "home_candidate_author"."profile_id" ${homeCandidateRangeWhere(HomeCandidateAuthorPosts.id, after, before)} order by ${HomeCandidateAuthorPosts.id} ${order} limit ${limit}) as "home_candidate_author_page") union (select "home_candidate_reply_page"."id" from ${Posts} as ${HomeCandidateViewerPosts} cross join lateral (select ${HomeCandidateReplies.id} from ${Posts} as ${HomeCandidateReplies} where ${HomeCandidateReplies.replyParentId} = ${HomeCandidateViewerPosts.id} ${homeCandidateRangeWhere(HomeCandidateReplies.id, after, before)} order by ${HomeCandidateReplies.id} ${order} limit ${limit}) as "home_candidate_reply_page" where ${HomeCandidateViewerPosts.profileId} = ${profileId})) as "home_candidate"`,
     )
     .orderBy(sql`"home_candidate"."id" ${order}`)
     .limit(limit);
