@@ -1062,6 +1062,7 @@ const editRemotePostInTransaction = async (
 
   await tx.insert(PostContents).values({
     id: input.contentId,
+    createdAt: sql`clock_timestamp()`,
     document,
     postId: input.postId,
   });
