@@ -42,10 +42,8 @@ export { createPostActivity as createPostActivityV2 } from './activities/post-cr
 export { capturePostCreatedActivity } from './activities/post-created';
 export { editPostTransitionActivity } from './activities/post-edit';
 export {
-  checkPostRequestMediaUploadActivity,
   getPostRequestMediaStateActivity,
   reconcilePostRequestActivity,
-  waitForPostRequestMediaUploadActivity,
 } from './activities/post-request';
 export {
   createPostTransitionActivity,

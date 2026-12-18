@@ -740,27 +740,25 @@ test(
           ]);
           assert.equal(uploadResult.id, `u_${mediaId}`);
           assert.ok(results.every(({ status }) => status === PostRequestStatus.PUBLISHED));
-          for (const handle of handles) {
-            const history = await handle.fetchHistory();
-            const events = history.events ?? [];
-            assert.equal(
-              events.some(
-                ({ startChildWorkflowExecutionInitiatedEventAttributes }) =>
-                  startChildWorkflowExecutionInitiatedEventAttributes?.workflowType?.name ===
-                  mediaUploadWorkflow.workflow,
-              ),
-              false,
+          const nexusPatchId = 'post-request-media-nexus-v1';
+          const nexusHistory = await handles[0]!.fetchHistory();
+          const nexusPatchPayload = nexusHistory.events
+            ?.flatMap(({ markerRecordedEventAttributes: marker }) =>
+              marker?.markerName === 'core_patch'
+                ? (marker.details?.['patch-data']?.payloads ?? [])
+                : [],
+            )
+            .find(
+              ({ data }) =>
+                data &&
+                (JSON.parse(Buffer.from(data).toString()) as { id: string }).id === nexusPatchId,
             );
-            assert.equal(
-              events.some(({ activityTaskScheduledEventAttributes }) =>
-                [
-                  'checkPostRequestMediaUploadActivity',
-                  'waitForPostRequestMediaUploadActivity',
-                ].includes(activityTaskScheduledEventAttributes?.activityType?.name ?? ''),
-              ),
-              false,
-            );
-          }
+          assert.ok(nexusPatchPayload);
+          nexusPatchPayload.data = Buffer.from(
+            JSON.stringify({ id: nexusPatchId, deprecated: false }),
+          );
+          await Worker.runReplayHistory(testWorkflowSource, nexusHistory, handles[0]!.workflowId);
+
           assert.equal(database.finalizationCount(), 1);
           assert.equal(mediaRows.get(mediaId)?.state, MediaState.READY);
           assert.equal(postCreateInputs.length, 3);

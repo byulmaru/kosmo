@@ -12,7 +12,7 @@ Make the Worker build that registers the Post Request, Media Upload, and V2 Post
 
 A Post Request cancellation detaches that caller from the shared Media upload; it does not cancel the upload.
 
-Keep the legacy polling Activity and the old-history patch branches registered until pre-Nexus Post Request histories drain. New histories use the Nexus operation; old histories retain their original Activity sequence.
+Post Request calls `deprecatePatch('post-request-media-nexus-v1')` before scheduling the Nexus operation. Keep this call until histories with the original patch marker are outside the supported replay and reset window.
 
 The Worker is a rolling Deployment with no Temporal SDK version routing. Stage rollout availability so no old Worker poller can receive new pending-request work; wait for the Worker rollout to complete before making the API/client capability available. This guidance does not require changing the Worker Deployment strategy.
 
