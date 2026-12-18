@@ -15,5 +15,8 @@
     "@sentry/node": "^11.26.0",
     "@sentry/profiling-node": "11.26.0",
     "tsx": "^4.22.4"
+  },
+  "devDependencies": {
+    "@logtape/logtape": "2.4.3"
   }
 }

@@ -568,6 +568,10 @@ importers:
       tsx:
         specifier: ^4.22.4
         version: 4.22.4
+    devDependencies:
+      '@logtape/logtape':
+        specifier: 2.4.3
+        version: 2.4.3
 
   apps/web:
     dependencies:
@@ -755,11 +759,11 @@ importers:
         specifier: workspace:*
         version: link:../core
       '@logtape/logtape':
-        specifier: 2.2.1
-        version: 2.2.1
+        specifier: 2.4.3
+        version: 2.4.3
       '@logtape/sentry':
-        specifier: 2.2.1
-        version: 2.2.1(@logtape/logtape@2.2.1)(@sentry/core@10.75.2)
+        specifier: 2.4.3
+        version: 2.4.3(@logtape/logtape@2.4.3)(@sentry/core@11.26.0)
       '@opentelemetry/exporter-prometheus':
         specifier: 0.219.0
         version: 0.219.0(@opentelemetry/api@1.9.1)
@@ -2534,13 +2538,13 @@ packages:
     peerDependencies:
       tslib: '2'
 
-  '@logtape/logtape@2.2.1':
-    resolution: {integrity: sha512-SkRptJUEAbGuf+/blXDxDa8sSq8no+lxJlfwPTMzrHIULOMsNZRaqT2qF3H9tmGOsaLYc+uF3orRCQfoH0qKzA==}
+  '@logtape/logtape@2.4.3':
+    resolution: {integrity: sha512-EkXZ9QjKT3yTeA3HN3eCNlMJ0heTx3+WIC1RUAH68qvkqIZRwIbRSBzM7vBXSjtf4qSON9h0j9X1gvQeIywr+w==}
 
-  '@logtape/sentry@2.2.1':
-    resolution: {integrity: sha512-FtQp7vw9w2kUSayGxiPXAUBUnqJPz3/cxfD41eMbPokVQsYZZ0IhO+l3xP9b5AduDs+qpJjgcsWCXwmssRRPwA==}
+  '@logtape/sentry@2.4.3':
+    resolution: {integrity: sha512-uLERqt+INWxl2xaYCtEUN3UHi6cso751MilDwGfoyITIhujCodt3o0TBpF7Qb5wQatTMMiftY6VcP9QE10EHiw==}
     peerDependencies:
-      '@logtape/logtape': ^2.2.1
+      '@logtape/logtape': ^2.4.3
       '@sentry/core': '>=8.0.0'
 
   '@lucide/svelte@1.34.0':
@@ -10926,7 +10930,7 @@ snapshots:
       metro-resolver: 0.87.1
       metro-runtime: 0.87.1
       metro-source-map: 0.87.1(supports-color@8.1.1)
-      metro-symbolicate: 0.87.1
+      metro-symbolicate: 0.87.1(supports-color@8.1.1)
       metro-transform-plugins: 0.87.1(supports-color@8.1.1)
       metro-transform-worker: 0.87.1(supports-color@8.1.1)
     transitivePeerDependencies:
@@ -11045,7 +11049,7 @@ snapshots:
       '@fedify/vocab': 2.4.5
       '@fedify/vocab-runtime': 2.4.5
       '@fedify/webfinger': 2.4.5
-      '@logtape/logtape': 2.2.1
+      '@logtape/logtape': 2.4.3
       '@opentelemetry/api': 1.9.1
       '@opentelemetry/core': 2.9.0(@opentelemetry/api@1.9.1)
       '@opentelemetry/sdk-metrics': 2.8.0(@opentelemetry/api@1.9.1)
@@ -11071,7 +11075,7 @@ snapshots:
   '@fedify/postgres@2.4.0(@fedify/fedify@2.4.5)(postgres@3.4.9)':
     dependencies:
       '@fedify/fedify': 2.4.5
-      '@logtape/logtape': 2.2.1
+      '@logtape/logtape': 2.4.3
       postgres: 3.4.9
       temporal-polyfill: 1.0.5
 
@@ -11080,7 +11084,7 @@ snapshots:
   '@fedify/vocab-runtime@2.4.5':
     dependencies:
       '@js-temporal/polyfill': 0.5.1
-      '@logtape/logtape': 2.2.1
+      '@logtape/logtape': 2.4.3
       '@multiformats/base-x': 4.0.1
       '@opentelemetry/api': 1.9.1
       asn1js: 3.0.10
@@ -11101,7 +11105,7 @@ snapshots:
       '@fedify/vocab-runtime': 2.4.5
       '@fedify/vocab-tools': 2.4.5
       '@fedify/webfinger': 2.4.5
-      '@logtape/logtape': 2.2.1
+      '@logtape/logtape': 2.4.3
       '@multiformats/base-x': 4.0.1
       '@opentelemetry/api': 1.9.1
       asn1js: 3.0.10
@@ -11113,7 +11117,7 @@ snapshots:
   '@fedify/webfinger@2.4.5':
     dependencies:
       '@fedify/vocab-runtime': 2.4.5
-      '@logtape/logtape': 2.2.1
+      '@logtape/logtape': 2.4.3
       '@opentelemetry/api': 1.9.1
       es-toolkit: 1.46.1
 
@@ -11968,12 +11972,12 @@ snapshots:
       '@jsonjoy.com/codegen': 17.67.0(tslib@2.8.1)
       tslib: 2.8.1
 
-  '@logtape/logtape@2.2.1': {}
+  '@logtape/logtape@2.4.3': {}
 
-  '@logtape/sentry@2.2.1(@logtape/logtape@2.2.1)(@sentry/core@10.75.2)':
+  '@logtape/sentry@2.4.3(@logtape/logtape@2.4.3)(@sentry/core@11.26.0)':
     dependencies:
-      '@logtape/logtape': 2.2.1
-      '@sentry/core': 10.75.2
+      '@logtape/logtape': 2.4.3
+      '@sentry/core': 11.26.0
 
   '@lucide/svelte@1.34.0(svelte@5.57.2(@typescript-eslint/types@8.62.1))':
     dependencies:
@@ -17196,7 +17200,7 @@ snapshots:
       '@babel/types': 7.29.7
       flow-enums-runtime: 0.0.6
       invariant: 2.2.4
-      metro-symbolicate: 0.87.1
+      metro-symbolicate: 0.87.1(supports-color@8.1.1)
       nullthrows: 1.1.1
       ob1: 0.87.1
       source-map: 0.5.7
@@ -17211,14 +17215,14 @@ snapshots:
       '@babel/types': 7.29.15
       flow-enums-runtime: 0.0.6
       invariant: 2.2.4
-      metro-symbolicate: 0.87.3
+      metro-symbolicate: 0.87.3(supports-color@8.1.1)
       nullthrows: 1.1.1
       ob1: 0.87.3
       source-map: 0.5.7
     transitivePeerDependencies:
       - supports-color
 
-  metro-symbolicate@0.87.1:
+  metro-symbolicate@0.87.1(supports-color@8.1.1):
     dependencies:
       flow-enums-runtime: 0.0.6
       invariant: 2.2.4
@@ -17226,8 +17230,10 @@ snapshots:
       nullthrows: 1.1.1
       source-map: 0.5.7
       vlq: 1.0.1
+    transitivePeerDependencies:
+      - supports-color
 
-  metro-symbolicate@0.87.3:
+  metro-symbolicate@0.87.3(supports-color@8.1.1):
     dependencies:
       flow-enums-runtime: 0.0.6
       invariant: 2.2.4
@@ -17235,6 +17241,8 @@ snapshots:
       nullthrows: 1.1.1
       source-map: 0.5.7
       vlq: 1.0.1
+    transitivePeerDependencies:
+      - supports-color
 
   metro-transform-plugins@0.87.1(supports-color@8.1.1):
     dependencies:
@@ -17328,7 +17336,7 @@ snapshots:
       metro-resolver: 0.87.1
       metro-runtime: 0.87.1
       metro-source-map: 0.87.1(supports-color@8.1.1)
-      metro-symbolicate: 0.87.1
+      metro-symbolicate: 0.87.1(supports-color@8.1.1)
       metro-transform-plugins: 0.87.1(supports-color@8.1.1)
       metro-transform-worker: 0.87.1(supports-color@8.1.1)
       mime-types: 3.0.2
@@ -17371,7 +17379,7 @@ snapshots:
       metro-resolver: 0.87.3
       metro-runtime: 0.87.3
       metro-source-map: 0.87.3(supports-color@8.1.1)
-      metro-symbolicate: 0.87.3
+      metro-symbolicate: 0.87.3(supports-color@8.1.1)
       metro-transform-plugins: 0.87.3(supports-color@8.1.1)
       metro-transform-worker: 0.87.3(supports-color@8.1.1)
       mime-types: 3.0.2

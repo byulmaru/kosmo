@@ -14,7 +14,7 @@ const createSentry = () => {
     },
     captureException: () => 'event-id',
     getActiveSpan: () => undefined,
-    getClient: () => ({ getOptions: () => ({ enableLogs: true }) }),
+    getClient: () => ({}),
     getIsolationScope: () => undefined,
     logger: {
       debug: (message, attributes) =>

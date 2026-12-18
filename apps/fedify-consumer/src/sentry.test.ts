@@ -145,3 +145,51 @@ test('exports queue traces without Fedify signatures or recipients', () => {
   assert.equal(result.stdout.includes('recipient-marker'), false);
   assert.equal(result.stdout.includes('signature-marker'), false);
 });
+
+test('sends Fedify inbox LogTape records to Sentry Logs', () => {
+  const result = spawnSync(
+    process.execPath,
+    [
+      '--import',
+      'tsx',
+      '--import',
+      './src/sentry.ts',
+      '--input-type=module',
+      '-e',
+      `
+        import { getLogger } from '@logtape/logtape';
+        import { configureFedifyInboxLogging } from '@kosmo/fedify';
+        import * as Sentry from '@sentry/node';
+
+        const transport = Sentry.getClient()?.getTransport();
+        if (!transport) throw new Error('Fedify consumer Sentry client was not initialized');
+        const items = [];
+        transport.send = async (envelope) => {
+          items.push(...envelope[1]);
+          return { statusCode: 200 };
+        };
+
+        configureFedifyInboxLogging(Sentry);
+        getLogger(['fedify', 'federation', 'inbox']).warn('inbox-warning-marker');
+        if (!(await Sentry.flush(2_000))) throw new Error('Fedify consumer Sentry did not flush');
+        await Sentry.close(0);
+        console.log(JSON.stringify(items));
+      `,
+    ],
+    {
+      cwd,
+      env: {
+        ...process.env,
+        ENVIRONMENT: 'test',
+        EXPO_PUBLIC_SENTRY_DSN: dsn,
+        SENTRY_RELEASE: 'fedify-consumer-test',
+      },
+      encoding: 'utf8',
+    },
+  );
+
+  assert.equal(result.status, 0, result.stderr);
+  const items = JSON.parse(result.stdout) as Array<[{ type: string }, { items?: unknown[] }]>;
+  const logs = items.filter(([{ type }]) => type === 'log').flatMap(([, { items }]) => items ?? []);
+  assert.match(JSON.stringify(logs), /inbox-warning-marker/);
+});
