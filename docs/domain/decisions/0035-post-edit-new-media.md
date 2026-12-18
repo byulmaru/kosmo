@@ -35,7 +35,7 @@ Accepted
 - 현재 revision이 이미 참조하는 Media의 `rights` 변경과 AI 학습 방지 필터 적용. 현재는 거부한다.
 - 수정 요청에서 AI 학습 방지 픽셀 필터를 선택하는 것. 새 Media에서도 `true`는 거부한다.
 - 처리 중인 새 Media가 끝나기를 기다렸다가 수정을 자동으로 완료하는 것.
-- 과거 revision 조회와 복원과 수정 이력 표시.
+- 과거 revision 조회와 복원과 수정 이력 표시. (조회와 수정 이력 표시는 [ADR 0036](./0036-post-content-revision-history.md)에서 대체되었다. 복원은 여전히 범위 밖이다.)
 
 ## 대체 범위
 

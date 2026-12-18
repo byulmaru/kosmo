@@ -23,7 +23,7 @@ import {
 } from '@kosmo/core/enums';
 import { getPostContentMediaIds, readPostContentDocumentV1 } from '@kosmo/core/post-content';
 import { postContentDocumentFromTextAndMedia } from '@kosmo/core/post-content/server';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { editRemotePostActivity } from './remote-post-edit';
 import type { PostContentMentionReference } from '@kosmo/core/post-content/server';
 import type { RemotePostEditInput } from '@kosmo/core/temporal/workflows';
@@ -333,4 +333,57 @@ test('applies a repeated contentId once without duplicate rows', async () => {
   assert.equal(revisions.length, 2);
   const post = await readPost(seed.postId);
   assert.equal(post.currentContentId, input.contentId);
+});
+
+const waitForPostLockWaiter = async (queryPattern: string) => {
+  const deadline = Date.now() + 10_000;
+  while (Date.now() < deadline) {
+    const [row] = await db.execute<{ count: number }>(sql`
+      SELECT count(*)::integer AS count
+      FROM pg_stat_activity
+      WHERE datname = current_database()
+        AND pid <> pg_backend_pid()
+        AND wait_event_type = 'Lock'
+        AND query ILIKE ${queryPattern}
+    `);
+    if ((row?.count ?? 0) > 0) {
+      return;
+    }
+    await new Promise<void>((resolve) => setTimeout(resolve, 10));
+  }
+  assert.fail('Remote Post edit should wait behind the test row lock');
+};
+
+test('records the revision time after the Post lock is released', async () => {
+  const author = await createRemoteAuthor('lock-order');
+  const { postId } = await createRemotePost(author, 'before');
+  const input = editInput(author, postId, { bodyText: 'after' });
+
+  const locked = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  let releasedAt = '';
+  const lockHolder = db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT 1 FROM "post" WHERE "id" = ${postId} FOR UPDATE`);
+    locked.resolve();
+    await release.promise;
+    const [row] = await tx.execute<{ t: string }>(sql`SELECT clock_timestamp()::text AS t`);
+    releasedAt = row?.t ?? '';
+  });
+  await locked.promise;
+  const edit = editRemotePostActivity(input);
+  try {
+    await waitForPostLockWaiter('%from "post"%for update%');
+  } finally {
+    release.resolve();
+    await lockHolder;
+  }
+
+  assert.deepEqual(await edit, { status: 'updated', postId, contentId: input.contentId });
+  assert.notEqual(releasedAt, '');
+  const [row] = await db.execute<{ later: boolean }>(sql`
+    SELECT "created_at" > ${releasedAt}::timestamptz AS later
+    FROM "post_content"
+    WHERE "id" = ${input.contentId}
+  `);
+  assert.equal(row?.later, true);
 });

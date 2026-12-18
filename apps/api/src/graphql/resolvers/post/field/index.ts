@@ -1,3 +1,4 @@
+import './content-revisions';
 import './mentioned-profiles';
 import './link-preview';
 import './post';

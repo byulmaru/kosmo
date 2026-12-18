@@ -1,5 +1,6 @@
 import * as dc from 'node:diagnostics_channel';
 import { performance } from 'node:perf_hooks';
+import * as Sentry from '@sentry/node';
 import { watchEventLoopDelay } from '../event-loop-delay';
 import type { Socket } from 'node:net';
 import type { Span } from '@sentry/node';
@@ -10,6 +11,7 @@ type ConnectionWatch = { port: string; opened: number; maxConnectMs: number };
 const inFlightByPool = new Map<string, number>();
 const connectionWatches = new Set<ConnectionWatch>();
 let subscribed = false;
+const slowQueryThresholdMs = 1000;
 
 const roundMs = (value: number): number => Math.round(value * 10) / 10;
 
@@ -51,7 +53,8 @@ const addConnectionWatch = (port: string): ConnectionWatch => {
   return watch;
 };
 
-export const trackDatabaseSpan = (span: Span, _query?: string, context?: PoolContext): void => {
+export const trackDatabaseSpan = (span: Span, query?: string, context?: PoolContext): void => {
+  const startedAt = performance.now();
   const key = poolKey(context);
   const inFlightAtStart = inFlightByPool.get(key) ?? 0;
   inFlightByPool.set(key, inFlightAtStart + 1);
@@ -66,7 +69,9 @@ export const trackDatabaseSpan = (span: Span, _query?: string, context?: PoolCon
   const end = span.end.bind(span);
   let ended = false;
   span.end = (endTimestamp) => {
-    if (!ended) {
+    const firstEnd = !ended;
+    const durationMs = performance.now() - startedAt;
+    if (firstEnd) {
       ended = true;
       releaseInFlight(key);
       if (stopWatching) {
@@ -85,5 +90,14 @@ export const trackDatabaseSpan = (span: Span, _query?: string, context?: PoolCon
       }
     }
     end(endTimestamp);
+    if (firstEnd && durationMs >= slowQueryThresholdMs) {
+      Sentry.logger.warn('Slow database query', {
+        'db.query.text': query,
+        'db.system.name': 'postgres',
+        'kosmo.db.duration_ms': roundMs(durationMs),
+        'kosmo.db.in_flight_at_start': inFlightAtStart,
+        'kosmo.db.pool': key,
+      });
+    }
   };
 };

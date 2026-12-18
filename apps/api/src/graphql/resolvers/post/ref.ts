@@ -10,6 +10,8 @@ import { mediaByIdLoader } from '../media/loader/by-id';
 import { Media } from '../media/ref';
 import { directPostAccessWhere } from './access';
 import { directPostVisibilityAccessWhere } from './access/visibility';
+import type { SQL } from 'drizzle-orm';
+import type { UserContext } from '@/context';
 
 type PostRow = typeof Posts.$inferSelect;
 
@@ -52,16 +54,18 @@ export const PostConnection = builder.connectionObject(
   },
 );
 
+export const selectAccessiblePostContents = (ctx: UserContext, where: SQL) =>
+  db
+    .select(getColumns(PostContents))
+    .from(PostContents)
+    .innerJoin(Posts, eq(Posts.id, PostContents.postId))
+    .innerJoin(Profiles, eq(Profiles.id, Posts.profileId))
+    .innerJoin(Instances, eq(Instances.id, Profiles.instanceId))
+    .where(and(where, directPostVisibilityAccessWhere({ ctx })));
+
 export const PostContent = createObjectRef(
   'PostContent',
-  (ids, ctx) =>
-    db
-      .select(getColumns(PostContents))
-      .from(PostContents)
-      .innerJoin(Posts, eq(Posts.id, PostContents.postId))
-      .innerJoin(Profiles, eq(Profiles.id, Posts.profileId))
-      .innerJoin(Instances, eq(Instances.id, Profiles.instanceId))
-      .where(and(inArray(PostContents.id, ids), directPostVisibilityAccessWhere({ ctx }))),
+  (ids, ctx) => selectAccessiblePostContents(ctx, inArray(PostContents.id, ids)),
   { cacheResolved: false },
 );
 
@@ -108,6 +112,17 @@ PostContent.implement({
     createdAt: t.expose('createdAt', { type: 'DateTime' }),
   }),
 });
+
+export const PostContentConnection = builder.connectionObject(
+  {
+    type: PostContent,
+    name: 'PostContentConnection',
+    nodeNullable: true,
+  },
+  {
+    name: 'PostContentConnectionEdge',
+  },
+);
 
 function projectPostContentDocument(
   document: typeof PostContents.$inferSelect.document,

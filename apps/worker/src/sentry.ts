@@ -17,6 +17,7 @@ if (dsn && environment && release) {
 
     defaultIntegrations: false,
     dsn,
+    enableLogs: true,
     environment,
     initialScope: { tags: { runtime: 'worker' } },
     integrations: [

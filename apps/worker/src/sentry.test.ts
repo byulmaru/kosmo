@@ -91,10 +91,11 @@ test('exports manual spans and errors with Worker runtime metadata', () => {
         Sentry.captureException(new Error('worker Sentry runtime test'));
         if (!(await Sentry.flush(1_000))) throw new Error('Worker Sentry did not flush');
 
+        const enableLogs = client.getOptions().enableLogs;
         const event = events[0];
         const span = spans.find(({ name }) => name === 'smart-filter.decision');
         await Sentry.close(0);
-        console.log(JSON.stringify({ event, span }));
+        console.log(JSON.stringify({ enableLogs, event, span }));
       `,
     ],
     {
@@ -110,10 +111,12 @@ test('exports manual spans and errors with Worker runtime metadata', () => {
   );
 
   assert.equal(result.status, 0, result.stderr);
-  const { event, span } = JSON.parse(result.stdout.trim()) as {
+  const { enableLogs, event, span } = JSON.parse(result.stdout.trim()) as {
+    enableLogs?: boolean;
     event?: { environment?: string; release?: string; tags?: Record<string, string> };
     span?: { name?: string; environment?: string; release?: string };
   };
+  assert.equal(enableLogs, true);
   assert.equal(event?.environment, 'dev');
   assert.equal(event?.release, 'worker-test-release');
   assert.equal(event?.tags?.runtime, 'worker');

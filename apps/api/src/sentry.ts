@@ -14,6 +14,7 @@ if (enabled) {
     beforeBreadcrumb: () => null,
     beforeSendTransaction: scrubTransaction,
     dsn,
+    enableLogs: true,
     environment,
     integrations: (integrations) => [
       ...integrations.filter(

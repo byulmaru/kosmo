@@ -170,6 +170,7 @@ const reprocessInTransaction = async (
   const content = await tx
     .insert(PostContents)
     .values({
+      createdAt: sql`clock_timestamp()`,
       document: finalDocument,
       postId,
     })

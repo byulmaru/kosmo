@@ -781,3 +781,59 @@ test('Post 삭제 정리는 Post의 revision에 붙은 POST_EDITED 알림을 제
 
   assert.deepEqual(await postEditedRecipientProfileIds(input.contentId), []);
 });
+
+const waitForPostLockWaiter = async (queryPattern: string) => {
+  const deadline = Date.now() + 10_000;
+  while (Date.now() < deadline) {
+    const [row] = await db.execute<{ count: number }>(sql`
+      SELECT count(*)::integer AS count
+      FROM pg_stat_activity
+      WHERE datname = current_database()
+        AND pid <> pg_backend_pid()
+        AND wait_event_type = 'Lock'
+        AND query ILIKE ${queryPattern}
+    `);
+    if ((row?.count ?? 0) > 0) {
+      return;
+    }
+    await new Promise<void>((resolve) => setTimeout(resolve, 10));
+  }
+  assert.fail('Post edit should wait behind the test row lock');
+};
+
+test('Post edit는 Post 잠금을 기다린 revision의 createdAt을 잠금 해제 뒤 시각으로 남긴다', async () => {
+  const author = await createAuthor('edit-lock-order');
+  const { postId } = await createEditablePost(author, 'before');
+  const input = editInput(author, postId, { bodyText: 'after' });
+
+  const locked = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  let releasedAt = '';
+  const lockHolder = db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT 1 FROM "post" WHERE "id" = ${postId} FOR UPDATE`);
+    locked.resolve();
+    await release.promise;
+    const [row] = await tx.execute<{ t: string }>(sql`SELECT clock_timestamp()::text AS t`);
+    releasedAt = row?.t ?? '';
+  });
+  await locked.promise;
+  const edit = editPostTransitionActivity(input);
+  try {
+    await waitForPostLockWaiter('update "post" set%');
+  } finally {
+    release.resolve();
+    await lockHolder;
+  }
+
+  assert.deepEqual(await edit, {
+    ok: true,
+    result: { status: 'updated', contentId: input.contentId },
+  });
+  assert.notEqual(releasedAt, '');
+  const [row] = await db.execute<{ later: boolean }>(sql`
+    SELECT "created_at" > ${releasedAt}::timestamptz AS later
+    FROM "post_content"
+    WHERE "id" = ${input.contentId}
+  `);
+  assert.equal(row?.later, true);
+});
