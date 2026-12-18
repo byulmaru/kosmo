@@ -160,11 +160,10 @@ const measureBlocks = async (run: () => Promise<unknown>): Promise<number> => {
   } finally {
     Object.assign(pg.options, { debug: previousDebug });
   }
+  const selects = captured.filter(({ text }) => /^\s*select\b/i.test(text));
+  assert.ok(selects.length > 0, 'no SELECT was captured');
   let blocks = 0;
-  for (const { text, parameters } of captured) {
-    if (!/^\s*select\b/i.test(text)) {
-      continue;
-    }
+  for (const { text, parameters } of selects) {
     const [row] = await pg.unsafe(
       `explain (analyze, buffers, format json) ${text}`,
       parameters as never[],
@@ -338,6 +337,30 @@ test('Home pages end, underfill, and continue across filtered candidate batches'
     await pageIds({ profileId: viewer.id, limit: 2, inverted: true }),
     (await referenceIds(viewer.id, true)).slice(0, 2),
   );
+
+  const backwardViewer = await createProfile();
+  const backwardFollowee = await createProfile();
+  await follow(backwardViewer.id, [backwardFollowee.id]);
+  await insertBarePosts(3_700, {
+    profileId: backwardFollowee.id,
+    replyParentId: outsiderParent.id,
+    state: PostState.ACTIVE,
+    visibility: PostVisibility.PUBLIC,
+  });
+  const backwardRoots = [
+    await createPost({ authorProfileId: backwardFollowee.id }),
+    await createPost({ authorProfileId: backwardFollowee.id }),
+  ];
+  const backwardReference = await referenceIds(backwardViewer.id, true);
+  assert.deepEqual(
+    backwardReference,
+    backwardRoots.map(({ id }) => id),
+  );
+  assert.deepEqual(
+    await pageIds({ profileId: backwardViewer.id, limit: 2, inverted: true }),
+    backwardReference,
+  );
+  assert.deepEqual(await walk(backwardViewer.id, 1, true), backwardReference);
 });
 
 test('Home page database work does not grow with unrelated Posts', async () => {
@@ -388,6 +411,7 @@ test('Home page database work does not grow with unrelated Posts', async () => {
   for (const [index, viewer] of viewers.entries()) {
     const smallResult = small[index]!;
     const largeResult = large[index]!;
+    assert.ok(smallResult.blocks > 0, `${viewer.id}: no shared blocks measured`);
     assert.deepEqual(largeResult.ids, smallResult.ids, viewer.id);
     assert.ok(
       largeResult.blocks <= smallResult.blocks * 1.5 + 64,
