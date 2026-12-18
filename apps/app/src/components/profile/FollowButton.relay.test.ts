@@ -75,6 +75,7 @@ const requests: Array<{
   variables: unknown;
   sink: { next(value: GraphQLResponse): void; complete(): void; error(error: Error): void };
 }> = [];
+const fieldEvents: unknown[] = [];
 let renderer: ReactTestRenderer | null = null;
 let FollowButton: typeof FollowButtonExport;
 let ProfileBlockAction: typeof BlockActionExport;
@@ -92,6 +93,7 @@ afterEach(async () => {
   await act(async () => renderer?.unmount());
   renderer = null;
   requests.length = 0;
+  fieldEvents.length = 0;
   toasts.length = 0;
   analyticsEvents.length = 0;
   selectedProfileId = 'owner-a';
@@ -105,6 +107,7 @@ function createEnvironment() {
         requests.push({ name: request.name, variables, sink });
       }),
     ),
+    relayFieldLogger: (event) => fieldEvents.push(event),
     store: new Store(new RecordSource()),
   });
   environment.commitUpdate((store) => {
@@ -384,6 +387,24 @@ test('실제 follow request 생성과 취소는 loaded Home을 stale로 만들�
   assert.equal(button().props.children, '팔로우');
   assert.equal(environment.check(homeOperation).status, 'available');
   assert.equal(environment.check(localOperation).status, 'available');
+});
+
+test('승인제 follow 낙관 상태는 id 있는 request를 쓰고 취소 요청을 보내지 않는다', async () => {
+  const environment = createEnvironment();
+  clearProfileBlock(environment);
+  environment.commitUpdate((store) =>
+    store.get(targetId)?.setValue('APPROVAL_REQUIRED', 'followPolicy'),
+  );
+  await render(environment);
+
+  await act(async () => button().props.onPress());
+  assert.equal(button().props.children, '요청됨');
+  await act(async () => button().props.onPress());
+  assert.deepEqual(
+    requests.map((request) => request.name),
+    ['FollowButtonFollowProfileMutation'],
+  );
+  assert.deepEqual(fieldEvents, []);
 });
 
 test('network 실패 follow는 Home을 보존하고 부분 성공 unfollow는 Home을 stale로 만든다', async () => {
