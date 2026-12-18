@@ -28,7 +28,6 @@ mockModule('react-native', {
 mockModule('lucide-react-native', { Ellipsis: 'Ellipsis' });
 mockModule('@/components/post/PostDetailBackground', { PostDetailBackground: () => null });
 mockModule('@/components/shell/NavigationLink', {
-  // Mirrors the navigation contract only: onNavigate runs before the destination is pushed.
   NavigationLink: ({
     children,
     href,

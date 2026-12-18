@@ -50,20 +50,6 @@ const loadCurrentSession = async (token: string, tx: Transaction) =>
     .limit(1)
     .then((rows) => rows[0] as CurrentSessionState | undefined);
 
-/**
- * Revokes the Session identified by a caller-owned credential.
- *
- * Unlike ordinary authenticated actions, logout must classify missing and
- * terminal credentials as settled outcomes without first producing a verified
- * Session identity. Keeping that lookup in this shared action also prevents
- * GraphQL and Web transports from implementing different terminal-state rules,
- * so this action intentionally accepts a raw Kosmo Session credential.
- *
- * Missing, disabled-account, revoked, and expired credentials are already
- * unauthenticated outcomes. Active Sessions on active or suspended Accounts
- * are revoked with a conditional update so a terminal concurrent winner is
- * never changed back to Active.
- */
 export const revokeCurrentSession = async (
   { token }: { readonly token?: string },
   tx?: DatabaseHandle,
@@ -128,10 +114,6 @@ export const revokeCurrentSession = async (
   };
 };
 
-/**
- * Creates a Kosmo session for an OIDC identity that has already been verified
- * by the caller. Upstream OIDC tokens must not be persisted with the session.
- */
 export const createOidcSession = async (
   { displayName, oidcSubject }: VerifiedOidcIdentity,
   tx?: DatabaseHandle,

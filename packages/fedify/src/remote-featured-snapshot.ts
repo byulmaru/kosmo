@@ -9,15 +9,10 @@ export type RemoteFeaturedSnapshotInput = {
   postIds: readonly string[];
 };
 
-/**
- * Replaces all remote Featured pins atomically. The transaction rolls back the
- * deletion if any candidate pin cannot be inserted.
- */
 export const replaceRemoteFeaturedSnapshot = async ({
   postIds,
   profileId,
 }: RemoteFeaturedSnapshotInput): Promise<void> => {
-  // ponytail: overlapping refreshes may finish out of order; serialize per actor if stale pins become an observed problem.
   await db.transaction(async (tx) => {
     const remote = await tx
       .select({ id: Profiles.id })

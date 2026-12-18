@@ -27,7 +27,6 @@ const FolloweeActors = alias(ActivityPubActors, 'worker_follow_followee_actor');
 
 type FollowProjectionTable = typeof ProfileFollowRequests | typeof ProfileFollows;
 
-/** Sends a Follow for the committed relation/request projection. */
 export const sendProfileFollowActivity = async ({
   sourceKind,
   sourceId,
@@ -81,7 +80,6 @@ export const sendProfileFollowActivity = async ({
   });
 };
 
-/** Sends Accept for the exact inbound Follow approved by the local followee. */
 export const sendProfileFollowAcceptActivity = async ({
   followerProfileId,
   followeeProfileId,
@@ -138,7 +136,6 @@ export const sendProfileFollowAcceptActivity = async ({
   });
 };
 
-/** Sends an Undo using the exact deleted source ID and directed pair. */
 export const sendProfileUnfollowActivity = async (
   input: Pick<
     ProfileFollowDeleteEffectInput,

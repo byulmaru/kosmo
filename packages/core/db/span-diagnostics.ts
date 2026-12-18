@@ -25,7 +25,6 @@ const releaseInFlight = (key: string): void => {
   inFlightByPool.set(key, count);
 };
 
-// postgres.js has no public hook for connection setup, and its onparameter callback did not fire per connection when tested. A socket is created when a connection starts, so the connect handler counts only for ports a sampled span is watching. Matching by port alone can also count connections to another server on the same port, or connections another overlapping query opened.
 const onClientSocket = (message: unknown): void => {
   const { socket } = message as { socket: Socket };
   const createdAt = performance.now();
@@ -52,8 +51,6 @@ const addConnectionWatch = (port: string): ConnectionWatch => {
   return watch;
 };
 
-// Passed as the Sentry postgresJs requestHook. The SDK opens the db span before postgres.js picks a connection and closes it on the result, so pool wait, connecting, server time and event loop stalls all land in one duration.
-// In-flight queries are counted for every query, sampled or not, so a sampled query behind unsampled ones still sees the true pool load.
 export const trackDatabaseSpan = (span: Span, _query?: string, context?: PoolContext): void => {
   const key = poolKey(context);
   const inFlightAtStart = inFlightByPool.get(key) ?? 0;

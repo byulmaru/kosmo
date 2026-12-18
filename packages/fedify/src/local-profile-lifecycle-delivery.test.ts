@@ -273,7 +273,6 @@ const disable = (profileId: string) => setState(profileId, ProfileState.DISABLED
 const setState = (profileId: string, state: ProfileState) =>
   db.update(Profiles).set({ state }).where(eq(Profiles.id, profileId));
 
-/** Publishes the actor keys while the Profile is still Active, as a real federated Profile would. */
 const createContextFixture = async (local: LocalFixture, fail = false) => {
   const actual = localOutboundFederation.createContext(new URL(local.canonicalOrigin), {
     localInstanceId: local.instanceId,

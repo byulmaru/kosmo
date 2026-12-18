@@ -75,7 +75,6 @@ const disableProfileOnce = (profileId: string, handle?: Database) =>
     return true;
   });
 
-/** Resolves to `true` only when this call moved the Profile from Active to Disabled. */
 export const disableProfile = async (profileId: string, handle?: Database): Promise<boolean> => {
   let disabled: boolean;
   try {

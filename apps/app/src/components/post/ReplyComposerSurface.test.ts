@@ -278,7 +278,7 @@ test('미디어 편집 중 Native back은 작성 surface 대신 편집기만 닫
     .find((view) => view.props.testID === 'quote-composer-dialog-surface');
   const surfaceStyle = Object.assign({}, ...(surface?.props.style as object[]).flat());
   assert.equal(surfaceStyle.backgroundColor, colors.light.backgroundElevated);
-  // fullscreen은 테두리를 그리지 않는다.
+
   assert.equal(surfaceStyle.borderWidth, undefined);
   await act(async () => composerProps?.registerNativeBackHandler?.(() => editorBackCount++));
 

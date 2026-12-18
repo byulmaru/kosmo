@@ -547,7 +547,7 @@ export const ReplyModeContract: Story = {
     expect(parent).toBeVisible();
     expect(scroll.contains(parent)).toBe(true);
     expect(scroll.contains(visibility)).toBe(false);
-    // 공개 범위 행의 아래 구분선은 트리거 버튼 바깥에 있다.
+
     expect(visibility.parentElement!.getBoundingClientRect().bottom).toBeCloseTo(
       footer.getBoundingClientRect().top,
       0,

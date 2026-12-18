@@ -264,7 +264,6 @@ export function NativePushProvider({ children }: PropsWithChildren) {
       return;
     }
 
-    // This effect synchronizes Expo's native update snapshot with the OS notification center.
     void AsyncStorage.getItem(LAST_NOTIFIED_OTA_UPDATE_ID_KEY)
       .then(async (lastNotifiedUpdateId) => {
         if (lastNotifiedUpdateId === pendingOtaUpdateId) {

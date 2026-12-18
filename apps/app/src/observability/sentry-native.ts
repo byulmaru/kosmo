@@ -15,10 +15,10 @@ type FeedbackAttachment = {
 const channel = getPublicConfig('channel');
 const dsn = getPublicConfig('sentryDsn');
 const release = process.env.EXPO_PUBLIC_SENTRY_RELEASE;
-// E2E builds carry a release only to prove bundle provenance; they must not report to Sentry.
+
 const isNativeE2E = process.env.EXPO_PUBLIC_KOSMO_NATIVE_E2E === '1';
 const enabled = Boolean(dsn && channel && release && !isNativeE2E);
-// Expo Router owns the navigation container, so the root layout registers it after mount.
+
 const navigationIntegration = Sentry.reactNavigationIntegration();
 
 type HandledErrorContext = Readonly<Record<string, string | number | boolean>>;
@@ -39,7 +39,6 @@ if (enabled) {
     environment: channel,
     initialScope: { tags: { runtime: 'native' } },
     integrations: [
-      // Spans record full URLs, so third-party requests such as signed uploads get none.
       Sentry.reactNativeTracingIntegration({
         shouldCreateSpanForRequest: (url) => ownOrigins.some((origin) => origin.test(url)),
       }),
@@ -109,9 +108,7 @@ export const captureHandledError = (
         mechanism: { handled: true, type: 'auto.function.handled_error' },
       });
     });
-  } catch {
-    // Sentry reporting is best-effort and must not affect the product flow.
-  }
+  } catch {}
 };
 
 export const captureHandledMessage = (message: string, context?: HandledErrorContext): void => {
@@ -127,9 +124,7 @@ export const captureHandledMessage = (message: string, context?: HandledErrorCon
 
       Sentry.captureMessage(message, 'warning');
     });
-  } catch {
-    // Sentry reporting is best-effort and must not affect the product flow.
-  }
+  } catch {}
 };
 
 export const captureFeedback = (

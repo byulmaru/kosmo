@@ -38,7 +38,6 @@ const isTombstoneDocument = (document: unknown): boolean => {
   return types.includes('Tombstone');
 };
 
-// Servers with authorized fetch answer unsigned requests with 404 even for live actors.
 const isActorGone = async (context: SignedFetchContext, actorUri: URL): Promise<boolean> => {
   const keyPairs = await context.getActorKeyPairs(localInstanceActorIdentifier);
   const keyPair = keyPairs.find(
@@ -83,7 +82,6 @@ export const disableRemoteActorIfGone = async (
   return true;
 };
 
-// A deleted actor's key can no longer be fetched, so its own Delete arrives unverified.
 export const handleUnverifiedRemoteActorDelete = async (
   context: SignedFetchContext,
   activity: Activity,

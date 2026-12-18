@@ -178,7 +178,6 @@ function button(label: string) {
   return findAllByType('Button').find((node) => node.props.children === label);
 }
 
-// ui Text가 자식을 감싸 렌더하므로 문자열이 바로 아래 있다고 가정하지 않고 끝까지 모은다.
 function textContent(node: ReactTestInstance | string): string {
   return typeof node === 'string' ? node : node.children.map(textContent).join('');
 }

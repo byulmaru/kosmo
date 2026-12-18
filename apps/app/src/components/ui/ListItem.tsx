@@ -35,7 +35,6 @@ export type ListItemProps = Omit<
   variant?: ListItemVariant;
 };
 
-// 목록 행 제목은 보통 굵기다. 크기를 copyM으로 바꿀 때는 이 상수만 고친다.
 const titleVariant = 'copyL';
 
 type FeedbackProps = {
@@ -49,10 +48,6 @@ type FeedbackProps = {
   selected: boolean;
 };
 
-// 배경 우선순위는 변형마다 다르다. row는 선택 표시가 호버 색에 덮이지 않는다.
-// link는 호버가 선택 배경보다 앞선다.
-// 덮개는 테두리 바깥 가장자리까지 덮어야 한다. link 테두리는 선택 여부와 무관하게 있고, 안쪽에 그리면
-// 배경이 행 경계보다 테두리 두께만큼 짧아진다.
 function Feedback({
   borderInset,
   borderRadius,
@@ -165,8 +160,6 @@ function ListItemContent({
   );
 }
 
-// 호출부 style은 레이아웃만 받는다. 색과 테두리 모양은 variant로, 모서리는 radius로 고른다.
-// 웹에서 link 의미는 RNW가 props에서 읽는 aria-current로 전달한다.
 export function ListItem({
   busy = false,
   description,
@@ -205,7 +198,7 @@ export function ListItem({
       variant === 'link' && density === 'compact' ? styles.linkCompact : undefined,
       { borderRadius },
       style,
-      // 행은 잘리는 컨테이너 안에서 가장자리까지 차므로 링을 행 안쪽에 그려야 네 변이 모두 보인다.
+
       focused
         ? ({
             outlineColor: theme.stateFocusRing,
@@ -244,7 +237,6 @@ export function ListItem({
     );
   }
 
-  // busy가 꺼진 기본 상태는 기존 accessibilityState 모양을 그대로 둔다.
   const busyProps = {
     ...(busy ? { 'aria-busy': true } : {}),
     ...(web && expanded !== undefined ? { 'aria-expanded': expanded } : {}),
@@ -313,7 +305,6 @@ export function ListItem({
   );
 }
 
-// link 테두리는 선택 상태와 무관하게 항상 둔다. 선택 테두리가 켜져도 행 크기가 바뀌지 않게 하려고.
 const styles = StyleSheet.create({
   root: {
     ...layoutRecipes.listRow,
@@ -322,7 +313,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   compact: { minHeight: 40, paddingVertical: space[4] },
-  // listRow가 주는 paddingHorizontal과 paddingVertical이 padding 단축 속성보다 우선하므로 두 축을 직접 준다.
+
   link: {
     borderColor: 'transparent',
     borderWidth: borderWidths[1],

@@ -367,7 +367,6 @@ export const getProfile = async (id: string): Promise<ProfileDetail | undefined>
   };
 };
 
-// Read-only Profile pages must not need Temporal configuration, which the client requires at import.
 const runLifecycleCommand = async (profileId: string, command: ProfileLifecycleCommand) => {
   const { runWorkflow } = await import('@kosmo/core/temporal/client');
   return runWorkflow(profileLifecycleWorkflow, {

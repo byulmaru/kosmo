@@ -24,7 +24,7 @@ self.addEventListener('notificationclick', (event) => {
         const cacheName = 'kosmo-web-push-taps-v1';
         key = new URL(`/__kosmo-push-taps/${tapId}`, self.location.origin).href;
         cache = await self.caches.open(cacheName);
-        // shortcut: page-load failures can leave routing-only entries; prune them if they cause storage pressure.
+
         await cache.put(
           key,
           new Response(JSON.stringify(routingData), {
@@ -37,23 +37,17 @@ self.addEventListener('notificationclick', (event) => {
         if (await self.clients.openWindow(url.href)) {
           return;
         }
-      } catch {
-        // Cache and browser navigation failures use the safe notification-list destination.
-      }
+      } catch {}
 
       if (cache && key) {
         try {
           await cache.delete(key);
-        } catch {
-          // Best-effort cleanup after a failed navigation.
-        }
+        } catch {}
       }
 
       try {
         await self.clients.openWindow(new URL('/notifications', self.location.origin).href);
-      } catch {
-        // The click cannot recover when the browser refuses both same-origin windows.
-      }
+      } catch {}
     })(),
   );
 });

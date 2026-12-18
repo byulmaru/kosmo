@@ -64,14 +64,14 @@ export default defineConfig({
   globalSetup: './e2e/global-setup.ts',
   testDir: './e2e',
   testMatch: '**/*.e2e.ts',
-  // E2E specs reset a shared Postgres database, so files must not run in parallel.
+
   workers: 1,
   use: {
     baseURL: webOrigin,
     ...(browserChannel ? { channel: browserChannel } : {}),
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
-    // E2E의 한국어 단언이 러너의 기본 locale(en-US)에 흔들리지 않게 고정한다.
+
     locale: 'ko-KR',
     userAgent: browserUserAgent,
   },
@@ -90,7 +90,7 @@ export default defineConfig({
     },
     {
       command: 'pnpm --dir ../worker exec node --import tsx src/temporal-test-server.ts',
-      // Let pnpm forward shutdown to its child process before Playwright force-kills it.
+
       gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
       env: {
         HOST: host,

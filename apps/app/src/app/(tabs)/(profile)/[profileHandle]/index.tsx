@@ -35,7 +35,6 @@ const ProfilePostListPageQuery = graphql`
 `;
 
 function ProfilePostListPage() {
-  // A Web Slot remount can leave child-local params empty when returning to a profile.
   const handle = normalizeProfileHandle(useCurrentRouteInfo()?.params.profileHandle);
 
   return (

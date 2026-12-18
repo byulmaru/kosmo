@@ -24,10 +24,6 @@ import type {
 } from '../services/profile-follow-command';
 import type { ProfileFollowPair } from '../services/profile-follow-relation';
 
-/**
- * These names are part of the Temporal wire contract. Keep them beside the
- * public caller helpers so the API and Worker cannot silently drift apart.
- */
 export const PROFILE_FOLLOW_PAIR_WORKFLOW_TYPE = 'profileFollowPairWorkflow';
 export const PROFILE_FOLLOW_PAIR_UPDATE_NAME = 'profileFollowPairUpdate';
 export const PROFILE_FOLLOW_PAIR_WORKFLOW_ID_PREFIX = 'profile-follow-pair:';
@@ -38,11 +34,6 @@ export const PROFILE_FOLLOW_REMOVAL_UPDATE_NAME = 'profileFollowRemovalUpdate';
 export const PROFILE_FOLLOW_REMOVAL_WORKFLOW_ID_PREFIX = 'profile-follow-unfollow:';
 const PROFILE_FOLLOW_COMMAND_RPC_TIMEOUT_MS = 5_000;
 
-/**
- * The pair's direction is significant. Profile IDs are canonical UUID strings
- * in the domain, so retaining their order is enough to make this identity
- * deterministic and collision-free for a directed Follow pair.
- */
 export const profileFollowPairWorkflowId = (pair: ProfileFollowPair): string =>
   `${PROFILE_FOLLOW_PAIR_WORKFLOW_ID_PREFIX}${pair.followerProfileId}:${pair.followeeProfileId}`;
 
@@ -54,12 +45,6 @@ export const profileFollowRemovalWorkflowId = (
 ): string =>
   `${PROFILE_FOLLOW_REMOVAL_WORKFLOW_ID_PREFIX}${input.followerProfileId}:${input.followeeProfileId}:${input.expectedRowId}`;
 
-/**
- * Start or join the lifecycle Workflow for one directed pair and execute one
- * state transition. The Update resolves after the transaction Activity has
- * committed; the pair Workflow may remain alive while the request is PENDING
- * or while its effect queue is being drained.
- */
 export const executeProfileFollowPairTransition = async (
   input: ProfileFollowPairTransitionInput & {
     readonly inboundFollow?: ProfileFollowInboundFollow;
@@ -75,8 +60,7 @@ export const executeProfileFollowPairTransition = async (
             input.inboundFollow === undefined
               ? [input.command]
               : [input.command, input.inboundFollow],
-          // Leave Update IDs to the SDK: one call's RPC retries share an ID,
-          // while each distinct Follow attempt reaches the Workflow afresh.
+
           startWorkflowOperation: new WithStartWorkflowOperation(
             PROFILE_FOLLOW_PAIR_WORKFLOW_TYPE,
             {
@@ -106,11 +90,6 @@ export const executeProfileFollowPairTransition = async (
   return hydrateProfileFollowPairTransition(execution.result);
 };
 
-/**
- * Established Follow removal has a separate short-lived Workflow. Its ID
- * contains the exact Follow row ID so a delayed Unfollow cannot delete a new
- * refollow generation for the same pair.
- */
 export const executeProfileFollowRemoval = async (
   input: ProfileFollowRemovalInput,
 ): Promise<Extract<ProfileFollowRemovalOutcome, { readonly ok: true }>> => {

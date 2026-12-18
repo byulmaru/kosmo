@@ -96,7 +96,7 @@ export const DirectSelection: Story = {
     args.onVisibilityChange.mockClear();
     args.onExpand.mockClear();
     const canvas = within(canvasElement);
-    // 메뉴는 Dropdown 포털로 body에 그려진다.
+
     const page = within(canvasElement.ownerDocument.body);
     await canvasElement.ownerDocument.fonts.ready;
     const target = canvas.getByTestId('post-composer-target');

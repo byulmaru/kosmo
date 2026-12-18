@@ -118,7 +118,7 @@ test('Native PageHeader는 현재 Stack의 shell header로 렌더링된다', asy
 
   assert.equal(headerTitle(shellHeader), '알림');
   assert.equal(hasAccessibleElement(shellHeader, 'button', '메뉴 열기'), true);
-  // Surface가 배경색 층과 사용처 style을 배열로 합쳐 내려준다.
+
   const headerStyle = Object.assign(
     {},
     ...(shellHeader.root.findByType('View' as never).props.style as object[]).filter(Boolean),

@@ -18,7 +18,5 @@ export const publishHomeTimelinePostAdded = ({
 }): void => {
   try {
     homeTimelinePubSub.publish('homeTimelinePostAdded', profileId, { postId });
-  } catch {
-    // Home timeline events are best effort and must not fail a successful cache write.
-  }
+  } catch {}
 };

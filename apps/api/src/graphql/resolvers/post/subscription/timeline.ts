@@ -26,7 +26,6 @@ builder.subscriptionField('timeline', (t) =>
     subscribe: (_parent, _args, ctx) =>
       homeTimelinePubSub.subscribe('homeTimelinePostAdded', ctx.session.profile.id),
     resolve: (event, _args, ctx) => {
-      // Subscription contexts persist across events, so related Pothos-loaded rows may be stale.
       Object.assign(ctx, initContextCache());
       return event;
     },

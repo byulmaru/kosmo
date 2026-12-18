@@ -16,8 +16,6 @@ export const localOutboundFederation = createFederation<LocalOutboundContextData
   meterProvider: fedifyMeterProvider,
   ...(fedifyQueue
     ? {
-        // Use the same inbox/outbox/fan-out transport as the main federation.
-        // Existing delivery helpers remain the sole owners of ordering keys.
         queue: fedifyQueue,
         manuallyStartQueue: true,
       }

@@ -1,6 +1,5 @@
 import { z } from 'zod';
 
-// ponytail: Tailscale currently sends one UTF-8 Q encoded word; add other encodings only if that wire contract changes.
 const displayText = z
   .string()
   .trim()

@@ -56,7 +56,6 @@ export const errorSession: SessionValue = { ...guestSession, status: 'error' };
 
 export function reduceSessionState(state: SessionState, event: SessionStateEvent): SessionState {
   if (event.type === 'profile-absent') {
-    // Storage reads can finish late, so apply the result only to the same actor/auth state.
     return state.authLifecycleKey === event.authLifecycleKey &&
       state.actorLifecycleKey === event.actorLifecycleKey
       ? { ...state, profileAbsent: true }
@@ -93,7 +92,6 @@ export function isActorSettled(
     return false;
   }
 
-  // Without an accountId, actor restoration never runs, so there is no transition to wait for.
   return (
     state.value.status !== 'valid' ||
     state.value.accountId === null ||

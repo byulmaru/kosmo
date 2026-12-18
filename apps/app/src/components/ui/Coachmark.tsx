@@ -99,7 +99,7 @@ export function Coachmark({
   const overlayMotion = useOverlayMotion(visible && targetReady);
   const modalVisible = overlayMotion.mounted && targetReady;
   const presentationReady = Boolean(modalVisible && overlayMotion.entered && bubble.height > 0);
-  // Web Modal focus trapping can start before measured content mounts; refocus once actions are ready.
+
   const focusCoachmarkActionRef = useRef<NativeView>(null);
   useEffect(() => {
     if (Platform.OS === 'web' && presentationReady) {
@@ -120,7 +120,6 @@ export function Coachmark({
     preferredFocusRef,
   });
 
-  // Persistence is tied to the measured, entered presentation rather than visibility alone.
   useEffect(() => {
     if (!visible) {
       setShown(false);
@@ -140,7 +139,6 @@ export function Coachmark({
     }
   }, [exitPending, onExited, overlayMotion.mounted, visible]);
 
-  // Measure the live platform target after each commit; a stable ref can point to a new step target.
   useEffect(() => {
     if (!visible) {
       return;

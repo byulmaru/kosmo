@@ -16,7 +16,6 @@ function hasControlCharacters(value: string) {
   return false;
 }
 
-/** Accepts app-root paths and HTTP(S) destinations from server-owned notifications. */
 export function parseNotificationHref(value: unknown): NotificationHrefTarget | null {
   if (typeof value !== 'string' || !value || hasControlCharacters(value)) {
     return null;

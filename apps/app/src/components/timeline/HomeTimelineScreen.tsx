@@ -389,7 +389,6 @@ function HomeContent({
       return;
     }
 
-    // Revalidation crosses into Relay's network, so start it after the Home list reaches the top.
     setTimelineState((current) =>
       current.revalidationPending ? { ...current, revalidationPending: false } : current,
     );

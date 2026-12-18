@@ -228,7 +228,6 @@ function PostDetailThreadContent({
     }
   }, []);
   const scheduleInitialScroll = useCallback(() => {
-    // Router can reuse a rendered route on POP; read restoration when scrolling, not rendering.
     if (
       preserveScrollPosition?.() ||
       !shouldKeepCurrentInViewRef.current ||
@@ -257,8 +256,7 @@ function PostDetailThreadContent({
           return;
         }
         const measuredScrollOffset = Platform.OS === 'web' ? window.scrollY : null;
-        // Native sticky-header measurements retain the scrolled content coordinate.
-        // Its viewport stays fixed; combine that origin with the laid-out header height.
+
         const boundary =
           Platform.OS === 'web' ? headerView : nativeScrollRef.current?.getNativeScrollRef();
         boundary?.measureInWindow((_headerX, headerTop, _headerWidth, measuredHeight) => {
@@ -270,7 +268,7 @@ function PostDetailThreadContent({
 
           const currentOffset =
             Platform.OS === 'web' ? window.scrollY : nativeScrollOffsetRef.current;
-          // A short page can clip the sticky header outside its intended viewport inset.
+
           const headerViewportTop =
             Platform.OS === 'web'
               ? Number.parseFloat(window.getComputedStyle(headerView as unknown as Element).top) ||

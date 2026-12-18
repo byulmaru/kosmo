@@ -617,9 +617,6 @@ test('account deletion cascades all installations', async () => {
       2,
     );
 
-    // The existing Account deletion cleanup removes Sessions first; the
-    // Session foreign key then cascades the installation rows before Account
-    // itself is deleted.
     await db.delete(Sessions).where(eq(Sessions.accountId, fixture.account.id));
     await db.delete(Accounts).where(eq(Accounts.id, fixture.account.id));
     assert.equal(

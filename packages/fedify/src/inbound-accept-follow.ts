@@ -99,9 +99,6 @@ export const handleInboundAcceptFollow = async ({
     return;
   }
 
-  // An established projection has no Pending lifecycle to bootstrap. The
-  // generation check above remains authoritative; once it matches, a
-  // repeated Accept is an idempotent protocol noop.
   if (profileFollow) {
     observeInbound({
       outcome: 'noop',

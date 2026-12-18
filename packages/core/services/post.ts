@@ -38,7 +38,6 @@ export const deletePost = async ({
   readonly replyParentId: string | null;
   readonly sourcePostId: string | null;
 }> => {
-  // A retained Update result belongs to the original caller, so authorize every caller before joining.
   const post = await db
     .select({ profileId: Posts.profileId })
     .from(Posts)
@@ -113,8 +112,7 @@ export async function createPost(
       });
     }
     const issuedAt = Number(admission[1]);
-    // Only recent first submissions may start. Older attempts can recover retained results,
-    // but missing history (including a later retention increase) must never create a new Post.
+
     const firstStartWindow = 5 * 60_000;
     if (issuedAt > Date.now() + 30_000) {
       throw new ValidationError('Quote admission timestamp is in the future', {
@@ -134,7 +132,6 @@ export async function createPost(
     try {
       let outcome: Awaited<ReturnType<typeof recover>>;
       try {
-        // Closed Runs cannot receive a new Update-with-Start, but their Update results remain readable.
         outcome = await recover();
       } catch (error) {
         if (!(error instanceof WorkflowNotFoundError)) {
@@ -152,7 +149,7 @@ export async function createPost(
           outcome = await runWorkflow(postCreateWorkflow, {
             args: [command],
             updateArgs: [command],
-            // A different payload must reach validation rather than replay a cached Update result.
+
             updateId,
             mode: 'update-with-start',
             workflowIdConflictPolicy: 'USE_EXISTING',
@@ -162,7 +159,7 @@ export async function createPost(
           if (!(startError instanceof WorkflowExecutionAlreadyStartedError)) {
             throw startError;
           }
-          // Another caller may have started and completed between the lookup and start.
+
           outcome = await recover();
         }
       }

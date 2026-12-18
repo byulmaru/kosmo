@@ -20,7 +20,7 @@ type AnimatedColorTransitionOptions = {
   reducedMotion: boolean;
   role: AnimatedColorRole;
   selectionKey?: unknown;
-  /** Theme changes replace the endpoint without animating the old theme into the new one. */
+
   instantKey?: unknown;
 };
 
@@ -50,10 +50,6 @@ function durationForTransition(
   return motion.duration.standard;
 }
 
-/**
- * Keeps one animated color attached to the rendered node so rapid state changes retarget the
- * current presentation instead of queueing animations. The ref is the Animated platform handle.
- */
 export function useAnimatedColorTransition({
   color,
   interactionKey,
@@ -99,8 +95,6 @@ export function useAnimatedColorTransition({
     transition.selectionKey !== selectionKey ||
     transition.interactionKey !== interactionKey
   ) {
-    // A hidden interaction/selection role must not interrupt the color already being presented;
-    // an instant role is different because it must commit the endpoint immediately.
     setTransition({
       ...transition,
       duration: role === 'instant' ? motion.duration.instant : transition.duration,

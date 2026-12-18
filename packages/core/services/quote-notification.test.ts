@@ -620,7 +620,7 @@ for (const remoteParticipant of ['Quote', 'Source'] as const) {
     const quoteAuthor = await createProfile();
     const source = await createContentPost(sourceAuthor.id);
     const quote = await createContentPost(quoteAuthor.id, source.id);
-    // Only the stored relation is under test; this is not an upstream approval fixture.
+
     await db
       .update(Instances)
       .set({ kind: InstanceKind.ACTIVITYPUB })

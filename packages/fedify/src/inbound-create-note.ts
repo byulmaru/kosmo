@@ -793,12 +793,11 @@ export const handleInboundNoteUpdate = async ({
     }
     throw error;
   }
-  // Update는 현재 Local Mention을 요구하지 않으므로 projection이 null이 될 수 없다.
+
   if (projection === null) {
     throw new Error('Remote Note Update projection returned no document');
   }
 
-  // Update 시각이 받은 시각보다 미래면 원격 서버 시계를 믿지 않고 받은 시각을 쓴다.
   const editedAt =
     note.updated && Temporal.Instant.compare(note.updated, receivedAt) <= 0
       ? note.updated

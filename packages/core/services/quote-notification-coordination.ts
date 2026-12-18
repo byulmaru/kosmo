@@ -66,7 +66,6 @@ const quoteNotificationCandidates = async (
     )
     .orderBy(Notifications.kind, Notifications.recipientAccountId, Notifications.id);
 
-/** Must run inside the transaction that owns the judgment and projection writes. */
 export const materializeCoordinatedNotification = async (
   database: Transaction,
   {
@@ -210,11 +209,6 @@ export const materializeCoordinatedNotification = async (
   return notificationIds;
 };
 
-/**
- * Evaluates the Reply candidate in the caller's transaction. Quote approval
- * uses this before Quote materialization so Reply priority cannot depend on
- * which Activity reaches the judgment row first.
- */
 export const materializeReplyNotificationIfEligible = async (
   database: Transaction,
   postId: string,

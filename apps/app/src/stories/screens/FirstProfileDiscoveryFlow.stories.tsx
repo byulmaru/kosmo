@@ -19,7 +19,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { FirstProfileStep } from '@/components/onboarding/firstProfileOnboardingState';
 import type { StoryProfile } from '../fixtures';
 
-// Local walkthrough: production flow/actions/screens, with the server represented by fixtures.
 function FirstProfileDiscoveryFlow() {
   const server = useMemo(() => {
     let owner = profile({

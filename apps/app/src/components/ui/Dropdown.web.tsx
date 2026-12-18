@@ -22,10 +22,9 @@ export function Dropdown({
   verticalPlacement = 'after',
   verticalOffset = spacing.sm,
 }: DropdownProps) {
-  // Geometry and event containment require the actual platform elements.
   const contentRef = useRef<View>(null);
   const [position, setPosition] = useState({ left: 0, top: 0, maxHeight });
-  // Observe browser-owned anchor/visual viewport changes, including keyboard and zoom.
+
   useLayoutEffect(() => {
     if (!open) {
       return;
@@ -86,7 +85,7 @@ export function Dropdown({
           Math.min(
             maxHeight,
             bottomEdge - inset - top,
-            // 위로 여는 메뉴는 트리거 위 공간을 넘으면 트리거를 덮지 않고 스크롤한다.
+
             verticalPlacement === 'before'
               ? rect.top - verticalOffset - (topEdge + inset)
               : Number.POSITIVE_INFINITY,
@@ -152,8 +151,6 @@ export function Dropdown({
     };
     const onKeyUp = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        // RN Web Modal closes on keyup regardless of keydown.defaultPrevented.
-        // Keep the dropdown mounted until this event is consumed before its parent modal.
         event.preventDefault();
         event.stopPropagation();
         onRequestClose('escape');

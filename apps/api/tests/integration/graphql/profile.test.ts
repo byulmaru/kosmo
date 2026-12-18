@@ -93,7 +93,7 @@ const profilePinOrderKeys = (count: number) => {
 describe('GraphQL remote profile boundary', () => {
   before(async () => {
     process.env.DATABASE_URL = databaseUrl;
-    // These assertions cover live DB policy; cache behavior is covered separately.
+
     process.env.REDIS_URL = '';
     process.env.NODE_ENV = 'production';
     process.env.KOSMO_LOCAL_TIMELINE_INSTANCE_IDS = configuredLocalTimelineInstanceId;
@@ -700,7 +700,6 @@ describe('GraphQL remote profile boundary', () => {
 
     await Sentry.withScope(async (scope) => {
       scope.addEventProcessor((event, hint) => {
-        // Sampled transactions pass through scope processors too; only error events are reports.
         if (event.type === undefined) {
           capturedErrors.push(hint.originalException);
         }
@@ -756,7 +755,6 @@ describe('GraphQL remote profile boundary', () => {
 
     await Sentry.withScope(async (scope) => {
       scope.addEventProcessor((event, hint) => {
-        // Sampled transactions pass through scope processors too; only error events are reports.
         if (event.type === undefined) {
           capturedErrors.push(hint.originalException);
         }
@@ -800,7 +798,6 @@ describe('GraphQL remote profile boundary', () => {
 
     await Sentry.withScope(async (scope) => {
       scope.addEventProcessor((event, hint) => {
-        // Sampled transactions pass through scope processors too; only error events are reports.
         if (event.type === undefined) {
           capturedErrors.push(hint.originalException);
         }
@@ -3857,9 +3854,6 @@ describe('GraphQL remote profile boundary', () => {
     );
     assertGraphQLErrorCode(rejectedAgain, 'NOT_FOUND');
 
-    // The terminal Update returns before its effects finish.  This test starts
-    // a distinct request generation for the same pair, so wait for the prior
-    // pair run to close instead of exercising the documented retry window.
     await temporalClient.workflow
       .getHandle(`profile-follow-pair:${followerAuth.profile.id}:${followeeAuth.profile.id}`)
       .result();

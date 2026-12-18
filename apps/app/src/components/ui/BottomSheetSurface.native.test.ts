@@ -85,7 +85,6 @@ async function drag(x: number, dy: number, cancel = false, target = 'handle') {
   await act(async () => (cancel ? harness.touchCancel() : harness.touchEnd()));
 }
 
-// Native JS responder dispatch is real; device hit testing and layout require runtime QA.
 for (const [position, x] of [
   ['left', 16],
   ['center', 195],
@@ -120,7 +119,6 @@ test('content input does not become a handle gesture and selection still works',
 });
 
 test('non-expandable sheet keeps its handle tap dismissal', async () => {
-  // ActionMenu supplies no initialHeight.
   await act(async () =>
     harness.render(
       createElement(Sheet, {

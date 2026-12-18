@@ -776,7 +776,7 @@ export const SequentialKeyboardBrowseContract: Story = {
     const finalCatalogOption = reactionEmojiPickerOptions.at(-1);
     const tailName = `${finalCatalogOption?.label} ${finalCatalogOption?.emoji}`;
     await waitFor(() => expect(search).toHaveFocus());
-    // The virtualized list can already have mounted the true terminal option.
+
     const lastInitiallyMountedOption = within(scroll)
       .getAllByRole('button')
       .findLast((button) => button.getAttribute('aria-label') !== tailName)!;
@@ -823,7 +823,6 @@ export const SequentialKeyboardBrowseContract: Story = {
           scroll.scrollHeight - 1,
         );
 
-        // Avoid formatting the whole virtualized list on each missing-role poll.
         const tailOption = within(scroll).queryByRole('button', { name: tailName });
         expect(tailOption, scrollMetrics).not.toBeNull();
         const tailRect = tailOption!.getBoundingClientRect();
@@ -907,7 +906,7 @@ export const MobileHandleRowTargetContract: Story = {
       0,
     );
     expect(handleBounds.height).toBe(48);
-    // Hit testing must land on the actual button, including both side margins.
+
     for (const fraction of [0.05, 0.5, 0.95]) {
       const point = {
         x: handleBounds.left + handleBounds.width * fraction,

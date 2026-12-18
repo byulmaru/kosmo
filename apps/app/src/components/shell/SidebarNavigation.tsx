@@ -86,8 +86,7 @@ export function SidebarNavigation({
   const pathname = usePathname();
   const { request: requestNavigation } = useNavigationGuard();
   const { error: logoutError, logout, pending: logoutPending } = useLogout();
-  // A null query means the shell is still loading the current actor; render the frame without actor data.
-  // useFragment may return undefined for a null key; normalize so consumers see one null sentinel.
+
   const data = useFragment(SidebarNavigationFragment, query) ?? null;
   const profile = data?.currentSession?.selectedProfile;
   const unreadNotificationCount = profile?.unreadNotificationCount ?? null;

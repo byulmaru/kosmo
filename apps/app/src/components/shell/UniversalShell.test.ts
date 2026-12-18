@@ -46,7 +46,7 @@ let sidebarNavigationProps:
       onComposeOpen?: () => void;
     }
   | undefined;
-// The shell also renders a non-compact SidebarNavigation, so the compact instance is tracked separately.
+
 let compactSidebarNavigationProps:
   | { composeDisabled?: boolean; onComposeOpen?: () => void }
   | undefined;
@@ -114,7 +114,6 @@ function PassThrough({ children }: PropsWithChildren): ReactNode {
   return children;
 }
 
-// Route-level mounts are counted on mount only, so a remount shows up as a second increment.
 function MountedRoute() {
   useEffect(() => {
     routeMountCount += 1;
@@ -158,8 +157,6 @@ mockModule('react-native-safe-area-context', {
   useSafeAreaInsets: () => ({ bottom: safeAreaBottom, left: 0, right: 0, top: 0 }),
 });
 
-// Relay returns a stable data reference until the store changes; the loader's layout effect
-// depends on that identity, so the mock must not return a new object per render.
 let cachedShellQuery: { key: string; value: unknown } | null = null;
 mockModule('react-relay', {
   graphql: () => ({}),
@@ -219,11 +216,10 @@ mockModule('@/components/ui/useSafeAreaPadding', {
   useSafeAreaPadding: () => ({}),
 });
 mockModule('@/relay/RelayActorProvider', {
-  // Mirrors the real boundary: a keyed element remounts its children when the actor key changes.
   RelayActorBoundary: ({ children }: PropsWithChildren) =>
     createElement(PassThrough, { key: actorKey }, children),
   useRelayActorLifecycleKey: () => actorKey,
-  // 계정이 바뀌면 auth 키도 바뀐다. 실제로는 resetSession이 두 키를 함께 올린다.
+
   useRelayAuthLifecycleKey: () => `auth:${accountId ?? 'guest'}`,
 });
 
@@ -822,7 +818,6 @@ describe('UniversalShell screen fallback focus target', () => {
   });
 
   it('keeps compose disabled until the shell data settles, then opens the composer', async () => {
-    // Reads through a function so TypeScript does not narrow the reset `let` to `undefined`.
     const isRightRailOpen = () => rightRailProps?.open;
     sessionProfile = { id: 'profile-1' };
     layout = 'compact';

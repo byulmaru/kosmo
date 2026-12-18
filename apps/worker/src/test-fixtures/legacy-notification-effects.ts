@@ -32,9 +32,6 @@ const {
   sendProfileFollowActivity,
 } = proxyActivities<typeof activities>(workflowActivityOptions);
 
-// These are the pre-push Worker commands shipped from main before the common
-// Notification Activity migration. Keep their names and arguments stable so
-// tests can produce genuine histories for the current Worker to replay.
 export async function reactionCreateEffectsWorkflow({
   reactionId,
   origin,
@@ -67,7 +64,6 @@ export async function postRepostWorkflow({
   ]);
 }
 
-/** Minimal pre-push Follow-pair CREATE path for real Activity-history replay. */
 export async function profileFollowPairWorkflow(pair: ProfileFollowPair): Promise<void> {
   let updated = false;
   let effectPlan: readonly ProfileFollowPairEffect[] = [];

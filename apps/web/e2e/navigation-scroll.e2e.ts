@@ -314,7 +314,6 @@ for (const [index, surface] of homeEntrySurfaces.entries()) {
 
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
       if (surface.kind === 'header') {
-        // 헤더 버튼은 새로고침 없이 맨 위로만 이동하므로 몇 프레임 뒤에도 요청이 없는지 본다.
         homeRefreshRequestPromise.catch(() => undefined);
         await page.evaluate(
           () =>
@@ -853,7 +852,7 @@ test('current Home refresh는 in-flight 중복을 막고 settle 뒤 다음 activ
   }
 
   await page.setViewportSize({ height: 360, width: 1440 });
-  // Enter Home from a mounted shell so initial-document cached revalidation cannot overlap this refresh.
+
   await page.goto('/settings');
   await expect(page.getByRole('heading', { name: '설정', exact: true }).first()).toBeVisible();
   const entry = await homeEntry(page, 'navigation');
@@ -938,7 +937,7 @@ test('current Home refresh error는 timeline을 유지하고 다음 activation�
     });
   }
   await page.setViewportSize({ height: 360, width: 1440 });
-  // Enter Home from a mounted shell so initial-document cached revalidation cannot overlap this refresh.
+
   await page.goto('/settings');
   await expect(page.getByRole('heading', { name: '설정', exact: true }).first()).toBeVisible();
   const entry = await homeEntry(page, 'navigation');

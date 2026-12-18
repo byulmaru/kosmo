@@ -167,7 +167,6 @@ const textContent = (node: ReactTestInstance | string): string =>
 const flattenStyle = (style: unknown): Record<string, unknown> =>
   Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
 
-// Skeleton mock은 함수 컴포넌트라 바로 위 부모가 아니라 캔버스 링 Surface까지 올라가서 찾는다.
 const ringOf = (skeleton: ReactTestInstance) => {
   let ancestor = skeleton.parent;
   while (ancestor && ancestor.props.tone !== 'canvas') {

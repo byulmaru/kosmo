@@ -52,7 +52,6 @@ export const PlaygroundSelectionUpdatesArgs: Story = {
   },
 };
 
-// 호버 피드백은 칩 배경 위에 겹치는 반투명 층이라, 칩 안쪽에서 배경이 있는 가장 안쪽 층의 색을 읽는다.
 function hoverLayerColor(control: HTMLElement): string {
   const layer = Array.from(control.querySelectorAll<HTMLElement>('div')).find(
     (element) => getComputedStyle(element).position === 'absolute' && element.children.length === 0,
@@ -167,7 +166,7 @@ export const ConsumerWidthsKeepOneCompleteRow: Story = {
     const getStyle = canvasElement.ownerDocument.defaultView!.getComputedStyle.bind(
       canvasElement.ownerDocument.defaultView,
     );
-    // 말줄임 컨트롤은 옆의 반응 칩과 같은 12px 모서리와 32px 높이를 쓴다.
+
     expect(getStyle(peopleLink).borderRadius).toBe('12px');
     expect(peopleLink.getBoundingClientRect().height).toBe(32);
     const documentElement = canvasElement.ownerDocument.documentElement;

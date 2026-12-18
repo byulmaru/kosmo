@@ -176,7 +176,7 @@ const getNextConsent = (
       if (input.result === PostQuoteConsentStatus.PENDING) {
         return {
           status: input.result,
-          // Local Source authorizations are derived from the Quote Post ID by their caller.
+
           approvalUri: source.instanceKind === InstanceKind.LOCAL ? null : input.approvalUri,
         };
       }
@@ -244,11 +244,6 @@ const localAuthorizationUri = (source: PostIdentity, quotePostId: string) =>
     ? new URL(`/ap/quote-authorization/${quotePostId}`, source.canonicalOrigin).href
     : null;
 
-/**
- * Applies a Quote decision, signed Note resolution, or Authorization revocation.
- * The caller supplies identities verified from the protocol event; the write
- * checks those identities and the expected Post state again in its SQL CAS.
- */
 export const applyPostQuoteConsent = async (
   input: ApplyPostQuoteConsentInput,
   handle?: DatabaseHandle,
@@ -258,8 +253,6 @@ export const applyPostQuoteConsent = async (
   }
 
   return getDatabaseConnection(handle).transaction(async (tx) => {
-    // Source deletion uses this same order. Source SHARE prevents a deletion
-    // commit from missing an uncommitted approval in its bulk-Quote snapshot.
     await tx
       .select({ id: Posts.id })
       .from(Posts)
@@ -389,10 +382,7 @@ export const applyPostQuoteConsent = async (
   });
 };
 
-/** Revokes consent attached to a Source as part of that Source's deletion transaction. */
 export const revokePostQuoteConsentsForSource = async (tx: Transaction, sourcePostId: string) => {
-  // The Source owner already holds its Source UPDATE lock. Lock affected Quotes
-  // in stable order before the bulk UPDATE; every grant holds Source SHARE first.
   await tx
     .select({ id: Posts.id })
     .from(Posts)

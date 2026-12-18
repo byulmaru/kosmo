@@ -76,8 +76,6 @@ export const handleInboundBlock = async (
   }
   const actorUri = new URL(actorHref);
 
-  // The inbox recipient is the authority for the local Target. Validate it
-  // before any remote actor lookup or domain mutation.
   const localRecipient = await resolveInboundLocalRecipient(context, objectUri);
   if (!localRecipient) {
     observeRejectedBlock({
@@ -159,10 +157,6 @@ type InboundUndoBlockInput = {
   readonly remoteActorProfileId: string;
 };
 
-/**
- * Handles only Block originals. Returning false leaves Follow, Like and
- * EmojiReact Undo processing to the existing handler.
- */
 export const handleInboundUndoBlock = async ({
   context,
   actorUri,
@@ -170,9 +164,6 @@ export const handleInboundUndoBlock = async ({
   embedded,
   remoteActorProfileId,
 }: InboundUndoBlockInput): Promise<boolean> => {
-  // Only an embedded ActivityPub Block carries enough type evidence for this
-  // handler. URI-only and non-Block Undo objects remain available to the
-  // existing Follow/Like/EmojiReact handlers.
   if (!(embedded instanceof Block)) {
     return false;
   }

@@ -255,10 +255,6 @@ export async function profileFollowPairWorkflow(input: ProfileFollowPair): Promi
 
         try {
           if (lifecycleState === 'INITIAL' && parsedCommand.kind === 'FOLLOW') {
-            // A run can be lazily bootstrapped for a request created before this
-            // Workflow existed. Capture that request in Workflow history before
-            // the mutating Activity so a commit-then-retry can reconstruct its
-            // Notification cleanup after an OPEN-policy promotion.
             pendingRequestId = await loadPendingFollowRequestIdActivity({ pair });
           }
 
@@ -362,8 +358,6 @@ export async function profileFollowPairWorkflow(input: ProfileFollowPair): Promi
           );
           return { ok: true as const, result: execution.result };
         } catch (error) {
-          // Only the Activity phase is inside this catch. Parse, state and
-          // expected domain conflicts above remain ordinary Update failures.
           transitionFailure = errorMessage(error);
           throw error;
         }

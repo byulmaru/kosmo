@@ -6,23 +6,20 @@ import { fileURLToPath } from 'node:url';
 const REPOSITORY_ROOT = process.env.MD_LINKS_ROOT
   ? path.resolve(process.env.MD_LINKS_ROOT)
   : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-// pnpm lint:docs (scripts/check-docs.mjs) already checks these paths with anchors.
+
 const EXCLUDED_PREFIXES = ['docs/', 'memory/', 'AGENTS.md', 'CLAUDE.md'];
 const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})/;
 const FENCE_CLOSE = /^ {0,3}(`{3,}|~{3,})[ \t]*$/;
-// Matches [text](target), ![alt](target) and [text](target "title").
+
 const INLINE_LINK = /\]\(\s*<?([^)\s>]*)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g;
 const EXTERNAL_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 
-// Returns [{ line, target }] for inline links outside fenced code blocks. Inline code spans are
-// removed first so that `[x](y)` written as code is not treated as a link.
 export function extractMarkdownLinks(markdown) {
   const links = [];
   let openFence = null;
   const lines = markdown.split(/\r?\n/);
   lines.forEach((text, index) => {
     if (openFence) {
-      // A closing fence uses the same character, is at least as long, and has no info string.
       const closing = FENCE_CLOSE.exec(text);
       if (closing && closing[1][0] === openFence.marker && closing[1].length >= openFence.length) {
         openFence = null;
@@ -42,7 +39,6 @@ export function extractMarkdownLinks(markdown) {
   return links;
 }
 
-// Returns the repository-relative path a link points to, or null when it is not a local file link.
 export function localLinkPath(target) {
   if (
     !target ||
@@ -74,8 +70,6 @@ export function isExcludedDocument(documentPath) {
   return EXCLUDED_PREFIXES.some((prefix) => documentPath.startsWith(prefix));
 }
 
-// documents: [{ path, markdown }] with repository-relative POSIX paths.
-// exists(repositoryPath) decides whether a resolved file or directory exists.
 export function findBrokenLinks(documents, exists) {
   const broken = [];
   for (const { path: documentPath, markdown } of documents) {

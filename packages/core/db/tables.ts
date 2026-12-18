@@ -758,10 +758,7 @@ export const Sessions = pgTable(
       .notNull()
       .references(() => Accounts.id),
     applicationId: uuid('application_id').references(() => Applications.id),
-    /**
-     * @deprecated Selected Profile is client-owned via request extension and client storage; compatibility-only field.
-     * Keep existing fallback and legacy writes until a separate migration; do not add readers or writers.
-     */
+
     activeProfileId: uuid('active_profile_id').references(() => Profiles.id),
     oidcSessionKey: text('oidc_session_key'),
     token: text('token').unique().notNull(),
@@ -795,7 +792,6 @@ export const PushInstallations = pgTable(
     updatedAt: updatedAt(),
   },
   (table) => [
-    // Escape backslashes before PostgreSQL's text-to-bytea cast so opaque strings stay distinct.
     uniqueIndex('push_installation_token_hash_unique').using(
       'btree',
       sql`sha256(replace(${table.token}, chr(92), chr(92) || chr(92))::bytea)`,

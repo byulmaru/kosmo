@@ -18,7 +18,7 @@ import type { RemotePostLookupInput } from '@kosmo/core/temporal/workflows';
 import type * as activities from '../activities';
 
 const { lookupRemotePostActivity } = proxyActivities<typeof activities>(workflowActivityOptions);
-// Temporal Core reports oversized Activity results as retryable failures by default.
+
 const { prepareRemotePostActivity } = proxyActivities<typeof activities>({
   ...workflowActivityOptions,
   retry: {
@@ -69,7 +69,6 @@ export async function remotePostLookupWorkflow(input: RemotePostLookupInput) {
     return prepared.result;
   }
 
-  // The prepared Activity result payload bounds this smaller native child input.
   const created = patched('remote-post-create-shared-child-v1')
     ? await runChildWorkflow(postCreateWorkflow, {
         args: [{ input: prepared.input, requestId: prepared.requestId }],

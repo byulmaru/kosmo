@@ -8,7 +8,6 @@ const ReplyNotificationPostFragment = graphql`
   }
 `;
 
-/** Recipient-relative Reply presentation, composed inside NotificationListItemView. */
 export function ReplyNotificationPost({
   onActivate,
   post: postKey,

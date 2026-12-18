@@ -220,7 +220,6 @@ export function FullReactionPicker({
           showsVerticalScrollIndicator={mobile || compactWeb}
           testID="full-reaction-picker-scroll"
           updateCellsBatchingPeriod={16}
-          // Web keeps a wide window for Tab traversal; Native mounts nearby rows.
           windowSize={Platform.OS === 'web' ? 100 : 5}
         />
       )}
@@ -277,7 +276,6 @@ function SearchField({ onChange, value }: { onChange: (value: string) => void; v
       placeholder="반응 검색"
       role={Platform.OS === 'web' ? 'searchbox' : undefined}
       value={value}
-      // Keep focused Web inputs at 16px to avoid iPhone browser auto-zoom.
       variant={Platform.OS === 'web' ? 'copyL' : 'copyM'}
     />
   );
@@ -377,7 +375,6 @@ function ReactionGridRow({
             border={selected ? 'selected' : undefined}
             disabled={pending}
             disabledAppearance="none"
-            // 보이는 칸이 눌림 영역보다 2px씩 작아서 터치 영역을 같은 만큼 되돌린다.
             hitSlop={mobile ? 2 : undefined}
             key={mobile ? undefined : option.id}
             onPress={() => onSelect(option)}

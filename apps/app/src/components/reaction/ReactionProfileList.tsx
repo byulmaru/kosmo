@@ -56,7 +56,7 @@ export function ReactionProfileList({
       : loading
         ? `${reactionType} ${copy.loadingTitle}`
         : '';
-  // Update text after the live region mounts, including when a new Type resolves from cache.
+
   useEffect(() => {
     setAnnouncement(status);
     if (Platform.OS === 'ios' && status) {

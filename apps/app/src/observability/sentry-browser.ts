@@ -32,7 +32,7 @@ if (enabled) {
     initialScope: { tags: { runtime: 'web' } },
     integrations: (integrations) => [
       ...integrations.filter((integration) => integration.name !== 'BrowserSession'),
-      // Spans record full URLs, so third-party requests such as signed uploads get none.
+
       Sentry.browserTracingIntegration({
         shouldCreateSpanForRequest: (url) => ownOrigins.some((origin) => origin.test(url)),
       }),
@@ -44,7 +44,6 @@ if (enabled) {
   });
 }
 
-// Browser tracing follows the History API, so Web has no navigation container to register.
 export const registerNavigationContainer: (navigationContainerRef: unknown) => void = () => {};
 
 export const captureReactError = (cause: unknown, info: ErrorInfo): void => {
@@ -82,9 +81,7 @@ export const captureHandledError = (
         mechanism: { handled: true, type: 'auto.function.handled_error' },
       });
     });
-  } catch {
-    // Sentry reporting is best-effort and must not affect the product flow.
-  }
+  } catch {}
 };
 
 export const captureHandledMessage = (message: string, context?: HandledErrorContext): void => {
@@ -100,9 +97,7 @@ export const captureHandledMessage = (message: string, context?: HandledErrorCon
 
       Sentry.captureMessage(message, 'warning');
     });
-  } catch {
-    // Sentry reporting is best-effort and must not affect the product flow.
-  }
+  } catch {}
 };
 
 export const captureFeedback = (

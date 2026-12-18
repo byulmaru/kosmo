@@ -8,17 +8,16 @@ type FieldToggle = () => void;
 
 export type FieldContextValue = {
   description?: string;
-  // 웹 컨트롤의 aria-describedby 값이다. 있는 도움말과 오류 id만 공백으로 잇는다.
+
   describedBy?: string;
   disabled: boolean;
-  // 네이티브 accessibilityHint 값이다. 도움말에 오류가 있으면 이어 붙인다.
+
   hint?: string;
   invalid: boolean;
   label: string;
   registerToggle: (toggle: FieldToggle | null) => void;
 };
 
-// 컨트롤이 라벨과 도움말을 알고 라벨 누르기를 자기 토글에 연결하도록 Field와 Switch가 함께 쓴다.
 export const FieldContext = createContext<FieldContextValue | null>(null);
 
 export type FieldProps = {
@@ -28,7 +27,7 @@ export type FieldProps = {
   disabled?: boolean;
   error?: string;
   label: string;
-  // body는 체크 문장처럼 본문 크기 글을 컨트롤 옆에 둘 때 쓴다. label은 입력 컨트롤의 이름표 모양이다.
+
   labelVariant?: 'label' | 'body';
 };
 
@@ -58,7 +57,6 @@ export function Field({
     [description, describedBy, disabled, hint, invalid, label, registerToggle],
   );
 
-  // 라벨은 컨트롤의 접근 이름으로도 읽히므로 보조기술에는 따로 노출하지 않는다.
   const labelNode = (
     <Pressable
       accessible={false}

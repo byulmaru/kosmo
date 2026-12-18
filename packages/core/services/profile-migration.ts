@@ -47,8 +47,6 @@ export const prepareProfileMigration = async (input: PrepareProfileMigrationInpu
       return;
     }
 
-    // A concurrent request won either unique key. Re-read the exact pair once
-    // to preserve same-pair idempotency while rejecting the other pair.
     const concurrent = await tx
       .select()
       .from(ProfileMigrations)

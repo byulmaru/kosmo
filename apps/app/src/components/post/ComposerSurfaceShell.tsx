@@ -321,7 +321,6 @@ function ComposerSurfaceContents({
       testID={dialogTestID}
       tone="elevated"
     >
-      {/* 메뉴 포털이 다이얼로그 포커스 범위 안에 있어야 Escape가 메뉴만 닫는다. */}
       <OverlayPortalProvider hostRef={dialogRef}>
         <View style={styles.contentFrame}>
           <View
@@ -474,7 +473,7 @@ const styles = StyleSheet.create({
   main: { flex: 1, minHeight: 0, width: '100%' },
   mainBlocked: { pointerEvents: 'none' },
   composerFrame: { flex: 1, minHeight: 0 },
-  // 아래 구분선 1px이 따로 붙어 전체 높이가 56이 되도록 그만큼 뺀다.
+
   header: {
     alignItems: 'center',
     flexDirection: 'row',

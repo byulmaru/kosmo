@@ -330,7 +330,6 @@ export function PostComposerMediaControls({
       addClipboardMediaFilesRef.current(files);
     };
 
-    // Browser drag events are outside React Native's View event props, so bind them to its Web DOM node.
     editor?.addEventListener('paste', onPaste);
     dropTarget?.addEventListener('dragover', onDragOver);
     dropTarget?.addEventListener('drop', onDrop);
@@ -415,7 +414,6 @@ export function PostComposerMediaControls({
   };
 
   const moveMedia = (key: string, toIndex: number) => {
-    // 끌기 드롭 애니메이션은 놓은 시점의 콜백을 잡고 있어서 제출이 시작된 뒤에도 호출될 수 있다.
     if (disabledRef.current) {
       return;
     }
@@ -512,7 +510,6 @@ export function PostComposerMediaControls({
   }, []);
 
   if (render) {
-    // 저장 중에는 제출한 값과 Composer 값이 어긋나지 않도록 미디어 값 변경을 막는다.
     return render({
       items: media,
       onAltTextChange: (key, altText) => {

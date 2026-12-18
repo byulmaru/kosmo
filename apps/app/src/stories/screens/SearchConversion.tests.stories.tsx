@@ -61,7 +61,6 @@ const followResponse = (request = false) => ({
   },
 });
 
-// Expo's Slot boundary is replaced; the production leaf frame owns the query and chrome consumed below.
 function ProfileContent() {
   return (
     <ProfileRouteFrame handle="conversion" kind="profile">

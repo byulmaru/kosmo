@@ -6,10 +6,6 @@ process.env.TEMPORAL_NAMESPACE ??= 'test';
 
 export {};
 
-// Node executes --import preloads in both the test runner and test children.
-// The runner owns no tests and must not acquire Temporal runtime resources.
-// SDK Workflow threads inherit execArgv and NODE_TEST_CONTEXT, but do not own
-// a Node test suite or its teardown hooks.
 if (isMainThread && process.env.NODE_TEST_CONTEXT) {
   const { startTestTemporalRuntime, stopTestTemporalRuntime } = await import('./test-runtime');
   if (process.env.KOSMO_TEST_TEMPORAL_RUNTIME !== '0') {
@@ -23,9 +19,6 @@ if (isMainThread && process.env.NODE_TEST_CONTEXT) {
 
   const nativeWorkflowStart = temporalClient.workflow.start.bind(temporalClient.workflow);
 
-  // Legacy effects-only services still use this test seam. Profile migration
-  // Move starts deliberately reach the real Temporal client and are handled by
-  // the production Worker started by test-runtime.ts.
   temporalClient.workflow.start = async <T extends Workflow>(
     workflowTypeOrFunc: string | T,
     options: WorkflowStartOptions<T>,

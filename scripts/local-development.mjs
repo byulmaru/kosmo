@@ -282,9 +282,7 @@ export async function waitForTemporal({
       if (response.ok) {
         return;
       }
-    } catch {
-      // The local server may still be starting.
-    }
+    } catch {}
     await setTimeout(Math.min(retryDelayMilliseconds, Math.max(0, deadline - Date.now())));
   }
   throw new Error(`Local Temporal did not become ready at ${temporalHealthUrl}.`);

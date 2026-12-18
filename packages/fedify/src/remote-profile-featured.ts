@@ -26,7 +26,6 @@ export type CollectRemoteFeaturedItemUrisOptions = {
   featuredUri: URL | string;
 };
 
-/** Collects ordered Featured item URIs without fetching the item documents. */
 export const collectRemoteFeaturedItemUris = async ({
   documentLoader,
   featuredUri,

@@ -94,7 +94,7 @@ test(
               const execute = temporalClient.workflow.executeUpdateWithStart.bind(
                 temporalClient.workflow,
               );
-              // Observe transport dispatch without replacing Temporal admission or its retained result.
+
               const transport = t.mock.method(
                 temporalClient.workflow,
                 'executeUpdateWithStart',
@@ -121,7 +121,7 @@ test(
                     return result;
                   },
                   deletePostTransitionActivity: production.deletePostTransitionActivity,
-                  // Only external effects are stubbed; keep the run open for result recovery.
+
                   deletePostRelatedNotificationsActivity: async () => effects.promise,
                   sendLocalPostDeleteActivity: async () => {},
                   sendLocalPostQuoteRevocationsActivity: async () => {},
@@ -136,7 +136,7 @@ test(
                     const unauthorized = unauthorizedFirst ? invoke(other.id) : undefined;
                     const authorized = invoke(author.id);
                     const denied = unauthorized ?? invoke(other.id);
-                    // Before the fix both calls enter Temporal; after it the other Profile is rejected at entry.
+
                     void denied.then(secondReached.resolve, secondReached.resolve);
                     const results = Promise.allSettled([authorized, denied]);
                     await Promise.all([verified.promise, secondReached.promise]);
@@ -160,7 +160,7 @@ test(
                       ).state,
                       PostState.DELETED,
                     );
-                    // A retry while the success is retained still checks the new caller's permission.
+
                     await assert.rejects(invoke(other.id), PermissionDeniedError);
                     assert.equal((await invoke(author.id)).postId, post.id);
                     effects.resolve();

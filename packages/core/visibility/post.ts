@@ -52,12 +52,6 @@ const viewerCurrentMentionWhere = ({
     AND ${PostMentions.profileId} = ${viewerProfileId}
 )`;
 
-/**
- * Checks DIRECT access from the current Mention state for a cached Home row.
- *
- * Cache reads run before the DB visibility path, so this re-checks the viewer
- * on each read instead of trusting a Redis entry written while access existed.
- */
 export const directPostViewerAccessWhere = ({
   post,
   viewerProfileId,
@@ -133,12 +127,6 @@ type VisiblePost = {
   readonly visibility: SQLWrapper;
 };
 
-/**
- * Applies the canonical post visibility condition for a profile viewer.
- *
- * The helper lives in core so API reads and background cleanup can share the
- * same post state/visibility semantics without importing API resolver code.
- */
 export const visiblePostWhere = ({
   post,
   profileVisible,

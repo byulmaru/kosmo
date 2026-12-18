@@ -67,7 +67,6 @@ const ProfileLayoutQuery = graphql`
   }
 `;
 
-// Each profile leaf owns its own frame so a navigator that stays mounted never suspends or remounts with the query.
 export function ProfileRouteFrame({
   children,
   handle,
@@ -77,7 +76,6 @@ export function ProfileRouteFrame({
   handle: string;
   kind: ProfileRouteKind;
 }) {
-  // Use this leaf's route, not the global pathname, so a stacked profile keeps its own scroll key.
   const scrollKey = useCurrentRouteInfo()?.pathname ?? '';
   const { width } = useWindowDimensions();
   const { status } = useSession();

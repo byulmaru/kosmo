@@ -10,7 +10,6 @@ import type {
   ProfileLifecycleTransitionResult,
 } from '@kosmo/core/temporal/profile-lifecycle';
 
-/** Post-commit federation plan. Delivery executes it as committed and does not re-judge the Profile state. */
 export type ProfileLifecycleEffect =
   | { readonly kind: 'DELETE_ACTOR' }
   | { readonly kind: 'SUSPENSION_UPDATE'; readonly suspended: boolean };
@@ -39,11 +38,6 @@ const isLocalProfile = async (tx: Transaction, profileId: string): Promise<boole
     .then(first)
     .then((row) => row?.kind === InstanceKind.LOCAL);
 
-/**
- * A conditional UPDATE that matched no row. When the Profile already sits in the
- * target state, a retry after a lost Activity completion or a duplicate request
- * still plans the announcement for that state; the announcement is idempotent remotely.
- */
 const conflictExecution = async (
   tx: Transaction,
   profileId: string,
@@ -69,9 +63,6 @@ const conflictExecution = async (
 };
 
 const executeDelete = async (profileId: string): Promise<ProfileLifecycleExecution> => {
-  // A retry after a lost Activity completion finds the Profile already disabled. The Delete
-  // announcement is idempotent, so plan it from the target state rather than this attempt's transition.
-  // Read locality first so a failed read cannot happen after the commit.
   const isLocal = await db.transaction((tx) => isLocalProfile(tx, profileId));
 
   let transitioned: boolean;
@@ -131,7 +122,6 @@ const executeRestore = (profileId: string): Promise<ProfileLifecycleExecution> =
     };
   });
 
-/** Re-announces the current state for Profiles whose change predates lifecycle federation. No write. */
 const executeSync = (profileId: string): Promise<ProfileLifecycleExecution> =>
   db.transaction(async (tx) => {
     const row = await tx
@@ -165,10 +155,6 @@ const executeSync = (profileId: string): Promise<ProfileLifecycleExecution> =>
     return { result: { kind: 'UNCHANGED' }, effect: localEffect(isLocal, effect) };
   });
 
-/**
- * Owns the Profile lifecycle transition. Each attempt evaluates the current
- * state and returns the committed result with the effect plan it implies.
- */
 export const transitionProfileLifecycleActivity = async ({
   profileId,
   command,

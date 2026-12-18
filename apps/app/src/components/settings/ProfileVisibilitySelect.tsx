@@ -45,7 +45,6 @@ export function ProfileVisibilitySelect({
         nativeID={sheetId}
         dismissDisabled={!open}
         onClose={() => setOpen(false)}
-        // 웹 Overlay가 포커스를 직접 옮기고 복원하므로 네이티브에서만 수동으로 보낸다.
         onShow={() => {
           if (Platform.OS !== 'web' && summaryRef.current) {
             AccessibilityInfo.sendAccessibilityEvent(summaryRef.current, 'focus');

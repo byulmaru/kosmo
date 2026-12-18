@@ -128,7 +128,7 @@ test(
       namespace: environment.namespace,
       taskQueue: `old-961-${randomUUID()}`,
       workflowsPath: new URL('./test-fixtures/legacy-quote-writer.ts', import.meta.url).pathname,
-      // Match #961's unconfigured SDK shutdown grace. Do not simulate owner drain here.
+
       activities: {
         writeLegacyQuote: async (input: Parameters<typeof applyLegacyConsent>[0]) => {
           await db.transaction(async (tx) => {

@@ -46,7 +46,6 @@ const closeServer = (server: net.Server): Promise<void> =>
     server.close((error) => (error ? reject(error) : resolve()));
   });
 
-// Keeps every socket a test opens so it can be destroyed before its server closes.
 const connectTo = async (port: number, sockets: net.Socket[]): Promise<void> => {
   const socket = net.connect(port, '127.0.0.1');
   sockets.push(socket);

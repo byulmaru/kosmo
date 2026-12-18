@@ -33,7 +33,6 @@ let muteHeadingFocusCalls = 0;
 let blockedHeadingFocusCalls = 0;
 const openNavigationDrawer = mock.fn();
 
-// Route tests cover screen behavior; the actor boundary is covered by ActorRouteBoundary.test.ts.
 mock.module('@/relay/ActorRouteBoundary', {
   exports: {
     withActorRoute: (Component: unknown) => Component,

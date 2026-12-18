@@ -13,7 +13,7 @@ import uiContract from './scripts/eslint-ui-contract.mjs';
 import workflowEffects from './scripts/eslint-workflow-effects.mjs';
 
 const directive =
-  /^\s*(?:eslint[\s-]|@ts-(?:expect-error|ignore|nocheck|check)\b|svelte-ignore\s|prettier-ignore\b)/;
+  /^\s*(?:eslint[\s-]|@ts-(?:expect-error|ignore|nocheck|check)\b|svelte-ignore\s|prettier-ignore\b|nosemgrep\b)/;
 
 const appSourceFiles = ['apps/app/src/**/*.{js,jsx,ts,tsx}'];
 const appTestFiles = ['apps/app/src/**/*.{test,stories}.{js,jsx,ts,tsx}'];
@@ -35,7 +35,6 @@ const mappedTestId = [
   `${mapCallback} > BlockStatement.body > ReturnStatement.body > ${testIdRead}`,
 ].join(', ');
 
-// Existing canonical SVG geometry/asset owners keep file-level value-import access; this does not approve new geometry.
 const svgOwnerFiles = [
   'apps/app/src/components/ui/StateView.tsx',
   'apps/app/src/components/ui/BottomTabBarIcon.tsx',
@@ -72,10 +71,6 @@ const iconContractRules = {
   'no-restricted-syntax': ['error', intrinsicSvgSyntax],
 };
 
-// Repo memory rules enforced as lint errors. Flat config replaces a rule key per file set, so
-// no-restricted-syntax/no-restricted-imports below either use disjoint file sets or repeat the
-// selectors that already apply to those files. Import bans use the typescript-eslint variant,
-// and property bans use no-restricted-properties, so they never replace the icon/workflow entries.
 const repoTestOrFixtureFiles = [
   '**/*.{test,spec,e2e,stories}.{js,jsx,ts,tsx,mjs}',
   '**/stories/**',
@@ -133,7 +128,6 @@ const repoSourceFiles = [
 ];
 const repoNonTestIgnores = [...repoTestOrFixtureFiles];
 
-// scripts/update-ui-primitives-baseline.mjs가 같은 파일 집합으로 건수를 센다.
 export const primitivesOnlyFiles = ['apps/app/src/**/*.tsx'];
 export const primitivesOnlyIgnores = [
   ...repoTestOrFixtureFiles,
@@ -143,8 +137,6 @@ export const primitivesOnlyIgnores = [
 ];
 
 const repoRules = [
-  // documented-contracts applies the drizzle relations rule to every file. The core block repeats
-  // it because a later no-restricted-imports option replaces the earlier one instead of merging.
   {
     files: ['packages/core/**'],
     rules: {
@@ -157,7 +149,7 @@ const repoRules = [
       ],
     },
   },
-  // GraphQL schema rules (non-test, apps/api/src/graphql)
+
   {
     files: ['apps/api/src/graphql/**/*.{ts,tsx}'],
     ignores: [...repoNonTestIgnores, 'apps/api/src/graphql/enums.ts'],
@@ -179,7 +171,7 @@ const repoRules = [
       'no-restricted-syntax': ['error', intrinsicSvgSyntax],
     },
   },
-  // no-restricted-properties: db.query (non-test) and flush calls (all files)
+
   {
     files: repoSourceFiles,
     ignores: repoTestOrFixtureFiles,
@@ -346,12 +338,19 @@ const config = ts.config(
       local: {
         rules: {
           'no-new-comments': {
+            meta: { fixable: 'code' },
             create: (context) => ({
               Program() {
                 for (const comment of context.sourceCode.getAllComments()) {
                   if (comment.type !== 'Shebang' && !directive.test(comment.value)) {
                     context.report({
                       loc: comment.loc,
+                      fix: (fixer) => {
+                        const node = context.sourceCode.getNodeByRangeIndex(comment.range[0]);
+                        return fixer.remove(
+                          node?.type === 'JSXEmptyExpression' ? node.parent : comment,
+                        );
+                      },
                       message: 'No new comments. Put the reason in the PR body.',
                     });
                   }
@@ -363,6 +362,9 @@ const config = ts.config(
       },
     },
     rules: { 'local/no-new-comments': 'error' },
+  },
+  {
+    rules: { 'no-empty': ['error', { allowEmptyCatch: true }] },
   },
   {
     ignores: [

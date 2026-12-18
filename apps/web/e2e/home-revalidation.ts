@@ -2,8 +2,6 @@ import { expect } from './fixtures';
 import { isGraphQLOperation } from './graphql';
 import type { Page, Route } from '@playwright/test';
 
-// Home queues an automatic HomePageQuery whenever HomeTimelineSubscription connects, so tests that
-// gate or count Home refreshes must let that background read finish before they start measuring.
 export async function installHomeRevalidationReadiness(page: Page) {
   let subscriptionReady = false;
   let homeQueriesInFlight = 0;

@@ -345,9 +345,7 @@ export const touchHomeTimeline = async ({
 
   try {
     await runRedisCommand((client) => client.expire(feedKey(profileId), keyLifetimeSeconds));
-  } catch {
-    // Redis is disposable; a touch must not fail a Home query.
-  }
+  } catch {}
 };
 
 const listHomeTimelineCandidatePage = async ({

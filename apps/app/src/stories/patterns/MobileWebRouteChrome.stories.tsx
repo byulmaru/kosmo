@@ -54,8 +54,6 @@ export const ScrollToTopContract: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
-    // 뷰포트 변경이 resize 이벤트로 늦게 전달되면 이전 스토리의 너비로 먼저 그려지고, 모바일 크롬이 붙는 순간
-    // 헤더가 다시 마운트된다. 그 전에 잡은 눌림 영역은 DOM에서 떨어져 클릭이 닿지 않으므로 전환이 끝난 뒤에 찾는다.
     await waitFor(() =>
       expect(hasStickyAncestor(canvas.getByRole('heading', { name: '홈' }))).toBe(true),
     );

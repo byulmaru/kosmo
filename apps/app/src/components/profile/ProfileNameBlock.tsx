@@ -40,7 +40,6 @@ export function ProfileNameBlock({
     <>
       <Text
         numberOfLines={hero ? undefined : 1}
-        // 제목 역할을 끈 hero는 headingM이 기본으로 붙이는 header 역할을 덮어야 한다.
         role={hero && !heading ? 'presentation' : undefined}
         style={inline && styles.inlineName}
         variant={displayNameVariant}

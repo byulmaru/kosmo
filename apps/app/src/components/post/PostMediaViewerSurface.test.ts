@@ -302,12 +302,10 @@ function getIOSBlankAreaTapGesture(
 }
 
 before(async () => {
-  // Load the generic module before the Node adapter replaces its Metro-resolved module ID.
   defaultZoomableImageModule = (await import('./ZoomableImage')) as ZoomableImageModule;
   iosZoomableImageModule = (await import('./ZoomableImage.ios')) as ZoomableImageModule;
   androidZoomableImageModule = (await import('./ZoomableImage.android')) as ZoomableImageModule;
 
-  // Node does not resolve Metro's platform suffixes; route this Surface test through the actual modules.
   mock.module(require.resolve('./ZoomableImage.tsx'), {
     exports: {
       ZoomableImage: (props: ZoomableImageProps) => {
@@ -1967,7 +1965,6 @@ function rendered(type: string): ReactTestInstance[] {
   return renderer?.root.findAll((node) => node.type === type) ?? [];
 }
 
-// VisuallyHidden은 ui/Text 조합을 거치므로 문자열이 한 단계 아래에 있다.
 function textOf(node: ReactTestInstance): string {
   return node.children.map((child) => (typeof child === 'string' ? child : textOf(child))).join('');
 }

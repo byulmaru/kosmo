@@ -20,7 +20,6 @@ import type { Preview } from '@storybook/react-vite';
 import type { PropsWithChildren } from 'react';
 import type { Locale } from '@/i18n';
 
-// Storybook does not load the BFF channel script.
 Object.assign(globalThis, { __KOSMO_CHANNEL__: 'dev' });
 
 sb.mock(import('../src/analytics/client.web.ts'), { spy: true });
@@ -28,7 +27,6 @@ sb.mock(import('../src/auth/webLogin.ts'), { spy: true });
 sb.mock(import('../src/buildVersion.ts'), { spy: true });
 sb.mock(import('../src/observability/sentry.web.ts'), { spy: true });
 
-// 전역 instance를 바꾸면 마운트된 story가 렌더 중에 갱신되므로 locale별 instance를 Provider로 주입한다.
 const i18nByLocale = new Map<Locale, ReturnType<typeof createI18n>>();
 const getI18n = (locale: Locale) => {
   let instance = i18nByLocale.get(locale);
@@ -48,7 +46,6 @@ const preview: Preview = {
       </FeatureFlagsContext.Provider>
     ),
     (Story, context) => {
-      // The story metadata is fixed, so opting in preserves hook order across renders.
       const updateArgs = context.parameters.storyArgsUpdater === true ? useArgs()[1] : null;
       const router = context.parameters.router ?? {};
       const relay = context.parameters.relay ?? {};
@@ -149,8 +146,6 @@ const preview: Preview = {
   },
   parameters: {
     a11y: {
-      // Preserve the existing Svelte/Figma #777 secondary-text token in this migration.
-      // Its contrast debt is separate from the semantic accessibility parity checked here.
       config: { rules: [{ enabled: false, id: 'color-contrast' }] },
       test: 'error',
     },

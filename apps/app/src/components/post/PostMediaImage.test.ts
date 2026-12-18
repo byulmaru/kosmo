@@ -272,7 +272,7 @@ describe('PostMediaImage', () => {
     assert.equal(image('landscape').props.accessibilityState.busy, false);
 
     await act(async () => image('landscape').props.onError());
-    // Button이 button role을 정한다.
+
     assert.equal(pressable('가로 이미지 다시 시도').type, 'Button');
   });
 

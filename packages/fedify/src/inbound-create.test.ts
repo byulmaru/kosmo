@@ -159,7 +159,6 @@ const mockRemoteProfileRefresh = (execute: (actorUri: string) => Promise<string>
       }
 
       if (workflow === remotePostEditWorkflow.workflow) {
-        // Edit Workflows run in the real Temporal worker, not through the profile refresh seam.
         return nativeWorkflowExecute(workflow as never, options as never);
       }
 

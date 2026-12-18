@@ -47,9 +47,7 @@ export function trackAnalytics<Name extends AnalyticsEventName>(
       eventName,
       properties as Parameters<PostHogClient['capture']>[1],
     );
-  } catch {
-    // Analytics is best-effort and must not affect the product flow.
-  }
+  } catch {}
 }
 
 export function trackAnalyticsScreen(screenName: string): void {
@@ -60,9 +58,7 @@ export function trackAnalyticsScreen(screenName: string): void {
     }
 
     void analyticsClient.screen(screenName).catch(() => undefined);
-  } catch {
-    // Analytics is best-effort and must not affect the product flow.
-  }
+  } catch {}
 }
 
 export function identifyAnalytics(accountId: string, availableProfileCount?: number): void {
@@ -77,9 +73,7 @@ export function identifyAnalytics(accountId: string, availableProfileCount?: num
         ? undefined
         : { available_profile_count: availableProfileCount },
     );
-  } catch {
-    // Analytics is best-effort and must not affect the product flow.
-  }
+  } catch {}
 }
 
 export function setAnalyticsSelectedProfile(
@@ -93,7 +87,5 @@ export function setAnalyticsSelectedProfile(
 export function clearAnalytics(): void {
   try {
     initializeAnalytics()?.reset();
-  } catch {
-    // Analytics is best-effort and must not affect the product flow.
-  }
+  } catch {}
 }

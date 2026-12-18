@@ -32,7 +32,6 @@ const isInternalProfileNotificationHref = (href: string, normalizedHref: string)
   (href === '/follow-requests' || /^\/@[^/]+(?:\/[^/]+)?$/.test(href)) &&
   !/[\\?#%]/.test(href);
 
-/** Keeps the existing Profile envelope and identifies Account-only destinations by account ID. */
 export function parseNativePushTapTarget(value: unknown): NativePushTapTarget | null {
   if (!isRecord(value)) {
     return null;

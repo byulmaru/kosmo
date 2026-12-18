@@ -197,7 +197,7 @@ function expectResponsiveSurface(
   expect(Math.round(header.width)).toBe(expectedWidth);
   expect(Math.round(header.height)).toBe(expectedHeaderHeight);
   expect(Math.round(header.width / header.height)).toBe(3);
-  // 헤더 아래 선은 테두리 대신 Separator가 사진 영역 맨 아래에 겹쳐 그린다.
+
   expect(headerPreview.parentElement!.lastElementChild).toHaveStyle({
     backgroundColor: colors.light.borderDefault,
     height: '1px',
@@ -210,7 +210,7 @@ function expectResponsiveSurface(
   expect(getComputedStyle(title).fontWeight).toBe('700');
   expect(title).toHaveStyle({ color: colors.light.foregroundPrimary });
   expect(navigationHeaderElement).toHaveStyle({ backgroundColor: colors.light.backgroundCanvas });
-  // 헤더 아래 선은 테두리 대신 Separator가 박스 맨 아래에 겹쳐 그린다.
+
   expect(navigationHeaderElement.lastElementChild).toHaveStyle({
     backgroundColor: colors.light.borderSubtle,
     height: '1px',

@@ -1,5 +1,3 @@
-// Frozen actual #961 2d2d231154f17531ca23a3c912b4e14b6d756f8f consent writer.
-// Only db/enums imports are redirected to the current workspace for rollout tests.
 import {
   ActivityPubActors,
   ActivityPubPosts,
@@ -36,9 +34,9 @@ type QuoteConsentIdentity = {
 
 type QuoteConsentExpectation = QuoteConsentIdentity & {
   readonly expectedRepostSourceId: string | null;
-  /** Capture with expectedApprovalUri before asynchronous protocol proof verification. */
+
   readonly expectedStatus: PostQuoteConsentStatusType | null;
-  /** Reuse the pre-verification value with expectedStatus in the write CAS. */
+
   readonly expectedApprovalUri: string | null;
 };
 
@@ -46,7 +44,7 @@ type QuoteConsentResolveOperation =
   | {
       readonly operation: 'RESOLVE';
       readonly result: 'PENDING';
-      /** Remote-issued Authorization reference, including an unverified candidate. */
+
       readonly approvalUri: string | null;
       readonly quoteAuthorActorUri: string;
     }
@@ -57,12 +55,7 @@ type QuoteConsentResolveOperation =
       readonly proof:
         | {
             readonly kind: 'AUTHORIZATION';
-            /**
-             * Pass only after freshly verifying the issuer's Authorization object from
-             * the current Quote Note or correlated Accept: interactingObject,
-             * interactionTarget, and attributedTo must match the Quote, Source, and
-             * Source author. Never reuse proof cached from before revocation.
-             */
+
             readonly approvalUri: string;
             readonly issuerActorUri: string;
           }
@@ -83,12 +76,6 @@ type QuoteConsentOperation =
       readonly issuerActorUri: string;
     };
 
-/**
- * Capture the expected status and Authorization reference before asynchronous proof
- * verification, then pass that same snapshot to this compare-and-swap. An Authorization
- * URI is opaque and does not identify a grant generation: when an issuer reuses a URI,
- * current grant verification or reconciliation must come from the caller's protocol path.
- */
 export type ApplyPostQuoteConsentInput = QuoteConsentExpectation & QuoteConsentOperation;
 
 type PostIdentity = {
@@ -244,7 +231,7 @@ const getNextConsent = (
       if (input.result === PostQuoteConsentStatus.PENDING) {
         return {
           status: input.result,
-          // Local Source authorizations are derived from the Quote Post ID by their caller.
+
           approvalUri: source.instanceKind === InstanceKind.LOCAL ? null : input.approvalUri,
         };
       }
@@ -311,11 +298,6 @@ const localAuthorizationUri = (source: PostIdentity, quotePostId: string) =>
     ? new URL(`/ap/quote-authorization/${quotePostId}`, source.canonicalOrigin).href
     : null;
 
-/**
- * Applies a Quote decision, signed Note resolution, or Authorization revocation.
- * The caller supplies identities verified from the protocol event; the write
- * checks those identities and the expected Post state again in its SQL CAS.
- */
 export const applyPostQuoteConsent = async (
   input: ApplyPostQuoteConsentInput,
   handle?: DatabaseHandle,
@@ -436,7 +418,6 @@ export const applyPostQuoteConsent = async (
   });
 };
 
-/** Revokes consent attached to a Source as part of that Source's deletion transaction. */
 export const revokePostQuoteConsentsForSource = async (tx: Transaction, sourcePostId: string) =>
   tx
     .update(Posts)

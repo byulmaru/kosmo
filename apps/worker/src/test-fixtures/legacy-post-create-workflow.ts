@@ -35,8 +35,6 @@ const {
   sendLocalPostQuoteRequestActivity,
 } = proxyActivities<typeof activities>(workflowActivityOptions);
 
-// This is the pre-PROD-792 Post Create command sequence. Keep it isolated from
-// production exports so it can only be used to generate replay fixtures.
 export async function postCreateWorkflow(input: PostCreateInput): Promise<void> {
   const parsed = inputSchema.safeParse(input);
   if (!parsed.success) {

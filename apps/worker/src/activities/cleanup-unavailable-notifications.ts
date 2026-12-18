@@ -8,11 +8,6 @@ import { and, asc, inArray, not } from 'drizzle-orm';
 
 const NOTIFICATION_CLEANUP_BATCH_SIZE = 100;
 
-/**
- * Deletes one bounded batch of Notifications whose source or related object
- * is no longer available. Recipient-only inactivity is intentionally excluded
- * from the shared predicate so those rows can be recovered later.
- */
 export async function cleanupUnavailableNotificationsActivity(): Promise<void> {
   const { attempt } = activityInfo();
   const startedAt = Date.now();

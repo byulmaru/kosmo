@@ -157,17 +157,12 @@ async function waitForE2EWorkflow({ runId, type, workflowId }: WorkflowInfo) {
   const handle = temporalClient.workflow.getHandle(workflowId, runId);
 
   if (type === postQuoteOwnerWorkflow.workflow) {
-    // Quote owners stay open after committed commands. Finish through their
-    // normal drain barrier before the next test removes their stored resources.
     await handle.signal('finishQuoteOwner');
     await handle.result();
     return;
   }
 
   if (type === 'profileBlockWorkflow' || type === 'profileUnblockWorkflow') {
-    // These tests verify the committed local transition. Synthetic remote
-    // recipients have no deliverable inbox, so their retrying effect is ended
-    // before the next test truncates the database.
     const deadline = Date.now() + 30_000;
     let description = await handle.describe();
     while (
@@ -221,10 +216,6 @@ async function waitForE2EWorkflow({ runId, type, workflowId }: WorkflowInfo) {
   }
 
   if (description.status.name === 'RUNNING') {
-    // A pair Workflow intentionally remains open while a request is pending.
-    // The database is about to be truncated, so terminate that test-owned
-    // lifecycle after its committed effects have drained. Terminal pairs should
-    // close normally and retain their failure signal through result().
     await handle.terminate('E2E database reset');
     await handle.result().catch(() => undefined);
     return;

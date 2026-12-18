@@ -101,8 +101,6 @@ const loadVerifiedQuoteRequest = async (
     return null;
   }
 
-  // Resolve the local Source before looking up or materializing the remote
-  // quote author. This keeps invalid requests from exposing remote profiles.
   const sourcePostId = await findPostByActivityPubUri(context, sourceUri);
   if (!sourcePostId) {
     observeQuoteValidation({

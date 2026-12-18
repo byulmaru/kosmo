@@ -12,7 +12,7 @@ const canonicalDomainEntries = [
   'docs/domain/policies',
   domainDecisionsDir,
 ];
-// ADR 0024 names the request-scoped DataLoader context, a runtime term rather than a domain boundary.
+
 const contextTermExemptions = new Set([
   'docs/domain/decisions/0024-application-policy-and-runtime-db-boundary.md',
 ]);
@@ -64,7 +64,6 @@ function withoutFencedCode(source) {
   });
 }
 
-// Mirrors GitHub's heading anchors so links that render correctly also pass here.
 export function headingAnchors(source) {
   const anchors = new Set();
   const seen = new Map();
@@ -95,7 +94,6 @@ export function checkMarkdownLinks(root) {
     return anchorCache.get(relative);
   };
   for (const file of listMarkdown(root, markdownEntries)) {
-    // Match across line breaks because link text often wraps.
     const text = withoutFencedCode(read(root, file)).join('\n');
     for (const match of text.matchAll(/\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {
       const href = match[1].replace(/^<(.*)>$/, '$1');

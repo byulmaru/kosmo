@@ -71,8 +71,6 @@ export const createLocalProfilePerson = <TContextData>({
   };
 
   if (suspended) {
-    // Suspension blocks public display, so remote copies get only what they need to
-    // keep verifying signatures and addressing the actor.
     return new Person({ ...identity, suspended: true });
   }
 
