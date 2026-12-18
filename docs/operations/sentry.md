@@ -159,7 +159,13 @@ Stack root가 바뀌지 않도록 `lint:policy`가 image `WORKDIR /app`을, sour
 
 ## 알림
 
-알림은 셀프호스트 Sentry의 Discord 연동으로 받는다. 새 이슈·회귀 이슈와 User Feedback을 어떤 채널로 보낼지는 Sentry Alerts 화면에서 관리한다.
+알림은 셀프호스트 Sentry의 Discord 연동으로 받는다. Grafana와 Sentry 중 어느 쪽에 알림을 둘지는 [알림 도구 선택](https://github.com/byulmaru/infrastructure/blob/main/docs/oke-alerting.md#알림-도구-선택)을 따른다. 규칙은 Sentry Alerts 화면에서 관리하며, 조건과 임계값은 각 규칙에만 둔다.
+
+| Sentry 규칙                          | 종류                              | 목적                                                                                                 |
+| ------------------------------------ | --------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `Notify via Discord`                 | Alert (모든 프로젝트 이슈 스트림) | 새 이슈, 회귀, 재등장 이슈와 User Feedback 알림                                                      |
+| `kosmo API 오류 빈도 급증 (prod)`    | Metric Monitor                    | prod API 서버 오류가 짧은 시간에 몰리는 장애 감지(홈 피드 포함). 여러 이슈로 나뉜 오류도 합쳐서 센다 |
+| `kosmo API 오류 빈도 급증 → Discord` | Alert (위 Metric Monitor 연결)    | 위 Metric Monitor가 발화하거나 해제될 때 Discord로 전달                                              |
 
 ## Triage
 
