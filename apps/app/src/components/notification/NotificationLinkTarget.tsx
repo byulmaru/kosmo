@@ -30,11 +30,6 @@ export function NotificationKindIcon({
   );
 }
 
-/**
- * Pointer-only target for the row's empty area. Keyboard and screen-reader users reach the same
- * destination through the inner links, so this must never become a focus stop or an a11y element.
- * Inner Pressables claim their own presses, so only presses on empty area reach this handler.
- */
 export function NotificationRowTarget({
   children,
   onPress,
@@ -84,7 +79,7 @@ export function useNotificationRowNavigation({
         router.push(href);
       }
     };
-    // 링크와 같은 이탈 확인 가드를 거치며, 가드가 막으면 확인 뒤에 가드가 직접 이동한다.
+
     if (request(navigate) === false) {
       navigate();
     }
@@ -113,7 +108,7 @@ export function NotificationLinkTarget({
   testID?: string;
 }) {
   const blocked = disabled || pending;
-  // 행 전체가 hover 덮개를 그리므로 링크마다 hover와 pressed 층을 따로 그리지 않는다.
+
   const target = (
     <PressableSurface
       accessibilityLabel={accessibilityLabel}

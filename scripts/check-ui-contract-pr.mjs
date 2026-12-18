@@ -481,7 +481,7 @@ function analyzeSource(baseSource, headSource, filePath) {
   const removedVisualRanges = [];
   const removedVisualFingerprints = [];
   const removedVisualEntries = [];
-  // 요소 자체가 사라진(다른 컴포넌트로 교체된 경우 포함) legacy 컴포넌트. 비시각 변경이 섞여도 정리로 인정한다.
+
   const baseElements = countLegacyElements(base);
   const headElements = countLegacyElements(head);
   const remainingHeadFingerprints = new Map();
@@ -773,9 +773,7 @@ function buildCatalog(cwd, ref) {
       for (const target of info.targets) {
         owners.add(target);
       }
-    } catch {
-      // A malformed unrelated story is reported when it is part of the diff.
-    }
+    } catch {}
   }
   return { available, owners, storyInfo };
 }
@@ -1012,8 +1010,6 @@ function legacySnapshotChangeKind(baseSource, headSource) {
   }
 }
 
-// legacy 스냅샷은 eslint 규칙이 추적하는 기본 컴포넌트만 기록한다. 원시 RN 요소처럼 추적 대상이
-// 아닌 항목의 정리는 legacy 감소와 짝지을 필요가 없다(그 정리는 primitives baseline이 본다).
 function legacyComponentOf(ast, localName) {
   const name = localName?.split('.').at(-1);
   if (!name) {
@@ -1198,7 +1194,7 @@ function sourceImportsValue(source, filePath, packagePrefix) {
 
 function bodyFieldIsMeaningful(body, label) {
   const withoutComments = String(body ?? '').replace(/<!--[\s\S]*?-->/g, '');
-  // label only comes from the fixed CUSTOM_ICON_BODY_LABELS, never from PR input.
+
   // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
   const pattern = new RegExp(
     `(?:^|\\n)[ \\t]*(?:[-*][ \\t]*)?${label}[ \\t]*[:：][ \\t]*([^\\n]*)`,
@@ -1239,7 +1235,6 @@ function directImportsTarget(source, importer, target, available) {
 }
 
 function changedStorySupportsIcon({ cwd, head, headCatalog, changedFilesList, target }) {
-  // shortcut: inspect direct/one-hop static imports only; extend for re-export graphs when admission needs them.
   return changedFilesList.some((changed) => {
     const story = changed.path;
     if (!isStoryPath(story)) {

@@ -40,7 +40,6 @@ export const Options: Story = {
   render: () => (
     <Catalog>
       <Section title="목록 상자 옵션">
-        {/* RN Role 타입에 listbox가 없어 웹 role을 직접 넘긴다. */}
         <View aria-label="공개 이름" {...({ role: 'listbox' } as Record<string, unknown>)}>
           <MenuItem
             description="계정에 표시할 이름을 선택하세요."

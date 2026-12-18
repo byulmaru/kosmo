@@ -17,8 +17,6 @@ export function createPostDetailBackgroundResponder(
   size: { width: number; height: number },
   onPressedChange?: (pressed: boolean) => void,
 ): PostDetailBackgroundResponderProps {
-  // Native responder negotiation does not populate currentTarget. Keep the host
-  // handle only to distinguish this View's background from its child inputs.
   let surface: View | null = null;
   let start: { pageX: number; pageY: number; originX: number; originY: number } | null = null;
 
@@ -27,7 +25,7 @@ export function createPostDetailBackgroundResponder(
       return;
     }
     const { pageX, pageY } = nativeEvent;
-    // locationX/Y on later events may be relative to a child under the pointer.
+
     const x = pageX - start.originX;
     const y = pageY - start.originY;
     if (

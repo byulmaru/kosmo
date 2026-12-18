@@ -30,7 +30,6 @@ export const HoverDescriptionAndDismiss: Story = {
     expect(trigger.getAttribute('aria-describedby')).toContain(tooltip.id);
     expect(trigger.getAttribute('aria-describedby')).toContain('tooltip-story-description');
 
-    // user-event omits relatedTarget; provide the destination across the portal.
     await fireEvent.pointerOut(trigger, { relatedTarget: tooltip });
     await fireEvent.pointerOver(tooltip, { relatedTarget: trigger });
     expect(page.getByRole('tooltip')).toBeVisible();

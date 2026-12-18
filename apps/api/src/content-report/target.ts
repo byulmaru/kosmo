@@ -74,7 +74,7 @@ const resolvePostTarget = async (id: string, ctx: UserContext) => {
         eq(Posts.id, id),
         isNotNull(Posts.currentContentId),
         viewerProfileId ? ne(Posts.profileId, viewerProfileId) : undefined,
-        // Report eligibility retains visibility without inheriting direct-read Block policy.
+
         postVisibilityCondition({
           columns: {
             authorProfileId: Posts.profileId,

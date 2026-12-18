@@ -80,7 +80,7 @@ export async function prepareQuoteConsentActivity(
   ) {
     return { kind: 'NOOP', retryable: false };
   }
-  // The current policy is re-evaluated by the transaction Activity under Source lock.
+
   return {
     kind: 'CHANGE',
     retryable: false,
@@ -110,8 +110,7 @@ export async function prepareQuoteConsentActivity(
 export async function bootstrapQuoteOwnerActivity(postId: string, initialSourcePostId?: string) {
   return db.transaction(async (tx) => {
     await tx.execute(sql`SET LOCAL lock_timeout = '3s'`);
-    // An uncommitted first INSERT is invisible to a Quote SELECT. Its Source lock is
-    // the recovery barrier until the Quote row exists. Keep this ID in Run input.
+
     if (initialSourcePostId) {
       await tx
         .select({ id: Posts.id })
@@ -272,7 +271,7 @@ export async function applyQuoteConsentActivity(input: QuoteWriteInput): Promise
             sourceAuthorProfileId: change.source.profileId,
             sourcePostId: change.source.postId,
           });
-          // A changed policy does not revoke a previously approved duplicate Request.
+
           if (change.expectedStatus === PostQuoteConsentStatus.APPROVED) {
             change = { ...change, result: 'APPROVED' };
           } else {
@@ -314,8 +313,7 @@ export async function applyQuoteConsentActivity(input: QuoteWriteInput): Promise
       }
       const row = await tx.select().from(Posts).where(eq(Posts.id, command.postId)).then(first);
       const quoteIdentity = row ? await loadQuotePostIdentity(tx, command.postId) : null;
-      // A matching state after completion loss does not prove ownership of the commit.
-      // Surface this gap rather than silently marking the effect delivered.
+
       return {
         postId: command.postId,
         applied,

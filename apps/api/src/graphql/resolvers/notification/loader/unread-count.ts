@@ -27,7 +27,6 @@ export const unreadNotificationCountByProfileIdLoader = (ctx: UserContext) =>
         )
         .groupBy(Notifications.recipientProfileId);
 
-      // The null group holds Account-scoped Operational Notifications, which every Profile feed shows.
       const accountCount = groups.find(({ profileId }) => profileId === null)?.count ?? 0;
       const profileCounts = new Map(groups.map((group) => [group.profileId, group.count]));
 

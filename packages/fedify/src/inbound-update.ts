@@ -37,8 +37,6 @@ const observeNoteUpdate = (
     objectOrigin: objectUri.origin,
   });
 
-// 인용 승인만 바뀐 Update는 updated가 저장값과 같아 내용 기준으로는 stale이 되므로,
-// 내용 결과와 상관없이 인용 승인 갱신은 항상 적용한다.
 const handleInboundNoteObjectUpdate = async ({
   activityId,
   actorUri,

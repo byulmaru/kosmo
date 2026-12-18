@@ -5,8 +5,6 @@ const isGraphQLRead = (request: Request) =>
   new URL(request.url()).pathname === '/graphql' &&
   !request.headers()['accept']?.includes('text/event-stream');
 
-// Background Relay reads overwrite shared root fields such as currentSession, so a test that changes
-// server state behind an open page must drain them first and hold new requests until it has acted.
 export function trackGraphQLReads(page: Page) {
   const inFlight = new Set<Request>();
   const settle = (request: Request) => {

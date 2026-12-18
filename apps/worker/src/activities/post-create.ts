@@ -248,7 +248,7 @@ export const createPostActivity = async ({
           },
         );
       }
-      // The Quote owner owns its Source lock, current-Run fence and shared persistence transaction.
+
       const { admissionId, ...localInput } = postInput;
       const commandId = `${admissionId}:${createHash('sha256').update(postCreateInputKey(command)).digest('hex')}`;
       const outcome = await runWorkflow(postQuoteOwnerWorkflow, {

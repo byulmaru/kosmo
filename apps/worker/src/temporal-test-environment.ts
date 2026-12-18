@@ -4,12 +4,11 @@ import { TestWorkflowEnvironment } from '@temporalio/testing';
 import { temporalTestExecutable } from './temporal-test-executable.js';
 import { POST_REQUEST_TEST_SEARCH_ATTRIBUTES } from './temporal-test-search-attributes.js';
 
-// IndexedValueType.INDEXED_VALUE_TYPE_KEYWORD in the Temporal protobuf enum.
 const keywordIndexedValueType = 2;
 
 async function provisionNamespace(address: string, namespace: string): Promise<void> {
   const connection = await Connection.connect({ address });
-  // The protobuf int64 encoder accepts numeric seconds while the generated type exposes Long.
+
   const workflowExecutionRetentionPeriod = {
     seconds: 86_400,
   } as unknown as NonNullable<

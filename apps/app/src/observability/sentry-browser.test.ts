@@ -48,7 +48,6 @@ const originalDocument = Object.getOwnPropertyDescriptor(globalThis, 'document')
 const originalFetch = globalThis.fetch;
 const sentryModule = new URL('./sentry-browser.ts', import.meta.url).href;
 
-// Browser tracing wraps fetch once per process, so the stub must exist before the first init.
 globalThis.fetch = async (input, init) => {
   fetchRequests.push({
     url: String(input),

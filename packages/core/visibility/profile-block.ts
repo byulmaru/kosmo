@@ -5,7 +5,6 @@ import type { DatabaseHandle } from '../db';
 
 export type ProfileIdExpression = SQLWrapper | string;
 
-/** Matches a stored Block in either direction for pair-level state changes. */
 export const profileBlockPairWhere = (
   firstProfileId: ProfileIdExpression,
   secondProfileId: ProfileIdExpression,
@@ -21,7 +20,6 @@ export const profileBlockPairWhere = (
     ),
   )!;
 
-/** Returns visibility for one stored Block direction: owner -> target. */
 export const profileBlockVisibilityWhere = ({
   database,
   ownerProfileId,

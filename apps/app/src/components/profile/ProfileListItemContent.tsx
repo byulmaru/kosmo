@@ -26,7 +26,6 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** Shared row presentation. The Relay wrapper and moderation lists own their actions. */
 export function ProfileListItemContent({
   avatarUri,
   avatarLabel,
@@ -106,7 +105,7 @@ const styles = StyleSheet.create({
     paddingTop: space[12],
     position: 'relative',
   },
-  // 선을 absolute로 겹치므로 예전 테두리가 차지하던 한 줄 높이를 패딩으로 남긴다.
+
   withDivider: { paddingBottom: space[12] },
   divider: { bottom: 0, left: 0, position: 'absolute', right: 0 },
   withBio: { alignItems: 'flex-start' },

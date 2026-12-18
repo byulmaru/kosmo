@@ -39,7 +39,6 @@ const flatten = (style: unknown): Record<string, unknown> =>
     : ((style as Record<string, unknown> | null | undefined) ?? {});
 
 const hostText = (root: ReactTestInstance, testID: string): ReactTestInstance => {
-  // 합성 컴포넌트(TimestampText, ui Text)에는 style prop이 없으므로 실제로 그려진 host Text를 본다.
   const matches = root.findAll(
     (node) => (node.type as unknown) === 'Text' && node.props.testID === testID,
   );

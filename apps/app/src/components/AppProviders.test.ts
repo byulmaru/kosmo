@@ -246,7 +246,7 @@ mockModule(require.resolve('lucide-react-native'), {
 mockModule('react-native-safe-area-context', {
   useSafeAreaInsets: () => ({ bottom: 0, left: 0, right: 0, top: 0 }),
 });
-// expo-localization은 네이티브 모듈이라 Node에서 불러오지 못한다. 한국어 기기로 고정한다.
+
 mockModule('@/i18n/deviceLocales', { getDeviceLocaleTags: () => ['ko-KR'] });
 mockModule('@/observability/sentry', {
   captureHandledError: () => undefined,
@@ -281,8 +281,7 @@ mockModule('react-relay', {
         me: mockAccountId ? { id: mockAccountId, name: 'Account' } : null,
       };
     }
-    // Relay는 store가 바뀌지 않으면 같은 참조를 돌려준다. 새 객체를 매번 만들면
-    // ShellDataLoader의 layout effect가 매 렌더마다 setState를 반복해 루프에 빠진다.
+
     return readyQueryResult;
   },
 });
@@ -494,7 +493,6 @@ function lazyLoadQuery(
 }
 
 function ShellRecoveryRoute() {
-  // Models the leaf route's own actor boundary, which wraps the RouteBoundary and its Retry.
   return createElement(
     MockRelayActorBoundary,
     null,
@@ -1135,7 +1133,7 @@ describe('AppProviders runtime composition', () => {
     });
 
     assert.equal(renderer?.root.findAll((node) => String(node.type) === 'Ready').length, 0);
-    // Only the route's leaf boundary may wrap the Retry; shell owners must not wrap route children.
+
     assert.ok(renderer);
     const actorBoundariesWithRetry = renderer.root
       .findAll((node) => String(node.type) === 'RelayActorBoundary')

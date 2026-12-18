@@ -41,7 +41,7 @@ export function PrimaryNavigationScrollProvider({ children }: { children: ReactN
   const pendingIntentRef = useRef<PendingIntent | null>(null);
   const queryNavigationRef = useRef<QueryNavigation | null>(null);
   const cancelHistoryRestoreRef = useRef<(() => void) | null>(null);
-  // Keep the browser POP identity so a delayed route mount can recognize restoration.
+
   const lastPopHistoryKeyRef = useRef<string | null>(null);
   const getHistoryKey = useCallback(() => {
     const state = window.history.state as { id?: unknown } | null;
@@ -55,7 +55,6 @@ export function PrimaryNavigationScrollProvider({ children }: { children: ReactN
     return getHistoryKey() === lastPopHistoryKeyRef.current;
   }, [getHistoryKey]);
 
-  // Keep browser scroll restoration enabled; replay the entry offset if Expo Router writes top after popstate.
   useEffect(() => {
     if (
       Platform.OS !== 'web' ||

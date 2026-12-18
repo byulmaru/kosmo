@@ -34,10 +34,6 @@ type OutboundReaction = Pick<
   'createdAt' | 'id' | 'postId' | 'profileId' | 'type'
 >;
 
-/**
- * The immutable values returned by the Reaction delete transaction. This is
- * intentionally plain data so it can cross a Temporal Activity boundary.
- */
 export type ReactionDeliverySnapshot = Pick<
   OutboundReaction,
   'id' | 'profileId' | 'postId' | 'type'

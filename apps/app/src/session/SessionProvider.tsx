@@ -44,7 +44,7 @@ type SessionChange = {
 
 const SessionContext = createContext<SessionValue>(guestSession);
 const AnalyticsIdentityAccountContext = createContext<string | null>(null);
-// Outside the Provider, default to settled so the gate never waits forever.
+
 const ActorSettledContext = createContext<boolean>(true);
 
 const SessionProviderQuery = graphql`

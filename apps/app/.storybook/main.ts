@@ -8,10 +8,6 @@ const require = createRequire(import.meta.url);
 const sourceDirectory = fileURLToPath(new URL('../src/', import.meta.url));
 const storybookAllowedHost = process.env.STORYBOOK_ALLOWED_HOST;
 
-// Dependency optimization runs outside the build plugin pipeline, so the same exact-path removal is registered there.
-// expo-modules-core's package entry (build/index.js) side-effect imports the built ts-declarations/global.js, whose
-// named imports are type-only and have no runtime exports; the src path is kept for source-based resolution.
-// revisit these SDK-internal paths after Expo upgrades.
 const stripExpoModulesCoreGlobalTypes = (_source: string, id: string) => {
   const normalizedId = id.replaceAll('\\', '/').split('?', 1)[0] ?? '';
   if (

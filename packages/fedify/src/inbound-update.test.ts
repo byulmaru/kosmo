@@ -658,7 +658,7 @@ const createNoteActor = async () => {
     })
     .returning()
     .then(firstOrThrow);
-  // 최근 fetch로 두어야 Note 처리 중 프로필 갱신 워크플로가 원격 조회를 하지 않는다.
+
   await db.insert(ActivityPubActors).values({
     followersUri: `${remoteActorUri.href}/followers`,
     lastFetchedAt: Temporal.Now.instant(),

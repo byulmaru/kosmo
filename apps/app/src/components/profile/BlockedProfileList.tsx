@@ -25,7 +25,6 @@ export type BlockedProfileListState =
   | { status: 'empty' };
 type Props = { state: BlockedProfileListState };
 
-/** The action owner composes rows; this list does not execute relationship mutations. */
 export function BlockedProfileList({ state }: Props) {
   const { showToast } = useToast();
   const retry = state.status === 'error' ? state.onRetry : undefined;

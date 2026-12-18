@@ -307,7 +307,6 @@ function PostListItemCard({
   const [pressed, setPressed] = useState(false);
   const [pointerHovered, setPointerHovered] = useState(false);
 
-  // Only detail-background responders share card press feedback; child controls stay independent.
   return (
     <PostDetailBackgroundFeedbackContext.Provider value={setPressed}>
       <View>

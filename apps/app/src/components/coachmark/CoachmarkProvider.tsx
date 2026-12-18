@@ -66,7 +66,7 @@ export function CoachmarkProvider({
     setStoredState(createState(accountKey));
   }
   const state = storedState.accountKey === accountKey ? storedState : createState(accountKey);
-  // Keep synchronous reservation and account isolation on the existing generation boundary.
+
   const accountGenerationRef = useRef<AccountGeneration>({
     accountKey,
     token: null,
@@ -103,7 +103,7 @@ export function CoachmarkProvider({
 
       const token = ++nextCoachmarkToken;
       const entry = { ...next, step: 0, token, visible: true };
-      // Keep same-render requests synchronous so a batch cannot reserve a later presentation.
+
       accountGeneration.token = token;
       setStoredState((current) => {
         if (current.accountKey !== accountGeneration.accountKey || current.active) {

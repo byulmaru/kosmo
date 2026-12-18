@@ -28,9 +28,8 @@ export interface PostContentHardBreakNode {
 export interface PostContentMentionNode {
   readonly type: 'mention';
   readonly attrs: {
-    /** The stable Profile identity verified at the inbound boundary. */
     readonly profileId: string;
-    /** The Profile's relative handle when the Mention was parsed. */
+
     readonly handle?: string;
   };
 }
@@ -38,9 +37,8 @@ export interface PostContentMentionNode {
 export interface PostContentHashtagNode {
   readonly type: 'hashtag';
   readonly attrs: {
-    /** The stable Hashtag identity verified at the local authoring boundary. */
     readonly hashtagId: string;
-    /** The exact authored hashtag token, including its leading #. */
+
     readonly token: string;
   };
 }

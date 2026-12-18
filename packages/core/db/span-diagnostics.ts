@@ -64,8 +64,6 @@ const addConnectionWatch = (database: string): ConnectionWatch => {
   return watch;
 };
 
-// Passed as the Sentry postgresJs requestHook. The SDK opens the db span before postgres.js picks a connection and closes it on the result, so pool wait, connecting, server time and event loop stalls all land in one duration.
-// In-flight queries are counted for every query, sampled or not, so a sampled query behind unsampled ones still sees the true pool load.
 export const trackDatabaseSpan = (span: Span, query?: string, context?: PoolContext): void => {
   const startedAt = performance.now();
   const key = poolKey(context);

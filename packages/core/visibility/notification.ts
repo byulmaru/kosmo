@@ -120,10 +120,6 @@ const NotificationPostEditedRecipientInstances = alias(
 );
 
 export type NotificationSourceAvailabilityOptions = {
-  /**
-   * API reads keep the Recipient's current visibility checks. Cleanup passes
-   * false so a recoverable Recipient state never becomes a deletion reason.
-   */
   readonly includeRecipientAvailability?: boolean;
 };
 
@@ -174,9 +170,6 @@ const relatedProfileAvailability = ({
 }) => {
   const visible = visibleProfileWhere({ instance, profile });
 
-  // A malformed historical row may use the Recipient as its Related Profile.
-  // Cleanup must still preserve it when the only unavailable fact is the
-  // Recipient's own recoverable state.
   return includeRecipientAvailability
     ? and(
         visible,
@@ -194,11 +187,6 @@ const relatedProfileAvailability = ({
     : or(eq(profile.id, Notifications.recipientProfileId), visible)!;
 };
 
-/**
- * Notification kinds whose source/related-object contract is represented by
- * this predicate. Operational notifications are intentionally excluded: they
- * are Account notifications and do not have a source relationship to sweep.
- */
 export const notificationSourceAvailabilityKinds = [
   NotificationKind.FOLLOW,
   NotificationKind.FOLLOW_REQUEST,
@@ -210,18 +198,10 @@ export const notificationSourceAvailabilityKinds = [
   NotificationKind.POST_EDITED,
 ] as const;
 
-/**
- * Builds the canonical viewer-independent Notification source/related-object
- * availability predicate. API callers add Account-Profile membership around
- * this predicate. Cleanup callers pass `includeRecipientAvailability: false`
- * to keep Recipient inactivity/suspension out of physical-delete eligibility.
- */
 export const notificationSourceAvailabilityWhere = (
   database: DatabaseHandle,
   { includeRecipientAvailability = true }: NotificationSourceAvailabilityOptions = {},
 ) => {
-  // Follow visibility historically checks only the Recipient Profile state;
-  // keep that API contract and avoid introducing an unjoined Instance alias.
   const recipientAvailability = includeRecipientAvailability
     ? eq(NotificationRecipientProfiles.state, ProfileState.ACTIVE)
     : undefined;
@@ -545,8 +525,7 @@ export const notificationSourceAvailabilityWhere = (
                   ),
                 ),
             ),
-            // The author-to-recipient direction is in visiblePostWhere; cleanup
-            // still checks the inverse without deleting for Recipient downtime.
+
             includeRecipientAvailability
               ? undefined
               : profileBlockVisibilityWhere({

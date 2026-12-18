@@ -1060,7 +1060,7 @@ if (isChildProcess) {
             });
             const outcomes = (await Promise.all([firstResult, changedResult])) as OwnerResult[];
             await quoteApplyResponseLost.promise;
-            // RPC arrival determines admission order; concurrent callers need not arrive in JS call order.
+
             const accepted = outcomes.flatMap((result, index) => (result.error ? [] : [index]));
             assert.equal(accepted.length, 1);
             const rejected = outcomes.filter((result) => result.error);

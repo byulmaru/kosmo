@@ -16,8 +16,6 @@ type OpenViewer = (session: PostMediaViewerSession) => void;
 
 export const PostMediaViewerHostContext = createContext<OpenViewer | null>(null);
 
-// Navigation inside the viewer must close it before the destination commits; closing on
-// actionDispatched lets the Modal focus trap steal focus from the destination heading.
 export const PostMediaViewerNavigationCloseContext = createContext<(() => void) | undefined>(
   undefined,
 );

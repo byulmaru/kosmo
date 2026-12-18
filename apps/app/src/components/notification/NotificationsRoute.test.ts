@@ -21,7 +21,7 @@ const queryFetchPolicies: Array<'store-and-network' | 'network-only'> = [];
 let renderer: ReactTestRenderer | undefined;
 let useNotificationReadAll: typeof ReadAllHook;
 const openNavigationDrawer = mock.fn();
-// Route tests cover screen behavior; the actor boundary is covered by ActorRouteBoundary.test.ts.
+
 mockModule('@/relay/ActorRouteBoundary', {
   withActorRoute: (Component: unknown) => Component,
 });

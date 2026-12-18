@@ -193,7 +193,6 @@ export function projectRemoteNoteContent({
     body: projectBody(content, mediaType, mentions),
   });
 
-  // Count the visible source text before Mention nodes replace remote anchor text.
   const sourceBodyText =
     content !== null && mediaTypeEssence(mediaType) === 'text/html'
       ? projectRemoteActivityPubHtmlToPlainText(content)

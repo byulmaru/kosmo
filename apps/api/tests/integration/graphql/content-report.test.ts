@@ -595,7 +595,7 @@ test('Report eligibility preserves each stored Post visibility and the selected 
     { followerProfileId: follower.profile.id, followeeProfileId: author.profile.id },
     { followerProfileId: unselected.profile.id, followeeProfileId: author.profile.id },
   ]);
-  // Owning another Profile with access must not lend that Profile's permissions.
+
   await db.insert(AccountProfiles).values({
     accountId: stranger.account.id,
     profileId: follower.profile.id,

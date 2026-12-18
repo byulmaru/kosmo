@@ -9,7 +9,6 @@ import type { Locale } from './locales';
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
-// 테스트용 namespace는 타입 리소스에 없으므로 넓은 시그니처로 바꿔 쓴다.
 const fixedT = (instance: ReturnType<typeof createI18n>, locale: Locale, namespace: string) =>
   (instance.getFixedT as unknown as (lng: string, ns: string) => Translate)(locale, namespace);
 
@@ -26,7 +25,6 @@ type MessageNode = {
   children?: MessageNode[];
 };
 
-// 0(literal)과 7(#)은 변수 이름이 없어서 뺀다.
 const placeholderNames = (nodes: MessageNode[], names = new Set<string>()) => {
   for (const node of nodes) {
     if (node.type !== 0 && node.type !== 7 && node.value) {

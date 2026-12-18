@@ -1559,7 +1559,6 @@ describe('Post Reply GraphQL 경계', () => {
       .set({ document: documentWithMentions([secondMentioned, hiddenMentioned]) })
       .where(eq(PostContents.id, secondContentId));
 
-    // Relation rows can lag or refer to another revision; this field follows the requested document.
     await db.insert(PostMentions).values([
       { postContentId: firstContentId, profileId: repeatedMentioned.id },
       { postContentId: secondContentId, profileId: firstMentioned.id },

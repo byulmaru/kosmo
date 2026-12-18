@@ -53,7 +53,6 @@ export function PageHeaderView(props: PageHeaderProps) {
             {mark}
             <VisuallyHidden accessibilityRole="header">{props.accessibilityLabel}</VisuallyHidden>
             {props.onScrollToTop ? (
-              // 제목 heading이 버튼 이름에 가려지지 않도록 눌림 영역은 형제 레이어로 덮는다.
               <PressableSurface
                 accessibilityLabel="맨 위로 이동"
                 accessibilityRole="button"
@@ -93,8 +92,6 @@ export function PageHeaderView(props: PageHeaderProps) {
 }
 
 const styles = StyleSheet.create({
-  // 아래 구분선은 헤더 박스 안쪽 맨 아래에 겹쳐 그린다. 예전 borderBottom처럼 박스 높이는 그대로
-  // 64이고 콘텐츠 영역만 1px 줄어든다.
   root: {
     alignItems: 'center',
     flexDirection: 'row',

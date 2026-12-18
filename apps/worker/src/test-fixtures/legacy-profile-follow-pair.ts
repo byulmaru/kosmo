@@ -37,11 +37,6 @@ type LegacyActivities = {
 const { executeProfileFollowPairTransitionActivity, loadPendingFollowRequestIdActivity } =
   proxyActivities<LegacyActivities>(workflowActivityOptions);
 
-/**
- * Minimal pre-PROD-892 bundle used only to produce a genuine old history.
- * Its Activity command order matches the current pair Workflow, while its
- * transition input still includes the UUID candidate fields removed by PROD-892.
- */
 export async function profileFollowPairWorkflow(input: ProfileFollowPair): Promise<void> {
   let updateReceived = false;
   let lifecycleState: 'INITIAL' | 'PENDING' | 'ESTABLISHED' | 'REJECTED' | 'CANCELLED' = 'INITIAL';

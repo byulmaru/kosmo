@@ -12,7 +12,6 @@ import type { LegacyLocalPostInput, LocalPostInput } from '../post/inputs';
 import type { PostCreateInput } from './post';
 import type { PostCreateWorkflowArgs } from './post-create';
 
-/** Existing primary keys also retain the admission and its original payload after history expiry. */
 export function postCreateIdentities(input: PostCreateInput): {
   postId: string;
   contentId: string;
@@ -34,7 +33,6 @@ export function postCreateIdentities(input: PostCreateInput): {
   };
 }
 
-/** Quote input uses the same canonical payload for workflow recovery and persisted identity. */
 export function quotePostCreateInput(
   input: LocalPostInput | LegacyLocalPostInput,
 ): PostCreateInput {

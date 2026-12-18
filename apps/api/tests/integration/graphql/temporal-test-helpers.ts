@@ -82,7 +82,6 @@ export const trackLocalPostCreateWorkflows = (): (() => void) => {
 };
 
 export const waitForLocalPostCreateWorkflows = async (): Promise<void> => {
-  // shortcut: 30s drain bound; raise only for a deterministic effect that needs longer.
   const deadline = Date.now() + 30_000;
 
   for (const tracked of localPostCreateWorkflows) {

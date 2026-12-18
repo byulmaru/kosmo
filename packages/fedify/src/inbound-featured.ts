@@ -13,7 +13,6 @@ import {
 import type { InboxContext } from '@fedify/fedify';
 import type { Add as AddActivity, Remove } from '@fedify/vocab';
 
-// activity의 object는 읽지 않는다. target은 조회 주소일 뿐이고 목록의 신뢰는 Workflow의 작성자 검증이 맡는다.
 export const handleInboundFeaturedChange = async (
   _context: InboxContext<void>,
   activity: AddActivity | Remove,
@@ -51,7 +50,6 @@ export const handleInboundFeaturedChange = async (
     return;
   }
 
-  // 광고 URI가 저장되지 않았거나 target이 그것과 다르면 복구 전에 무시한다. 불일치 요청이 인스턴스 상태를 바꾸면 안 된다.
   const advertisedFeaturedUri = stored.actor.featuredUri;
   if (
     advertisedFeaturedUri === null ||
@@ -70,7 +68,6 @@ export const handleInboundFeaturedChange = async (
     return;
   }
 
-  // 서명 검증된 수신은 응답성 증거이고, worker의 featured 활동은 ACTIVE 인스턴스만 처리한다.
   if (stored.instance.state === InstanceState.UNRESPONSIVE) {
     await db
       .update(Instances)

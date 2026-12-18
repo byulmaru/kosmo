@@ -58,15 +58,7 @@ const profileBlockTransitionFailure = (
   error: Extract<ProfileBlockTransitionExecution, { readonly ok: false }>['error'],
 ): ApplicationFailure => ApplicationFailure.nonRetryable(error.message, error.code);
 
-/**
- * Commits one Profile Block transition in an Update handler, then drains the
- * ActivityPub effects retained by the Activity. The Update resolves after the
- * transaction Activity and before these effects complete.
- */
 export async function profileBlockWorkflow(input: ProfileBlockInput): Promise<void> {
-  // Keep the initial Workflow input fail-closed for direct starts. Normal
-  // callers use Update-with-Start, so the command is validated again by the
-  // Update validator and handler below.
   const workflowInput = parseProfileBlockInput(input);
 
   let transitionPromise: ReturnType<typeof executeProfileBlockTransitionActivity> | undefined;

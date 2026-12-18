@@ -341,7 +341,6 @@ export const MobileKeyboardCW: Story = {
   render: (args) => <InteractiveComposer {...args} keyboard mobile />,
 };
 
-// 시스템 키보드가 차지하는 높이만큼 작성기 뷰포트가 줄어드는 상황을 보여 주는 스토리 전용 자리표시다.
 function StoryKeyboardPlaceholder() {
   const theme = useTheme();
   return (
@@ -1211,7 +1210,7 @@ export const MobilePlaygroundContract: Story = {
   play: async ({ args, canvasElement }) => {
     args.onVisibilityChange.mockClear();
     const canvas = within(canvasElement);
-    // 메뉴는 Dropdown 포털로 body에 그려진다.
+
     const page = within(canvasElement.ownerDocument.body);
 
     await userEvent.click(canvas.getByRole('button', { name: '공개 범위: 조용한 공개' }));
@@ -1219,7 +1218,7 @@ export const MobilePlaygroundContract: Story = {
     const menu = page.getByRole('listbox', { name: '공개 범위 선택' });
     const trigger = canvas.getByRole('button', { name: '공개 범위: 조용한 공개' });
     expect(within(menu).getAllByRole('option')).toHaveLength(4);
-    // listbox는 Surface 테두리 안쪽의 스크롤 영역이라 메뉴 상자는 부모 요소로 잰다.
+
     expect(menu.parentElement!.getBoundingClientRect().right).toBe(
       trigger.getBoundingClientRect().right - 16,
     );
@@ -1350,7 +1349,7 @@ export const OverlayGeometryContract: Story = {
 
     expect(target.getBoundingClientRect().top).toBe(initialTargetTop);
     expect(target.getBoundingClientRect().height).toBeLessThan(initialTargetHeight);
-    // 트리거 아래 구분선 한 줄(1px)이 트리거와 푸터 사이에 있다.
+
     expect(visibilityTrigger.getBoundingClientRect().bottom + borderWidths[1]).toBeCloseTo(
       canvas.getByTestId('post-composer-footer').getBoundingClientRect().top,
       0,
@@ -1389,7 +1388,7 @@ export const WebModalLayoutContract: Story = {
     expect(scroll.contains(author)).toBe(true);
     expect(scroll.contains(visibility)).toBe(false);
     expect(scroll.contains(footer)).toBe(false);
-    // 위아래 구분선이 트리거 버튼 바깥에 있으므로 구분선을 포함한 행 전체가 스크롤 영역과 푸터 사이를 채운다.
+
     const visibilityRow = visibility.parentElement!;
     expect(visibilityRow.getBoundingClientRect().top).toBeCloseTo(
       scroll.getBoundingClientRect().bottom,
@@ -1422,7 +1421,7 @@ export const WebModalLayoutContract: Story = {
     const menu = within(canvasElement.ownerDocument.body).getByRole('listbox', {
       name: '공개 범위 선택',
     });
-    // listbox는 Surface 테두리 안쪽의 스크롤 영역이라 메뉴 상자는 부모 요소로 잰다.
+
     expect(menu.parentElement!.getBoundingClientRect().bottom).toBeLessThanOrEqual(
       visibility.getBoundingClientRect().top,
     );

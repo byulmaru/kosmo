@@ -54,7 +54,7 @@ const repeatedMentionStoryData = {
       contentWarning: null,
       document: repeatedMentionDocument,
       media: [],
-      // The relation order intentionally differs from the document occurrence order.
+
       mentionedProfiles: [
         {
           __typename: 'Profile',

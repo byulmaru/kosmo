@@ -416,7 +416,7 @@ describe('PostComposerMediaControls post request media', () => {
     await renderControls({ disabled: false, initialExistingMedia: existingMedia });
     const [first] = mediaRenderProps?.items ?? [];
     assert.ok(first);
-    // 끌기 드롭 타이머는 놓은 시점의 콜백을 들고 있으므로, 제출 중 그 콜백이 불려도 막혀야 한다.
+
     const staleMove = mediaRenderProps?.onMediaMove;
     assert.ok(staleMove);
 

@@ -51,7 +51,6 @@ export const OpensFilteredImage: Story = {
       'AI 학습방지 필터가 적용되었어요. 이 표시는 나에게만 보여요.',
     );
 
-    // user-event omits relatedTarget, so model the portal crossing explicitly.
     await fireEvent.pointerOut(pointerTarget, { relatedTarget: tooltip });
     await fireEvent.pointerOver(tooltip, { relatedTarget: pointerTarget });
     expect(tooltip).toBeVisible();

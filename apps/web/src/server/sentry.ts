@@ -24,10 +24,9 @@ if (enabled) {
         ({ name }) => name !== 'Graphql' && name !== 'Http' && name !== 'PostgresJs',
       ),
       Sentry.httpIntegration({
-        // Liveness probes and metrics scrapes would otherwise outnumber real requests.
         ignoreIncomingRequests: (urlPath) => urlPath === '/health' || urlPath === '/metrics',
       }),
-      // Replaces the default PostgresJs integration to attach connection-wait and event-loop timings to db spans.
+
       Sentry.postgresJsIntegration({ requestHook: trackDatabaseSpan }),
       nodeProfilingIntegration(),
     ],
@@ -36,7 +35,6 @@ if (enabled) {
     profileSessionSampleRate: 1,
     release,
     traceLifecycle: 'static',
-    // Trace headers go only to Kosmo origins: the API behind the GraphQL proxy.
     tracePropagationTargets: internalApiOrigin
       ? [new RegExp(`^${RegExp.escape(internalApiOrigin)}/`, 'u')]
       : [],

@@ -293,7 +293,7 @@ export const FocusVisibleInteractionContract: Story = {
 
     await userEvent.tab();
     expect(leading).toHaveFocus();
-    // 기본 IconButton은 브라우저 포커스 링을 쓰고, 버튼 요소가 원형이라 링도 원을 따른다.
+
     await waitFor(() => expect(getComputedStyle(leading).outlineStyle).toBe('auto'));
     expect(getComputedStyle(leading).borderRadius).not.toBe('0px');
     await userEvent.tab();

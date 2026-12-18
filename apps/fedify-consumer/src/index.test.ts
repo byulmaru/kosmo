@@ -35,9 +35,7 @@ test('starts and stops the standalone consumer', { skip: !databaseUrl }, async (
         if ((await fetch(`http://127.0.0.1:${port}/ready`)).ok) {
           break;
         }
-      } catch {
-        // The consumer has not started its private probe server yet.
-      }
+      } catch {}
       await delay(50);
     }
     assert.ok(Date.now() < deadline, stderr || 'Fedify consumer readiness timed out.');

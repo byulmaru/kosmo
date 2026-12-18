@@ -50,7 +50,7 @@ export function ModalOverlay({
   const nativeIOSFullscreen = Platform.OS === 'ios' && fullscreen;
   const iosStyle = nativeIOSFullscreen ? (iosPresentationStyle ?? 'overFullScreen') : undefined;
   const overlayMotion = useOverlayMotion(nativeIOSFullscreen ? false : visible);
-  // Android Modal has no onDismiss callback; presence ending is its close boundary.
+
   const wasMounted = useRef(overlayMotion.mounted);
 
   useEffect(() => {

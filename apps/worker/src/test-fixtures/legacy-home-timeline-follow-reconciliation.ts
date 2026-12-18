@@ -37,11 +37,6 @@ type LegacyPairEffect =
   | { readonly kind: 'INVALIDATE_HOME_TIMELINE'; readonly profileId: string }
   | { readonly kind: 'RECONCILE_HOME_TIMELINE'; readonly profileId: string };
 
-/**
- * Records the pre-coalescing pair command trace for an established Follow. The
- * Update, pending-request read, transition Activity, patch markers and effects
- * match the production Workflow; only the previous patch branch is retained.
- */
 export async function profileFollowPairWorkflow(pair: ProfileFollowPair): Promise<void> {
   const homeTimelineInvalidationEnabled = patched('profile-follow-pair-home-invalidation-v1');
   const homeTimelineReconciliationEnabled = patched(
@@ -109,7 +104,6 @@ export async function profileFollowPairWorkflow(pair: ProfileFollowPair): Promis
   }
 }
 
-/** Records the prior removal branch, including its sibling effect ordering. */
 export async function profileFollowRemovalWorkflow(pair: ProfileFollowPair): Promise<void> {
   void pair;
   let updateReceived = false;

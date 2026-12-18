@@ -46,7 +46,6 @@ type MediaReorderDrag = {
   readonly targetIndex: number;
 };
 
-// 놓은 뒤 끌던 항목이 새 칸에서 이전 위치로부터 남은 거리만큼 떨어져 있다가 0으로 미끄러진다.
 type MediaDropSettle = {
   readonly itemKey: string;
   readonly residual: number;
@@ -58,7 +57,6 @@ type MediaReorderContextValue = {
   readonly setDrag: Dispatch<SetStateAction<MediaReorderDrag | null>>;
 };
 
-// 옆 칸들이 끌기 위치에 맞춰 비켜 가려면 갤러리 하나가 끌기 상태를 가지고 아이템에 내려줘야 한다.
 const MediaReorderContext = createContext<MediaReorderContextValue>({
   drag: null,
   setDrag: () => undefined,
@@ -93,16 +91,14 @@ export function MediaReorderItem({
   const { drag, setDrag } = useContext(MediaReorderContext);
   const canReorder = onMove !== undefined && !disabled && count > 1;
   const gestureRef = useRef<PointerGesture | null>(null);
-  // 창 이벤트 핸들러가 놓는 순간의 최신 값을 읽도록 렌더마다 갱신한다.
+
   const latestRef = useRef({ count, index, itemKey, onMove, step });
   latestRef.current = { count, index, itemKey, onMove, step };
-  // 끌고 있을 때는 포인터를 따라가는 위치다.
+
   const [dragX, setDragX] = useState<number | null>(null);
   const [settle, setSettle] = useState<MediaDropSettle | null>(null);
   const settling = settle !== null && settle.itemKey === itemKey ? settle : null;
 
-  // 놓은 직후에는 전환 없이 남은 거리에 두고, 다음 프레임에 전환을 켜서 0으로 보낸다.
-  // 같은 프레임에 두 값을 쓰면 브라우저가 중간 위치를 계산하지 않아 전환이 생기지 않는다.
   useLayoutEffect(() => {
     if (settle === null || settle.animate) {
       return;
@@ -121,7 +117,6 @@ export function MediaReorderItem({
     return () => clearTimeout(timer);
   }, [settle]);
 
-  // 끌기 중이던 항목을 비활성화하면 드롭 콜백을 부르지 않고 끌기 상태만 지운다.
   const resetDrag = useCallback(() => {
     const gesture = gestureRef.current;
     gestureRef.current = null;
@@ -164,11 +159,11 @@ export function MediaReorderItem({
 
   const onPointerDown = (event: PointerEvent) => {
     const { button, clientX, clientY, pointerId, pointerType } = event.nativeEvent;
-    // 터치는 미디어 편집 버튼으로 재정렬하므로 여기서는 끌기를 시작하지 않는다.
+
     if (!canReorder || pointerType === 'touch' || button !== 0) {
       return;
     }
-    // 이전 제스처가 창 리스너 없이 남으면 끌기 상태가 굳으므로 먼저 정리한다.
+
     cancelGesture();
     if (gestureRef.current === null && drag?.fromIndex === index) {
       setDragX(null);
@@ -186,7 +181,6 @@ export function MediaReorderItem({
       timer: undefined,
     };
 
-    // 누른 채 움직이지 않으면 안쪽 버튼이 탭을 받아야 하므로 이 시점에는 캡처하지 않는다.
     const onWindowPointerMove = (move: WindowPointer) => {
       if (move.pointerId !== gesture.pointerId || gestureRef.current !== gesture) {
         return;
@@ -209,19 +203,18 @@ export function MediaReorderItem({
         return;
       }
       if (gesture.timer !== undefined) {
-        // 길게 누르기 전에 움직이면 탭이나 스크롤이므로 끌기 후보를 버린다.
         if (Math.hypot(translationX, translationY) > dragCancelDistancePx) {
           cancelGesture();
         }
         return;
       }
-      // 세로 스크롤과 겹치지 않도록 가로 이동이 우세할 때만 끌기를 시작한다.
+
       if (
         Math.abs(translationX) > dragCancelDistancePx &&
         Math.abs(translationX) > Math.abs(translationY)
       ) {
         gesture.dragging = true;
-        // 포인터가 아이템 밖으로 나가도 이동과 놓기 이벤트를 계속 받기 위해 끌기 시작 시점에만 캡처한다.
+
         gesture.target?.setPointerCapture?.(gesture.pointerId);
         const { index: latestIndex } = latestRef.current;
         setDragX(translationX);
@@ -250,7 +243,6 @@ export function MediaReorderItem({
       const translationX = up.clientX - gesture.startX;
       const targetIndex = resolveMediaDropIndex(latestIndex, latestCount, translationX, latestStep);
 
-      // 순서는 놓는 즉시 바꾸고, 시각적 연속성은 남은 거리로 이어 간다.
       if (targetIndex !== latestIndex) {
         latestOnMove?.(latestKey, targetIndex);
       }
@@ -306,7 +298,6 @@ export function MediaReorderItem({
     translateX = getMediaReorderShift(index, drag.fromIndex, drag.targetIndex, step);
   }
 
-  // 포인터를 따라가는 동안과 놓기 직후 잔여 위치를 두는 동안에는 전환을 끈다.
   const transitionOn =
     !reducedMotion && !isDragged && (settling ? settling.animate : drag !== null);
   const transitionStyle = transitionOn
@@ -341,7 +332,6 @@ export function MediaReorderItem({
   );
 }
 
-// 끌기 중 브라우저가 이미지나 글자를 드래그 선택하지 않도록 한다. RN ViewStyle 타입에는 userSelect가 없어서 캐스팅한다.
 const styles = StyleSheet.create({
   reorderable: { userSelect: 'none' } as ViewStyle,
 });

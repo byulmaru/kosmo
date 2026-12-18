@@ -134,8 +134,7 @@ export const redisEventTarget: PubSubEventTarget<PubSubTopicMap> = {
     if (listenersByTopic.size === 0) {
       redisListeners.delete(callback);
     }
-    // @redis/client skips UNSUBSCRIBE for a listener whose SUBSCRIBE is still pending while the
-    // channel's previous last listener is unsubscribing, which leaves the channel subscribed.
+
     void subscription.subscribed
       .then(() => subscriber?.unsubscribe(topic, subscription.listener))
       .catch(() => undefined);

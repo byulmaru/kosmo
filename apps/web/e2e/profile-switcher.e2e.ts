@@ -289,7 +289,6 @@ test('Profile 전환 후 Local query가 새 selected Profile 응답에 수렴한
   await expect(page.getByText(secondBody, { exact: true })).toBeVisible();
 });
 
-// 모바일에서는 프로필 전환기와 주요 메뉴가 drawer 안에 있으므로 먼저 drawer를 연다.
 async function runDelayedShellProfileSwitch(
   page: Page,
   context: BrowserContext,
@@ -319,8 +318,6 @@ async function runDelayedShellProfileSwitch(
   }
   await expect(sidebarProfileHandle(page, actorAHandle)).toBeVisible();
 
-  // 전환 mutation 이후 새 actor가 보내는 UniversalShellQuery만 보류한다.
-  // 전환 직전에 열린 query는 없으므로 보류 대상은 새 actor의 shell 응답이다.
   const shellGate = createGate();
   const heldShellRequests: string[] = [];
   let holdShellQueries = false;
@@ -342,11 +339,8 @@ async function runDelayedShellProfileSwitch(
     expect(selectionBody.data?.selectProfile?.profile?.id).toBe(toGlobalId('Profile', actorB.id));
     await expect.poll(() => heldShellRequests.length).toBeGreaterThan(0);
 
-    // (1) shell 응답이 보류된 동안에도 주요 탐색이 계속 보인다.
     await expect(page.getByRole('navigation', { name: '주요 메뉴' })).toBeVisible();
 
-    // (2) 이전 Profile의 핸들과 표시 이름이 활성 프로필 영역과 주요 메뉴에 없다.
-    // 본문 전체는 보지 않는다. A가 Local feed에 쓴 글에는 A의 이름과 핸들이 정상적으로 나온다.
     const activeProfileArea = page.getByLabel('활성 프로필', { exact: true });
     const mainNavigation = page.getByRole('navigation', { name: '주요 메뉴' });
     await expect(sidebarProfileHandle(page, actorAHandle)).toHaveCount(0);
@@ -355,7 +349,6 @@ async function runDelayedShellProfileSwitch(
     await expect(mainNavigation.getByText(`@${actorAHandle}`, { exact: true })).toHaveCount(0);
     await expect(mainNavigation.getByText(actorADisplayName, { exact: true })).toHaveCount(0);
 
-    // (3) 응답을 풀면 전환 전 주소가 유지되고 새 Profile로 수렴한다.
     shellGate.open();
     await expect(sidebarProfileHandle(page, actorB.handle)).toBeVisible();
     await expect(page.getByRole('progressbar')).toHaveCount(0);

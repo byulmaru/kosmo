@@ -30,7 +30,6 @@ const profileListItemRowFragment = graphql`
   }
 `;
 
-/** Relay-owned Profile identity shared by rows with feature-owned actions. */
 export function ProfileListItemRow({ profile, showBio = false, ...props }: Props) {
   const data = useFragment(profileListItemRowFragment, profile);
   const displayName = data.displayName ?? data.relativeHandle;

@@ -162,7 +162,6 @@ class AnimatedColorMock {
   stopAnimation() {}
 }
 
-// Only resolve graphql tags to compiler artifacts; all Relay hooks and normalization are real.
 mockModule('react-relay', {
   ...ReactRelay,
   graphql: (parts: TemplateStringsArray) => {
@@ -318,7 +317,6 @@ mockModule('@/theme/ThemeProvider', {
   useReducedMotion: () => true,
 });
 
-// Mock unrelated row UI/providers, retaining PostList, InfiniteList and loadNext behavior.
 for (const name of ['PostActionAuthentication', 'PostComposerCoordinator', 'PostMediaViewerHost']) {
   mockModule(new URL(`../post/${name}.tsx`, import.meta.url), {
     [`${name}Provider`]: ({ children }: { children: ReactNode }) => children,
@@ -1165,7 +1163,7 @@ describe('Timeline refresh and pagination with real Relay', () => {
         } else {
           await respond(refresh, payload(field, ['new', 'a']));
           assertConnection(environment, field, ['new', 'a']);
-          // Old cursor-b no longer matches the refreshed connection end cursor.
+
           await respond(pagination, payload(field, ['c', 'd'], false));
         }
         assert.equal(list().props.refreshing, false);

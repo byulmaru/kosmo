@@ -189,9 +189,7 @@ export const observeInbound = ({
 
   try {
     reporter.log(safeObservation);
-  } catch {
-    // Observability must not alter ActivityPub processing.
-  }
+  } catch {}
 
   if (
     observation.outcome === 'rejected' &&
@@ -206,9 +204,7 @@ export const observeInbound = ({
         phase: 'projection',
         reason_code: 'note_content_length_exceeded',
       });
-    } catch {
-      // Observability must not alter ActivityPub processing.
-    }
+    } catch {}
   }
 
   if (observation.outcome !== 'internal_failure') {
@@ -239,9 +235,7 @@ export const observeInbound = ({
           : {}),
       },
     });
-  } catch {
-    // Observability must not alter ActivityPub processing.
-  }
+  } catch {}
 };
 
 export const isExternalInboundError = (error: unknown, seen = new Set<object>()): boolean => {

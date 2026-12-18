@@ -7,7 +7,6 @@ import { loadPostRequestStateForAccount } from './state';
 import type { PostRequestState } from '@kosmo/core/temporal/post-request';
 import type { UserContext } from '@/context';
 
-// shortcut: Pothos batch loader types omit null; remove when nullable results are supported.
 const loadPostRequestStates = (async (ids: string[], ctx: UserContext) => {
   const accountId = ctx.session?.accountId;
   if (!accountId) {

@@ -7,9 +7,7 @@ const { mergeContents } = createRequire(require.resolve('expo/config-plugins'))(
 );
 
 const TAG = 'kosmo-ios-resource-bundle-deployment-target';
-// Expo SDK 56's iOS minimum is 16.4. Resource bundle targets do not inherit
-// the app target from React Native's post-install hook, so they need this
-// narrowly scoped correction before Xcode 27 builds the Pods project.
+
 const MINIMUM_IOS_DEPLOYMENT_TARGET = '16.4';
 
 const RESOURCE_BUNDLE_TARGET_PATCH = `

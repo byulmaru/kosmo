@@ -1,4 +1,3 @@
-// PR #1324 baseline (460872f7): old marker present, shared-child marker absent.
 import {
   REMOTE_POST_LOOKUP_MAX_DOCUMENT_BYTES,
   remotePostCreateWorkflow,
@@ -16,7 +15,7 @@ import type { RemotePostLookupInput } from '@kosmo/core/temporal/workflows';
 import type * as activities from '../activities';
 
 const { lookupRemotePostActivity } = proxyActivities<typeof activities>(workflowActivityOptions);
-// Temporal Core reports oversized Activity results as retryable failures by default.
+
 const { prepareRemotePostActivity } = proxyActivities<typeof activities>({
   ...workflowActivityOptions,
   retry: {
@@ -67,7 +66,6 @@ export async function remotePostLookupWorkflow(input: RemotePostLookupInput) {
     return prepared.result;
   }
 
-  // The prepared Activity result payload bounds this smaller native child input.
   const created = await runChildWorkflow(remotePostCreateWorkflow, {
     args: [{ input: prepared.input, requestId: prepared.requestId }],
     mode: 'execute',

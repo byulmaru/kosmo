@@ -9,7 +9,6 @@ import {
 import { eq, inArray } from 'drizzle-orm';
 import type { UserContext } from '@/context';
 
-// These internal ID-only projections bypass source visibility; public fields still use ordinary Node loaders and authorization.
 type FollowNotificationSource = { id: string; followerProfileId: string };
 type FollowRequestNotificationSource = { id: string; followerProfileId: string };
 type ReactionNotificationSource = { id: string; postId: string; profileId: string };

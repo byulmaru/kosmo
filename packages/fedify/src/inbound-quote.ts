@@ -67,8 +67,7 @@ const currentAuthorizationLoader = async (context: QuoteContext): Promise<Docume
       return context.getDocumentLoader({ keyId: key.keyId, privateKey: key.privateKey });
     }
   }
-  // Federation's ordinary documentLoader uses kvCache. Authorization URIs can
-  // be reused, so the issuer must be queried again for each consent decision.
+
   return getDocumentLoader({ allowPrivateAddress: false });
 };
 
@@ -460,7 +459,6 @@ const identity = (post: QuoteSource) => ({
 
 type NoteCommand = Extract<QuoteOwnerCommand, { kind: 'NOTE' }>;
 
-/** Source materialization is a write boundary, intentionally separate from proof reads. */
 export const materializeInboundQuoteSource = async (input: NoteCommand, context: QuoteContext) => {
   if (
     input.malformed ||
@@ -484,7 +482,6 @@ export const materializeInboundQuoteSource = async (input: NoteCommand, context:
   });
 };
 
-/** Reads identities and fresh protocol proof; never changes Posts or consent. */
 export const prepareStoredInboundQuote = async (
   input: NoteCommand,
   context: QuoteContext,
@@ -680,7 +677,6 @@ export const handleInboundQuote = async ({
   return { retryable: result.retryable, status: result.status };
 };
 
-/** Compatibility admission for the old resolution Workflow; it cannot write consent. */
 export const resolveStoredInboundQuote = async (
   input: InboundQuoteRetryInput & {
     context: QuoteContext;
@@ -740,8 +736,7 @@ export const prepareInboundQuoteDelete = async (
       interactionTarget: new URL(source.uri),
       interactingObject: new URL(quote.uri),
     });
-    // Unavailable, absent, malformed, and invalid objects do not prove deletion.
-    // Bare 410 remains unresolved; only explicit signed Delete is authoritative.
+
     return { kind: 'NOOP', retryable: !verification.verified };
   }
   return {

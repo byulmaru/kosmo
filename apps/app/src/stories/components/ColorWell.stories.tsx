@@ -131,7 +131,7 @@ export const InteractionContract: Story = {
     const disabled = canvas.getByRole('button', { name: '비활성 색상: #347AC2' });
     expect(button.getBoundingClientRect().width).toBe(48);
     expect(button.getBoundingClientRect().height).toBe(48);
-    // 포커스 테두리와 비활성 배경은 40px frame이 그리고, 피드백과 견본은 그 안에 있다.
+
     const frame = button.firstElementChild as HTMLElement;
     const feedback = frame.firstElementChild as HTMLElement;
     const swatch = frame.lastElementChild as HTMLElement;

@@ -138,7 +138,7 @@ for (const scenario of [
     await expect(
       targetPost.locator(`a[href="${targetPath}"]`).filter({ hasText: target.displayName }),
     ).toBeVisible();
-    // The one matching link is the destination post owner; a stale relation row would add another.
+
     await expect(targetProfileLinks).toHaveCount(1);
     await expect(relationOnlyRow).toHaveCount(0);
     await expect(connectionHeading).toHaveCount(0);

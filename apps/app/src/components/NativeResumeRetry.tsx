@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { AppState, Platform } from 'react-native';
 
-/** Mount only while a query boundary is showing its error fallback. */
 export function NativeResumeRetry({ onRetry }: { onRetry: () => void }) {
   useEffect(() => {
     if (Platform.OS === 'web') {

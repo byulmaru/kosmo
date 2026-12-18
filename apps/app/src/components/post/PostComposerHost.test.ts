@@ -100,7 +100,6 @@ mockModule('@/theme/ThemeProvider', {
   useThemeMode: () => 'light',
 });
 
-// Surface 컴포넌트가 아니라 실제로 그려진 View의 style을 읽는다.
 const findHostView = (testID: string) =>
   renderer?.root.findAllByType('View' as ElementType).find((view) => view.props.testID === testID);
 

@@ -46,7 +46,6 @@ let cleanupCalls = 0;
 let screenProps: ScreenProps | null = null;
 let renderer: ReactTestRenderer | null = null;
 
-// Route tests cover screen behavior; the actor boundary is covered by ActorRouteBoundary.test.ts.
 mock.module('@/relay/ActorRouteBoundary', {
   exports: {
     withActorRoute: (Component: unknown) => Component,

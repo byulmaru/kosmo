@@ -6,9 +6,6 @@ import { it, mock } from 'node:test';
 const require = createRequire(import.meta.url);
 const buildDirectory = dirname(require.resolve('expo-router'));
 
-// global-state/utils.js reads react-native and expo-constants while it loads. The real react-native
-// entry uses Flow `import typeof`, which the tsx loader cannot transform, and this test only needs
-// the history modules, so both are replaced before the require calls below.
 mock.module('react-native', {
   exports: { useColorScheme: () => 'light' },
 } as unknown as Parameters<typeof mock.module>[1]);
@@ -82,7 +79,6 @@ const { createBrowserHistoryAdapter } = require(
   join(buildDirectory, 'global-state/browserHistoryAdapter.js'),
 ) as { createBrowserHistoryAdapter: () => BrowserHistoryAdapter };
 
-// Paths are fixed per state key so the assertions do not depend on the default linking config.
 const pathByStateKey: Record<string, string> = {
   'local-root': '/local',
   'post-root': '/post',
@@ -112,8 +108,6 @@ function createStackState(
   };
 }
 
-// expo-router 58 requires every root navigation state to start with the `__root` slot route; the named
-// route and its nested state live inside that slot.
 function createNavigationState(
   key: string,
   name: string,
@@ -159,7 +153,7 @@ it('preserves route state through browser Back, Forward, and a new branch', asyn
       replaceState(state: { id: string }, _title: string, path: string) {
         browserEntries[browserIndex] = { path, state };
       },
-      // Like a browser, traversal moves the cursor and then reports it through popstate asynchronously.
+
       go(delta: number) {
         browserIndex = Math.min(Math.max(browserIndex + delta, 0), browserEntries.length - 1);
         setImmediate(() => browserWindow.dispatchEvent(new Event('popstate')));
@@ -167,7 +161,6 @@ it('preserves route state through browser Back, Forward, and a new branch', asyn
     },
   });
 
-  // A getter inside Object.assign would be read once and copied as a fixed value, so define it directly.
   Object.defineProperty(browserWindow, 'location', {
     get: () => ({ pathname: browserEntries[browserIndex]?.path ?? '/', search: '', hash: '' }),
   });
@@ -175,7 +168,7 @@ it('preserves route state through browser Back, Forward, and a new branch', asyn
 
   const adapter = createBrowserHistoryAdapter();
   let unsubscribe: (() => void) | undefined;
-  // Flushes the adapter's queued browser commands, which run asynchronously.
+
   const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
 
   try {
@@ -194,7 +187,7 @@ it('preserves route state through browser Back, Forward, and a new branch', asyn
     });
     pushed.events.forEach((event) => adapter.apply(event));
     history = requireHistory(pushed);
-    // The router has moved to the pushed state; Back must restore a different state than the one already shown.
+
     result = { state: postState };
     const postEntryId = history.entries[1]?.id;
     await flush();

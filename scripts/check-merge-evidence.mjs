@@ -5,11 +5,10 @@ import { parseArgs } from 'node:util';
 
 export const WAIVED_LABEL = 'merge-evidence:waived';
 const MARKER = /<!--\s*kosmo-merge-evidence v1 head=([0-9a-f]{40})\s*-->/;
-// 마커는 누구나 코멘트로 달 수 있으므로 PR 작성자와 저장소 권한자의 코멘트만 인정한다.
-// 조직 멤버십이 비공개면 GITHUB_TOKEN에는 MEMBER로 보이지 않을 수 있어 PR 작성자를 따로 인정한다.
+
 const TRUSTED_ASSOCIATIONS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 const DOCS_ONLY = [/\.md$/, /^docs\//, /^memory\//, /^openspec\//];
-// apps/web은 Hono BFF라 화면이 없다. 화면은 apps/app(Expo)과 apps/admin(SvelteKit)에만 있다.
+
 const UI_PATHS = [/^apps\/app\/(?:src|assets|public|locales)\//, /^apps\/admin\/src\//];
 const NOT_UI = [
   /\.test\.[cm]?[jt]sx?$/,
@@ -25,7 +24,6 @@ const FORMAT_GUIDE = 'memory/git-pr-workflow.md의 "Merge Evidence" 형식';
 
 let markedModule;
 async function loadMarked() {
-  // 면제 PR은 파싱이 필요 없으므로, node_modules 없는 체크아웃에서도 면제 판정은 돌게 늦게 불러온다.
   markedModule ??= import('marked').then((module) => module.marked);
   return markedModule;
 }
@@ -77,7 +75,6 @@ function hasVisibleText(tokens) {
   });
 }
 
-// 닫는 펜스가 없으면 GFM은 문서 끝까지를 코드로 보지만, 증거로는 닫힌 블록만 인정한다.
 function isClosedFence(raw) {
   const lines = raw.trimEnd().split('\n');
   const open = /^ {0,3}(`{3,}|~{3,})/.exec(lines[0])?.[1];
@@ -99,7 +96,6 @@ function mermaidBlocks(tokens) {
     .map((token) => token.text);
 }
 
-// 따옴표 안의 `<img`는 태그가 아니므로 태그 하나를 끝까지 읽고 그 뒤에서 다시 찾는다.
 function hasHttpsImgTag(html) {
   const text = html.replace(HTML_COMMENT, '');
   let index = text.indexOf('<');
@@ -135,7 +131,6 @@ function hasHttpsImage(tokens) {
   return false;
 }
 
-// mermaid는 v1 `stateDiagram`도 같은 diagramType으로 돌려주므로 선언 줄을 직접 본다.
 function diagramDeclaration(source) {
   const lines = source.split('\n');
   let index = 0;
@@ -166,7 +161,6 @@ function diagramDeclaration(source) {
 
 let mermaidModule;
 function loadMermaid() {
-  // mermaid가 쓰는 DOMPurify는 import 시점의 전역 window에 묶이므로 jsdom을 먼저 전역에 둔다.
   mermaidModule ??= (async () => {
     const { JSDOM } = await import('jsdom');
     const { window } = new JSDOM('');
@@ -302,7 +296,7 @@ export function fetchPullRequest(repo, number) {
     '--jq',
     '{headSha: .head.sha, authorType: .user.type, authorLogin: .user.login, labels: [.labels[].name]} | tojson',
   ]);
-  // 이름이 바뀐 파일은 옛 경로도 변경으로 본다. UI 파일을 밖으로 옮긴 PR도 화면이 바뀐다.
+
   const files = ghApiLines([
     '--paginate',
     `repos/${repo}/pulls/${number}/files?per_page=100`,

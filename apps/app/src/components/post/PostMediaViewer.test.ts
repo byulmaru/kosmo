@@ -1221,12 +1221,10 @@ function byTestId(testID: string): ReactTestInstance {
   return renderer.root.findByProps({ testID });
 }
 
-// VisuallyHidden은 ui/Text 조합을 거치므로 문자열이 한 단계 아래에 있다.
 function textOf(node: ReactTestInstance): string {
   return node.children.map((child) => (typeof child === 'string' ? child : textOf(child))).join('');
 }
 
-// 링크 Text는 ui/Text의 중첩 경계 아래에 있어 줄 수를 가진 부모 Text가 직접 부모가 아니다.
 function inheritedProp(node: ReactTestInstance, name: string): unknown {
   for (let current = node.parent; current; current = current.parent) {
     if (current.props[name] !== undefined) {

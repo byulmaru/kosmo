@@ -233,7 +233,6 @@ test('프로필 태그는 같은 저장으로 서버에 반영되고 공개 프�
   await expect(page).toHaveURL(/\/@prod527-tags$/);
   await profileRoutePromise;
 
-  // Relay cache만이 아니라 저장된 서버 상태를 다시 조회한다.
   await page.goto('about:blank');
   const reloadedProfileRoutePromise = waitForProfileRoute(page);
   await page.goto('/@prod527-tags');

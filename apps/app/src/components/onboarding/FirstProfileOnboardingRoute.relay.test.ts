@@ -153,7 +153,7 @@ function TestApp() {
       createElement(
         feature.FirstProfileOnboardingRoute,
         null,
-        // Stands in for the layout's navigator, which must stay mounted while a step screen suspends.
+
         createElement(
           'Navigator',
           null,

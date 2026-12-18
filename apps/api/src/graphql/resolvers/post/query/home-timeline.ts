@@ -287,7 +287,7 @@ builder.queryField('homeTimeline', (t) =>
             return page.candidates;
           },
         );
-        // Keep candidate cursors so fully filtered pages can still advance.
+
         return {
           ...connection,
           edges: connection.edges.filter(({ node }) => includedPostIds.has(node.id)),

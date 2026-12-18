@@ -32,7 +32,5 @@ export async function clearWebPushTap(tap: unknown): Promise<void> {
   try {
     const cache = await caches.open(PUSH_TAP_CACHE);
     await cache.delete(key);
-  } catch {
-    // Cache cleanup is best-effort after the target has been handled.
-  }
+  } catch {}
 }

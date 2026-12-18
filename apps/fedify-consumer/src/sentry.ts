@@ -18,7 +18,6 @@ if (dsn && environment && release) {
     environment,
     initialScope: { tags: { [SERVICE_TAG]: 'fedify-consumer' } },
     integrations: [
-      // The consumer only serves health checks and metrics scrapes over HTTP.
       Sentry.httpIntegration({ disableIncomingRequestSpans: true }),
       Sentry.postgresJsIntegration({ requestHook: trackDatabaseSpan }),
       nodeProfilingIntegration(),
@@ -27,7 +26,6 @@ if (dsn && environment && release) {
     profileSessionSampleRate: 1,
     release,
     traceLifecycle: 'static',
-    // Trace headers go only to Kosmo origins, and remote ActivityPub servers are not among them.
     tracePropagationTargets: [],
     tracesSampleRate: sampleRate,
   });

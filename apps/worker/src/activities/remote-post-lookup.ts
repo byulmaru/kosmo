@@ -151,8 +151,7 @@ const fetchRemotePostNote = async (
     if (error instanceof RemoteDocumentBudgetExceededError) {
       return rejectedLookup(error.documentBytes, 'document_budget_exceeded');
     }
-    // Fedify may wrap a remote context-loader failure while parsing JSON-LD.
-    // The live count remains authoritative if the parser obscures our sentinel.
+
     if (bounded.documentBytes > input.maxDocumentBytes) {
       return rejectedLookup(bounded.documentBytes, 'document_budget_exceeded');
     }

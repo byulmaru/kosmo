@@ -75,7 +75,6 @@ export interface LocalProfileActorResult {
   readonly profile: LocalProfileActorProfile;
 }
 
-// ActivityPubActorKeyKind is ordered RSA then Ed25519; Fedify uses the first key pair as #main-key.
 const keyKinds = Object.values(ActivityPubActorKeyKind);
 
 const profileIdSchema = z.uuid().refine((value) => value === value.toLowerCase());
@@ -171,7 +170,6 @@ export const ensureLocalProfileActor = async ({
   profileId,
   store,
 }: EnsureLocalProfileActorOptions): Promise<LocalProfileActorResult | null> => {
-  // Route identifiers are public path input; reject non-canonical UUIDs before they reach uuid columns.
   if (!isCanonicalLocalProfileId(profileId)) {
     return null;
   }

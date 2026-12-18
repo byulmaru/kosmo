@@ -12,7 +12,6 @@ type Props = {
   renderTrigger?: ComponentProps<typeof ActionMenu>['renderTrigger'];
 };
 
-/** Menu presentation only. Supplied actions own requests and completion lifecycles. */
 export function ProfileMoreMenu({
   accessibilityLabel = '더보기',
   disabled = false,

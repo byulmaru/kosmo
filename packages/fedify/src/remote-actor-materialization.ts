@@ -344,9 +344,7 @@ export const serializeReceipt = (receipt: RemoteActorReceipt) => {
       if (isHttpUri(uri) && uri.hostname) {
         activityUri = uri.href;
       }
-    } catch {
-      // Activity IDs are optional evidence; receivedAt remains the stable fallback.
-    }
+    } catch {}
   }
 
   return {

@@ -32,7 +32,7 @@ export type PostEditInput = {
   readonly contentWarning: string | null;
   readonly sensitiveMedia: boolean;
   readonly mediaIds: readonly string[];
-  /** New Media uploaded for this edit. Omitted when empty so older workers keep accepting the input. */
+
   readonly newMedia?: readonly { readonly mediaId: string; readonly altText: string | null }[];
   readonly mentions: readonly PostContentMentionReference[];
 };
@@ -100,7 +100,6 @@ export function unwrapPostTransition<T>(outcome: PostTransitionOutcome<T>): T {
   }
 }
 
-/** Explicit business fields keep retries independent of object property insertion order. */
 export function postCreateInputKey(input: PostCreateInput): string {
   return JSON.stringify({
     accountId: input.accountId ?? null,

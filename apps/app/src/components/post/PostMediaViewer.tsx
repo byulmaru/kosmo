@@ -122,7 +122,7 @@ export function PostMediaViewer({
     if (!shown) {
       return;
     }
-    // Modal's child focus-trap effects must commit before focusing its content.
+
     const focusFrame = requestAnimationFrame(() => {
       if (
         Platform.OS === 'web' &&

@@ -348,7 +348,6 @@ export function PostSourcePreview({
     );
   }
 
-  // RNW suppresses an ancestor Pressable's hovered state under a nested Pressable.
   return (
     <PressableSurface
       accessible={false}
@@ -391,7 +390,6 @@ function PresentationLink({
   resetScroll?: boolean;
   style?: StyleProp<LayoutStyle>;
 }) {
-  // Link asChild(Slot)는 자식 style을 객체로 펼쳐 합치므로 배열을 넘기면 "0", "1" 키가 생겨 웹에서 깨진다.
   const trigger = (
     <PressableSurface
       accessibilityLabel={accessibilityLabel}

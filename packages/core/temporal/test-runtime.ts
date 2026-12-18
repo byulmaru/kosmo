@@ -21,13 +21,6 @@ let onSigint: (() => void) | undefined;
 let onSigterm: (() => void) | undefined;
 let onBeforeExit: (() => void) | undefined;
 
-/**
- * Start the same Temporal CLI server and production Worker entrypoint used by
- * Web E2E. This is intentionally a test-only composition helper: the Core,
- * API, and Fedify test processes keep their real Temporal client and only
- * replace unrelated post-commit `workflow.start` calls with their existing
- * no-op test seam.
- */
 export const startTestTemporalRuntime = async (): Promise<void> => {
   runtimePromise ??= startRuntime();
   return runtimePromise;
@@ -48,11 +41,9 @@ async function startRuntime(): Promise<void> {
   const workerEnvironment: NodeJS.ProcessEnv = {
     ...process.env,
     DATABASE_URL: databaseUrl,
-    // Keep the Worker and Core Activities on the disposable test database even
-    // when the parent shell has a development Fedify queue URL configured.
+
     FEDIFY_QUEUE_DATABASE_URL: databaseUrl,
-    // Production Workers publish realtime events to the API's Redis, so a Redis-enabled test run
-    // must give its Worker the same test Redis the test file selects.
+
     REDIS_URL: process.env.REDIS_URL ?? process.env.KOSMO_TEST_REDIS_URL,
     HOST: host,
     NODE_ENV: process.env.NODE_ENV ?? 'test',
@@ -66,8 +57,7 @@ async function startRuntime(): Promise<void> {
       ...workerEnvironment,
       TEMPORAL_PORT: undefined,
     },
-    // Keep startup failures visible in CI and avoid keeping the parent alive
-    // with a long-lived stderr pipe after the children are unref'ed.
+
     stdio: ['ignore', 'ignore', 'inherit', 'ipc'],
   });
   installShutdownHandlers();
@@ -104,7 +94,6 @@ async function startRuntime(): Promise<void> {
   process.env.TEMPORAL_ADDRESS = workerEnvironment.TEMPORAL_ADDRESS;
   process.env.TEMPORAL_NAMESPACE = namespace;
 
-  // The beforeExit hook performs awaited cleanup; the exit hook below is a last resort.
   server.unref();
   worker.unref();
 }

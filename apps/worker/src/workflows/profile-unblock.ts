@@ -68,11 +68,6 @@ const profileUnblockTransitionFailure = (
   error: Extract<ProfileUnblockTransitionExecution, { readonly ok: false }>['error'],
 ): ApplicationFailure => ApplicationFailure.nonRetryable(error.message, error.code);
 
-/**
- * Removes the exact row ID for local requests or the verified pair's current
- * relation for inbound Undo. The committed result is returned by the Update
- * handler before this Workflow drains the outbound Undo effect.
- */
 export async function profileUnblockWorkflow(input: ProfileUnblockInput): Promise<void> {
   parseProfileUnblockInput(input);
 

@@ -1688,9 +1688,6 @@ test(
         assert.deepEqual(results, [profile.id, profile.id]);
         assert.equal(lookupCalls, 1);
 
-        // The first parent is complete while its refresh child is still active.
-        // A new parent generation must preserve the cache when the child start
-        // observes that active execution instead of starting another lookup.
         assert.equal(await execute(), profile.id);
         assert.equal(lookupCalls, 1);
 

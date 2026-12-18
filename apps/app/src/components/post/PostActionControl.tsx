@@ -116,8 +116,6 @@ export function PostActionControl({
         onHoverOut={Platform.OS === 'web' ? () => setHovered(false) : undefined}
         onPress={blocked ? undefined : onPress}
         ref={(node) => {
-          // RN Web turns disabled into a native disabled button, dropping menu
-          // focus. Keep pending menu triggers focusable with ARIA disabled instead.
           if (!native && node) {
             const element = node as unknown as HTMLElement;
             if (blocked) {
@@ -245,7 +243,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   blocked: { opacity: 0.45 },
-  // RN Web disables Pressable with box-none; retain its full target instead of hitting the slot.
+
   blockedWeb: { cursor: 'auto', pointerEvents: 'auto' },
   count: {
     flexShrink: 0,

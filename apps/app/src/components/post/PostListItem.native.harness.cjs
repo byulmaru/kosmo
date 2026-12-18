@@ -18,13 +18,10 @@ const previousActEnvironment = global.IS_REACT_ACT_ENVIRONMENT;
 let environmentInstalled = false;
 let root = null;
 
-// 호스트 인스턴스마다 안정적인 숫자 tag를 부여한다. 테스트가 tag를 들고 있다가
-// 리렌더 뒤에 다시 넘기므로 tag 동일성이 리렌더를 가로질러 유지되어야 한다.
 const HostParentContext = React.createContext(null);
 const hosts = new Map();
 const nodeHandles = new Map();
-// react-test-renderer가 ref에 넘기는 객체(createNodeMock 결과)를 tag로 되돌린다.
-// Pressable 쪽 findNodeHandle 비교가 이 매핑에 의존한다.
+
 const instanceTags = new WeakMap();
 let nextTag = 800;
 let responderTagValue = null;
@@ -142,8 +139,6 @@ function isModal(filename) {
 function loadNativeHarnessModule(request, parent, isMain) {
   const parentFilename = parent?.filename;
 
-  // 브리지 네이티브 모듈은 이 프로세스에 없다. Pressability의 measure 호출은
-  // createNodeMock이 받으므로 UIManager는 빈 객체로 대체해도 관찰 결과가 같다.
   if (/(^|\/)(BatchedBridge\/NativeModules|ReactNative\/UIManager)(\.js)?$/.test(request)) {
     return { __esModule: true, default: {} };
   }
@@ -322,10 +317,6 @@ const nativeExports = {
   },
 };
 
-// 아래는 RN 네이티브 responder 시스템을 최소한으로 흉내 낸다. 터치 이벤트는
-// 호스트 props의 responder 핸들러를 직접 호출하고, claim은 start/move 때
-// capture → bubble 순서로 협상한다. Pressability와 PanResponder가 기대하는
-// 이벤트 모양(currentTarget.measure, touchHistory)만 맞춘다.
 function pathTo(tag) {
   const path = [];
   for (let current = tag; current != null; current = hosts.get(current)?.parentTag ?? null) {

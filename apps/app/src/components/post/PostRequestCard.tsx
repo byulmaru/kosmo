@@ -102,7 +102,7 @@ export function PostRequestCard({
   const [commitCancel, cancelInFlight] =
     useMutation<PostRequestCardCancelMutation>(CancelPostRequestMutation);
   const [confirmationOpen, setConfirmationOpen] = useState(false);
-  // Web dialog focus uses the existing control handles at its show/dismiss boundaries.
+
   const cancelTriggerRef = useRef<View>(null);
   const keepWaitingRef = useRef<View>(null);
   const [queryError, setQueryError] = useState(false);

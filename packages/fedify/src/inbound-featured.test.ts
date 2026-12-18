@@ -210,8 +210,6 @@ describe('inbound featured Add/Remove', () => {
     assert.equal(instance.state, InstanceState.UNRESPONSIVE);
   });
 
-  // 실제 Temporal에 닿지 않도록 start를 실패시켜 호출된 Workflow와 인자만 기록한다.
-  // startRemoteFeaturedSync는 실패를 로그로만 남기므로 요청 응답에는 영향이 없다.
   const mockWorkflowStarts = (t: TestContext) => {
     const starts: Array<{ args: unknown; workflow: unknown }> = [];
     t.mock.method(console, 'error', () => undefined);
@@ -275,7 +273,6 @@ describe('inbound featured Add/Remove', () => {
   };
 });
 
-// alice의 키로 서명한 요청을 프로덕션 federation의 /inbox에 보내는 함수를 만든다.
 const createSignedInboxPoster = async () => {
   const keyPair = await generateCryptoKeyPair('RSASSA-PKCS1-v1_5');
   const key = new CryptographicKey({

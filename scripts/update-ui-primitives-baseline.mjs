@@ -9,7 +9,7 @@ const baselineFile = path.join(root, 'scripts/ui-primitives-baseline.json');
 const RULE_ID = 'ui-contract/primitives-only';
 const CATEGORIES = ['raw-primitive', 'visual-style', 'raw-icon'];
 const bootstrap = process.argv.includes('--bootstrap');
-// 새 범주는 baseline에 한 번도 없을 때만 추가한다. 그 뒤로는 일반 규칙으로 줄이기만 한다.
+
 const addCategoryIndex = process.argv.indexOf('--add-category');
 const addCategory = addCategoryIndex === -1 ? undefined : process.argv[addCategoryIndex + 1];
 
@@ -37,7 +37,6 @@ if (addCategoryIndex !== -1) {
   }
 }
 
-// 빈 baseline을 주입하면 규칙이 대상 파일의 모든 건을 보고하므로 보고 개수가 곧 현재 건수다.
 const eslint = new ESLint({
   cwd: root,
   overrideConfig: {
