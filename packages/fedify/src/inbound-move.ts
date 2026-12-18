@@ -50,9 +50,6 @@ const readMoveIdentity = (move: Move): MoveIdentity | undefined => {
   return { actorUri, objectUri, targetUri };
 };
 
-/**
- * Validates the Move's wire identity and embedded Actors, then durably admits its workflow.
- */
 export const handleInboundMove = async (
   _context: InboxContext<void>,
   move: Move,

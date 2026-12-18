@@ -24,7 +24,7 @@ for (const scenario of [
         localStorage.setItem('kosmo.theme-preference', preference);
       }
     }, scenario.preference);
-    // Serve the production HTML without any application JavaScript.
+
     await page.route('http://theme.test/**', (route) =>
       route.request().resourceType() === 'document'
         ? route.fulfill({ contentType: 'text/html', body: html })

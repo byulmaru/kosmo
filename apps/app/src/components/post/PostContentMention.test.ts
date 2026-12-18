@@ -150,7 +150,6 @@ function firstRenderedByProps(props: Record<string, unknown>): ReactTestInstance
   return renderer.root.findByProps(props);
 }
 
-// ui Text는 자식을 중첩 경계로 감싸므로 문자열이 직접 자식이 아니다.
 function textContent(node: ReactTestInstance | string): string {
   return typeof node === 'string' ? node : node.children.map(textContent).join('');
 }

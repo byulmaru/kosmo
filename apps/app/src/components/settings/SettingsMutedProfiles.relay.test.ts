@@ -48,7 +48,6 @@ let SettingsMutedProfiles: typeof SettingsMutedProfilesExport;
 const mockModule = (specifier: string | URL, exports: object) =>
   mock.module(specifier, { exports } as unknown as Parameters<typeof mock.module>[1]);
 
-// Keep Relay's runtime behavior; only replace compile-time tags with checked-in artifacts.
 mockModule('react-relay', {
   ...ReactRelay,
   graphql: (parts: TemplateStringsArray) => {

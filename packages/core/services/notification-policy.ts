@@ -21,16 +21,6 @@ type MaterializeNotificationInput = {
   readonly sourceId: string;
 };
 
-/**
- * Materializes a notification after applying the shared profile and tag policy.
- *
- * Mute is recipient-owned and applies while it has no expiry or expires after
- * the database transaction timestamp. Profile Tag mute uses the same recipient
- * ownership and expiry boundary, matching canonical Hashtag identities.
- * Block is pair-owned and applies in either direction. Query errors
- * intentionally propagate so the caller's existing retry boundary can handle
- * an incomplete post-commit projection.
- */
 export const materializeNotification = async (
   database: DatabaseHandle,
   {

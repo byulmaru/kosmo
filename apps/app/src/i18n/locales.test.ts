@@ -123,7 +123,7 @@ const setItem = mock.fn(async () => undefined);
 mock.module('@react-native-async-storage/async-storage', {
   exports: { default: { getItem, setItem } },
 } as unknown as Parameters<typeof mock.module>[1]);
-// expo-localization은 Node에서 불러오지 못해 러너 locale을 따르므로 기기 언어를 고정한다.
+
 mock.module('@/i18n/deviceLocales', {
   exports: { getDeviceLocaleTags: () => ['en-US'] },
 } as unknown as Parameters<typeof mock.module>[1]);

@@ -163,7 +163,7 @@ test('목록의 재게시 메뉴에서 Quote Composer를 연다', async ({ conte
   await expect(scroll.getByRole('button', { name: /^공개 범위:/ })).toHaveCount(0);
   expect(visibilityBox).not.toBeNull();
   expect(footerBox).not.toBeNull();
-  // 트리거와 푸터 사이에는 Separator 한 줄(1px)만 있다.
+
   expect(footerBox!.y - (visibilityBox!.y + visibilityBox!.height)).toBeCloseTo(1, 0);
   expect(Math.abs(visibilityBox!.x - footerBox!.x)).toBeLessThanOrEqual(1);
   expect(Math.abs(visibilityBox!.width - footerBox!.width)).toBeLessThanOrEqual(1);
@@ -383,7 +383,7 @@ test('compose에서 공개 범위와 500자 제한을 적용해 게시 요청을
   await visibilityTrigger.click();
   const visibilityMenu = page.getByRole('listbox', { name: '공개 범위 선택' });
   await expect(visibilityMenu).toBeVisible();
-  // listbox는 Surface 테두리 안쪽의 스크롤 영역이라 메뉴 상자는 부모 요소로 잰다.
+
   const visibilityMenuBox = await visibilityMenu.locator('xpath=..').boundingBox();
   const viewport = page.viewportSize();
   expect(visibilityMenuBox).not.toBeNull();

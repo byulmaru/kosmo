@@ -1,4 +1,3 @@
-// expo-router 58 no longer exports unstable_navigationEvents publicly; this internal emitter carries the same actionDispatched event.
 import { internalNavigationEvents } from 'expo-router/build/global-state/internalNavigationEvents';
 import {
   createContext,
@@ -105,9 +104,6 @@ export function PostMediaViewerHostProvider({ children }: PropsWithChildren) {
     return () => {
       const activeSession = sessionRef.current;
       if (activeSession) {
-        // A keyed actor/route boundary can delete this provider before the actor key effect runs.
-        // Layout cleanup is the last point at which the origin or a stable screen target can still
-        // be captured. Focus after the deletion commit so the stable target is the active screen.
         requestAnimationFrame(() =>
           focusPostMediaViewerTarget(activeSession.originControl, lifecycleFallbackFocus),
         );

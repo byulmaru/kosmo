@@ -17,7 +17,6 @@ const imageUploadCodeSchema = z.enum([
 
 export type ImageUploadCode = z.infer<typeof imageUploadCodeSchema>;
 
-/** How the failing operation ended, independent of the user-facing reason. */
 export type ImageUploadFailureKind = 'transport' | 'http' | 'graphql' | 'exception';
 
 export type ImageUploadObservation = {
@@ -28,7 +27,6 @@ export type ImageUploadObservation = {
   readonly status?: number;
 };
 
-// Machine identifiers only, so a server or SDK cannot smuggle free text into Sentry tags.
 const safeMachineCodePattern = /^[a-z][a-z0-9_]{0,63}$/;
 const safeErrorNamePattern = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
 
@@ -81,7 +79,6 @@ function firstGraphQLErrorCode(errors: unknown): string | undefined {
   return undefined;
 }
 
-/** GraphQL errors that arrived with a response, so callers can reject without losing their code. */
 export class ImageUploadGraphQLError extends Error {
   readonly errors: readonly unknown[];
 
@@ -94,7 +91,6 @@ export class ImageUploadGraphQLError extends Error {
 
 type ImageUploadCauseObservation = Omit<ImageUploadObservation, 'operation'>;
 
-/** Derives bounded diagnostics from an original error without its message, URI, or stack. */
 export function describeImageUploadCause(error: unknown): ImageUploadCauseObservation {
   const causeName =
     error instanceof Error && safeErrorNamePattern.test(error.name) ? error.name : undefined;
@@ -110,7 +106,7 @@ export function describeImageUploadCause(error: unknown): ImageUploadCauseObserv
       ...(Number.isFinite(error.status) ? { status: error.status } : {}),
     };
   }
-  // Relay rejects a response without data with its GraphQL errors attached as `source.errors`.
+
   const relaySource: unknown = error instanceof Error ? Reflect.get(error, 'source') : undefined;
   const graphQLErrors =
     error instanceof ImageUploadGraphQLError
@@ -125,7 +121,6 @@ export function describeImageUploadCause(error: unknown): ImageUploadCauseObserv
   return { ...base, failureKind: 'exception' };
 }
 
-/** The storage service answers 409 when an earlier PUT to the same upload URL already stored its source. */
 export function isAlreadyUploadedError(error: unknown): boolean {
   return (
     error instanceof ImageUploadError &&
@@ -161,9 +156,7 @@ export async function assertImageUploadResponse(response: Response): Promise<voi
     const body: unknown = await response.json();
     const error = isRecord(body) ? body.error : undefined;
     code = safeMachineCode(isRecord(error) ? error.code : undefined);
-  } catch {
-    // A malformed or empty response is a transient transfer failure.
-  }
+  } catch {}
   const parsedCode = imageUploadCodeSchema.safeParse(code);
 
   throw new ImageUploadError(

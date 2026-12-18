@@ -8,7 +8,7 @@ import { temporalTestExecutable } from './temporal-test-executable.js';
 import { POST_REQUEST_TEST_SEARCH_ATTRIBUTES } from './temporal-test-search-attributes.js';
 
 type AccountDeletionWorkflow = (input: { accountId: string }) => Promise<boolean>;
-// IndexedValueType.INDEXED_VALUE_TYPE_KEYWORD in the Temporal protobuf enum.
+
 const keywordIndexedValueType = 2;
 
 test(

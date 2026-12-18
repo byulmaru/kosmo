@@ -525,7 +525,6 @@ describe('PostDetailThread Web initial target scroll cleanup', () => {
         assert.equal(measurements.length, 1);
       }
 
-      // POP can reuse this rendered tree without updating its props.
       preservingScrollPosition = true;
       await act(async () => {
         while (frames.length) {

@@ -65,7 +65,7 @@ export const dispatchActivityPubActivity = async ({
   readonly actorProfileId: string;
   readonly context: Context<LocalOutboundContextData>;
   readonly directProfileIds: readonly string[];
-  /** Preserve the historical direct-plus-followers audience unless explicit. */
+
   readonly directOnly?: boolean;
   readonly orderingKey?: string;
   readonly includeFollowers?: boolean;

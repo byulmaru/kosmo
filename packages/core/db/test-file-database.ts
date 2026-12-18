@@ -1,9 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import postgres from 'postgres';
 
-// Test files run in separate processes. Giving each one a private clone of the prepared run
-// database lets files run concurrently even though they truncate tables, change triggers, take
-// advisory locks and seed singleton rows. `scripts/test-db.mjs` drops the clones with the run.
 const cloneMarker = 'KOSMO_TEST_FILE_DATABASE';
 const runDatabasePattern = /^kosmo_test_[a-z0-9_]+$/;
 const loopbackHosts = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
@@ -45,7 +42,6 @@ const cloneRunDatabase = async (): Promise<void> => {
   process.env[cloneMarker] = clone;
 };
 
-// Processes spawned by a test inherit both variables and must keep using the parent's clone.
 if (process.env.NODE_TEST_CONTEXT && !process.env[cloneMarker]) {
   await cloneRunDatabase();
 }

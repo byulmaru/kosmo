@@ -36,9 +36,7 @@ export async function writeSelectedProfile(profileId: string): Promise<void> {
   if (Platform.OS === 'web') {
     try {
       globalThis.localStorage?.setItem(WEB_KEY, serialized);
-    } catch {
-      // Preserve the authenticated session when browser storage is unavailable or blocked.
-    }
+    } catch {}
     return;
   }
 
@@ -49,9 +47,7 @@ export async function deleteSelectedProfile(): Promise<void> {
   if (Platform.OS === 'web') {
     try {
       globalThis.localStorage?.removeItem(WEB_KEY);
-    } catch {
-      // Preserve logout when browser storage is unavailable or blocked.
-    }
+    } catch {}
     return;
   }
 

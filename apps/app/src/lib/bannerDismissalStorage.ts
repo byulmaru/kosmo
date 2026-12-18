@@ -19,7 +19,5 @@ export function writeBannerDismissal(key: string) {
 
   try {
     globalThis.localStorage?.setItem(key, '1');
-  } catch {
-    // Keep the banner dismissed for this mount when browser storage is unavailable.
-  }
+  } catch {}
 }

@@ -284,7 +284,7 @@ export const UniversalMobileProfilePickerKeyboard: Story = {
 
     await userEvent.click(menuButton);
     await page.findByRole('navigation', { name: '주요 메뉴' });
-    // 셸 데이터가 도착하기 전까지 트리거는 비활성이라 Enter가 열지 못한다.
+
     await waitFor(() =>
       expect(page.getByRole('button', { name: '프로필 목록' })).not.toHaveAttribute(
         'aria-disabled',
@@ -309,7 +309,6 @@ export const UniversalMobileProfilePickerKeyboard: Story = {
     await userEvent.keyboard(' ');
     await waitFor(() => expect(profileTrigger).toHaveAttribute('aria-expanded', 'false'));
 
-    // 선택 결과(새 프로필 이름)가 트리거에 반영되고 트리거가 다시 활성화될 때까지 기다린다.
     await waitFor(() => {
       const selectedTrigger = page.getByRole('button', { name: '프로필 목록' });
       expect(selectedTrigger).toHaveTextContent('먼 우주의 사용자');
@@ -334,8 +333,7 @@ export const UniversalMobileProfilePickerKeyboard: Story = {
 
     const handle = page.getByRole('textbox', { name: '프로필 핸들' });
     const createButton = page.getByRole('button', { name: '만들기' });
-    // userEvent loses the Tab origin when the focused add button unmounts.
-    // Re-enter from the trigger; native browser Tab continuation is checked separately.
+
     profileTrigger.focus();
     await userEvent.tab();
     expect(reopenedOptions[0]).toHaveFocus();

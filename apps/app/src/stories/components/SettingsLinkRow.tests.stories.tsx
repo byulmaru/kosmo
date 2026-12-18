@@ -18,7 +18,6 @@ type Story = StoryObj<typeof meta>;
 export const InteractionContract: Story = interactionContract;
 export const ReducedMotionContract: Story = reducedMotionContract;
 
-// 선택되지 않은 링크 행의 루트 테두리는 색이 있으면 안 된다(검은 1px 회귀 방지).
 export const IdleRowBorderIsTransparent: Story = {
   args: { selected: false },
   play: async ({ canvasElement }) => {

@@ -108,7 +108,7 @@ export async function checkActionBarCancelledPresses(
   const toolbar = within(container)
     .getByRole('toolbar', { name: '액션 바' })
     .getBoundingClientRect();
-  // Leave the host by less than the drag threshold, so bounds cancellation is also exercised.
+
   const edge = { x: point.x, y: toolbar.top + 1 };
   await pressActionBarPoint(container, edge, { x: edge.x, y: toolbar.top - 1 });
   assertUnchanged();
@@ -144,7 +144,7 @@ export async function checkActionBarScrollCancelledPress(
   await scrolled;
   expect(window.scrollY).toBeGreaterThan(scrollY);
   await waitFor(() => expect(getComputedStyle(feedback).backgroundColor).not.toBe(pressedColor));
-  // Preserve the host and page position so only the scroll can cancel this press.
+
   await pointerUser.pointer({
     keys: '[/MouseLeft]',
     target,

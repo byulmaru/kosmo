@@ -17,7 +17,6 @@ import type { SurfaceTone } from '@/components/ui/Surface';
 import type { LayoutStyle } from '@/theme/layoutStyle';
 import type { ProfileEditImageDraft } from './profileEditState';
 
-// 번들러에 따라 정적 이미지가 URL 문자열이나 source 객체로 들어온다.
 const toImageSource = (asset: unknown): ImageSourcePropType =>
   typeof asset === 'string' ? { uri: asset } : (asset as ImageSourcePropType);
 const cameraAffordanceSource = toImageSource(cameraAffordanceAsset);
@@ -108,9 +107,6 @@ function ImageStatus({
   );
 }
 
-// 눌림 피드백은 PressableSurface가 사진 위에 겹쳐 그려야 보인다. 그래서 사진은 눌리는 영역 뒤에
-// 깔고, 눌리는 영역(absoluteFill)이 카메라 표식과 안쪽 테두리를 안에 담는다.
-// 포커스 링은 바깥으로 그려지므로 눌리는 영역은 overflow hidden 조상 밖에 두고, 사진만 잘라 낸다.
 function ImageEditControl({
   accessibilityLabel,
   disabled,

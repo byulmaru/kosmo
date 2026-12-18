@@ -45,7 +45,7 @@ export async function activitypubQuoteResolutionWorkflow(
     left.expectedStatus === right.expectedStatus &&
     left.expectedApprovalUri === right.expectedApprovalUri &&
     left.expectedRepostSourceId === right.expectedRepostSourceId;
-  // Quote identity is immutable; candidates are validated against Posts by the Activity.
+
   setHandler(defineQuery<ActivityPubQuoteResolutionInput>('inboundQuoteInput'), () => original);
   setHandler(defineSignal<[ActivityPubQuoteResolutionInput]>('resolveQuote'), (input) => {
     const update = activityPubQuoteResolutionInputSchema.safeParse(input);
@@ -76,7 +76,7 @@ export async function activitypubQuoteResolutionWorkflow(
         throw ApplicationFailure.nonRetryable('Quote resolution retry limit reached');
       }
       await condition(() => pending.length > 0, Math.min(1000 * 2 ** active.attempts, 60000));
-      // A delayed stale signal cannot discard the successful Activity's retry input.
+
       if (!pending.some((attempt) => sameSnapshot(attempt.input, result.retryInput!))) {
         pending.push({ input: result.retryInput, attempts: active.attempts + 1 });
       }

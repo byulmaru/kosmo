@@ -41,7 +41,6 @@ function deferred<T>() {
 }
 
 async function installHomePostEventRoute(page: Page, postId: string, refreshMarkerId: string) {
-  // Hold only this subscription's body; the 200 SSE response headers arrive immediately.
   await page.addInitScript((operationName) => {
     const nativeFetch = window.fetch.bind(window);
     let streamController: ReadableStreamDefaultController<Uint8Array> | null = null;
@@ -133,7 +132,6 @@ async function installHomePostEventRoute(page: Page, postId: string, refreshMark
           eventPostReady.resolve(capturedEventPost);
         }
 
-        // Keep the fixture Post out of canonical responses until the stream assertion is complete.
         if (edges) {
           const withheldPostIds = new Set<string>();
           if (!allowEventPostInCanonicalReads) {
@@ -363,7 +361,6 @@ for (const width of [390, 1440]) {
           .toBeLessThanOrEqual(3);
         expect(eventRoute.homePageQueryCount()).toBe(homeQueryCountBeforeEvent);
 
-        // Let an independently queued lifecycle read see the real Post after the stream proof.
         eventRoute.allowEventPostInCanonicalReads();
         await page.evaluate(() => window.scrollTo(0, 0));
         await expect(eventCard).toHaveCount(1);

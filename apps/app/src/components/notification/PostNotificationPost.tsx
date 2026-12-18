@@ -49,7 +49,6 @@ const PostNotificationPostFragment = graphql`
 
 type PostNotificationKind = 'mention' | 'postEdited' | 'quote' | 'reply';
 
-/** Shared Post composition for recipient-relative Mention, Reply, and Quote notifications. */
 export function PostNotificationPost({
   kind,
   onActivate,

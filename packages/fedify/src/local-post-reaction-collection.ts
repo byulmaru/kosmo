@@ -74,8 +74,6 @@ const parseCursor = (cursor: string | null): Cursor | null => {
 const encodeCursor = (createdAt: Temporal.Instant, id: string): string =>
   `v1:${Buffer.from(JSON.stringify({ createdAt: createdAt.toString(), id }), 'utf8').toString('base64url')}`;
 
-// Authorized write paths store normalized HTTP(S) hrefs. Keep obvious non-HTTP or malformed rows
-// out of the aggregate without materializing vocabulary objects just to count them.
 const httpUriWhere = (column: SQLWrapper) =>
   sql`${column} ~ ${'^(https?)://[^/?#[:space:]]+([/?#].*)?$'}`;
 
@@ -212,8 +210,6 @@ export const dispatchLocalPostEmojiReactions = async (
 
   const after = cursor.kind === 'after' ? cursor : null;
   if (after) {
-    // A cursor must identify a currently expressible row; otherwise clients receive a hidden
-    // invalid page instead of silently jumping to a different collection boundary.
     const exact = await db
       .select({
         activityUri: ActivityPubReactions.uri,

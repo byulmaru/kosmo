@@ -2,14 +2,10 @@ import { readFile } from 'node:fs/promises';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
-// Sentry Code Mappings for Web and Native expect workspace-root-relative sources; `\0` marks Metro virtual modules.
 const mappedSourcePrefixes = ['/apps/', '/packages/', '/node_modules/', '\0'];
 
-// Metro and the Sentry plugin emit these synthetic sources without any path; matching exact names keeps machine paths rejected.
 const virtualSourceNames = new Set(['__prelude__', '__debugid__', '__sentryReleaseConstants__']);
 
-// Since Expo SDK 58 the web export writes indexed maps (`sections`), which keep
-// sources and sourcesContent inside each section instead of at the top level.
 const flatMaps = (sourceMap) =>
   Array.isArray(sourceMap.sections)
     ? sourceMap.sections.map((section) => section.map ?? {})

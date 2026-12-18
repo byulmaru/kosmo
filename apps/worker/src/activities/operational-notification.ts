@@ -28,7 +28,6 @@ const sameOperationalData = (stored: unknown, expected: OperationalNotificationD
   );
 };
 
-/** Captures one durable audience per send; an empty audience creates no marker row. */
 export const captureOperationalNotificationAudienceActivity = async ({
   sendId,
   data,
@@ -113,7 +112,6 @@ export const captureOperationalNotificationAudienceActivity = async ({
   }
 };
 
-/** Starts the common push workflow for one stable keyset page of a send. */
 export const dispatchOperationalNotificationPageActivity = async ({
   sendId,
   afterNotificationId,

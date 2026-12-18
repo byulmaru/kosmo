@@ -167,12 +167,10 @@ type StoryStateArgs = Pick<
   'media' | 'mobileState' | 'selectedKey' | 'sensitiveMedia' | 'tool'
 >;
 type InteractiveEditorProps = ComposerMediaEditorProps & {
-  // 시스템 키보드가 올라온 상황을 스토리가 흉내 낼지 정한다. 컴포넌트는 키보드를 모른다.
   initialKeyboard?: boolean;
   updateArgs?: (update: Partial<StoryStateArgs>) => void;
 };
 
-// 시스템 키보드가 차지하는 높이만큼 편집기 뷰포트가 줄어드는 상황을 보여 주는 스토리 전용 자리표시다.
 function StoryKeyboardPlaceholder() {
   const theme = useTheme();
   return (

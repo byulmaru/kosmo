@@ -41,7 +41,6 @@ const profileSettingsScreenFragment = graphql`
   }
 `;
 
-/** Reads Profile identity from Relay; the caller owns actions, authentication and navigation. */
 export function ProfileSettingsScreen(props: Props) {
   const profile = useFragment(profileSettingsScreenFragment, props.profile);
   return <ProfileSettingsSurface key={profile.id} {...props} profile={profile} />;

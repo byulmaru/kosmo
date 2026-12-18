@@ -42,7 +42,7 @@ type ProfileBlockTransitionExecution =
   | {
       readonly ok: true;
       readonly result: ProfileBlockTransitionResult;
-      /** Post-commit ActivityPub delivery inputs; these do not determine transition success. */
+
       readonly unfollowInputs: readonly ProfileBlockUnfollowInput[];
     }
   | { readonly ok: false; readonly error: ProfileBlockTransitionFailure };
@@ -63,7 +63,6 @@ const serializeFailure = (error: KosmoError): ProfileBlockTransitionFailure => {
   };
 };
 
-/** The DB transition is the success boundary; post-commit effects are separate. */
 export const executeProfileBlockTransitionActivity = async (
   input: ProfileBlockInput,
 ): Promise<ProfileBlockTransitionExecution> => {
@@ -245,7 +244,6 @@ export const executeProfileBlockTransitionActivity = async (
   }
 };
 
-/** Commits local exact-ID or verified inbound pair removal. */
 export const executeProfileUnblockTransitionActivity = async (
   input: ProfileUnblockInput,
 ): Promise<ProfileUnblockTransitionExecution> => {

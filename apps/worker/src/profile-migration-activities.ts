@@ -71,9 +71,6 @@ const isExpectedRemoteActorRejection = (error: unknown) =>
   error instanceof NotFoundError ||
   error instanceof ConflictError;
 
-/**
- * Resolves a protocol-validated Move into durable Profile IDs before the follower transfer starts.
- */
 export const prepareProfileMigrationMoveActivity = async (
   input: ProfileMigrationMoveWorkflowInput,
 ): Promise<ProfileMigrationMoveInput | null> => {
@@ -223,12 +220,6 @@ const findEligibleTarget = async ({
   return true;
 };
 
-/**
- * Returns only established follows whose follower is an active local Profile.
- * The caller advances a keyset cursor after each bounded batch. A successful
- * batch item also removes its source row, so retries can safely re-read the
- * same cursor boundary without a migration ledger.
- */
 export const loadProfileMigrationMoveFollowerBatchActivity = async (
   input: LoadProfileMigrationMoveFollowerBatchInput,
 ): Promise<ProfileMigrationMoveFollower[]> => {
@@ -260,11 +251,6 @@ export const loadProfileMigrationMoveFollowerBatchActivity = async (
     .limit(limit);
 };
 
-/**
- * Performs target-first admission for one source Follow. Existing target
- * state and a transition that did not create a row preserve the source; only
- * a newly created target delegates cleanup to the exact-row removal lifecycle.
- */
 export const executeProfileMigrationMoveFollowerActivity = async (
   input: ExecuteProfileMigrationMoveFollowerInput,
 ): Promise<void> => {

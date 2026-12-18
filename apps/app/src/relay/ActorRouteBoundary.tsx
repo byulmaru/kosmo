@@ -8,10 +8,6 @@ import type { ComponentType, PropsWithChildren } from 'react';
 
 const actorRouteLoadingLabel = '프로필 불러오는 중';
 
-/**
- * Keeps actor-dependent route queries inside each leaf screen. The tabs navigator stays mounted
- * across actor switches, so the suspense and remount boundary must not sit above it.
- */
 export function ActorRouteBoundary({ children }: PropsWithChildren) {
   const settled = useActorSettled();
 

@@ -17,10 +17,9 @@ type ButtonTone = 'primary' | 'secondary' | 'danger' | 'ghost';
 
 type ButtonProps = PropsWithChildren<
   Omit<PressableProps, 'style'> & {
-    /** 같은 행에서 이어 붙는 조각. 이어지는 쪽 모서리는 0, 바깥쪽 모서리는 radius[8]이다. */
     attached?: 'start' | 'end';
     controlRef?: Ref<View>;
-    /** web 포커스 링 위치. `inset`은 테두리 안쪽에 그린다. */
+
     focusRing?: 'default' | 'inset';
     loading?: boolean;
     loadingText?: string;
@@ -175,7 +174,6 @@ function ButtonVisual({
         ) : isTextContent(children) ? (
           <Text style={[labelStyle, { color }]}>{children}</Text>
         ) : (
-          // 아이콘 요소를 Text로 감싸면 줄 높이 때문에 세로 중앙이 어긋나서 visual 컨테이너에 직접 둔다.
           children
         )}
       </Animated.View>
@@ -229,7 +227,7 @@ export function Button({
     : tone === 'secondary'
       ? theme.actionSecondaryBorder
       : 'transparent';
-  // 이어 붙는 조각의 테두리는 바깥 컨테이너가 한 번만 그린다. 그래서 attached는 테두리를 뺀다.
+
   const hasBorder = tone === 'secondary' && attached === undefined;
   const borderWidth = hasBorder ? borderWidths[1] : borderWidths[0];
   const buttonRadius = resolveRadius(shape, attached);

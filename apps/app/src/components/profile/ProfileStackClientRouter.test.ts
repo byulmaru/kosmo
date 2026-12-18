@@ -28,7 +28,6 @@ type StackRouterOptions = {
   routeParamList: Record<string, { profileHandle?: string }>;
 };
 
-// expo-router 58 routers return an action result wrapping the next state, not the state itself.
 type RouterActionResult = { affectedRouteKey?: string; state: NavigationState };
 
 type StackClientExports = {
@@ -75,7 +74,7 @@ function createProfileStackState({
     key: 'profile-stack',
     preloadedRoutes: [],
     routeNames: [profileRouteName],
-    // expo-router 58 keeps preloaded routes in `routes` after `index`; the `preloadedRoutes` field is not read.
+
     routes: [
       {
         key: 'profile-alpha',
@@ -99,7 +98,6 @@ function navigate(profileHandle: string, type: 'NAVIGATE' | 'PUSH' = 'NAVIGATE')
 
 let createStackRouter: StackClientExports['StackRouter'];
 
-// CJS require() of a mocked module only sees `defaultExport`; named `exports` alone yield {}.
 const mockModule = (specifier: string | URL, exports: object) =>
   mock.module(specifier, {
     exports,
@@ -141,7 +139,7 @@ before(() => {
     mockModule(buildModule(path), {});
   }
   mockModule(buildModule('layouts/stack-utils/index.js'), {});
-  // stack-router.js wraps the base router with extendRouter from this module, so the mock must provide it.
+
   const { extendRouter } = require(
     join(buildDirectory, 'react-navigation/routers/extendRouter.js'),
   ) as { extendRouter: unknown };
@@ -151,12 +149,11 @@ before(() => {
   });
   mockModule(buildModule('utils/children.js'), {});
   mockModule(buildModule('views/Protected.js'), {});
-  // StackClient calls integrateWithRouter at module scope; the navigator it builds is not under test.
+
   mockModule(buildModule('standard-navigation/index.js'), {
     integrateWithRouter: () => () => null,
   });
 
-  // The stack router imports getSingularId from utils, not from useScreens.
   const { getSingularId } = require(join(buildDirectory, 'utils/getSingularId.js')) as {
     getSingularId: (name: string, options?: { params?: { profileHandle?: string } }) => string;
   };

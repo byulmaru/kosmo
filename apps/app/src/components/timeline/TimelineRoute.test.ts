@@ -89,7 +89,7 @@ mockModule('relay-runtime', {
   fetchQuery: () => ({ subscribe: () => ({ unsubscribe: () => undefined }) }),
   getRequest: () => ({}),
 });
-// Route tests cover screen behavior; the actor boundary is covered by ActorRouteBoundary.test.ts.
+
 mockModule('@/relay/ActorRouteBoundary', {
   withActorRoute: (Component: unknown) => Component,
 });

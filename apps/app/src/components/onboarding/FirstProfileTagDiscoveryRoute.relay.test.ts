@@ -158,7 +158,7 @@ function nodes(type: string, visible = true) {
 }
 function button(label: string) {
   assert.ok(renderer);
-  // toJSON excludes committed hosts that Suspense has hidden during a retry.
+
   const collect = (node: ReactTestRendererJSON | string): ReactTestRendererJSON[] => {
     if (typeof node === 'string' || node.props.accessibilityElementsHidden) {
       return [];
@@ -304,7 +304,6 @@ describe('첫 Profile 저장 태그 사람 찾기 Relay 흐름', () => {
     assert.equal(button('#Fediverse').props.accessibilityState.selected, true);
     assert.notEqual(button('#음악').props.disabled, true);
 
-    // The initial selected-tag query is still suspended; another tag remains selectable.
     await press('#음악');
     assert.equal(button('#음악').props.accessibilityState.selected, true);
     assert.notEqual(button('#Fediverse').props.disabled, true);

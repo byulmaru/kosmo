@@ -7,7 +7,6 @@ import type * as activities from '../activities';
 const { deleteRepostNotificationActivity, sendLocalPostDeleteActivity, sendRepostUndoActivity } =
   proxyActivities<typeof activities>(workflowActivityOptions);
 
-// Pre-cleanup command traces used to generate histories for replay.
 export async function postDeleteWorkflow({
   postId,
   origin,

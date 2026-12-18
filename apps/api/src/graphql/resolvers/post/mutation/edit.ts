@@ -38,7 +38,6 @@ type IndexedEditPostMedia = { readonly index: number; readonly item: EditPostMed
 
 const normalizeAltText = (altText: string | null | undefined) => altText?.trim() || null;
 
-// replica 지연이 있으면 직전 edit이 추가한 media를 새 첨부로 잘못 분류하므로 primary에서 읽는다.
 const loadCurrentRevisionMediaIds = async (postId: string, actorProfileId: string) => {
   const [current] = await withPrimaryDatabase(async () =>
     db
@@ -60,11 +59,6 @@ const loadCurrentRevisionMediaIds = async (postId: string, actorProfileId: strin
   return new Set(getPostContentMediaIds(document));
 };
 
-// 기존 media의 Alt Text 변경은 ADR 0035에 따라 아직 받지 않는다.
-// 기존 media의 rights는 같은 값만 받는다. 응답을 못 받은 클라이언트가 이미 반영된 수정을
-// 다시 보내도 no-op이 되게 하기 위해서다.
-// 수정은 Composer를 연 채 재시도하므로, 이미 확정된 publication rights와 다른 요청은
-// 조용히 무시하지 않고 거부한다.
 const assertMediaMetadataUnchanged = async (
   accountId: string,
   existingMedia: readonly IndexedEditPostMedia[],
@@ -109,7 +103,7 @@ const assertMediaMetadataUnchanged = async (
   }
   for (const { index, item } of newMedia) {
     const stored = storedByMediaId.get(item.mediaId.id);
-    // 공개 처리 전이거나 다른 Account의 Media는 publishLocalPostMedia가 검증한다.
+
     if (!stored || stored.accountId !== accountId || stored.publicationMetadata === null) {
       continue;
     }
@@ -199,7 +193,6 @@ builder.mutationField('editPost', (t) =>
             profileId: actorProfileId,
           });
         } catch (error) {
-          // publishLocalPostMedia는 새 media 목록 기준 index를 쓰므로 원래 입력 index로 되돌린다.
           const fieldMatch = /^media\.(\d+)(.*)$/.exec(
             error instanceof ValidationError ? (error.field ?? '') : '',
           );

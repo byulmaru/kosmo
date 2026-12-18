@@ -717,7 +717,7 @@ test('an eligible Reply wins over Quote and Mention concurrently and preserves i
   ];
   const replyAuthor = await createProfile();
   const parent = await createPostForLocal(recipient.id);
-  // Seed the unsupported stored Reply+Quote shape as a legacy row with no original snapshots.
+
   const relativeHandle = `@${recipient.handle}`;
   const authoredBodyText = `synthetic reply ${crypto.randomUUID()} ${relativeHandle}`;
   const end = authoredBodyText.length;

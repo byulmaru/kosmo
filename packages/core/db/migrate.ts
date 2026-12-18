@@ -4,7 +4,6 @@ import postgres from 'postgres';
 import drizzleConfig from '../drizzle.config';
 import type { MigrationMeta } from 'drizzle-orm/migrator';
 
-// ASCII: "KOSM", "MIGR"
 export const migrationLock = [0x4b4f534d, 0x4d494752] as const;
 
 const { schema: migrationsSchema, table: migrationsTable } = drizzleConfig.migrations;
@@ -29,7 +28,6 @@ async function runMigrationTransaction(
   sql: MigrationClient,
   callback: (transaction: MigrationClient) => Promise<void>,
 ): Promise<void> {
-  // postgres.js reserved clients expose query primitives but not `.begin` at runtime.
   await sql`BEGIN`;
 
   try {
@@ -38,9 +36,7 @@ async function runMigrationTransaction(
   } catch (error) {
     try {
       await sql`ROLLBACK`;
-    } catch {
-      // Preserve the migration error when the connection cannot roll back.
-    }
+    } catch {}
 
     throw error;
   }
@@ -133,9 +129,6 @@ function mapLegacyMigrationHistory(
     const timestampCandidates = millis === null ? undefined : byMillis.get(millis);
     let migration: MigrationMeta | undefined;
 
-    // This intentionally mirrors Drizzle beta.22's PostgreSQL upgrader: a
-    // unique timestamp wins, a shared timestamp is disambiguated by hash, and
-    // hash is used as a fallback only when no timestamp candidate exists.
     if (timestampCandidates && timestampCandidates.length === 1) {
       migration = timestampCandidates[0];
 

@@ -118,7 +118,6 @@ export function postContentDocumentFromTextAndMedia(
   });
 }
 
-/** Finds valid local hashtag occurrences in already-normalized authored text. */
 export function postContentHashtagCandidatesFromText(
   bodyText: string,
   mentions: readonly PostContentMentionReference[] = [],

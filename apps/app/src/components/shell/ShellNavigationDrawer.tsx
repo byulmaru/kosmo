@@ -43,7 +43,7 @@ export function WebNavigationDrawer({
   switcherOpen,
 }: WebProps) {
   const drawerSafeAreaStyle = useSafeAreaPadding();
-  // The drawer owns this ref so nested picker dismissal can restore trigger focus.
+
   const profileTriggerRef = useRef<View>(null);
   const handleRequestClose = () => {
     if (switcherOpen) {

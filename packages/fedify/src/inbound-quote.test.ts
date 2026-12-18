@@ -291,7 +291,6 @@ test('configured factory preserves signed Block and Move listeners and pre-dispa
   try {
     for (const path of [`/ap/actor/${profile.id}/inbox`, '/inbox']) {
       for (const activity of [
-        // Missing object deliberately exercises the Block listener's identity rejection.
         new Block({ actor: actorUri }),
         new Move({
           actor: actorUri,

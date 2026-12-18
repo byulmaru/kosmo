@@ -8,7 +8,6 @@ import Title from './card-title.svelte';
 
 export {
   Action,
-  //
   Root as Card,
   Action as CardAction,
   Content as CardContent,

@@ -1531,7 +1531,7 @@ export const ProfileSwitcherApprovedSelectRunsOnce: Story = {
         ),
       ).toBeNull(),
     );
-    // 확인 창이 닫히는 타이밍과 선택 완료 뒤 picker가 접히는 타이밍이 서로 달라 기다린다.
+
     await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
     expect(canvas.queryByLabelText('프로필 전환')).not.toBeInTheDocument();
   },
@@ -1835,7 +1835,6 @@ export const ProfileSwitcherEscapeContinueEditingPreservesDraft: Story = {
     await userEvent.type(input, 'kept_handle');
     await userEvent.click(canvas.getByRole('button', { name: '만들기' }));
 
-    // 확인 창이 열리면 "계속 편집"에 포커스가 가므로 Escape 한 번으로 창이 닫히고 계속 편집이 된다.
     await body.findByRole('dialog', { name: '변경사항을 버릴까요?' });
     await userEvent.keyboard('{Escape}');
     await waitFor(() =>
@@ -1948,7 +1947,6 @@ function expectElementInsideBounds(element: HTMLElement, bounds: DOMRect) {
   expect(elementBounds.bottom).toBeLessThanOrEqual(bounds.bottom);
 }
 
-// Shell stories supply route chrome just as the application routes do.
 function ShellStoryRoute() {
   const { width } = useWindowDimensions();
   const pathname = usePathname();
@@ -3128,7 +3126,7 @@ export const ResponsiveProfilePickerCompact: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // 셸 데이터가 도착하기 전까지 트리거는 비활성(pointer-events: none)으로 보인다.
+
     await waitFor(() =>
       expect(canvas.getByRole('button', { name: '프로필 목록' })).not.toHaveAttribute(
         'aria-disabled',
@@ -3176,7 +3174,6 @@ export const ResponsiveProfilePickerCompact: Story = {
     expect(canvas.queryByLabelText('프로필 전환')).toBeNull();
     expect(trigger).toHaveFocus();
 
-    // 프로필 선택은 닫기 확인 뒤 마지막에 둔다. 선택 뒤 셸 재조회를 기다리는 조작은 없다.
     await userEvent.click(trigger);
     const selectionList = await canvas.findByLabelText('전환할 프로필 목록');
     await userEvent.click(within(selectionList).getAllByRole('button')[1]!);

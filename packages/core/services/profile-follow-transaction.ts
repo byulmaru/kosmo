@@ -144,11 +144,6 @@ export const profileFollowPairCondition = (
     eq(table.followeeProfileId, followeeProfileId),
   );
 
-/**
- * Captures exact Follow generations between two Profiles before a durable
- * cleanup transition. This is intentionally generic so Block and future
- * cleanup capabilities share the same source identity boundary.
- */
 export const loadProfileFollowRemovalSourcesBetweenProfiles = async (
   {
     firstProfileId,
@@ -267,11 +262,6 @@ const removeProfileFollowExactSource = async (
   return { profileFollow: undefined, profileFollowRequest };
 };
 
-/**
- * Removes one exact Follow generation without participant admission checks.
- * Callers that expose Unfollow keep their own participant guard; durable
- * cleanup callers provide the source identity captured before the transition.
- */
 export const removeProfileFollowExactSourceInTransaction = (
   source: ProfileFollowRemovalSource,
   tx: Transaction,

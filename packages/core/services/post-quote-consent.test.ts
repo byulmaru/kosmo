@@ -256,9 +256,6 @@ test('remote Quote resolution stores pending Authorization references and CASes 
   assert.equal(directlyApproved?.approvalUri, directAuthorizationUri);
   assert.equal(directlyApproved?.repostSourceId, source.post.id);
 
-  // Capture the approved snapshot, then commit a real competing revocation.
-  // The shared lock boundary intentionally prevents the old test's mocked
-  // interleaving from mutating the row inside this transaction's UPDATE.
   await applyPostQuoteConsent({
     ...expectation({
       quote: directQuote.post,
@@ -974,8 +971,7 @@ test('derived consent identity preserves local URI bindings without storing them
   );
   assert.equal((await loadQuoteConsentByApprovalUri(db, approvalUri))?.id, quote.post.id);
   assert.deepEqual(await visibleQuoteSources(db, { quotes: [binding] }), []);
-  // Existing data or a forced-close late commit can leave an approved child of
-  // a terminal Source. Repeating Source deletion repairs it atomically.
+
   await db
     .update(Posts)
     .set({ quoteConsentStatus: PostQuoteConsentStatus.APPROVED })

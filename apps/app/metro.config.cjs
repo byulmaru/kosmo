@@ -4,8 +4,7 @@ const http = require('node:http');
 const { getSentryExpoConfig } = require('@sentry/react-native/metro');
 
 const WEB_BFF_PORT = 5174;
-// Generic application/json belongs to Metro manifests and symbolication too, so only
-// unambiguous federation representations can safely bypass Metro on the dev origin.
+
 const FEDERATION_MEDIA_TYPES = new Set([
   'application/activity+json',
   'application/jrd+json',
@@ -13,7 +12,7 @@ const FEDERATION_MEDIA_TYPES = new Set([
   'application/xrd+xml',
 ]);
 const config = getSentryExpoConfig(__dirname);
-// Web useFonts sources are package-provided WOFF2 assets.
+
 config.resolver.assetExts.push('woff2');
 const defaultEnhanceMiddleware = config.server.enhanceMiddleware;
 

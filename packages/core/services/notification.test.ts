@@ -400,8 +400,6 @@ const runReactionNotificationDeleteRace = async (sourceId: string): Promise<void
     notification = createReactionNotification(sourceId);
     await waitForNotificationInsertBlock();
 
-    // A plain source read must not hold the Reaction tuple while the
-    // post-commit projection is waiting on its Notification insert.
     await db.delete(Reactions).where(eq(Reactions.id, sourceId));
     assert.equal(
       (await db.select({ id: Reactions.id }).from(Reactions).where(eq(Reactions.id, sourceId)))
@@ -1175,9 +1173,6 @@ test('Reaction Notification source row lock 없이 source 삭제와 경합한다
 
   await runReactionNotificationDeleteRace(reaction.id);
 
-  // The source row is gone. Depending on the exact interleaving the
-  // best-effort insert may have committed after the source delete; the API
-  // source visibility predicate hides such an unavailable Notification.
   assert.equal(
     (await db.select({ id: Reactions.id }).from(Reactions).where(eq(Reactions.id, reaction.id)))
       .length,
@@ -1412,8 +1407,6 @@ test('Reaction Notification uses current Profile membership on initial materiali
     return account.id;
   };
 
-  // The Post source already exists; a current member who joins before its first
-  // materialization should receive the projection.
   const beforeMaterializationAccountId = await addRecipientAccount();
   const firstIds = await createReactionNotification(reaction.id);
   const firstNotifications = await readNotifications(reaction.id);

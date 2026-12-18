@@ -30,7 +30,6 @@ mockModule('lucide-react-native', {
   Flag: () => null,
 });
 mockModule('@/relay/RelayActorProvider', {
-  // Mirrors the real boundary: a keyed element remounts its children when the actor key changes.
   RelayActorBoundary: ({ children }: PropsWithChildren) =>
     createElement(PassThrough, { key: actorKey }, children),
   useRelayActorLifecycleKey: () => actorKey,

@@ -107,7 +107,7 @@ export function PostComposerMediaItemsTarget({
           const ready = item.state === 'ready';
           const failed = item.state === 'failed';
           const canEdit = ready || item.requiresReselection;
-          // 기존 이미지는 민감도만 바꿀 수 있어서 미리보기와 편집 버튼이 민감도 편집으로 들어간다.
+
           const primaryEditTool = item.kind === 'existing' ? 'sensitive' : 'alt';
           const statusEditable = canEdit && onEdit ? onEdit : undefined;
           const preview = (

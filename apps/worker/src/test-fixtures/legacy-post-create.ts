@@ -7,7 +7,6 @@ import type * as activities from '../activities';
 const { createReplyNotificationActivity, sendLocalPostCreateActivity } =
   proxyActivities<typeof activities>(workflowActivityOptions);
 
-// Pre-PROD-926 command order, used to generate real legacy histories for replay.
 export async function postCreateEffectsWorkflow({
   postId,
   origin,

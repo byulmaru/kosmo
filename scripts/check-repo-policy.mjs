@@ -4,7 +4,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse as parseYaml } from 'yaml';
 
-// Built from parts so this file does not contain the token it forbids.
 const forbiddenTokens = [['EXPO', 'UPDATES', 'FINGERPRINT', 'OVERRIDE'].join('_')];
 
 function read(root, relative) {
@@ -120,7 +119,6 @@ function readWorkflows(root) {
     });
 }
 
-// A token in workflow or job env, or in a build arg, reaches steps beyond the uploader and can persist in image layers.
 export function checkSentryTokenBoundary(root) {
   const errors = [];
   for (const { file, workflow } of readWorkflows(root)) {
@@ -203,7 +201,6 @@ function releaseAssignments(workflow) {
   return assignments;
 }
 
-// Sentry releases and their Code Mappings assume the release is the full commit SHA of the built source.
 export function checkSentryReleaseValues(root) {
   const errors = [];
   for (const { file, workflow } of readWorkflows(root)) {
@@ -218,7 +215,6 @@ export function checkSentryReleaseValues(root) {
   return errors;
 }
 
-// A Sentry release gets commits only when the workflow that names it triggers the commit linker.
 export function checkSentryReleaseCommitLink(root) {
   const workflows = readWorkflows(root);
   const linker = workflows.find(({ file }) => file === sentryReleaseCommitsWorkflow)?.workflow;
@@ -242,7 +238,6 @@ export function checkSentryReleaseCommitLink(root) {
   return errors;
 }
 
-// Deploy Dev and Production release gate on the Docker Build conclusion, so a Sentry outage there blocks deploys.
 export function checkDockerBuildHasNoSentryCalls(root) {
   const file = '.github/workflows/docker-build.yml';
   const workflow = readWorkflows(root).find((entry) => entry.file === file)?.workflow ?? {};
@@ -262,7 +257,6 @@ export function checkDockerBuildHasNoSentryCalls(root) {
   return errors;
 }
 
-// The Sentry Code Mapping for server runtimes strips this stack root.
 export function checkServerWorkdir(root) {
   const workdirs = dockerfileInstructions(read(root, 'Dockerfile')).filter(({ text }) =>
     /^WORKDIR\s/i.test(text),

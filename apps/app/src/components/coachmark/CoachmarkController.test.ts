@@ -101,7 +101,7 @@ function AutoStartEffectProbe() {
   });
   useEffect(() => {
     autoStartEffectRuns += 1;
-    // Later runs do not request again, so an identity regression cannot create an unbounded loop.
+
     const handle = autoStartEffectRuns === 1 ? controller.requestAutoStart() : null;
     return () => {
       autoStartEffectCancellations += 1;

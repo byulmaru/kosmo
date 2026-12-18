@@ -22,7 +22,6 @@ export type SearchFieldArgs = {
   value: string;
 };
 
-// Consumer-owned composition of production primitives; no route/search lifecycle.
 function SearchFieldComposition({
   accessibilityLabel,
   containerWidth,

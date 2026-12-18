@@ -85,10 +85,6 @@ export const admitHomeTimelineFollowReconciliationActivity = async (
   });
 };
 
-/**
- * Legacy Follow histories stored only the follower ID in this Activity input.
- * Their exact target remains available in the owning Workflow ID.
- */
 export const reconcileHomeTimelineFollowActivity = async (input: {
   readonly profileId: string;
 }): Promise<void> => {

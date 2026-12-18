@@ -681,7 +681,7 @@ export const TextScaleContract: Story = {
     const text = within(surface).getByText(context.args.description);
     const before = text.getBoundingClientRect().height;
     const computed = getComputedStyle(text);
-    // Web text-only 200% probe; this does not simulate Native Dynamic Type.
+
     text.style.fontSize = `${parseFloat(computed.fontSize) * 2}px`;
     text.style.lineHeight = `${parseFloat(computed.lineHeight) * 2}px`;
     await waitFor(() => expect(text.getBoundingClientRect().height).toBeGreaterThan(before));

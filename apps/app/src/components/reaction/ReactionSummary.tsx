@@ -273,7 +273,7 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
   },
   controls: { alignItems: 'center', flexDirection: 'row', flexShrink: 0, gap: spacing.xs },
-  // Clip the gap when the controls leave less than 4px; never reserve width from them.
+
   trailingSpace: { alignSelf: 'stretch', flex: 1, minWidth: 0, overflow: 'hidden' },
   detailBackground: { flex: 1, marginLeft: spacing.xs },
   entry: {
@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
   },
   ellipsisControl: { width: INTERACTION_TARGET_SIZE },
-  // opacity는 시각 키라 쓸 수 없어서 높이 0인 잘리는 상자로 가린다. 자식 너비는 그대로 측정된다.
+
   measurementLayer: {
     flexDirection: 'row',
     height: 0,

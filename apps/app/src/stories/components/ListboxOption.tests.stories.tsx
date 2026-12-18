@@ -23,8 +23,6 @@ export const EnabledSelectionContract: Story = enabledSelectionContract;
 export const DisabledSelectionContract: Story = disabledSelectionContract;
 export const ReducedMotionContract: Story = reducedMotionContract;
 
-// 선택되지 않은 옵션의 루트 테두리는 색이 있으면 안 된다(검은 1px 회귀 방지).
-// 안쪽 여백은 변경 전 ListboxOption 값(space 12 - 테두리 1 = 11px)과 같아야 한다.
 export const IdleOptionBorderIsTransparent: Story = {
   args: { label: '기본 옵션', selected: false },
   play: async ({ canvasElement }) => {

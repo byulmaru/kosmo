@@ -458,7 +458,7 @@ test(
                 assert.ok(failedActivityScheduledEvent);
 
                 const activityTaskFailedEventId = activityTaskFailedEvent.eventId?.toString();
-                // Match the start event because a later completion may belong to an older task.
+
                 if (
                   activityTaskFailedEventId !== undefined &&
                   events.some((event) => {

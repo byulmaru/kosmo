@@ -43,8 +43,6 @@ export const createFollowNotification = async (
       .limit(1)
       .then((rows) => rows[0]);
 
-    // The relation may be consumed by a concurrent terminal action before this
-    // post-commit projection is materialized. There is no Notification to project.
     if (!source) {
       return [];
     }
@@ -88,8 +86,6 @@ export const createFollowRequestNotification = async (
       .limit(1)
       .then((rows) => rows[0]);
 
-    // The source may have reached a terminal state between the source commit and this
-    // post-commit effect. In that case there is no Notification to project.
     if (!source) {
       return [];
     }
@@ -129,8 +125,6 @@ export const createReactionNotification = async (
       .limit(1)
       .then((rows) => rows[0]);
 
-    // An inbound Undo may remove the source before notification materialization.
-    // The committed reaction lifecycle remains authoritative, so this is an expected no-op.
     if (!source) {
       return [];
     }
@@ -205,8 +199,6 @@ export const createRepostNotification = async (
     .limit(1)
     .then((rows) => rows[0]);
 
-  // A delete or visibility transition may win before this retried effect runs.
-  // The committed lifecycle is authoritative, so there is no Notification to project.
   if (!source) {
     return [];
   }

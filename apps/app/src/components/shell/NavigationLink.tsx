@@ -106,8 +106,6 @@ export function NavigationLink({
   );
 }
 
-// Expo Router's Slot merges styles as objects, which discards Pressable callbacks.
-// Keep the child's style behind the Slot boundary so pressed styles still execute.
 function NavigationLinkChild({
   element,
   onClick,
@@ -121,8 +119,7 @@ function NavigationLinkChild({
   const childStyle = element.props.style;
   return cloneElement(element, {
     ...props,
-    // Expo Router injects onClick on Web. Route it through onPress so Text and
-    // Pressable both run the child's handler and navigation guard before Link.
+
     onPress: onClick ?? onPress,
     style:
       typeof childStyle === 'function'

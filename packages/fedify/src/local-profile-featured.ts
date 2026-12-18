@@ -56,7 +56,6 @@ const loadFeaturedRows = async (
   profileId: string,
   cursor?: FeaturedCursor,
 ): Promise<FeaturedRow[]> => {
-  // Legacy cursors identify a relation. Resolve its current binary position.
   const key =
     cursor?.key ??
     (cursor

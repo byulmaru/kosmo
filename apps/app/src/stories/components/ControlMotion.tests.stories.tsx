@@ -68,7 +68,6 @@ const selectionContract: Story['play'] = async ({ canvasElement }) => {
   expect(outline).not.toBeNull();
   expect(getComputedStyle(outline!).stroke).toBe(idleColor);
 
-  // Reversing before the 200ms selection transition ends must settle on the latest selection.
   await userEvent.click(home);
   await userEvent.click(search);
   expect(search).toHaveAttribute('aria-current', 'page');

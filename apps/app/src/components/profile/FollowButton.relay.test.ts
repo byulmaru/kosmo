@@ -175,7 +175,7 @@ async function render(
   ];
   const tree = createElement(
     ReactRelay.RelayEnvironmentProvider,
-    // The production RelayActorBoundary remounts its subtree on actor selection.
+
     { environment, key: selectedProfileId, children },
   );
   await act(async () => {

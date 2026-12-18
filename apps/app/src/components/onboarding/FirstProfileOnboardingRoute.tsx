@@ -202,8 +202,6 @@ export function FirstProfileOnboardingRoute({ children }: PropsWithChildren) {
   );
 }
 
-// The layout's navigator must stay mounted while a step suspends: Expo Router registers
-// navigators in layout effects, so unmounting it would reset the nested stack.
 export function FirstProfileOnboardingStepBoundary({ children }: PropsWithChildren) {
   return (
     <RouteBoundary
@@ -230,8 +228,7 @@ function SessionConfirmationError() {
 
 function FirstProfileQuery({ children }: PropsWithChildren) {
   const { fetchKey, fetchPolicy } = useRouteBoundary();
-  // Step moves read stored data first while the server verdict refreshes; retries wait on the
-  // network so a stored error response is not replayed.
+
   const data = useLazyLoadQuery<FirstProfileOnboardingQuery>(
     query,
     {},
@@ -325,7 +322,7 @@ function FirstProfileFlow({ children }: PropsWithChildren) {
   const busy = creating || selecting || saving || issuing || completing || mediaBusy || picking;
   const avatarUri = images.avatar.asset?.uri;
   const headerUri = images.header.asset?.uri;
-  // Picker-owned object URLs need release when their retained draft is replaced or the flow ends.
+
   useEffect(
     () => () => {
       if (avatarUri) {

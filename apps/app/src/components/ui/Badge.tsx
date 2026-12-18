@@ -18,7 +18,6 @@ export type BadgeProps = BadgeShape & {
   tone: BadgeTone;
 };
 
-// 배지 색은 여기서만 고른다. 호출부는 위치만 style로 정한다.
 const toneColorKeys = {
   primary: {
     background: 'actionPrimaryBase',

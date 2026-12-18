@@ -109,7 +109,6 @@ const CreateProfileMutation = graphql`
 
 export type ProfileSwitcherSurface = 'compact' | 'drawer' | 'full';
 
-// 번들러에 따라 정적 이미지가 URL 문자열이나 source 객체로 들어온다.
 const coverFallbackSource: ImageSourcePropType =
   typeof profileCoverFallback === 'string' ? { uri: profileCoverFallback } : profileCoverFallback;
 const countFormatter = new Intl.NumberFormat('en', {
@@ -181,7 +180,7 @@ export function ProfileSwitcher({
     useMutation<ProfileSwitcherSelectProfileMutation>(SelectProfileMutation);
   const [commitCreate, creatingProfile] =
     useMutation<ProfileSwitcherCreateProfileMutation>(CreateProfileMutation);
-  // A null query means the shell is still loading the current actor; the switcher stays inert until then.
+
   const loading = data === null;
   const active = data?.currentSession?.selectedProfile ?? null;
   const canEditSelectedProfile =
@@ -496,7 +495,6 @@ export function ProfileSwitcher({
 
   const triggerCopy = !compact ? (
     <>
-      {/* 버튼 안의 이름이라 제목 구조에 넣지 않는다. */}
       <Text numberOfLines={1} role="presentation" style={styles.triggerName} variant="headingM">
         {active?.displayName ??
           active?.relativeHandle ??

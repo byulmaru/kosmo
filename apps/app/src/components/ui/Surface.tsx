@@ -28,7 +28,6 @@ export type SurfaceBorder =
   | 'primary'
   | 'danger';
 
-// 모서리 일부만 둥글게 하는 패널(드로어 등)용이다. all이 아니면 지정한 쪽 모서리에만 radius를 준다.
 export type SurfaceCorners = 'all' | 'left' | 'right' | 'top' | 'bottom';
 
 export type SurfaceProps = Omit<ViewProps, 'children' | 'style'> & {

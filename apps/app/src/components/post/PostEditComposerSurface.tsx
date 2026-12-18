@@ -20,7 +20,6 @@ type RelayMediaRights = Readonly<{
   personal: string;
 }>;
 
-// Relay 생성 타입에는 서버 enum 확장용 '%future added value'가 섞이므로, 알려진 값만 이용조건으로 받는다.
 const toMediaPublicationRights = (
   rights: RelayMediaRights | null | undefined,
 ): MediaPublicationRights | null => {

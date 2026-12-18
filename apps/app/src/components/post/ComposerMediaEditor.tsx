@@ -476,7 +476,6 @@ function MediaOrderControls({
   );
 }
 
-// Use Rights는 최초 게시 처리에서 확정되므로, 게시된 이미지와 저장을 시도해 실패한 새 이미지는 바꾸지 못하게 잠근다.
 function isRightsLocked(
   item: ComposerMediaItem | undefined,
   lockedMediaIds: ReadonlySet<string> | undefined,
@@ -886,7 +885,7 @@ function RightsToolContent({
                 >
                   {mediaPublicationRightOptions.map((option) => {
                     const nextRights = { ...rights, [scope]: option.value };
-                    // The column headers provide visible labels; each radio keeps its canonical accessible label.
+
                     return (
                       <RadioOption
                         key={option.value}
@@ -959,7 +958,7 @@ const styles = StyleSheet.create({
   mobileScroll: { flex: 1, minHeight: 0 },
   mobileScrollContent: { flexGrow: 1 },
   mobilePreview: { flex: 1, minHeight: 120 },
-  // 아래 구분선 1을 더해 이전 높이 64를 유지한다.
+
   header: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -1002,7 +1001,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 10,
   },
-  // 테두리 1과 안쪽 여백 1을 더해 이전 2 두께 링과 같은 바깥 크기를 맞춘다.
+
   thumbnailTarget: {
     alignItems: 'center',
     height: 48,
@@ -1011,7 +1010,7 @@ const styles = StyleSheet.create({
     width: 48,
   },
   thumbnail: { height: 44, overflow: 'hidden', width: 44 },
-  // 위 구분선 1을 더해 이전 높이 76을 유지한다.
+
   mobileMediaGallery: { height: 75 },
   mediaOrderControls: {
     alignItems: 'center',
@@ -1069,7 +1068,7 @@ const styles = StyleSheet.create({
     paddingRight: 18,
     paddingVertical: 10,
   },
-  // 위 구분선 1을 더해 이전 높이 66을 유지한다.
+
   mobileActions: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -1080,7 +1079,7 @@ const styles = StyleSheet.create({
   mobileToolButton: { height: 44, minHeight: 44, minWidth: 44, padding: 0, width: 44 },
   mobileAltSheet: { minHeight: 176 },
   mobileSensitiveSheet: { minHeight: 184 },
-  // 전체 테두리 1이 위쪽 선만 보이게 좌우를 화면 밖으로 밀고, 아래 테두리만큼 여백을 줄여 높이를 유지한다.
+
   mobileToolSheet: {
     gap: space[8],
     marginHorizontal: -1,

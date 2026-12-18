@@ -120,7 +120,7 @@ export const CancelDuringExit: Story = {
     const cancel = await body.findByRole('button', { name: '취소' });
     const confirm = body.getByRole('button', { name: '뮤트' });
     await waitFor(() => expect(cancel).toHaveFocus());
-    // Commit cancellation before testing the retained surface in the same browser task.
+
     flushSync(() => cancel.click());
     if (!globals.reduceMotion) {
       expect(confirm.isConnected).toBe(true);

@@ -9,8 +9,6 @@ export type DrawerLayoutProps = Omit<DrawerProps, 'drawerStyle' | 'overlayStyle'
   drawerWidth: number;
 };
 
-// react-native-drawer-layout는 서랍 바탕과 가림막 기본색이 white와 rgba(0,0,0,.5)라서
-// 테마와 맞지 않는다. 서랍을 Surface elevated 패널처럼 보이게 이 컴포넌트가 색과 모양을 정한다.
 export function DrawerLayout({ drawerWidth, ...props }: DrawerLayoutProps) {
   const theme = useTheme();
   const elevation = useElevation();

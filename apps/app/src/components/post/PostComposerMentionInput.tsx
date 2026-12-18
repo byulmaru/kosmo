@@ -275,7 +275,7 @@ const styles = StyleSheet.create({
   message: { padding: space[12] },
   optionAvatar: { marginRight: space[12] },
   retry: { alignSelf: 'flex-start' },
-  // 후보 글자 길이가 글쓰기 상자의 내재 너비를 밀어내지 않도록 상자 너비에 맞춘다.
+
   suggestions: { minWidth: '100%', width: 0 },
   grow: { flex: 1 },
   root: { gap: space[8], position: 'relative', width: '100%' },

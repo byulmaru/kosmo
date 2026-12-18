@@ -87,11 +87,6 @@ const runEffect = (effect: PendingProfileLifecycleEffect, profileId: string): Pr
   }
 };
 
-/**
- * Commits one Profile lifecycle transition per Update and drains the federation
- * effects it returns in FIFO order. The Update resolves with the committed
- * result before those effects are delivered.
- */
 export async function profileLifecycleWorkflow(input: ProfileLifecycleInput): Promise<void> {
   const { profileId } = parseProfileLifecycleInput(input);
   let updateReceived = false;
@@ -107,8 +102,6 @@ export async function profileLifecycleWorkflow(input: ProfileLifecycleInput): Pr
       const parsedCommand = parseProfileLifecycleCommand(command);
       updateReceived = true;
 
-      // Temporal wakes every waiting condition together, so the flag must be
-      // checked again after each wake-up before this handler takes it.
       while (transitionInFlight) {
         await condition(() => !transitionInFlight);
       }

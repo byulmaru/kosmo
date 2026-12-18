@@ -210,7 +210,6 @@ const sendPushMessage = async (
   }
 };
 
-/** Returns only eligible installation IDs so device tokens stay out of Workflow history. */
 export const listPushNotificationInstallations = async (
   notificationId: string,
 ): Promise<string[]> => {
@@ -222,7 +221,6 @@ export const listPushNotificationInstallations = async (
   return installations.map(({ id }) => id);
 };
 
-/** Revalidates current eligibility and privacy before sending one installation's push. */
 export const sendPushNotification = async (
   notificationId: string,
   installationId: string,

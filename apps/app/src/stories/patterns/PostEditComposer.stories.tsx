@@ -140,7 +140,6 @@ function PostEditComposerStoryContents() {
     throw new Error('Post edit composer fixture is missing its post or profile.');
   }
 
-  // 실제 화면에서는 composer 바깥의 ToastProvider가 닫힌 뒤에도 성공 toast를 보여준다.
   return (
     <Catalog>
       <ToastProvider>

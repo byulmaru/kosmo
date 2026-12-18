@@ -88,8 +88,6 @@ const setupMediaStorageHead = (t: TestContext) => {
   );
 };
 
-// Post reads: the current revision lookup (innerJoin -> where) and the response Post loader
-// (innerJoin -> innerJoin -> where). Both come from the same Posts table.
 const postQuery = (revisionRows: { document: unknown; profileId: string }[]) => ({
   innerJoin: () => ({
     innerJoin: () => ({ where: async () => [{ id: postId }] }),
@@ -97,8 +95,6 @@ const postQuery = (revisionRows: { document: unknown; profileId: string }[]) => 
   }),
 });
 
-// Visibility predicates embed subqueries built as db.select(fields).from(alias). Those are never
-// executed, so they come from the real builder. Mocked reads cover only the direct loader tables.
 const realDbSelect = db.select.bind(db) as unknown as (...args: unknown[]) => {
   from: (table: unknown) => unknown;
 };
@@ -116,7 +112,6 @@ type MediaRow = {
   url?: string | null;
 };
 
-// Revision: the current Post revision contains `revisionMediaIds`. Rows: Media rows the edit reads.
 const setupEditDatabase = (
   t: TestContext,
   rows: MediaRow[],

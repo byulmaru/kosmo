@@ -250,7 +250,7 @@ export const visibleQuoteSources = async (
     ) {
       return false;
     }
-    // Pure Reposts and self-quotes still use ordinary Source access rules.
+
     return (
       quote.currentContentId === null ||
       source.authorProfileId === quote.authorProfileId ||
@@ -370,7 +370,7 @@ export const loadQuoteConsentByApprovalUri = async (
     .from(Posts)
     .where(eq(Posts.quoteConsentApprovalUri, approvalUri))
     .limit(2);
-  // An opaque remote URI may bind multiple Quotes. Do not arbitrarily select one.
+
   return rows.length === 1 ? loadQuoteConsentForPost(database, rows[0]!.id) : null;
 };
 

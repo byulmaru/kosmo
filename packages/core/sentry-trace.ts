@@ -5,7 +5,6 @@ type SpanData = { data?: Record<string, unknown> };
 
 const credentialHeaders = new Set(['authorization', 'proxy-authorization', 'cookie']);
 
-// Fedify vendor spans record request signatures and activity recipients; traces do not need them.
 const privateSpanAttributes = new Set([
   'activitypub.activity.bcc',
   'activitypub.activity.bto',

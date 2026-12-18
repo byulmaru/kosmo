@@ -135,8 +135,7 @@ export function RelayActorProvider({
 
   const environment = useMemo(
     () => createEnvironment(nativeToken ?? null, actor.id === 'session' ? null : actor.id),
-    // Actor state identity intentionally invalidates selected-profile-scoped cached fields. Route
-    // retries are owned by RouteBoundary and must not replace this Environment or Store.
+
     [actor, createEnvironment, nativeToken, nativeTokenState.phase],
   );
   const value = useMemo(
@@ -166,8 +165,6 @@ export function RelayActorProvider({
     return <Splash label="세션을 복원하는 중입니다." />;
   }
 
-  // This value is intentionally private and opaque to routes. It changes only when the actor or
-  // authentication lifecycle changes, while the route-level fetch key remains independent.
   const actorLifecycleKey = `${actor.id}:${environmentGenerationRef.current}`;
   const authLifecycleKey = `auth:${authLifecycleGenerationRef.current}`;
 
@@ -187,21 +184,12 @@ export function RelayActorProvider({
   );
 }
 
-/**
- * Remounts its children when the actor lifecycle changes. Wrap only actor-dependent leaves: route
- * components (via `withActorRoute`), shell owners that must follow the actor, or overlays holding
- * actor-scoped content. Never wrap a navigator, since remounting it drops the native back stack.
- */
 export function RelayActorBoundary({ children }: PropsWithChildren) {
   const actorLifecycleKey = useRelayActorLifecycleKey();
 
   return <RelayActorBoundaryContent key={actorLifecycleKey}>{children}</RelayActorBoundaryContent>;
 }
 
-/**
- * Returns an opaque identity for infrastructure boundaries that need to distinguish actor
- * lifecycles. Route components should use their nearest RouteBoundary instead.
- */
 export function useRelayActorLifecycleKey(): string {
   const actorLifecycleKey = useContext(RelayActorLifecycleContext);
 
@@ -212,9 +200,6 @@ export function useRelayActorLifecycleKey(): string {
   return actorLifecycleKey;
 }
 
-/**
- * Returns an opaque identity that changes only when the authentication session changes.
- */
 export function useRelayAuthLifecycleKey(): string {
   const authLifecycleKey = useContext(RelayAuthLifecycleContext);
 

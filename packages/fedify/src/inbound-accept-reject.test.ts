@@ -157,7 +157,6 @@ describe('inbound Accept, Reject, and Undo', () => {
         if (!terminateIdlePairs) {
           throw error;
         }
-        // Fixture cleanup may terminate a workflow after recording a failure.
       }
     }
 

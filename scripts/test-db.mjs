@@ -200,9 +200,6 @@ function recreateDatabase(databaseName) {
 }
 
 function ensureRuntimeRoles() {
-  // Runtime roles are cluster-scoped, so keep this bootstrap idempotent and do
-  // not drop them during database cleanup. The advisory lock makes parallel
-  // test-db invocations safe when they share the disposable Postgres service.
   runPostgresCommand([
     'psql',
     '--username',

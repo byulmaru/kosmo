@@ -1306,8 +1306,6 @@ test('공통 Notification Activity는 Mention이 투영된 Quote를 안정적인
     },
   );
 
-  // Creation returns before effects settle. Exercise both projections explicitly rather than
-  // assuming the separate production Worker's Mention Activity has already finished.
   await new MockActivityEnvironment().run(createNotificationActivity, {
     kind: NotificationKind.MENTION,
     sourceId: quote.id,
@@ -2581,7 +2579,7 @@ test('Mention Push Notification은 원인 Post의 Mention 타입·경로·안전
     }
     const { post } = createdPost;
     postId = post.id;
-    // Model a legacy stored Mention relation without asking the new Post writer to create it.
+
     await db.insert(PostMentions).values({
       postContentId: createdPost.content.id,
       postId: post.id,

@@ -28,7 +28,6 @@ import type { PostActionSurface_post$key } from './__generated__/PostActionSurfa
 import type { MoreActionConfig, PostActionBarProps } from './PostActionBar';
 
 type Props = Readonly<{
-  // 상세 화면처럼 액션 바를 위아래 구분선으로 가를 때 켠다.
   actionBarDivided?: boolean;
   actionBarStyle?: StyleProp<ViewStyle>;
   onActionBarBackgroundPress?: () => void;

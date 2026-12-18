@@ -75,7 +75,7 @@ test('Temporal connect 중 SIGTERM을 process 종료로 전달한다', { timeout
   if (child.connected) {
     child.disconnect();
   }
-  // Keep the SIGTERM exit deadline independent from the cold-start budget.
+
   const exitPromise = once(child, 'exit', { signal: AbortSignal.timeout(5_000) });
   child.kill('SIGTERM');
   const [code, signal] = await exitPromise;

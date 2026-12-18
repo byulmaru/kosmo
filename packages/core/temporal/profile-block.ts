@@ -24,12 +24,11 @@ export type ProfileBlockTransitionResult = {
   readonly targetProfileId: string;
 };
 
-/** Local Unblock targets an exact relation; inbound Undo targets the current directed pair. */
 export type ProfileUnblockInput =
   | {
       readonly ownerProfileId: string;
       readonly targetProfileId: string;
-      /** Exact Profile Block relation ID targeted by a local Unblock. */
+
       readonly profileBlockId: string;
       readonly origin?: 'LOCAL';
     }
@@ -46,10 +45,6 @@ export type ProfileUnblockTransitionResult = {
   readonly targetProfileId: string;
 };
 
-/**
- * The directed pair serializes Block runs with USE_EXISTING. ALLOW_DUPLICATE
- * permits re-Block after Unblock.
- */
 export const profileBlockWorkflowId = (
   input: Pick<ProfileBlockInput, 'ownerProfileId' | 'targetProfileId' | 'origin'>,
 ): string =>

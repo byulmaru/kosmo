@@ -431,7 +431,7 @@ export function ActionMenu({
           <View accessibilityLabel={accessibilityLabel} accessibilityRole="menu">
             {items.map((item, index) => {
               const Icon = item.icon;
-              // 닫히는 중에는 disabled 모양을 보이지 않는다. 닫힌 상태의 누름은 select()가 막는다.
+
               const itemColor = item.disabled
                 ? theme.foregroundDisabled
                 : item.tone === 'danger'

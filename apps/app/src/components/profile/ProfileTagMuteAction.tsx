@@ -277,8 +277,6 @@ export function ProfileTagMuteAction({ hashtag }: Props) {
       },
       onError: handleMutationError,
       updater: (store) => {
-        // The delete payload only returns the rule ID, so clear the nullable viewer link on the
-        // canonical Hashtag with Relay's type-safe updatable query.
         const { updatableData } = store.readUpdatableQuery<ProfileTagMuteActionDeleteUpdaterQuery>(
           deleteHashtagMuteRuleUpdaterQuery,
           { hashtagId: data.id },

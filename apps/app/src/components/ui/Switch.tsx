@@ -11,7 +11,6 @@ export type SwitchProps = {
   value: boolean;
 };
 
-// 색은 토큰으로만 고정한다. RN Switch는 기본 색을 플랫폼마다 다르게 그려서 화면마다 색이 갈린다.
 export function Switch({
   accessibilityLabel,
   disabled = false,
@@ -27,8 +26,6 @@ export function Switch({
   const describedBy = field?.describedBy;
   const invalid = field?.invalid ?? false;
 
-  // RN Web은 알 수 없는 aria 속성을 role 없는 바깥 View에 달고 role="switch"는 안쪽 input이 가진다.
-  // 스크린리더가 읽는 input에 도움말과 오류를 잇기 위해 ref(input)에 직접 설정한다.
   useEffect(() => {
     if (Platform.OS !== 'web') {
       return;
@@ -49,7 +46,6 @@ export function Switch({
     }
   }, [describedBy, invalid]);
 
-  // Field 라벨을 누르면 이 토글을 호출한다. 비활성이면 라벨 누르기도 무시해야 해서 등록 시점에 막는다.
   useEffect(() => {
     if (!registerToggle) {
       return;
@@ -64,7 +60,7 @@ export function Switch({
 
   const offTrackColor = isDisabled ? theme.stateDisabledForeground : theme.borderStrong;
   const onTrackColor = isDisabled ? theme.actionPrimaryDisabled : theme.actionPrimaryPressed;
-  // 웹 RN Switch는 켜진 상태의 thumb 색을 activeThumbColor로 읽는다. RN 타입에는 없어서 spread로 넘긴다.
+
   const webOnThumbProps = { activeThumbColor: theme.fixedWhite };
 
   return (
