@@ -341,6 +341,7 @@ const config = ts.config(
   },
   {
     files: ['**/*.{js,jsx,mjs,cjs,ts,tsx,svelte}'],
+    ignores: ['**/__generated__/**'],
     plugins: {
       local: {
         rules: {
