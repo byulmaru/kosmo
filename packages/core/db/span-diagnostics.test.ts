@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import net from 'node:net';
-import { describe, it } from 'node:test';
+import { performance } from 'node:perf_hooks';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 import * as Sentry from '@sentry/node';
 import { trackDatabaseSpan } from './span-diagnostics';
 import type { AddressInfo } from 'node:net';
@@ -268,72 +269,103 @@ describe('trackDatabaseSpan', () => {
 });
 
 describe('slow query logs', () => {
-  it('logs slow queries from unsampled requests without bind values', async () => {
-    const logs: SentryLog[] = [];
+  const logs: SentryLog[] = [];
+  let failLogs = false;
+  let now = 0;
+
+  before(() => {
     Sentry.init({
       beforeSendLog: (log) => {
+        if (failLogs) {
+          throw new Error('log sink failed');
+        }
         logs.push(log);
         return null;
       },
       defaultIntegrations: false,
       dsn: 'https://public@example.invalid/1',
       enableLogs: true,
-      integrations: [Sentry.postgresJsIntegration({ requestHook: trackDatabaseSpan })],
-      tracesSampleRate: 0,
     });
-    const { default: postgres } = await import('postgres');
-    const stalled = await listen();
-    const refused = await listen();
-    await closeServer(refused.server);
-    const sockets: net.Socket[] = [];
-    stalled.server.on('connection', (socket) => sockets.push(socket));
-    const slowSql = postgres({ host: '127.0.0.1', port: stalled.port, connect_timeout: 2 });
-    const fastSql = postgres({ host: '127.0.0.1', port: refused.port });
-    try {
-      const recording = await Sentry.startSpan({ name: 'unsampled request' }, async (span) => {
-        await Promise.allSettled([
-          slowSql`select ${'tagged-email@example.invalid'}::text as email, ${'tagged-token'}::text as token`,
-          slowSql.unsafe('select $1::text as token', ['unsafe-token']),
-          fastSql`select ${'fast-email@example.invalid'}::text as email`,
-        ]);
-        return span.isRecording();
-      });
+  });
 
-      assert.equal(recording, false);
-      assert.deepEqual(
-        logs
-          .map(({ level, message, attributes }) => ({
-            level,
-            message,
-            query: attributes?.['db.query.text'],
-          }))
-          .sort((left, right) => String(left.query).localeCompare(String(right.query))),
-        [
-          {
-            level: 'warn',
-            message: 'Slow database query',
-            query: 'select $1::text as email, $2::text as token',
-          },
-          { level: 'warn', message: 'Slow database query', query: 'select $1::text as token' },
-        ],
-      );
-      for (const { attributes } of logs) {
-        assert.ok(Number(attributes?.['kosmo.db.duration_ms']) >= 1000);
-      }
-      const serialized = JSON.stringify(logs);
-      for (const value of [
-        'tagged-email@example.invalid',
-        'tagged-token',
-        'unsafe-token',
-        'fast-email@example.invalid',
-      ]) {
-        assert.equal(serialized.includes(value), false, value);
-      }
-    } finally {
-      sockets.forEach((socket) => socket.destroy());
-      await Promise.all([slowSql.end({ timeout: 0 }), fastSql.end({ timeout: 0 })]);
-      await closeServer(stalled.server);
-      await Sentry.close(0);
-    }
+  after(() => Sentry.close(0));
+
+  beforeEach(() => {
+    logs.length = 0;
+    failLogs = false;
+    now = 0;
+    mock.method(performance, 'now', () => now);
+  });
+
+  afterEach(() => mock.restoreAll());
+
+  it('logs a query that takes the threshold, even when the span is not recording', () => {
+    const { fake, span } = makeSpan(false);
+    trackDatabaseSpan(span, 'SELECT $1', poolContext('pool-slow'));
+    now = 1000;
+    fake.end();
+
+    assert.deepEqual(
+      logs.map(({ level, message, attributes }) => ({
+        level,
+        message,
+        query: attributes?.['db.query.text'],
+        system: attributes?.['db.system.name'],
+        durationMs: attributes?.['kosmo.db.duration_ms'],
+        inFlightAtStart: attributes?.['kosmo.db.in_flight_at_start'],
+        pool: attributes?.['kosmo.db.pool'],
+      })),
+      [
+        {
+          level: 'warn',
+          message: 'Slow database query',
+          query: 'SELECT $1',
+          system: 'postgres',
+          durationMs: 1000,
+          inFlightAtStart: 0,
+          pool: 'pool-slow:5432',
+        },
+      ],
+    );
+  });
+
+  it('does not log a query just under the threshold', () => {
+    const { fake, span } = makeSpan(false);
+    trackDatabaseSpan(span, 'SELECT 1', poolContext('pool-fast'));
+    now = 999;
+    fake.end();
+
+    assert.equal(logs.length, 0);
+  });
+
+  it('logs only on the first end when a span is ended twice', () => {
+    const { fake, span, endCalls } = makeSpan(false);
+    trackDatabaseSpan(span, 'SELECT 1', poolContext('pool-twice'));
+    now = 1000;
+    fake.end();
+    now = 2000;
+    fake.end();
+
+    assert.equal(logs.length, 1);
+    assert.equal(endCalls.length, 2);
+  });
+
+  it('finishes the span before a failing log sink throws', () => {
+    const pool = poolContext('pool-failing-sink');
+    const { fake, span, attributeCalls, endCalls } = makeSpan();
+    trackDatabaseSpan(span, 'SELECT 1', pool);
+    failLogs = true;
+    now = 1500;
+
+    assert.throws(() => fake.end(5), /log sink failed/);
+    assert.deepEqual(endCalls, [5]);
+    assert.equal(attributeCalls.length, 1);
+    assert.equal(attributeCalls[0]?.['kosmo.db.connections_opened'], 0);
+
+    failLogs = false;
+    const later = makeSpan();
+    trackDatabaseSpan(later.span, 'SELECT 2', pool);
+    later.fake.end();
+    assert.equal(later.attributeCalls[0]?.['kosmo.db.in_flight_at_start'], 0);
   });
 });

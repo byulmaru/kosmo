@@ -72,19 +72,11 @@ export const trackDatabaseSpan = (span: Span, query?: string, context?: PoolCont
   const end = span.end.bind(span);
   let ended = false;
   span.end = (endTimestamp) => {
-    if (!ended) {
+    const firstEnd = !ended;
+    const durationMs = performance.now() - startedAt;
+    if (firstEnd) {
       ended = true;
       releaseInFlight(key);
-      const durationMs = performance.now() - startedAt;
-      if (durationMs >= slowQueryThresholdMs) {
-        Sentry.logger.warn('Slow database query', {
-          'db.query.text': query,
-          'db.system.name': 'postgres',
-          'kosmo.db.duration_ms': roundMs(durationMs),
-          'kosmo.db.in_flight_at_start': inFlightAtStart,
-          'kosmo.db.pool': key,
-        });
-      }
       if (stopWatching) {
         const attributes: Parameters<Span['setAttributes']>[0] = {
           'kosmo.event_loop.max_delay_ms': roundMs(stopWatching()),
@@ -101,5 +93,14 @@ export const trackDatabaseSpan = (span: Span, query?: string, context?: PoolCont
       }
     }
     end(endTimestamp);
+    if (firstEnd && durationMs >= slowQueryThresholdMs) {
+      Sentry.logger.warn('Slow database query', {
+        'db.query.text': query,
+        'db.system.name': 'postgres',
+        'kosmo.db.duration_ms': roundMs(durationMs),
+        'kosmo.db.in_flight_at_start': inFlightAtStart,
+        'kosmo.db.pool': key,
+      });
+    }
   };
 };
