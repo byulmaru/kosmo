@@ -39,17 +39,17 @@ describe('pnpm version parsing', () => {
     const mise = [
       '[tools]',
       '"aqua:temporalio/cli" = "1.8.2"',
-      'node = "26.13.1"',
+      'node = "26.15.1"',
       'pnpm = "11.28.8"',
       '',
     ].join('\n');
     assert.equal(parseMiseToolVersion(mise), '11.28.8');
-    assert.equal(parseMiseToolVersion('[tools]\nnode = "26.13.1"\n'), null);
+    assert.equal(parseMiseToolVersion('[tools]\nnode = "26.15.1"\n'), null);
   });
 
   it('reads ARG or ENV PNPM_VERSION from the Dockerfile', () => {
     assert.equal(
-      parseDockerfilePnpmVersion('ARG NODE_VERSION=26.13.1\nARG PNPM_VERSION=11.28.8\n'),
+      parseDockerfilePnpmVersion('ARG NODE_VERSION=26.15.1\nARG PNPM_VERSION=11.28.8\n'),
       '11.28.8',
     );
     assert.equal(parseDockerfilePnpmVersion('ENV PNPM_VERSION 11.28.8\n'), '11.28.8');
