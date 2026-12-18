@@ -206,6 +206,9 @@ export function FollowButton({ profile, style }: FollowButtonProps) {
         variables: { id: data.id },
       });
     } else if (viewerState.followRequest) {
+      if (viewerState.followRequest.id.startsWith('client:')) {
+        return;
+      }
       commitCancel({
         ...callbacks,
         optimisticResponse: {
@@ -246,10 +249,9 @@ export function FollowButton({ profile, style }: FollowButtonProps) {
           const state = followee?.getLinkedRecord('viewerState');
 
           if (data.followPolicy === 'APPROVAL_REQUIRED') {
-            const request = store.create(
-              `client:ProfileFollowRequest:${follower?.getDataID() ?? 'viewer'}:${data.id}`,
-              'ProfileFollowRequest',
-            );
+            const requestId = `client:ProfileFollowRequest:${follower?.getDataID() ?? 'viewer'}:${data.id}`;
+            const request = store.create(requestId, 'ProfileFollowRequest');
+            request.setValue(requestId, 'id');
             state?.setValue(null, 'follow');
             state?.setLinkedRecord(request, 'followRequest');
             return;
