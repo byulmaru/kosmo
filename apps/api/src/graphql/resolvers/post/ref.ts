@@ -54,7 +54,6 @@ export const PostConnection = builder.connectionObject(
   },
 );
 
-// node 조회와 수정 이력이 같은 차단 방향을 따르도록 PostContent 접근 조건은 여기서만 만든다.
 export const selectAccessiblePostContents = (ctx: UserContext, where: SQL) =>
   db
     .select(getColumns(PostContents))
@@ -116,8 +115,6 @@ PostContent.implement({
   }),
 });
 
-// edge의 node를 nullable로 둔다. 한 revision의 media 오류가 나머지 revision과 Post 전체를
-// 비우지 않도록 그 edge의 node만 null이 되게 하기 위함이다.
 export const PostContentConnection = builder.connectionObject(
   {
     type: PostContent,

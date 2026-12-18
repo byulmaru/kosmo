@@ -25,9 +25,7 @@ import {
   parseNexusMediaUploadReference,
 } from '@kosmo/core/media-upload';
 import {
-  applyPostContentHashtags,
   canonicalizePostContentDocument,
-  findLocalPostContentHashtagCandidates,
   postContentDocumentFromText,
   postContentDocumentFromTextAndMedia,
 } from '@kosmo/core/post-content/server';
@@ -3103,35 +3101,6 @@ describe('Post Reply GraphQL 경계', () => {
     assert.equal(result.data?.node?.contentRevisions.pageInfo.hasNextPage, false);
   });
 
-  test('시각적으로 같은 hashtag 재처리 revision은 가장 이른 항목만 남기고 A에서 B를 거쳐 A로 돌아간 기록은 접지 않는다', async () => {
-    const author = await createAuthenticatedSession({ profileHandle: 'revision_fold_author' });
-    const plain = postContentDocumentFromText('Hello #Foo');
-    const hashtagged = applyPostContentHashtags(
-      plain,
-      findLocalPostContentHashtagCandidates(plain).map((candidate) => ({
-        ...candidate,
-        hashtagId: uuid(501),
-      })),
-    );
-    const { post, revisions } = await createRevisionHistory(author.profile.id, {
-      documents: [plain, hashtagged, postContentDocumentFromText('Hello #Foo edited')],
-    });
-
-    const folded = await requestContentRevisions(post.id, { first: 10 });
-    assertNoGraphQLErrors(folded);
-    assert.deepEqual(revisionIds(folded), [
-      encodeGlobalId('PostContent', revisions[2]!.id),
-      encodeGlobalId('PostContent', revisions[0]!.id),
-    ]);
-
-    const returned = await createRevisionHistory(author.profile.id, {
-      documents: ['A', 'B', 'A'].map((text) => postContentDocumentFromText(text)),
-    });
-    const returnedResult = await requestContentRevisions(returned.post.id, { first: 10 });
-    assertNoGraphQLErrors(returnedResult);
-    assert.deepEqual(revisionBodyTexts(returnedResult), ['A', 'B', 'A']);
-  });
-
   test('FOLLOWERS, DIRECT, 차단, 삭제, 비팔로워 Post의 revision은 Post와 함께 숨긴다', async () => {
     const author = await createAuthenticatedSession({ profileHandle: 'revision_denied_author' });
     const stranger = await createAuthenticatedSession({
@@ -3367,7 +3336,6 @@ describe('Post Reply GraphQL 경계', () => {
     const firstEnd = firstConnection.pageInfo.endCursor;
     assert.ok(firstEnd);
 
-    // 새 편집이 맨 앞에 붙어도 기존 cursor 뒤의 항목은 그대로 이어져야 한다.
     await db.insert(PostContents).values({
       createdAt: Temporal.Instant.from('2026-07-01T00:00:10Z'),
       document: postContentDocumentFromText('r5'),
@@ -3543,10 +3511,6 @@ const requestRevisionAccessSurfaces = (postId: string, oldRevisionId: string, to
 const revisionBodyTexts = (
   result: GraphQLResult<{ node: { contentRevisions: PostContentRevisionConnection } | null }>,
 ) => result.data?.node?.contentRevisions.edges.map((edge) => edge.node?.bodyText ?? null);
-
-const revisionIds = (
-  result: GraphQLResult<{ node: { contentRevisions: PostContentRevisionConnection } | null }>,
-) => result.data?.node?.contentRevisions.edges.map((edge) => edge.node?.id ?? null);
 
 type PostNode = {
   id: string;

@@ -5,7 +5,6 @@ import { DOMSerializer } from 'prosemirror-model';
 import { ValidationError } from '../error';
 import { normalizeHashtag } from '../validation/hashtag';
 import {
-  getPostContentMediaIds,
   hasPostContentMentionTokenBoundaries,
   normalizePostContentHashtagId,
   normalizePostContentHashtagToken,
@@ -820,78 +819,4 @@ export function arePostContentRevisionsEqual(left: unknown, right: unknown): boo
   const rightDocument = canonicalizePostContentDocument(right);
 
   return isDeepStrictEqual(leftDocument, rightDocument);
-}
-
-type PostContentVisibleInline =
-  | { readonly text: string; readonly href: string | null }
-  | { readonly mentionProfileId: string }
-  | { readonly hardBreak: true };
-
-// 해시태그 노드 재처리처럼 저장 구조만 바뀐 리비전을 접어야 해서, 구조 비교인
-// arePostContentRevisionsEqual과 달리 hashtag 노드를 글자로 되돌려 이웃 글자와 합친 뒤 비교한다.
-// 링크 대상과 문단 구성은 화면에 드러나므로 비교에 남긴다.
-function postContentRevisionVisibleProjection(document: unknown): string {
-  const canonical = canonicalizePostContentDocument(document);
-  const paragraphs = canonical.body.content.flatMap((block) => {
-    if (block.type !== 'paragraph') {
-      return [];
-    }
-    const inlines: PostContentVisibleInline[] = [];
-    for (const node of block.content ?? []) {
-      const inline: PostContentVisibleInline =
-        node.type === 'text'
-          ? { text: node.text, href: node.marks?.[0]?.attrs.href ?? null }
-          : node.type === 'hashtag'
-            ? { text: node.attrs.token, href: null }
-            : // 멘션 handle은 프로필 handle 변경으로 바뀔 수 있어 profileId로만 비교한다.
-              node.type === 'mention'
-              ? { mentionProfileId: node.attrs.profileId }
-              : { hardBreak: true };
-      const previous = inlines.at(-1);
-      if (previous && 'text' in previous && 'text' in inline && previous.href === inline.href) {
-        inlines[inlines.length - 1] = { text: previous.text + inline.text, href: inline.href };
-      } else {
-        inlines.push(inline);
-      }
-    }
-    return [inlines];
-  });
-
-  return JSON.stringify({
-    summary: canonical.summary,
-    sensitiveMedia: canonical.body.attrs?.sensitiveMedia === true,
-    mediaIds: getPostContentMediaIds(canonical),
-    paragraphs,
-  });
-}
-
-export function isPostContentRevisionVisiblyEqual(left: unknown, right: unknown): boolean {
-  return postContentRevisionVisibleProjection(left) === postContentRevisionVisibleProjection(right);
-}
-
-// 비교 대상을 인접 항목으로 한정해야 A -> B -> A 같은 되돌림이 접히지 않는다.
-export function foldVisiblyEqualPostContentRevisions<T>(
-  revisions: readonly T[],
-  getDocument: (revision: T) => unknown,
-): T[] {
-  const folded: T[] = [];
-  let previousProjection: string | null = null;
-
-  for (const revision of revisions) {
-    let projection: string | null;
-    try {
-      projection = postContentRevisionVisibleProjection(getDocument(revision));
-    } catch {
-      // 읽을 수 없는 문서 하나가 이력 전체와 부모 Post를 비우지 않도록 그 행은 접지 않고 남긴다.
-      // 문서를 해석하는 필드(bodyText)를 고를 때 오류가 드러나 그 edge의 node만 null이 된다.
-      // 다른 필드만 고르면 기존 PostContent 동작대로 검증 없이 반환된다.
-      projection = null;
-    }
-    if (projection === null || projection !== previousProjection) {
-      folded.push(revision);
-    }
-    previousProjection = projection;
-  }
-
-  return folded;
 }

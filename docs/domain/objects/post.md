@@ -312,7 +312,7 @@ Notification이 소유하며, Quote·Reply Parent·Repost Source의 구조와 �
   따른다. PROD-828의 Domain Gate 전환 승인은 해당 ADR에서 별도로 추적한다.
 - Post의 Repost 수는 해당 Post를 Repost Source로 직접 참조하면서 Content와 Reply Parent가 없는 eligible
   Active Repost만 포함하고 Quote는 포함하지 않는다.
-- Post의 `contentRevisions` 연결 필드는 Post를 조회할 수 있는 요청자에게 과거 PostContent를 최신순으로 제공하며 첫 항목은 현재 Post Content다. 볼 수 없는 Post의 PostContent를 node id로 직접 조회해도 어떤 revision도 반환하지 않는다. 같은 내용으로 인접한 revision은 가장 이른 항목만 남기고, 가장 오래된 항목을 원본으로 본다. 각 항목의 시각은 PostContent 생성 시각이다. 원격 Post의 과거 revision은 수신한 수정에 대해서만 있으며 시각은 수신 시각이다([ADR 0036](../decisions/0036-post-content-revision-history.md)).
+- Post의 `contentRevisions` 연결 필드는 Post를 조회할 수 있는 요청자에게 과거 PostContent를 최신순으로 제공하며 첫 항목은 현재 Post Content다. 볼 수 없는 Post의 PostContent를 node id로 직접 조회해도 어떤 revision도 반환하지 않는다. 저장된 revision을 모두 반환하며, 가장 오래된 항목을 원본으로 본다. 각 항목의 시각은 PostContent 생성 시각이다. 원격 Post의 과거 revision은 수신한 수정에 대해서만 있으며 시각은 수신 시각이다([ADR 0036](../decisions/0036-post-content-revision-history.md)).
 - DIRECT Post의 과거 revision 열람은 현재 Mention을 따른다. 과거 revision에서만 Mention되었고 이후 수정으로 빠진 Profile은 과거 revision을 포함한 Post 전체에 대한 접근을 잃는다.
 
 ### Reply 수

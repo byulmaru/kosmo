@@ -50,7 +50,7 @@ Current Content 교체는 원자적으로 함께 반영한다. Current Content�
 부분 변경이나 오래된 revision 덮어쓰기를 막는다. 처리 결과와 현재 값이 같으면 새 revision을 만들지 않는다.
 Post identity, Post 생성 시각, Author, Visibility와 그 밖의 관계는 바뀌지 않는다. 이 내부 재처리는 본문에서 Mention 대상을 다시
 계산하지 않으며 현재 Mentioned Profile 집합을 저장된 그대로 보존한다. 새 revision을 만들더라도 새 작성물 규칙을
-과거 내용에 소급 적용하지 않는다. 재처리로 만든 revision은 수정 이력에서 같은 내용의 앞 revision과 접혀 나타나므로 별도의 수정 항목으로 보이지 않는다([ADR 0036](../decisions/0036-post-content-revision-history.md)).
+과거 내용에 소급 적용하지 않는다. 재처리로 만든 revision도 수정 이력에 별도 항목으로 나타난다([ADR 0036](../decisions/0036-post-content-revision-history.md)).
 
 Remote Note 수신은 embedded typed ActivityPub `Hashtag`의 이름과 변환한 본문의 `#` token이 공통
 Hashtag 정규화 identity로 일치하는 occurrence만 Hashtag node와 관계로 저장한다. 본문 표기만으로는 연결하지 않으며,
@@ -224,7 +224,7 @@ handle snapshot만 저장한다. handle snapshot은 본문 해석 시점에 확�
 - Referenced Media 목록은 non-null이며 빈 값이나 일부 목록으로 대체하지 않는다. 참조 Media가 없거나, Ready가
   아니거나, URL이 없으면 해당 Post Content 조회를 오류로 처리하고 그 Post의 content만 비운다. 목록 전체나 다른
   Post의 조회는 실패시키지 않으며, Post 자체의 조회 가능 여부는 이 규칙으로 바뀌지 않는다.
-- 과거 revision 조회는 [ADR 0036](../decisions/0036-post-content-revision-history.md)에서 정의하며 Post의 `contentRevisions` 연결 필드로 제공한다. 같은 내용으로 인접한 revision은 접고, 원격 revision의 시각은 수신 시각이다. 과거 revision으로 복원하는 UI는 현재 범위에서 제공하지 않는다.
+- 과거 revision 조회는 [ADR 0036](../decisions/0036-post-content-revision-history.md)에서 정의하며 Post의 `contentRevisions` 연결 필드로 제공한다. 원격 revision의 시각은 수신 시각이다. 과거 revision으로 복원하는 UI는 현재 범위에서 제공하지 않는다.
 - Local ActivityPub Note 역참조는 현재 Post Content를 사용한다. Post Content 수정 후 `Update(Note)` 전달은 [ADR 0033](../decisions/0033-author-post-content-edit-update-note.md)를 따른다.
 
 ## Link Preview

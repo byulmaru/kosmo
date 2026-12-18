@@ -1,66 +1,82 @@
 import { PostContents } from '@kosmo/core/db';
 import { ValidationError } from '@kosmo/core/error';
-import { foldVisiblyEqualPostContentRevisions } from '@kosmo/core/post-content/server';
 import { resolveCursorConnection } from '@pothos/plugin-relay';
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, lt, or } from 'drizzle-orm';
+import { z } from 'zod';
 import { builder } from '@/graphql/builder';
 import { Post, PostContent, PostContentConnection, selectAccessiblePostContents } from '../ref';
 import type { UserContext } from '@/context';
 
 type PostContentRow = typeof PostContents.$inferSelect;
+type ContentRevisionPosition = Pick<PostContentRow, 'createdAt' | 'id'>;
 
-// 커서는 revision ID만 담는다. offset 커서는 새 편집이 앞에 붙을 때 페이지가 밀리므로 쓰지 않는다.
 const encodeContentRevisionCursor = ({ id }: PostContentRow) =>
   Buffer.from(id).toString('base64url');
 
-// 접기는 인접 비교라 오래된 순으로 접은 뒤 뒤집는다.
-const loadNewestFirstContentRevisions = async (
-  postId: string,
+const loadContentRevisionPosition = async (
   ctx: UserContext,
-): Promise<PostContentRow[]> => {
-  const rows = await selectAccessiblePostContents(ctx, eq(PostContents.postId, postId)).orderBy(
-    asc(PostContents.createdAt),
-    asc(PostContents.id),
+  postId: string,
+  cursor: string,
+): Promise<ContentRevisionPosition> => {
+  const id = Buffer.from(cursor, 'base64url').toString();
+  if (!z.uuid().safeParse(id).success || Buffer.from(id).toString('base64url') !== cursor) {
+    throw new ValidationError('Invalid Post Content Revision cursor');
+  }
+
+  const [position] = await selectAccessiblePostContents(
+    ctx,
+    and(eq(PostContents.id, id), eq(PostContents.postId, postId))!,
+  );
+  if (!position) {
+    throw new ValidationError('Invalid Post Content Revision cursor');
+  }
+
+  return position;
+};
+
+const olderThan = ({ createdAt, id }: ContentRevisionPosition) =>
+  or(
+    lt(PostContents.createdAt, createdAt),
+    and(eq(PostContents.createdAt, createdAt), lt(PostContents.id, id)),
   );
 
-  return foldVisiblyEqualPostContentRevisions(rows, (row) => row.document).reverse();
-};
+const newerThan = ({ createdAt, id }: ContentRevisionPosition) =>
+  or(
+    gt(PostContents.createdAt, createdAt),
+    and(eq(PostContents.createdAt, createdAt), gt(PostContents.id, id)),
+  );
 
 builder.objectFields(Post, (t) => ({
   contentRevisions: t.connection(
     {
       type: PostContent,
       nodeNullable: true,
-      resolve: async (post, args, ctx) => {
-        const revisions = await loadNewestFirstContentRevisions(post.id, ctx);
-
-        const indexOfCursor = (cursor: string) => {
-          const index = revisions.findIndex(
-            (revision) => encodeContentRevisionCursor(revision) === cursor,
-          );
-          if (index === -1) {
-            throw new ValidationError('Invalid Post Content Revision cursor');
-          }
-          return index;
-        };
-
-        return resolveCursorConnection<PostContentRow[]>(
+      resolve: (post, args, ctx) =>
+        resolveCursorConnection<Promise<PostContentRow[]>>(
           {
             args,
             toCursor: encodeContentRevisionCursor,
           },
-          ({ before, after, limit, inverted }) => {
-            const start = after ? indexOfCursor(after) + 1 : 0;
-            const end = before ? indexOfCursor(before) : revisions.length;
-            const window = revisions.slice(start, Math.max(start, end));
+          async ({ before, after, limit, inverted }) => {
+            const [afterPosition, beforePosition] = await Promise.all([
+              after ? loadContentRevisionPosition(ctx, post.id, after) : undefined,
+              before ? loadContentRevisionPosition(ctx, post.id, before) : undefined,
+            ]);
+            const where = and(
+              eq(PostContents.postId, post.id),
+              afterPosition ? olderThan(afterPosition) : undefined,
+              beforePosition ? newerThan(beforePosition) : undefined,
+            );
 
-            // 플러그인은 inverted일 때 결과를 뒤집으므로, 여기서는 오래된 순으로 돌려준다.
-            return inverted
-              ? window.slice(Math.max(0, window.length - limit)).reverse()
-              : window.slice(0, limit);
+            return selectAccessiblePostContents(ctx, where!)
+              .orderBy(
+                ...(inverted
+                  ? [asc(PostContents.createdAt), asc(PostContents.id)]
+                  : [desc(PostContents.createdAt), desc(PostContents.id)]),
+              )
+              .limit(limit);
           },
-        );
-      },
+        ),
     },
     PostContentConnection,
   ),
