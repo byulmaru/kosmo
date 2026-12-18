@@ -53,3 +53,15 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: node scripts/check-repo-invariants.mjs agent-trailers --base "origin/$BASE_REF"
+
+      - name: Check no new comments
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+        run: |
+          if [ "$EVENT_NAME" = "merge_group" ]; then
+            node scripts/check-no-new-comments.mjs --base "$MERGE_GROUP_BASE_SHA"
+          else
+            node scripts/check-no-new-comments.mjs --base "origin/$BASE_REF"
+          fi
