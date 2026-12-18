@@ -1235,6 +1235,7 @@ function directImportsTarget(source, importer, target, available) {
 }
 
 function changedStorySupportsIcon({ cwd, head, headCatalog, changedFilesList, target }) {
+  // shortcut: inspect direct/one-hop static imports only; extend for re-export graphs when admission needs them.
   return changedFilesList.some((changed) => {
     const story = changed.path;
     if (!isStoryPath(story)) {

@@ -350,6 +350,7 @@ function createRule(context) {
     }
 
     if (expression.type === 'CallExpression') {
+      // shortcut: keep style resolution bounded to same-file static values; extend only for a proven contract path.
       const callee = unwrapExpression(expression.callee);
       if (
         callee?.type === 'MemberExpression' &&

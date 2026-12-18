@@ -13,6 +13,7 @@ export const replaceRemoteFeaturedSnapshot = async ({
   postIds,
   profileId,
 }: RemoteFeaturedSnapshotInput): Promise<void> => {
+  // ponytail: overlapping refreshes may finish out of order; serialize per actor if stale pins become an observed problem.
   await db.transaction(async (tx) => {
     const remote = await tx
       .select({ id: Profiles.id })

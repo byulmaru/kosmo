@@ -12,8 +12,21 @@ import documentedContracts, {
 import uiContract from './scripts/eslint-ui-contract.mjs';
 import workflowEffects from './scripts/eslint-workflow-effects.mjs';
 
-const directive =
-  /^\s*(?:eslint[\s-]|@ts-(?:expect-error|ignore|nocheck|check)\b|svelte-ignore\s|prettier-ignore\b|nosemgrep\b)/;
+const directive = new RegExp(
+  [
+    String.raw`eslint-(?:disable(?:-next-line|-line)?|enable)(?=\s|$)`,
+    String.raw`eslint\s+[\w@/-]+\s*:`,
+    String.raw`@ts-(?:expect-error|ignore|nocheck|check)\b`,
+    String.raw`svelte-ignore\s`,
+    String.raw`prettier-ignore\b`,
+    String.raw`nosemgrep\b`,
+    String.raw`(?:shortcut|ponytail):\s+\S`,
+    String.raw`\*?\s*(?:\*\s*)?@deprecated\b`,
+  ]
+    .map((pattern) => `^\\s*${pattern}`)
+    .join('|'),
+);
+const bypassesRule = /local\/no-new-comments|^\s*eslint-disable(?:-next-line|-line)?\s*(?:--|$)/;
 
 const appSourceFiles = ['apps/app/src/**/*.{js,jsx,ts,tsx}'];
 const appTestFiles = ['apps/app/src/**/*.{test,stories}.{js,jsx,ts,tsx}'];
@@ -332,7 +345,7 @@ const config = ts.config(
     },
   },
   {
-    files: ['**/*.{js,jsx,mjs,cjs,ts,tsx,svelte}'],
+    files: ['**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,svelte}'],
     ignores: ['**/__generated__/**'],
     plugins: {
       local: {
@@ -342,14 +355,20 @@ const config = ts.config(
             create: (context) => ({
               Program() {
                 for (const comment of context.sourceCode.getAllComments()) {
-                  if (comment.type !== 'Shebang' && !directive.test(comment.value)) {
+                  if (
+                    comment.type !== 'Shebang' &&
+                    (!directive.test(comment.value) || bypassesRule.test(comment.value))
+                  ) {
                     context.report({
                       loc: comment.loc,
                       fix: (fixer) => {
                         const node = context.sourceCode.getNodeByRangeIndex(comment.range[0]);
-                        return fixer.remove(
-                          node?.type === 'JSXEmptyExpression' ? node.parent : comment,
-                        );
+                        if (node?.type === 'JSXEmptyExpression') {
+                          return fixer.remove(node.parent);
+                        }
+                        const gap =
+                          comment.type === 'Line' ? '' : comment.value.includes('\n') ? '\n' : ' ';
+                        return fixer.replaceText(comment, gap);
                       },
                       message: 'No new comments. Put the reason in the PR body.',
                     });
@@ -375,6 +394,8 @@ const config = ts.config(
       '**/.svelte-kit/**',
       '**/build/**',
       '**/storybook-static/**',
+      '.claude/**',
+      'apps/app/expo-env.d.ts',
     ],
   },
 );

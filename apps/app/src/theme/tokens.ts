@@ -200,6 +200,7 @@ export const space = {
   48: 48,
 } as const;
 
+/** @deprecated Use numeric `space` tokens for new work. */
 export const spacing = {
   xs: space[4],
   sm: space[8],
@@ -273,6 +274,7 @@ export const webScrollbarStyle = (thumbColor: string, reserveGutter = false) =>
     scrollbarWidth: 'thin',
   }) as unknown as ViewStyle;
 
+/** @deprecated Use numeric `radius` tokens for new work. */
 export const radii = {
   sm: radius[8],
   md: radius[12],
@@ -321,6 +323,7 @@ export const textStyles = {
   uiLabelS: textStyle(fontFamilies.ui, fontSizes[12], lineHeights.snug, fontWeights.semibold),
 } satisfies Record<string, TextStyle>;
 
+/** @deprecated Use role-based `textStyles` for new work. */
 export const typography = {
   xsm: { fontSize: 12, lineHeight: 16 },
   sm: { fontSize: 14, lineHeight: 20 },
@@ -348,6 +351,7 @@ export const elevations = {
   },
 } satisfies Record<ThemeMode, Record<'flat' | 'floating' | 'overlay' | 'raised', ViewStyle>>;
 
+/** @deprecated Use a named value from `elevations`. */
 export const shadow: ViewStyle = { boxShadow: '0 12px 36px rgba(0, 0, 0, 0.12)' };
 
 const motionEasingPoints = {
