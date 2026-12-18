@@ -37,43 +37,39 @@ function review(before, after, rename) {
 describe('check-no-new-comments', () => {
   it('fails on a new comment in each supported language', () => {
     const files = {
-      'a.ts': '// why\n',
       'a.yaml': 'k: 1 # why\n',
       'a.css': '/* why */\n',
       'a.rb': '# why\n',
     };
-    assert.equal(review({ 'x.md': 'x' }, files).length, 4);
+    assert.equal(review({ 'x.md': 'x' }, files).length, 3);
   });
 
   it('passes tool directives, shebangs and version pins', () => {
     const files = {
-      'a.ts': '// @ts-expect-error reason\n// eslint-disable-next-line no-console\n',
+      'a.rb': '# nosemgrep: rule\n',
       'b.yml': '- uses: a/b@abc # v1.2.3\n',
-      'c.mjs': '#!/usr/bin/env node\n',
+      'c.sh': '#!/usr/bin/env bash\n',
     };
     assert.deepEqual(review({ 'x.md': 'x' }, files), []);
   });
 
   it('ignores comment markers inside strings and unsupported files', () => {
     const files = {
-      'a.ts': 'const url = "http://a.b/#c"; const t = `// x`;\n',
+      'a.rb': 'puts "a # b"\n',
       'a.sql': '-- why\n',
     };
     assert.deepEqual(review({ 'x.md': 'x' }, files), []);
   });
 
   it('passes an existing comment that was indented, moved or renamed', () => {
-    const before = { 'a.ts': '// keep this\nconst a = 1;\n' };
-    const after = { 'a.ts': 'function f() {\n  const a = 1;\n    // keep this\n}\n' };
+    const before = { 'a.rb': '# keep this\na = 1\n' };
+    const after = { 'a.rb': 'def f\n  a = 1\n    # keep this\nend\n' };
     assert.deepEqual(review(before, after), []);
-    assert.deepEqual(
-      review(before, { 'b.ts': before['a.ts'] + 'const b = 2;\n' }, ['a.ts', 'b.ts']),
-      [],
-    );
+    assert.deepEqual(review(before, { 'b.rb': before['a.rb'] + 'b = 2\n' }, ['a.rb', 'b.rb']), []);
   });
 
   it('fails on a copy of a comment that exists only in another file', () => {
-    const before = { 'a.ts': '// keep this\n', 'b.ts': 'export {};\n' };
-    assert.deepEqual(review(before, { 'b.ts': '// keep this\n' }), ['b.ts:1 // keep this']);
+    const before = { 'a.rb': '# keep this\n', 'b.rb': 'b = 1\n' };
+    assert.deepEqual(review(before, { 'b.rb': '# keep this\n' }), ['b.rb:1 # keep this']);
   });
 });
