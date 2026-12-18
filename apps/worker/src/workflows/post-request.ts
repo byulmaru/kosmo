@@ -314,7 +314,7 @@ const uploadMedia = async (
         );
         mediaIsReady = currentMedia.readyMediaIds.includes(mediaId);
       } catch {
-        // Keep the original child or join failure if the readiness recheck fails.
+        mediaIsReady = false;
       }
       if (!mediaIsReady) {
         throw error;

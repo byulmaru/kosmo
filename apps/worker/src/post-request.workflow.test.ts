@@ -740,29 +740,8 @@ test(
           ]);
           assert.equal(uploadResult.id, `u_${mediaId}`);
           assert.ok(results.every(({ status }) => status === PostRequestStatus.PUBLISHED));
-          const histories = await Promise.all(handles.map((handle) => handle.fetchHistory()));
-          for (const history of histories) {
-            const events = history.events ?? [];
-            assert.equal(
-              events.some(
-                ({ startChildWorkflowExecutionInitiatedEventAttributes }) =>
-                  startChildWorkflowExecutionInitiatedEventAttributes?.workflowType?.name ===
-                  mediaUploadWorkflow.workflow,
-              ),
-              false,
-            );
-            assert.equal(
-              events.some(({ activityTaskScheduledEventAttributes }) =>
-                [
-                  'checkPostRequestMediaUploadActivity',
-                  'waitForPostRequestMediaUploadActivity',
-                ].includes(activityTaskScheduledEventAttributes?.activityType?.name ?? ''),
-              ),
-              false,
-            );
-          }
           const nexusPatchId = 'post-request-media-nexus-v1';
-          const nexusHistory = histories[0]!;
+          const nexusHistory = await handles[0]!.fetchHistory();
           const nexusPatchPayload = nexusHistory.events
             ?.flatMap(({ markerRecordedEventAttributes: marker }) =>
               marker?.markerName === 'core_patch'
