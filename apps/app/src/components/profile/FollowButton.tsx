@@ -206,6 +206,9 @@ export function FollowButton({ profile, style }: FollowButtonProps) {
         variables: { id: data.id },
       });
     } else if (viewerState.followRequest) {
+      if (viewerState.followRequest.id.startsWith('client:')) {
+        return;
+      }
       commitCancel({
         ...callbacks,
         optimisticResponse: {

@@ -407,6 +407,41 @@ test('승인제 follow 낙관 상태는 id 있는 request를 쓰고 취소 요�
   assert.deepEqual(fieldEvents, []);
 });
 
+test('낙관 요청 id(client:)는 두 번째 버튼과 remount된 버튼에서 취소되지 않고 실제 id로 바뀐 뒤 취소된다', async () => {
+  const environment = createEnvironment();
+  clearProfileBlock(environment);
+  environment.commitUpdate((store) =>
+    store.get(targetId)?.setValue('APPROVAL_REQUIRED', 'followPolicy'),
+  );
+  await render(environment);
+  await act(async () => button().props.onPress());
+
+  const owner = createOperationDescriptor(followMutation, { id: targetId }).request;
+  const profile = {
+    __id: targetId,
+    __fragments: { FollowButton_profile: {} },
+    __fragmentOwner: owner,
+  } as never;
+  const mount = (keys: string[]) =>
+    renderer!.update(
+      createElement(ReactRelay.RelayEnvironmentProvider, {
+        environment,
+        key: selectedProfileId,
+        children: keys.map((key) => createElement(FollowButton, { key, profile })),
+      }),
+    );
+  const buttons = () => renderer!.root.findAll((node) => (node.type as unknown) === 'Button');
+  for (const keys of [['follow', 'second'], ['remounted']]) {
+    await act(async () => mount(keys));
+    await act(async () => buttons().at(-1)!.props.onPress());
+    assert.equal(requests.length, 1);
+  }
+
+  await respond(0, { data: followPayload('ProfileFollowRequest') });
+  await act(async () => buttons().at(-1)!.props.onPress());
+  assert.equal(requests[1]!.name, 'FollowButtonCancelProfileFollowRequestMutation');
+});
+
 test('network 실패 follow는 Home을 보존하고 부분 성공 unfollow는 Home을 stale로 만든다', async () => {
   const environment = createEnvironment();
   const { homeOperation, localOperation } = seedTimelineQueries(environment);
