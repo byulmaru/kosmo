@@ -1,16 +1,20 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import net from 'node:net';
-import { describe, it } from 'node:test';
+import { performance } from 'node:perf_hooks';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
+import * as Sentry from '@sentry/node';
 import { trackDatabaseSpan } from './span-diagnostics';
 import type { AddressInfo } from 'node:net';
-import type { Span } from '@sentry/node';
+import type { NodeOptions, Span } from '@sentry/node';
 
 type FakeSpan = {
   isRecording: () => boolean;
   setAttributes: (attributes: Record<string, unknown>) => void;
   end: (endTimestamp?: unknown) => void;
 };
+
+type SentryLog = Parameters<NonNullable<NodeOptions['beforeSendLog']>>[0];
 
 const makeSpan = (recording = true) => {
   const attributeCalls: Record<string, unknown>[] = [];
@@ -261,5 +265,107 @@ describe('trackDatabaseSpan', () => {
       sockets.forEach((socket) => socket.destroy());
       await closeServer(server);
     }
+  });
+});
+
+describe('slow query logs', () => {
+  const logs: SentryLog[] = [];
+  let failLogs = false;
+  let now = 0;
+
+  before(() => {
+    Sentry.init({
+      beforeSendLog: (log) => {
+        if (failLogs) {
+          throw new Error('log sink failed');
+        }
+        logs.push(log);
+        return null;
+      },
+      defaultIntegrations: false,
+      dsn: 'https://public@example.invalid/1',
+      enableLogs: true,
+    });
+  });
+
+  after(() => Sentry.close(0));
+
+  beforeEach(() => {
+    logs.length = 0;
+    failLogs = false;
+    now = 0;
+    mock.method(performance, 'now', () => now);
+  });
+
+  afterEach(() => mock.restoreAll());
+
+  it('logs a query that takes the threshold, even when the span is not recording', () => {
+    const { fake, span } = makeSpan(false);
+    trackDatabaseSpan(span, 'SELECT $1', poolContext('pool-slow'));
+    now = 1000;
+    fake.end();
+
+    assert.deepEqual(
+      logs.map(({ level, message, attributes }) => ({
+        level,
+        message,
+        query: attributes?.['db.query.text'],
+        system: attributes?.['db.system.name'],
+        durationMs: attributes?.['kosmo.db.duration_ms'],
+        inFlightAtStart: attributes?.['kosmo.db.in_flight_at_start'],
+        pool: attributes?.['kosmo.db.pool'],
+      })),
+      [
+        {
+          level: 'warn',
+          message: 'Slow database query',
+          query: 'SELECT $1',
+          system: 'postgres',
+          durationMs: 1000,
+          inFlightAtStart: 0,
+          pool: 'pool-slow:5432',
+        },
+      ],
+    );
+  });
+
+  it('does not log a query just under the threshold', () => {
+    const { fake, span } = makeSpan(false);
+    trackDatabaseSpan(span, 'SELECT 1', poolContext('pool-fast'));
+    now = 999;
+    fake.end();
+
+    assert.equal(logs.length, 0);
+  });
+
+  it('logs only on the first end when a span is ended twice', () => {
+    const { fake, span, endCalls } = makeSpan(false);
+    trackDatabaseSpan(span, 'SELECT 1', poolContext('pool-twice'));
+    now = 1000;
+    fake.end();
+    now = 2000;
+    fake.end();
+
+    assert.equal(logs.length, 1);
+    assert.equal(endCalls.length, 2);
+  });
+
+  it('finishes the span before a failing log sink throws', () => {
+    const pool = poolContext('pool-failing-sink');
+    const { fake, span, attributeCalls, endCalls } = makeSpan();
+    trackDatabaseSpan(span, 'SELECT 1', pool);
+    failLogs = true;
+    now = 1500;
+
+    assert.throws(() => fake.end(5), /log sink failed/);
+    assert.deepEqual(endCalls, [5]);
+    assert.equal(attributeCalls.length, 1);
+    assert.equal(attributeCalls[0]?.['kosmo.db.connections_opened'], 0);
+
+    failLogs = false;
+    const later = makeSpan();
+    trackDatabaseSpan(later.span, 'SELECT 2', pool);
+    later.fake.end();
+    assert.equal(later.attributeCalls[0]?.['kosmo.db.in_flight_at_start'], 0);
   });
 });
