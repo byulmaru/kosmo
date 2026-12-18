@@ -624,7 +624,7 @@ export function PostComposer({
 
   return (
     <Surface
-      accessibilityLabel={copy.title}
+      accessibilityLabel={Platform.OS === 'web' ? undefined : copy.title}
       style={[
         styles.root,
         surface === 'rail' ? styles.rail : styles.overlay,
@@ -977,7 +977,7 @@ export function MobileFullscreenComposerShellCandidate({
   );
   return (
     <Surface
-      accessibilityLabel={copy.title}
+      accessibilityLabel={Platform.OS === 'web' ? undefined : copy.title}
       style={[
         styles.mobileShell,
         fillContainer ? styles.mobileShellFill : null,
