@@ -1013,7 +1013,7 @@ function PostComposerContents({
 
               const form = (
                 <Form
-                  accessibilityLabel={
+                  accessibilityLabel={`${
                     composerMode === 'edit'
                       ? '게시글 수정'
                       : composerMode === 'reply'
@@ -1021,7 +1021,7 @@ function PostComposerContents({
                         : composerMode === 'quote'
                           ? '인용 게시글 작성'
                           : '게시글 작성'
-                  }
+                  }${Platform.OS === 'web' ? ` (${profile.relativeHandle})` : ''}`}
                   onSubmit={() => submit()}
                   style={[
                     presentation !== undefined ? styles.productionForm : styles.standaloneForm,
