@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict';
-import { once } from 'node:events';
-import net from 'node:net';
+import * as dc from 'node:diagnostics_channel';
 import { performance } from 'node:perf_hooks';
 import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 import * as Sentry from '@sentry/node';
 import { trackDatabaseSpan } from './span-diagnostics';
-import type { AddressInfo } from 'node:net';
 import type { NodeOptions, Span } from '@sentry/node';
 
 type FakeSpan = {
@@ -36,25 +34,19 @@ const makeSpan = (recording = true) => {
   };
 };
 
-const poolContext = (address: string) => ({ ATTR_SERVER_ADDRESS: address, ATTR_SERVER_PORT: 5432 });
+const poolContext = (address: string) => ({
+  ATTR_DB_NAMESPACE: address,
+  ATTR_SERVER_ADDRESS: address,
+  ATTR_SERVER_PORT: 5432,
+});
 
-const listen = async (): Promise<{ server: net.Server; port: number }> => {
-  const server = net.createServer();
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  return { server, port: (server.address() as AddressInfo).port };
-};
-
-const closeServer = (server: net.Server): Promise<void> =>
-  new Promise((resolve, reject) => {
-    server.close((error) => (error ? reject(error) : resolve()));
-  });
-
-// Keeps every socket a test opens so it can be destroyed before its server closes.
-const connectTo = async (port: number, sockets: net.Socket[]): Promise<void> => {
-  const socket = net.connect(port, '127.0.0.1');
-  sockets.push(socket);
-  await once(socket, 'connect');
+const connect = (database: string, error?: Error): void => {
+  const context: Record<string, unknown> = { database };
+  dc.channel('tracing:postgres:connect:start').publish(context);
+  if (error) {
+    context.error = error;
+  }
+  dc.channel('tracing:postgres:connect:asyncEnd').publish(context);
 };
 
 describe('trackDatabaseSpan', () => {
@@ -127,99 +119,61 @@ describe('trackDatabaseSpan', () => {
     assert.equal(later.attributeCalls[0]?.['kosmo.db.in_flight_at_start'], 1);
   });
 
-  it('counts a connection opened to the span port during the span', async () => {
-    const { server, port } = await listen();
-    const sockets: net.Socket[] = [];
-    try {
-      const { fake, span, attributeCalls } = makeSpan();
-      trackDatabaseSpan(span, 'SELECT 1', {
-        ATTR_SERVER_ADDRESS: '127.0.0.1',
-        ATTR_SERVER_PORT: port,
-      });
+  it('counts a successful connection to the span database and reports its connect time', () => {
+    const { fake, span, attributeCalls } = makeSpan();
+    trackDatabaseSpan(span, 'SELECT 1', { ATTR_DB_NAMESPACE: 'db-counted' });
 
-      await connectTo(port, sockets);
-      fake.end();
+    connect('db-counted');
+    fake.end();
 
-      const [attributes] = attributeCalls;
-      assert.equal(attributes?.['kosmo.db.connections_opened'], 1);
-      assert.equal(typeof attributes?.['kosmo.db.connect_ms_max'], 'number');
-    } finally {
-      sockets.forEach((socket) => socket.destroy());
-      await closeServer(server);
-    }
+    const [attributes] = attributeCalls;
+    assert.equal(attributes?.['kosmo.db.connections_opened'], 1);
+    assert.equal(typeof attributes?.['kosmo.db.connect_ms_max'], 'number');
   });
 
-  it('does not count a connection opened before the span started', async () => {
-    const { server, port } = await listen();
-    const sockets: net.Socket[] = [];
-    try {
-      await connectTo(port, sockets);
+  it('does not count a connection that finished before the span started', () => {
+    const { fake, span, attributeCalls } = makeSpan();
+    connect('db-before');
+    trackDatabaseSpan(span, 'SELECT 1', { ATTR_DB_NAMESPACE: 'db-before' });
+    fake.end();
 
-      const { fake, span, attributeCalls } = makeSpan();
-      trackDatabaseSpan(span, 'SELECT 1', {
-        ATTR_SERVER_ADDRESS: '127.0.0.1',
-        ATTR_SERVER_PORT: port,
-      });
-      fake.end();
-
-      assert.equal(attributeCalls[0]?.['kosmo.db.connections_opened'], 0);
-    } finally {
-      sockets.forEach((socket) => socket.destroy());
-      await closeServer(server);
-    }
+    assert.equal(attributeCalls[0]?.['kosmo.db.connections_opened'], 0);
   });
 
-  it('does not count a connection to a different server port', async () => {
-    const target = await listen();
-    const other = await listen();
-    const sockets: net.Socket[] = [];
-    try {
-      const { fake, span, attributeCalls } = makeSpan();
-      trackDatabaseSpan(span, 'SELECT 1', {
-        ATTR_SERVER_ADDRESS: '127.0.0.1',
-        ATTR_SERVER_PORT: other.port,
-      });
+  it('does not count a connection to a different database', () => {
+    const { fake, span, attributeCalls } = makeSpan();
+    trackDatabaseSpan(span, 'SELECT 1', { ATTR_DB_NAMESPACE: 'db-watched' });
 
-      await connectTo(target.port, sockets);
-      fake.end();
+    connect('db-other');
+    fake.end();
 
-      assert.equal(attributeCalls[0]?.['kosmo.db.connections_opened'], 0);
-      assert.equal(attributeCalls[0] && 'kosmo.db.connect_ms_max' in attributeCalls[0], false);
-    } finally {
-      sockets.forEach((socket) => socket.destroy());
-      await closeServer(target.server);
-      await closeServer(other.server);
-    }
+    assert.equal(attributeCalls[0]?.['kosmo.db.connections_opened'], 0);
+    assert.equal(attributeCalls[0] && 'kosmo.db.connect_ms_max' in attributeCalls[0], false);
   });
 
-  it('does not count a connection when the span port matches no listening server', async () => {
-    const target = await listen();
-    const closed = await listen();
-    await closeServer(closed.server);
-    const sockets: net.Socket[] = [];
-    try {
-      const { fake, span, attributeCalls } = makeSpan();
-      trackDatabaseSpan(span, 'SELECT 1', {
-        ATTR_SERVER_ADDRESS: '127.0.0.1',
-        ATTR_SERVER_PORT: String(closed.port),
-      });
+  it('does not count a failed connection attempt', () => {
+    const { fake, span, attributeCalls } = makeSpan();
+    trackDatabaseSpan(span, 'SELECT 1', { ATTR_DB_NAMESPACE: 'db-failed' });
 
-      await connectTo(target.port, sockets);
-      fake.end();
+    connect('db-failed', new Error('refused'));
+    fake.end();
 
-      assert.equal(attributeCalls[0]?.['kosmo.db.connections_opened'], 0);
-    } finally {
-      sockets.forEach((socket) => socket.destroy());
-      await closeServer(target.server);
-    }
+    assert.equal(attributeCalls[0]?.['kosmo.db.connections_opened'], 0);
+  });
+
+  it('does not count a connection whose start was not observed', () => {
+    const { fake, span, attributeCalls } = makeSpan();
+    trackDatabaseSpan(span, 'SELECT 1', { ATTR_DB_NAMESPACE: 'db-unseen' });
+
+    dc.channel('tracing:postgres:connect:asyncEnd').publish({ database: 'db-unseen' });
+    fake.end();
+
+    assert.equal(attributeCalls[0]?.['kosmo.db.connections_opened'], 0);
   });
 
   it('reports zero connections and no connect time when nothing connected', () => {
     const { fake, span, attributeCalls } = makeSpan();
-    trackDatabaseSpan(span, 'SELECT 1', {
-      ATTR_SERVER_ADDRESS: '127.0.0.1',
-      ATTR_SERVER_PORT: 5432,
-    });
+    trackDatabaseSpan(span, 'SELECT 1', { ATTR_DB_NAMESPACE: 'db-idle' });
     fake.end();
 
     const [attributes] = attributeCalls;
@@ -227,44 +181,27 @@ describe('trackDatabaseSpan', () => {
     assert.equal(attributes && 'kosmo.db.connect_ms_max' in attributes, false);
   });
 
-  it('sets neither connection attribute when the span has no server port', async () => {
-    const { server, port } = await listen();
-    const sockets: net.Socket[] = [];
-    try {
-      const { fake, span, attributeCalls } = makeSpan();
-      trackDatabaseSpan(span, 'SELECT 1');
+  it('sets neither connection attribute when the span has no database', () => {
+    const { fake, span, attributeCalls } = makeSpan();
+    trackDatabaseSpan(span, 'SELECT 1');
 
-      await connectTo(port, sockets);
-      fake.end();
+    connect('db-none');
+    fake.end();
 
-      const [attributes] = attributeCalls;
-      assert.equal(attributes && 'kosmo.db.connections_opened' in attributes, false);
-      assert.equal(attributes && 'kosmo.db.connect_ms_max' in attributes, false);
-    } finally {
-      sockets.forEach((socket) => socket.destroy());
-      await closeServer(server);
-    }
+    const [attributes] = attributeCalls;
+    assert.equal(attributes && 'kosmo.db.connections_opened' in attributes, false);
+    assert.equal(attributes && 'kosmo.db.connect_ms_max' in attributes, false);
   });
 
-  it('sets no attributes on non-recording spans, even with a connection to the port', async () => {
-    const { server, port } = await listen();
-    const sockets: net.Socket[] = [];
-    try {
-      const { fake, span, attributeCalls, endCalls } = makeSpan(false);
-      trackDatabaseSpan(span, 'SELECT 1', {
-        ATTR_SERVER_ADDRESS: '127.0.0.1',
-        ATTR_SERVER_PORT: port,
-      });
+  it('sets no attributes on non-recording spans, even with a connection to the database', () => {
+    const { fake, span, attributeCalls, endCalls } = makeSpan(false);
+    trackDatabaseSpan(span, 'SELECT 1', { ATTR_DB_NAMESPACE: 'db-unsampled' });
 
-      await connectTo(port, sockets);
-      fake.end(7);
+    connect('db-unsampled');
+    fake.end(7);
 
-      assert.equal(attributeCalls.length, 0);
-      assert.deepEqual(endCalls, [7]);
-    } finally {
-      sockets.forEach((socket) => socket.destroy());
-      await closeServer(server);
-    }
+    assert.equal(attributeCalls.length, 0);
+    assert.deepEqual(endCalls, [7]);
   });
 });
 
