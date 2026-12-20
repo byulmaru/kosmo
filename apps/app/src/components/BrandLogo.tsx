@@ -33,6 +33,7 @@ export function BrandLogo({
     <Image
       accessibilityIgnoresInvertColors
       accessibilityLabel={accessibilityLabel}
+      aria-label={accessibilityLabel}
       accessibilityRole="image"
       contentFit="contain"
       source={resolveBrandLogoSource(brandLogoAssets[variant])}

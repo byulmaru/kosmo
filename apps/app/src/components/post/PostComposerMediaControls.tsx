@@ -621,6 +621,7 @@ export function PostComposerMediaItems({
               <Image
                 accessibilityIgnoresInvertColors
                 accessibilityLabel={`첨부 이미지 ${index + 1} 미리보기`}
+                aria-label={`첨부 이미지 ${index + 1} 미리보기`}
                 accessibilityRole="image"
                 source={{ uri: getComposerMediaPreviewUri(item) }}
                 style={styles.mediaPreview}

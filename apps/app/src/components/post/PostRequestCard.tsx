@@ -276,6 +276,7 @@ export function PostRequestCard({
               <Surface radius={8} style={styles.thumbnailFrame} tone="surface">
                 <Image
                   accessibilityLabel={`${thumbnail.altText || '첨부 이미지'}${thumbnail.aiProhibitFilterApplied ? ', 학습방지 필터 적용됨' : ''}`}
+                  aria-label={`${thumbnail.altText || '첨부 이미지'}${thumbnail.aiProhibitFilterApplied ? ', 학습방지 필터 적용됨' : ''}`}
                   cachePolicy="memory-disk"
                   contentFit="cover"
                   recyclingKey={thumbnail.uri}

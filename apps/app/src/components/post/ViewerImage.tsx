@@ -91,6 +91,7 @@ export function ViewerImage({
         accessible={!hasZoomAccessibility}
         accessibilityElementsHidden={hasZoomAccessibility ? true : undefined}
         accessibilityLabel={hasZoomAccessibility ? undefined : imageAccessibilityLabel}
+        aria-label={hasZoomAccessibility ? undefined : imageAccessibilityLabel}
         accessibilityRole={hasZoomAccessibility ? undefined : 'image'}
         accessibilityState={{ busy: status === 'loading' }}
         cachePolicy="memory-disk"

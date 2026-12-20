@@ -45,6 +45,7 @@ test('mark variant renders the approved mark as a square accessible image', asyn
   const image = await renderLogo({ width: 56 });
 
   assert.equal(image.props.accessibilityLabel, 'KOSMO 로고');
+  assert.equal(image.props['aria-label'], 'KOSMO 로고');
   assert.equal(image.props.accessibilityRole, 'image');
   assert.equal(image.props.contentFit, 'contain');
   assert.match(String((image.props.source as { uri?: string }).uri), /brand-mark-light\.png$/);

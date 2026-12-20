@@ -368,6 +368,7 @@ function MediaPreview({
           <Image
             accessibilityIgnoresInvertColors
             accessibilityLabel={`선택한 첨부 이미지 ${selectedIndex + 1} 미리보기`}
+            aria-label={`선택한 첨부 이미지 ${selectedIndex + 1} 미리보기`}
             accessibilityRole="image"
             contentFit="contain"
             source={{ uri: getComposerMediaPreviewUri(selected) }}

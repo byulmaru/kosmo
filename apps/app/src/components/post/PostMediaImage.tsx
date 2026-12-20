@@ -111,6 +111,7 @@ function PostMediaImageSource({
       <Image
         accessible={!onOpen || !interactive}
         accessibilityLabel={imageAccessibilityLabel}
+        aria-label={imageAccessibilityLabel}
         accessibilityState={{ busy: status === 'loading' }}
         cachePolicy="memory-disk"
         contentFit="cover"

@@ -115,6 +115,7 @@ export function PostComposerMediaItemsTarget({
             <Image
               accessibilityIgnoresInvertColors
               accessibilityLabel={`첨부 이미지 ${itemNumber} 미리보기`}
+              aria-label={`첨부 이미지 ${itemNumber} 미리보기`}
               accessibilityRole="image"
               cachePolicy={item.kind === 'existing' ? 'memory-disk' : undefined}
               source={{ uri: item.kind === 'existing' ? item.url : item.asset.uri }}
