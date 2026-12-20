@@ -118,7 +118,7 @@ spec:
             periodSeconds: 5
           resources:
             requests:
-              cpu: {{ ternary "250m" "100m" (eq .Values.env "prod") }}
+              cpu: 100m
               memory: 256Mi
             limits:
               cpu: 500m
