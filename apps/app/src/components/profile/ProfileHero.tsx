@@ -241,8 +241,8 @@ export function ProfileHero({
       <Surface style={styles.cover} tone="primary">
         {data.header?.url ? (
           <Image
+            alt=""
             accessible={false}
-            cachePolicy="memory-disk"
             contentFit="cover"
             source={{ uri: data.header.url }}
             style={styles.coverImage}

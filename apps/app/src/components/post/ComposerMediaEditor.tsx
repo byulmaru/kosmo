@@ -428,6 +428,7 @@ function MediaGallery({
             >
               <Surface radius={4} style={[styles.thumbnail, mobile && styles.mobileThumbnail]}>
                 <Image
+                  alt=""
                   accessibilityIgnoresInvertColors
                   source={{ uri: getComposerMediaPreviewUri(item) }}
                   style={styles.fill}

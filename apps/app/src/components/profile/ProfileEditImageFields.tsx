@@ -151,6 +151,7 @@ function ImageEditControl({
       >
         {draft.previewUri ? (
           <Image
+            alt=""
             accessibilityIgnoresInvertColors
             contentFit="cover"
             source={{ uri: draft.previewUri }}
@@ -183,6 +184,7 @@ function ImageEditControl({
           />
         ) : null}
         <Image
+          alt=""
           accessibilityElementsHidden
           accessibilityIgnoresInvertColors
           importantForAccessibility="no-hide-descendants"

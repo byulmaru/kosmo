@@ -114,8 +114,8 @@ export function FirstProfileOnboardingScreen(props: FirstProfileOnboardingScreen
         {summaryHeader.previewUri ? (
           <Surface radius={12} style={styles.summaryHeader}>
             <Image
+              alt=""
               accessible={false}
-              cachePolicy="memory-disk"
               contentFit="cover"
               source={{ uri: summaryHeader.previewUri }}
               style={styles.summaryHeaderImage}

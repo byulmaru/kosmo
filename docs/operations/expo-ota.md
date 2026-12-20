@@ -12,14 +12,15 @@ JavaScript/assets-only OTA는 현재 세대를 유지한다. Native compatibilit
 module이 포함되며, 기존 module 미포함 `0.4` binary도 같은 JavaScript OTA를 받을 수 있지만 module이
 없으면 rating 요청을 건너뛴다. OTA만으로 native module을 설치하거나 rating 기능을 활성화하지 않는다.
 
-`expo-localization`도 현재 `0.8` 런타임을 유지하는 선택적 native module이다. 새 Store binary에 module이 포함되며,
+`expo-localization`은 `0.8` 런타임에서 쓰이던 선택적 native module이다. 새 Store binary에 module이 포함되며,
 module 미포함 `0.8` binary가 같은 JavaScript OTA를 받으면 `apps/app/src/i18n/deviceLocales.ts`가 호출 때
 지연 로드하고, 실패하면 Hermes 기본 `Intl` locale로 기기 언어를 대신한다. 앱이 시작 때 던지지 않는다. 새로
 추가하는 native module은 이 경로처럼 module이 없어도 초기화되는 경계를 갖추지 못하면 세대를 올린다.
 
 `expo-image`는 모든 원격 이미지의 렌더러라서 module 없이 초기화되는 경계를 둘 수 없다. 미포함 `0.8` binary가
 이 JavaScript OTA를 받으면 이미지 view를 만들지 못하므로 `0.9`로 분리한다. Android/iOS 새 Store binary를
-출시한 뒤에만 `0.9` OTA를 publish하고, 기존 `0.8` binary에는 이 변경이 전달되지 않는다.
+출시한 뒤에만 `0.9` OTA를 publish한다. 이 변경을 머지한 뒤의 모든 JavaScript OTA(무관한 버그 수정 포함)는
+`0.9`로 나가므로, 새 Store binary가 배포되기 전까지 `0.8` 사용자에게는 어떤 OTA도 전달되지 않는다.
 
 PROD-812의 `userInterfaceStyle: automatic`은 새 Native binary에 포함되어야 한다. 테마의 `시스템`
 선택을 Light 고정인 기존 `0.3` binary에 OTA로 전달하지 않도록 `0.4`로 분리하며, Android/iOS 새 binary와

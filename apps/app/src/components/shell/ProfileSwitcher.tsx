@@ -626,8 +626,8 @@ export function ProfileSwitcher({
     >
       <Surface style={styles.cover} tone="primary">
         <Image
+          alt=""
           accessible={false}
-          cachePolicy="memory-disk"
           contentFit="cover"
           source={active?.header?.url ? { uri: active.header.url } : coverFallbackSource}
           style={styles.coverImage}

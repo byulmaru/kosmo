@@ -113,7 +113,6 @@ function PostMediaImageSource({
         accessibilityLabel={imageAccessibilityLabel}
         aria-label={imageAccessibilityLabel}
         accessibilityState={{ busy: status === 'loading' }}
-        cachePolicy="memory-disk"
         contentFit="cover"
         onError={() => setStatus('error')}
         onLoad={handleLoad}

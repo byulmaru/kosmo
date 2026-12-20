@@ -54,7 +54,7 @@ export function PostLinkPreviewCard({
   const image = preview.imageUrl ? (
     <Surface radius={8} style={largeImage ? styles.largeImage : styles.image} tone="elevated">
       <Image
-        cachePolicy="memory-disk"
+        alt=""
         contentFit="cover"
         source={{ uri: preview.imageUrl }}
         style={styles.imageFill}

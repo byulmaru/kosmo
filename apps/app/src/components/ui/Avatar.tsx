@@ -46,8 +46,8 @@ export function Avatar({
       ]}
     >
       <Image
+        alt=""
         accessible={false}
-        cachePolicy="memory-disk"
         contentFit="cover"
         recyclingKey={imageUri ?? undefined}
         source={resolveAvatarSource(imageUri)}
