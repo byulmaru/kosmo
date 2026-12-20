@@ -14,14 +14,14 @@ before(async () => {
     integrations: [
       Sentry.postgresJsIntegration({
         requestHook: (span, query, context) => {
-          trackDatabaseSpan(span, query, context);
-          const end = span.end.bind(span);
-          span.end = (endTimestamp) => {
-            spanAttributes.push({
-              ...(span as unknown as { attributes: Record<string, unknown> }).attributes,
-            });
-            end(endTimestamp);
+          const setAttributes = span.setAttributes.bind(span);
+          span.setAttributes = (attributes) => {
+            if ('kosmo.db.connections_opened' in attributes) {
+              spanAttributes.push(attributes);
+            }
+            return setAttributes(attributes);
           };
+          trackDatabaseSpan(span, query, context);
         },
       }),
     ],
