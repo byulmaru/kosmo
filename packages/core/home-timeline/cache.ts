@@ -78,12 +78,14 @@ export const readHomeTimelineCache = async ({
   before,
   limit,
   inverted = false,
+  throwWhenUnavailable = false,
 }: {
   readonly profileId: string;
   readonly after?: number;
   readonly before?: number;
   readonly limit: number;
   readonly inverted?: boolean;
+  readonly throwWhenUnavailable?: boolean;
 }): Promise<{
   readonly entries: HomeTimelineEntry[];
   readonly oldestPostId: string | null;
@@ -125,6 +127,9 @@ export const readHomeTimelineCache = async ({
   });
 
   if (result === null) {
+    if (throwWhenUnavailable) {
+      throw new Error('Redis unavailable while reading Home timeline');
+    }
     return null;
   }
 

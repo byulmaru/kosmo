@@ -212,7 +212,7 @@ const readHomeTimelineCacheSafely = async (options: {
   readonly profileId: string;
 }): Promise<Awaited<ReturnType<typeof readHomeTimelineCache>> | 'error'> => {
   try {
-    return await readHomeTimelineCache(options);
+    return await readHomeTimelineCache({ ...options, throwWhenUnavailable: true });
   } catch {
     return 'error';
   }
