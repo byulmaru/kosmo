@@ -111,7 +111,7 @@ const readCachedHomeTimeline = async ({
       readonly rows: PostRow[];
       readonly includedPostIds: Set<string>;
       readonly scoresByRow: WeakMap<PostRow, number>;
-      readonly result: 'hit' | 'partial' | 'miss';
+      readonly result: 'hit' | 'partial';
       readonly entries: number;
     }
 > => {
@@ -199,7 +199,7 @@ const readCachedHomeTimeline = async ({
     rows,
     includedPostIds,
     scoresByRow,
-    result: !supplemented ? 'hit' : entriesRead > 0 ? 'partial' : 'miss',
+    result: supplemented ? 'partial' : 'hit',
     entries: entriesRead,
   };
 };

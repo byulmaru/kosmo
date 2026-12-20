@@ -2481,14 +2481,19 @@ test(
 
     const hit = await requestHome(viewer.token, { first: 2 });
     assert.equal(hit.errors, undefined, JSON.stringify(hit.errors));
-    assert.equal(homeCacheSpans().at(-1)?.[0], 'hit');
-    assert.ok(Number(homeCacheSpans().at(-1)?.[1]) > 0);
+    assert.deepEqual(homeCacheSpans().at(-1), ['hit', 3]);
 
     const partial = await requestHome(viewer.token, { first: 5 });
     assert.equal(partial.errors, undefined, JSON.stringify(partial.errors));
     assert.equal(partial.data?.homeTimeline.edges.length, 3);
-    assert.equal(homeCacheSpans().at(-1)?.[0], 'partial');
-    assert.ok(Number(homeCacheSpans().at(-1)?.[1]) > 0);
+    assert.deepEqual(homeCacheSpans().at(-1), ['partial', 3]);
+
+    const pastEnd = await requestHome(viewer.token, {
+      first: 2,
+      after: partial.data!.homeTimeline.edges.at(-1)!.cursor,
+    });
+    assert.equal(pastEnd.errors, undefined, JSON.stringify(pastEnd.errors));
+    assert.deepEqual(homeCacheSpans().at(-1), ['partial', 0]);
   },
 );
 
