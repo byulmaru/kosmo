@@ -17,6 +17,7 @@ import { encodeGlobalId } from '@kosmo/core/global-id';
 import { postContentDocumentFromText } from '@kosmo/core/post-content/server';
 import { eq, inArray } from 'drizzle-orm';
 import { Hono } from 'hono';
+import { captureHomeCacheSpans, homeCacheSpans } from './home-cache-spans';
 import type * as CoreDb from '@kosmo/core/db';
 import type { deriveContext as DeriveContext, Env } from '../../../src/context';
 import type { yoga as YogaRouter } from '../../../src/graphql';
@@ -52,6 +53,7 @@ before(async () => {
   process.env.NODE_ENV = 'production';
   process.env.PUBLIC_ORIGIN = 'http://127.0.0.1:4173';
   process.env.ENVIRONMENT = 'test';
+  captureHomeCacheSpans();
 
   ({
     AccountProfiles,
@@ -240,6 +242,7 @@ test('returns DB Home pages and follows DB cursors when the configured Redis end
     ],
   );
   assert.equal(firstPage.data?.homeTimeline.pageInfo.hasNextPage, true);
+  assert.deepEqual(homeCacheSpans().at(-1), ['error', 0]);
 
   const databaseCursor = firstPage.data!.homeTimeline.edges[0]!.cursor;
   assert.equal(databaseCursor, `db:${newerPostId}`);
@@ -256,4 +259,5 @@ test('returns DB Home pages and follows DB cursors when the configured Redis end
     [[`db:${postId}`, encodeGlobalId('Post', postId), 'Home DB fallback while Redis is down']],
   );
   assert.equal(secondPage.data?.homeTimeline.pageInfo.hasNextPage, false);
+  assert.deepEqual(homeCacheSpans().at(-1), ['db_cursor', 0]);
 });
