@@ -8,7 +8,7 @@ const mockModule = (specifier: string | URL, exports: object) =>
     exports,
   } as unknown as Parameters<typeof mock.module>[1]);
 
-mockModule('expo-image', { Image: 'Image' });
+mockModule('@/components/ui/RemoteImage', { Image: 'Image' });
 mockModule('react-native', {
   StyleSheet: { create: <T>(styles: T) => styles },
 });

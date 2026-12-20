@@ -77,7 +77,7 @@ mock.module('expo-router/build/global-state/internalNavigationEvents', {
   },
 } as unknown as Parameters<typeof mock.module>[1]);
 
-mock.module('expo-image', {
+mock.module('@/components/ui/RemoteImage', {
   exports: { Image: 'Image' },
 } as unknown as Parameters<typeof mock.module>[1]);
 

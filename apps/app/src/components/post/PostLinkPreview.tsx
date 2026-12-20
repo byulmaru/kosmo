@@ -1,7 +1,7 @@
-import { Image } from 'expo-image';
 import { Linking, StyleSheet, View } from 'react-native';
 import { NavigationLink } from '@/components/shell/NavigationLink';
 import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Image } from '@/components/ui/RemoteImage';
 import { Surface } from '@/components/ui/Surface';
 import { Text } from '@/components/ui/Text';
 import { resolveAppLink } from '@/lib/appLink';
@@ -54,7 +54,7 @@ export function PostLinkPreviewCard({
   const image = preview.imageUrl ? (
     <Surface radius={8} style={largeImage ? styles.largeImage : styles.image} tone="elevated">
       <Image
-        alt=""
+        accessibilityLabel=""
         contentFit="cover"
         source={{ uri: preview.imageUrl }}
         style={styles.imageFill}

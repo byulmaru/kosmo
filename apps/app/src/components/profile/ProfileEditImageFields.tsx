@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import {
   formatImageUploadFailureMessage,
@@ -6,6 +5,7 @@ import {
 } from '@/components/media/imageUploadErrors';
 import { ActionMenu } from '@/components/ui/ActionMenu';
 import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Image } from '@/components/ui/RemoteImage';
 import { Separator } from '@/components/ui/Separator';
 import { Surface } from '@/components/ui/Surface';
 import { Text } from '@/components/ui/Text';
@@ -151,7 +151,7 @@ function ImageEditControl({
       >
         {draft.previewUri ? (
           <Image
-            alt=""
+            accessibilityLabel=""
             accessibilityIgnoresInvertColors
             contentFit="cover"
             source={{ uri: draft.previewUri }}
@@ -184,7 +184,7 @@ function ImageEditControl({
           />
         ) : null}
         <Image
-          alt=""
+          accessibilityLabel=""
           accessibilityElementsHidden
           accessibilityIgnoresInvertColors
           importantForAccessibility="no-hide-descendants"

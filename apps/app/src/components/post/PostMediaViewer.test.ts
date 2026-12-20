@@ -69,7 +69,7 @@ Object.assign(globalThis, {
   },
 });
 
-mock.module('expo-image', {
+mock.module('@/components/ui/RemoteImage', {
   exports: { Image: MockImage },
 } as unknown as Parameters<typeof mock.module>[1]);
 

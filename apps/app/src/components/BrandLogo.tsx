@@ -1,5 +1,5 @@
-import { Image } from 'expo-image';
 import { StyleSheet } from 'react-native';
+import { Image } from '@/components/ui/RemoteImage';
 import fullLogo from '../../assets/brand/brand-logo-full-light.png';
 import brandMark from '../../assets/brand/brand-mark-light.png';
 import type { ImageSourcePropType, ImageStyle, StyleProp } from 'react-native';

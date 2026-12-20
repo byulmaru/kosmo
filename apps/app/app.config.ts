@@ -82,7 +82,7 @@ const config: ExpoConfig = {
     favicon: './public/favicon-32x32.png',
     output: 'single',
   },
-  runtimeVersion: '0.9',
+  runtimeVersion: '0.8',
   updates: {
     // E2E must run the PR's embedded bundle against dev servers, not fetch a prod OTA update.
     checkAutomatically: isNativeE2E ? 'NEVER' : 'ON_LOAD',

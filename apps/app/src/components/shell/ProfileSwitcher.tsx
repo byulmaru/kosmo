@@ -1,5 +1,4 @@
 import { localProfileHandleSchema, profileHandlePolicyErrorMessage } from '@kosmo/core/validation';
-import { Image } from 'expo-image';
 import { usePathname } from 'expo-router';
 import { ChevronDownIcon, ChevronUpIcon, PlusIcon } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
@@ -14,6 +13,7 @@ import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { ModalSheetHost } from '@/components/ui/ModalSheetHost';
 import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Image } from '@/components/ui/RemoteImage';
 import { Surface } from '@/components/ui/Surface';
 import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
@@ -626,7 +626,7 @@ export function ProfileSwitcher({
     >
       <Surface style={styles.cover} tone="primary">
         <Image
-          alt=""
+          accessibilityLabel=""
           accessible={false}
           contentFit="cover"
           source={active?.header?.url ? { uri: active.header.url } : coverFallbackSource}

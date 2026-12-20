@@ -1,8 +1,8 @@
-import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Image } from '@/components/ui/RemoteImage';
 import { Skeleton } from '@/components/ui/StateView';
 import { Surface } from '@/components/ui/Surface';
 import { Text } from '@/components/ui/Text';

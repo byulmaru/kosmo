@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { ImagePlusIcon, RefreshCwIcon, XIcon } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
@@ -15,6 +14,7 @@ import { Icon } from '@/components/ui/Icon';
 import { getIconButtonHitSlop, IconButton } from '@/components/ui/IconButton';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Image } from '@/components/ui/RemoteImage';
 import { Surface } from '@/components/ui/Surface';
 import { Switch } from '@/components/ui/Switch';
 import { Text } from '@/components/ui/Text';

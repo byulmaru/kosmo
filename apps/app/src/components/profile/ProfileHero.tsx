@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { Ban, Link2, VolumeOff } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -10,6 +9,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Icon } from '@/components/ui/Icon';
 import { INTERACTION_TARGET_SIZE } from '@/components/ui/interactionTarget';
 import { PressableSurface } from '@/components/ui/PressableSurface';
+import { Image } from '@/components/ui/RemoteImage';
 import { Skeleton } from '@/components/ui/StateView';
 import { Surface } from '@/components/ui/Surface';
 import { Text } from '@/components/ui/Text';
@@ -241,7 +241,7 @@ export function ProfileHero({
       <Surface style={styles.cover} tone="primary">
         {data.header?.url ? (
           <Image
-            alt=""
+            accessibilityLabel=""
             accessible={false}
             contentFit="cover"
             source={{ uri: data.header.url }}

@@ -1,5 +1,4 @@
 import { localProfileHandleSchema } from '@kosmo/core/validation';
-import { Image } from 'expo-image';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { ProfileEditImageFields } from '@/components/profile/ProfileEditImageFields';
 import { ProfileTagChip } from '@/components/profile/ProfileTagChip';
@@ -9,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import { Progress } from '@/components/ui/Progress';
 import { RadioGroup, RadioOption } from '@/components/ui/RadioGroup';
+import { Image } from '@/components/ui/RemoteImage';
 import { Surface } from '@/components/ui/Surface';
 import { Switch } from '@/components/ui/Switch';
 import { Text } from '@/components/ui/Text';
@@ -114,7 +114,7 @@ export function FirstProfileOnboardingScreen(props: FirstProfileOnboardingScreen
         {summaryHeader.previewUri ? (
           <Surface radius={12} style={styles.summaryHeader}>
             <Image
-              alt=""
+              accessibilityLabel=""
               accessible={false}
               contentFit="cover"
               source={{ uri: summaryHeader.previewUri }}

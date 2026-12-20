@@ -21,7 +21,7 @@ mock.module('react-native', {
     View: 'View',
   },
 } as unknown as Parameters<typeof mock.module>[1]);
-mock.module('expo-image', {
+mock.module('@/components/ui/RemoteImage', {
   exports: { Image: ImageMock },
 } as unknown as Parameters<typeof mock.module>[1]);
 mock.module('@/theme/ThemeProvider', {

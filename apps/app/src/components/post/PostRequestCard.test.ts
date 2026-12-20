@@ -78,7 +78,7 @@ mockModule('react-native', {
   Text: 'Text',
   View: 'View',
 });
-mockModule('expo-image', { Image: 'Image' });
+mockModule('@/components/ui/RemoteImage', { Image: 'Image' });
 mockModule('react-relay', {
   graphql: () => ({}),
   useMutation: () => [cancelCommit, false],

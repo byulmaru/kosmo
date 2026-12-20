@@ -4,7 +4,6 @@ import {
   MediaUsePermission,
   mediaUseTermsUrl,
 } from '@kosmo/core/media-metadata';
-import { Image } from 'expo-image';
 import { Link } from 'expo-router';
 import {
   ArrowLeftIcon,
@@ -24,6 +23,7 @@ import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { PressableSurface } from '@/components/ui/PressableSurface';
 import { RadioGroup, RadioOption } from '@/components/ui/RadioGroup';
+import { Image } from '@/components/ui/RemoteImage';
 import { Separator } from '@/components/ui/Separator';
 import { Surface } from '@/components/ui/Surface';
 import { Switch } from '@/components/ui/Switch';
@@ -428,7 +428,7 @@ function MediaGallery({
             >
               <Surface radius={4} style={[styles.thumbnail, mobile && styles.mobileThumbnail]}>
                 <Image
-                  alt=""
+                  accessibilityLabel=""
                   accessibilityIgnoresInvertColors
                   source={{ uri: getComposerMediaPreviewUri(item) }}
                   style={styles.fill}
