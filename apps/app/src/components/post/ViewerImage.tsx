@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Surface } from '@/components/ui/Surface';
+import { Image } from '@/lib/RemoteImage';
 import { spacing } from '@/theme/tokens';
 import { MediaProtectionBadge } from './MediaProtectionBadge';
-import type { ImageLoadEvent, LayoutRectangle } from 'react-native';
+import type { ImageLoadEventData } from 'expo-image';
+import type { LayoutRectangle } from 'react-native';
 import type { ZoomAccessibilityProps } from './PostMediaViewerZoomAccessibility';
 
 export type ImageStatus = 'loading' | 'ready' | 'error';
@@ -58,29 +60,15 @@ export function ViewerImage({
     },
     [onStatus],
   );
-  const updateIntrinsicSize = useCallback((width: number, height: number) => {
-    if (active.current && width > 0 && height > 0) {
-      setIntrinsicSize({ height, width });
-    }
-  }, []);
   const handleError = useCallback(() => settle('error'), [settle]);
   const handleLoad = useCallback(
-    (event?: ImageLoadEvent) => {
-      const source = event?.nativeEvent?.source;
-      const width = source?.width ?? 0;
-      const height = source?.height ?? 0;
-      if (width > 0 && height > 0) {
-        updateIntrinsicSize(width, height);
-      } else {
-        Image.getSize(
-          url,
-          (naturalWidth, naturalHeight) => updateIntrinsicSize(naturalWidth, naturalHeight),
-          () => undefined,
-        );
+    ({ source }: ImageLoadEventData) => {
+      if (active.current && source.width > 0 && source.height > 0) {
+        setIntrinsicSize({ height: source.height, width: source.width });
       }
       settle('ready');
     },
-    [settle, updateIntrinsicSize, url],
+    [settle],
   );
   const handleLoadStart = useCallback(() => settle('loading'), [settle]);
   const imageSize = fitImageSize(viewportSize, intrinsicSize);
@@ -103,14 +91,15 @@ export function ViewerImage({
         accessible={!hasZoomAccessibility}
         accessibilityElementsHidden={hasZoomAccessibility ? true : undefined}
         accessibilityLabel={hasZoomAccessibility ? undefined : imageAccessibilityLabel}
+        aria-label={hasZoomAccessibility ? undefined : imageAccessibilityLabel}
         accessibilityRole={hasZoomAccessibility ? undefined : 'image'}
         accessibilityState={{ busy: status === 'loading' }}
-        fadeDuration={0}
+        contentFit="contain"
         importantForAccessibility={hasZoomAccessibility ? 'no' : undefined}
         onError={handleError}
         onLoad={handleLoad}
         onLoadStart={handleLoadStart}
-        resizeMode="contain"
+        recyclingKey={url}
         source={status === 'error' ? undefined : { uri: url }}
         style={styles.image}
         testID={testID}

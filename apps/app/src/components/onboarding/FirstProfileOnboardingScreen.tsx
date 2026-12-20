@@ -1,5 +1,5 @@
 import { localProfileHandleSchema } from '@kosmo/core/validation';
-import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { ProfileEditImageFields } from '@/components/profile/ProfileEditImageFields';
 import { ProfileTagChip } from '@/components/profile/ProfileTagChip';
 import { ProfileTagEditor } from '@/components/profile/ProfileTagEditor';
@@ -13,6 +13,7 @@ import { Switch } from '@/components/ui/Switch';
 import { Text } from '@/components/ui/Text';
 import { TextArea, TextField } from '@/components/ui/TextField';
 import { useSafeAreaPadding } from '@/components/ui/useSafeAreaPadding';
+import { Image } from '@/lib/RemoteImage';
 import { space } from '@/theme/tokens';
 import { FirstProfileOnboardingFrame } from './FirstProfileOnboardingFrame';
 import { firstProfileSteps } from './firstProfileOnboardingState';
@@ -113,8 +114,9 @@ export function FirstProfileOnboardingScreen(props: FirstProfileOnboardingScreen
         {summaryHeader.previewUri ? (
           <Surface radius={12} style={styles.summaryHeader}>
             <Image
+              accessibilityLabel=""
               accessible={false}
-              resizeMode="cover"
+              contentFit="cover"
               source={{ uri: summaryHeader.previewUri }}
               style={styles.summaryHeaderImage}
             />

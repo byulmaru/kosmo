@@ -36,6 +36,10 @@ export default defineConfig({
               replacement: require.resolve('react-native-svg/lib/module/elements.web.js'),
             },
             {
+              find: /^expo-image$/,
+              replacement: join(currentDirectory, '.storybook/mocks/expo-image.tsx'),
+            },
+            {
               find: /^expo-secure-store$/,
               replacement: join(currentDirectory, '.storybook/mocks/expo-secure-store.ts'),
             },

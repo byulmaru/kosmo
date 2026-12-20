@@ -85,6 +85,18 @@ const editorRuntimeRestriction = {
     'Keep TipTap and ProseMirror runtime out of the app bundle. Render the native-safe JSON projection; type-only imports are allowed.',
 };
 
+const expoImageRestriction = {
+  name: 'expo-image',
+  allowTypeImports: true,
+  message:
+    'Import Image from @/lib/RemoteImage so binaries without the ExpoImage module keep working.',
+};
+
+const appRestrictions = {
+  ...drizzleRelationRestrictions,
+  patterns: [...drizzleRelationRestrictions.patterns, editorRuntimeRestriction],
+};
+
 export default [
   {
     plugins: { 'documented-contracts': plugin },
@@ -97,12 +109,13 @@ export default [
     rules: {
       '@typescript-eslint/no-restricted-imports': [
         'error',
-        {
-          ...drizzleRelationRestrictions,
-          patterns: [...drizzleRelationRestrictions.patterns, editorRuntimeRestriction],
-        },
+        { ...appRestrictions, paths: [...appRestrictions.paths, expoImageRestriction] },
       ],
     },
+  },
+  {
+    files: ['apps/app/src/lib/RemoteImage*.tsx'],
+    rules: { '@typescript-eslint/no-restricted-imports': ['error', appRestrictions] },
   },
   {
     files: ['apps/api/src/graphql/**/*.ts'],

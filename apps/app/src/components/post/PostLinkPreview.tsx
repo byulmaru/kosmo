@@ -1,9 +1,10 @@
-import { Image, Linking, StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 import { NavigationLink } from '@/components/shell/NavigationLink';
 import { PressableSurface } from '@/components/ui/PressableSurface';
 import { Surface } from '@/components/ui/Surface';
 import { Text } from '@/components/ui/Text';
 import { resolveAppLink } from '@/lib/appLink';
+import { Image } from '@/lib/RemoteImage';
 import { space } from '@/theme/tokens';
 
 export type PostLinkPreviewData = Readonly<{
@@ -52,7 +53,12 @@ export function PostLinkPreviewCard({
   );
   const image = preview.imageUrl ? (
     <Surface radius={8} style={largeImage ? styles.largeImage : styles.image} tone="elevated">
-      <Image resizeMode="cover" source={{ uri: preview.imageUrl }} style={styles.imageFill} />
+      <Image
+        accessibilityLabel=""
+        contentFit="cover"
+        source={{ uri: preview.imageUrl }}
+        style={styles.imageFill}
+      />
     </Surface>
   ) : null;
   const content = largeImage ? (

@@ -7,7 +7,7 @@ import {
   XIcon,
 } from 'lucide-react-native';
 import { useRef, useState } from 'react';
-import { Image, Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { Badge } from '@/components/ui/Badge';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
@@ -15,6 +15,7 @@ import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { PressableSurface } from '@/components/ui/PressableSurface';
 import { Surface } from '@/components/ui/Surface';
 import { Text } from '@/components/ui/Text';
+import { Image } from '@/lib/RemoteImage';
 import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
 import { MediaReorderGallery, MediaReorderItem } from './PostComposerMediaReorder';
@@ -114,8 +115,9 @@ export function PostComposerMediaItemsTarget({
             <Image
               accessibilityIgnoresInvertColors
               accessibilityLabel={`첨부 이미지 ${itemNumber} 미리보기`}
+              aria-label={`첨부 이미지 ${itemNumber} 미리보기`}
               accessibilityRole="image"
-              fadeDuration={0}
+              cachePolicy={item.kind === 'existing' ? 'disk' : 'none'}
               source={{ uri: item.kind === 'existing' ? item.url : item.asset.uri }}
               style={styles.preview}
             />

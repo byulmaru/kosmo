@@ -16,7 +16,7 @@ import {
   XIcon,
 } from 'lucide-react-native';
 import { useEffect, useRef } from 'react';
-import { Image, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useFeatureFlag } from '@/components/FeatureFlagsContext';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
@@ -30,6 +30,7 @@ import { Tab, TabList } from '@/components/ui/Tabs';
 import { Text } from '@/components/ui/Text';
 import { TextArea } from '@/components/ui/TextField';
 import { getPublicWebOrigin } from '@/config/origin';
+import { Image } from '@/lib/RemoteImage';
 import { space } from '@/theme/tokens';
 import { getComposerMediaPreviewUri } from './PostComposerMediaControls';
 import type { MediaPublicationRights } from '@kosmo/core/media-metadata';
@@ -367,9 +368,9 @@ function MediaPreview({
           <Image
             accessibilityIgnoresInvertColors
             accessibilityLabel={`선택한 첨부 이미지 ${selectedIndex + 1} 미리보기`}
+            aria-label={`선택한 첨부 이미지 ${selectedIndex + 1} 미리보기`}
             accessibilityRole="image"
-            fadeDuration={0}
-            resizeMode="contain"
+            contentFit="contain"
             source={{ uri: getComposerMediaPreviewUri(selected) }}
             style={styles.fill}
           />
@@ -427,8 +428,8 @@ function MediaGallery({
             >
               <Surface radius={4} style={[styles.thumbnail, mobile && styles.mobileThumbnail]}>
                 <Image
+                  accessibilityLabel=""
                   accessibilityIgnoresInvertColors
-                  fadeDuration={0}
                   source={{ uri: getComposerMediaPreviewUri(item) }}
                   style={styles.fill}
                 />

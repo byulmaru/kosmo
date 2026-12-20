@@ -1,6 +1,6 @@
 import { Link, useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Image, Platform, StyleSheet, View } from 'react-native';
+import { AppState, Platform, StyleSheet, View } from 'react-native';
 import { graphql, useMutation, useRefetchableFragment } from 'react-relay';
 import { thumbHashToDataURL } from 'thumbhash';
 import { Avatar } from '@/components/ui/Avatar';
@@ -10,6 +10,7 @@ import { ModalSheet } from '@/components/ui/ModalSheet';
 import { Separator } from '@/components/ui/Separator';
 import { Surface } from '@/components/ui/Surface';
 import { Text } from '@/components/ui/Text';
+import { Image } from '@/lib/RemoteImage';
 import { space } from '@/theme/tokens';
 import { MediaProtectionBadge } from './MediaProtectionBadge';
 import type { PostRequestCard_request$key } from './__generated__/PostRequestCard_request.graphql';
@@ -275,7 +276,9 @@ export function PostRequestCard({
               <Surface radius={8} style={styles.thumbnailFrame} tone="surface">
                 <Image
                   accessibilityLabel={`${thumbnail.altText || '첨부 이미지'}${thumbnail.aiProhibitFilterApplied ? ', 학습방지 필터 적용됨' : ''}`}
-                  resizeMode="cover"
+                  aria-label={`${thumbnail.altText || '첨부 이미지'}${thumbnail.aiProhibitFilterApplied ? ', 학습방지 필터 적용됨' : ''}`}
+                  contentFit="cover"
+                  recyclingKey={thumbnail.uri}
                   source={{ uri: thumbnail.uri }}
                   style={styles.thumbnail}
                 />

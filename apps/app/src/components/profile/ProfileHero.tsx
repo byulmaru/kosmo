@@ -1,6 +1,6 @@
 import { Ban, Link2, VolumeOff } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { Image, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { graphql, useFragment } from 'react-relay';
 import { trackAnalytics } from '@/analytics/client';
 import { setStringAsync } from '@/components/post/postClipboard';
@@ -15,6 +15,7 @@ import { Text } from '@/components/ui/Text';
 import { useToast } from '@/components/ui/ToastProvider';
 import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
 import { getPublicWebOrigin } from '@/config/origin';
+import { Image } from '@/lib/RemoteImage';
 import { useSession } from '@/session/SessionProvider';
 import { breakpoints, space } from '@/theme/tokens';
 import { ProfileBioPrivacyBoundary } from './ProfileBioPrivacyBoundary';
@@ -240,9 +241,9 @@ export function ProfileHero({
       <Surface style={styles.cover} tone="primary">
         {data.header?.url ? (
           <Image
+            accessibilityLabel=""
             accessible={false}
-            fadeDuration={0}
-            resizeMode="cover"
+            contentFit="cover"
             source={{ uri: data.header.url }}
             style={styles.coverImage}
           />

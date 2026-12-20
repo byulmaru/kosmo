@@ -1,4 +1,4 @@
-import { Image, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import {
   formatImageUploadFailureMessage,
   formatImageUploadRetryLabel,
@@ -8,6 +8,7 @@ import { PressableSurface } from '@/components/ui/PressableSurface';
 import { Separator } from '@/components/ui/Separator';
 import { Surface } from '@/components/ui/Surface';
 import { Text } from '@/components/ui/Text';
+import { Image } from '@/lib/RemoteImage';
 import { breakpoints, space } from '@/theme/tokens';
 import cameraAffordanceAsset from '../../../assets/profile/profile-edit-camera.png';
 import cameraAffordanceDisabledAsset from '../../../assets/profile/profile-edit-camera-disabled.png';
@@ -146,9 +147,9 @@ function ImageEditControl({
       >
         {draft.previewUri ? (
           <Image
+            accessibilityLabel=""
             accessibilityIgnoresInvertColors
-            fadeDuration={0}
-            resizeMode="cover"
+            contentFit="cover"
             source={{ uri: draft.previewUri }}
             style={styles.fill}
             testID={`${testID}-content`}
@@ -179,9 +180,9 @@ function ImageEditControl({
           />
         ) : null}
         <Image
+          accessibilityLabel=""
           accessibilityElementsHidden
           accessibilityIgnoresInvertColors
-          fadeDuration={0}
           importantForAccessibility="no-hide-descendants"
           source={disabled ? cameraAffordanceDisabledSource : cameraAffordanceSource}
           style={styles.cameraAffordance}

@@ -93,6 +93,10 @@ const config: StorybookConfig = {
           replacement: fileURLToPath(new URL('./mocks/postClipboard.ts', import.meta.url)),
         },
         {
+          find: /^expo-image$/,
+          replacement: fileURLToPath(new URL('./mocks/expo-image.tsx', import.meta.url)),
+        },
+        {
           find: /^expo-image-picker$/,
           replacement: fileURLToPath(new URL('./mocks/expo-image-picker.ts', import.meta.url)),
         },

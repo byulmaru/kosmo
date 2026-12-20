@@ -16,7 +16,6 @@ const mockModule = (specifier: string | URL, exports: object) =>
 const openedURLs: string[] = [];
 
 mockModule('react-native', {
-  Image: 'Image',
   Linking: {
     openURL: async (url: string) => {
       openedURLs.push(url);
@@ -27,6 +26,7 @@ mockModule('react-native', {
   Text: 'Text',
   View: 'View',
 });
+mockModule('@/lib/RemoteImage', { Image: 'Image' });
 mockModule('@/components/shell/NavigationLink', {
   NavigationLink: ({ children, href }: { children: ReactNode; href: unknown }) =>
     createElement('NavigationLink', { href }, children),
@@ -151,7 +151,7 @@ describe('PostLinkPreviewCard', () => {
 
     const image = rendered('Image')[0];
     assert.ok(image);
-    assert.equal(image.props.resizeMode, 'cover');
+    assert.equal(image.props.contentFit, 'cover');
     assert.deepEqual(image.props.source, { uri: preview.imageUrl });
     assertLargeImage();
 

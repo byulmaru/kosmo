@@ -1,7 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { ImagePlusIcon, RefreshCwIcon, XIcon } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { Image, Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { graphql, useMutation } from 'react-relay';
 import { releaseImagePreview, uploadImage } from '@/components/media/imageUpload';
 import {
@@ -19,6 +19,7 @@ import { Switch } from '@/components/ui/Switch';
 import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
 import { useToast } from '@/components/ui/ToastProvider';
+import { Image } from '@/lib/RemoteImage';
 import { colors, layoutRecipes, spacing } from '@/theme/tokens';
 import {
   createClipboardMediaAsset,
@@ -617,8 +618,8 @@ export function PostComposerMediaItems({
               <Image
                 accessibilityIgnoresInvertColors
                 accessibilityLabel={`첨부 이미지 ${index + 1} 미리보기`}
+                aria-label={`첨부 이미지 ${index + 1} 미리보기`}
                 accessibilityRole="image"
-                fadeDuration={0}
                 source={{ uri: getComposerMediaPreviewUri(item) }}
                 style={styles.mediaPreview}
               />

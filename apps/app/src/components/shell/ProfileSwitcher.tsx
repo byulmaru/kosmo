@@ -2,7 +2,7 @@ import { localProfileHandleSchema, profileHandlePolicyErrorMessage } from '@kosm
 import { usePathname } from 'expo-router';
 import { ChevronDownIcon, ChevronUpIcon, PlusIcon } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { graphql, useFragment, useMutation } from 'react-relay';
 import { trackAnalytics } from '@/analytics/client';
 import { writeSelectedProfile } from '@/auth/selectedProfileStorage';
@@ -18,6 +18,7 @@ import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useSafeAreaPadding } from '@/components/ui/useSafeAreaPadding';
+import { Image } from '@/lib/RemoteImage';
 import { useRelayActor } from '@/relay/RelayActorProvider';
 import { iconSizes, layoutRecipes, space, spacing } from '@/theme/tokens';
 import profileCoverFallback from '../../../assets/profile/profile-cover-fallback.png';
@@ -623,9 +624,9 @@ export function ProfileSwitcher({
     >
       <Surface style={styles.cover} tone="primary">
         <Image
+          accessibilityLabel=""
           accessible={false}
-          fadeDuration={0}
-          resizeMode="cover"
+          contentFit="cover"
           source={active?.header?.url ? { uri: active.header.url } : coverFallbackSource}
           style={styles.coverImage}
         />
