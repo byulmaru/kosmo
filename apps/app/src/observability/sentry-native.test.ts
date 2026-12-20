@@ -153,7 +153,7 @@ describe('Native app Sentry configuration', () => {
     assert.equal(initCalls.length, 1);
     assert.equal(initCalls[0]?.environment, 'prod');
     assert.equal(initCalls[0]?.release, 'kosmo@abc123');
-    assert.deepEqual(initCalls[0]?.initialScope, { tags: { runtime: 'native' } });
+    assert.deepEqual(initCalls[0]?.initialScope, { tags: { 'kosmo.service': 'native' } });
     assert.equal(initCalls[0]?.sendDefaultPii, false);
     assert.equal(initCalls[0]?.enableAutoSessionTracking, false);
     assert.equal((initCalls[0]?.beforeBreadcrumb as () => null)(), null);

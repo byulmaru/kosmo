@@ -1,5 +1,5 @@
 import { trackDatabaseSpan } from '@kosmo/core/db/span-diagnostics';
-import { restrictedDataCollection, scrubTransaction } from '@kosmo/core/sentry-trace';
+import { restrictedDataCollection, scrubTransaction, SERVICE_TAG } from '@kosmo/core/sentry-trace';
 import * as Sentry from '@sentry/node';
 import { nodeProfilingIntegration } from '@sentry/profiling-node';
 import type { InboundCaptureContext } from '@kosmo/fedify';
@@ -31,7 +31,7 @@ if (enabled) {
       Sentry.postgresJsIntegration({ requestHook: trackDatabaseSpan }),
       nodeProfilingIntegration(),
     ],
-    initialScope: { tags: { runtime: 'web-bff' } },
+    initialScope: { tags: { [SERVICE_TAG]: 'web-bff' } },
     profileLifecycle: 'trace',
     profileSessionSampleRate: 1,
     release,

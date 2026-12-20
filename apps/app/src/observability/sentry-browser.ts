@@ -1,3 +1,4 @@
+import { SERVICE_TAG } from '@kosmo/core/sentry-trace';
 import * as Sentry from '@sentry/react';
 import { getPublicConfig } from '@/config/public';
 import { RelayTransportError } from '@/relay/transportError';
@@ -29,7 +30,7 @@ if (enabled) {
     beforeBreadcrumb: () => null,
     dsn,
     environment: channel,
-    initialScope: { tags: { runtime: 'web' } },
+    initialScope: { tags: { [SERVICE_TAG]: 'web' } },
     integrations: (integrations) => [
       ...integrations.filter((integration) => integration.name !== 'BrowserSession'),
       // Spans record full URLs, so third-party requests such as signed uploads get none.

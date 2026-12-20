@@ -46,7 +46,7 @@ test('initializes Sentry with consumer metadata when enabled', () => {
     beforeBreadcrumb: null,
     enableOpenTelemetrySetup: true,
     environment: 'test',
-    initialScope: { tags: { runtime: 'fedify-consumer' } },
+    initialScope: { tags: { 'kosmo.service': 'fedify-consumer' } },
     release: 'fedify-consumer-test',
     traceLifecycle: 'static',
   });

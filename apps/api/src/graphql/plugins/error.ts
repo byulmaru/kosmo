@@ -1,6 +1,7 @@
 import { dev } from '@kosmo/core';
 import { FieldError, KosmoError } from '@kosmo/core/error';
-import { GraphQLError } from 'graphql';
+import { GRAPHQL_ROOT_FIELD_TAG } from '@kosmo/core/sentry-trace';
+import { GraphQLError, Kind } from 'graphql';
 import { isAsyncIterable } from 'graphql-yoga';
 import { reportError } from '@/sentry';
 import type { ExecutionResult, GraphQLErrorExtensions } from 'graphql';
@@ -24,11 +25,21 @@ const getKosmoErrorExtensions = (error: KosmoError): GraphQLErrorExtensions => (
   ...(error instanceof FieldError && error.field ? { field: error.field } : {}),
 });
 
+export const getRootFieldName = (graphQLError?: GraphQLError): string | undefined => {
+  const node = graphQLError?.nodes?.[0];
+
+  return node?.kind === Kind.FIELD ? node.name.value : undefined;
+};
+
 const createUnexpectedGraphQLError = (error: unknown, graphQLError?: GraphQLError) => {
   const originalError =
     graphQLError?.originalError ?? (error instanceof Error ? error : new Error(String(error)));
+  const rootField = getRootFieldName(graphQLError);
 
-  reportError(originalError);
+  reportError(
+    originalError,
+    rootField ? { tags: { [GRAPHQL_ROOT_FIELD_TAG]: rootField } } : undefined,
+  );
 
   return new GraphQLError(dev ? originalError.message : 'Unexpected error', {
     nodes: graphQLError?.nodes,

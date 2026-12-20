@@ -116,7 +116,7 @@ test('exports manual spans and errors with Worker runtime metadata', () => {
   };
   assert.equal(event?.environment, 'dev');
   assert.equal(event?.release, 'worker-test-release');
-  assert.equal(event?.tags?.runtime, 'worker');
+  assert.equal(event?.tags?.['kosmo.service'], 'worker');
   assert.equal(span?.name, 'smart-filter.decision');
   assert.equal(span?.environment, 'dev');
   assert.equal(span?.release, 'worker-test-release');

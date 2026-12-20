@@ -70,3 +70,6 @@ export const restrictedDataCollection: DataCollection = {
   urlQueryParams: { deny: ['forwarded', '-ip', 'remote-', 'via', '-user'] },
   userInfo: false,
 };
+
+export const SERVICE_TAG = 'kosmo.service';
+export const GRAPHQL_ROOT_FIELD_TAG = 'kosmo.graphql.root_field';

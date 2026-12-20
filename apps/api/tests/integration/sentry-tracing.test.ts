@@ -468,9 +468,9 @@ test(
             `${service} transaction release`,
           );
           assert.equal(
-            (event.tags as Record<string, unknown> | undefined)?.runtime,
+            (event.tags as Record<string, unknown> | undefined)?.['kosmo.service'],
             runtime,
-            `${service} transaction runtime tag`,
+            `${service} transaction service tag`,
           );
         }
         assert.ok(

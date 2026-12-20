@@ -1,7 +1,8 @@
 import { trackDatabaseSpan } from '@kosmo/core/db/span-diagnostics';
-import { restrictedDataCollection, scrubTransaction } from '@kosmo/core/sentry-trace';
+import { restrictedDataCollection, scrubTransaction, SERVICE_TAG } from '@kosmo/core/sentry-trace';
 import * as Sentry from '@sentry/node';
 import { nodeProfilingIntegration } from '@sentry/profiling-node';
+import type { CaptureContext } from '@sentry/node';
 
 const dsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
 const environment = process.env.ENVIRONMENT;
@@ -27,7 +28,7 @@ if (enabled) {
       Sentry.postgresJsIntegration({ requestHook: trackDatabaseSpan }),
       nodeProfilingIntegration(),
     ],
-    initialScope: { tags: { runtime: 'api' } },
+    initialScope: { tags: { [SERVICE_TAG]: 'api' } },
     profileLifecycle: 'trace',
     profileSessionSampleRate: 1,
     release,
@@ -38,9 +39,9 @@ if (enabled) {
   });
 }
 
-export const reportError = (cause: unknown): null => {
+export const reportError = (cause: unknown, captureContext?: CaptureContext): null => {
   if (enabled) {
-    Sentry.captureException(cause);
+    Sentry.captureException(cause, captureContext);
   }
 
   return null;
