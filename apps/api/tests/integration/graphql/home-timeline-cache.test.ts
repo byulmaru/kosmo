@@ -31,6 +31,7 @@ import {
   waitForSubscriberCount,
   withTimeout,
 } from '../../../src/graphql/subscription-test-helpers';
+import { captureHomeCacheSpans, homeCacheSpans } from './home-cache-spans';
 import type * as CoreDb from '@kosmo/core/db';
 import type * as HomeTimelineCache from '@kosmo/core/home-timeline/cache';
 import type * as NaturalLanguageMuteCache from '@kosmo/core/home-timeline/natural-language-mute-cache';
@@ -172,6 +173,7 @@ before(async () => {
   const configuredOrigin = `https://home-config-${suffix}.example`;
   process.env.PUBLIC_ORIGIN = configuredOrigin;
   process.env.ENVIRONMENT = 'test';
+  captureHomeCacheSpans();
 
   ({
     AccountProfiles,
@@ -2451,6 +2453,45 @@ test(
   },
 );
 
+test(
+  'records miss, hit, and partial Home cache spans as the cache fills',
+  { skip: !testRedisUrl },
+  async () => {
+    const viewer = await createAuth();
+    const idPrefix = crypto.randomUUID().slice(0, 24);
+    const posts: { readonly id: string }[] = [];
+    for (let index = 1; index <= 3; index += 1) {
+      posts.push(
+        await createContentfulPost(
+          viewer.profile.id,
+          `cache span post ${index}`,
+          `${idPrefix}${index.toString(16).padStart(12, '0')}`,
+        ),
+      );
+    }
+
+    const cold = await requestHome(viewer.token, { first: 2 });
+    assert.equal(cold.errors, undefined, JSON.stringify(cold.errors));
+    assert.deepEqual(homeCacheSpans().at(-1), ['miss', 0]);
+
+    await waitForCachedPostIds(
+      viewer.profile.id,
+      posts.map(({ id }) => id),
+    );
+
+    const hit = await requestHome(viewer.token, { first: 2 });
+    assert.equal(hit.errors, undefined, JSON.stringify(hit.errors));
+    assert.equal(homeCacheSpans().at(-1)?.[0], 'hit');
+    assert.ok(Number(homeCacheSpans().at(-1)?.[1]) > 0);
+
+    const partial = await requestHome(viewer.token, { first: 5 });
+    assert.equal(partial.errors, undefined, JSON.stringify(partial.errors));
+    assert.equal(partial.data?.homeTimeline.edges.length, 3);
+    assert.equal(homeCacheSpans().at(-1)?.[0], 'partial');
+    assert.ok(Number(homeCacheSpans().at(-1)?.[1]) > 0);
+  },
+);
+
 test('falls back to the DB Home policy when Redis is unconfigured', async () => {
   const viewer = await createAuth();
   const ownPost = await createContentfulPost(viewer.profile.id, 'db-only Home post');
@@ -2463,6 +2504,7 @@ test('falls back to the DB Home policy when Redis is unconfigured', async () => 
       result.data?.homeTimeline.edges.map(({ node }) => node.id),
       [encodeGlobalId('Post', ownPost.id)],
     );
+    assert.deepEqual(homeCacheSpans().at(-1), ['db_cursor', 0]);
   } finally {
     if (redisUrl) {
       process.env.REDIS_URL = redisUrl;

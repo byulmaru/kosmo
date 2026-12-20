@@ -8,6 +8,7 @@ import {
 import { queryHomeTimelineForInsertion } from '@kosmo/core/home-timeline/query';
 import { directPostViewerAccessWhere, homePostProfileStateWhere } from '@kosmo/core/visibility';
 import { resolveCursorConnection } from '@pothos/plugin-relay';
+import * as Sentry from '@sentry/node';
 import { and, eq, exists, getColumns, inArray, isNotNull, isNull, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { builder } from '@/graphql/builder';
@@ -104,15 +105,21 @@ const readCachedHomeTimeline = async ({
   readonly inverted: boolean;
   readonly limit: number;
   readonly profileId: string;
-}): Promise<{
-  readonly rows: PostRow[];
-  readonly includedPostIds: Set<string>;
-  readonly scoresByRow: WeakMap<PostRow, number>;
-} | null> => {
+}): Promise<
+  | { readonly failure: 'miss' | 'error' }
+  | {
+      readonly rows: PostRow[];
+      readonly includedPostIds: Set<string>;
+      readonly scoresByRow: WeakMap<PostRow, number>;
+      readonly result: 'hit' | 'partial' | 'miss';
+      readonly entries: number;
+    }
+> => {
   const scoresByRow = new WeakMap<PostRow, number>();
   const rows: PostRow[] = [];
   const includedPostIds = new Set<string>();
   let readLimit = limit;
+  let entriesRead = 0;
   let read = await readHomeTimelineCacheSafely({
     profileId,
     after,
@@ -121,14 +128,15 @@ const readCachedHomeTimeline = async ({
     inverted,
   });
 
-  if (read === null) {
-    return null;
+  if (read === null || read === 'error') {
+    return { failure: read === 'error' ? 'error' : 'miss' };
   }
 
   let databaseBoundaryPostId = read.anchorPostId ?? read.oldestPostId;
 
   while (true) {
     const entries = read.entries;
+    entriesRead += entries.length;
     const cachedRows = await activeCachedPosts(entries, scoresByRow, profileId);
     rows.push(...cachedRows);
     for (const { id } of cachedRows) {
@@ -158,7 +166,7 @@ const readCachedHomeTimeline = async ({
       inverted,
     });
 
-    if (read === null) {
+    if (read === null || read === 'error') {
       break;
     }
 
@@ -166,6 +174,7 @@ const readCachedHomeTimeline = async ({
   }
 
   const remaining = limit - rows.length;
+  const supplemented = remaining > 0 && Boolean(databaseBoundaryPostId);
   if (remaining > 0 && databaseBoundaryPostId) {
     const boundary = await queryHomeTimelineForInsertion({
       profileId,
@@ -186,7 +195,13 @@ const readCachedHomeTimeline = async ({
     }
   }
 
-  return { rows, includedPostIds, scoresByRow };
+  return {
+    rows,
+    includedPostIds,
+    scoresByRow,
+    result: !supplemented ? 'hit' : entriesRead > 0 ? 'partial' : 'miss',
+    entries: entriesRead,
+  };
 };
 
 const readHomeTimelineCacheSafely = async (options: {
@@ -195,13 +210,19 @@ const readHomeTimelineCacheSafely = async (options: {
   readonly inverted: boolean;
   readonly limit: number;
   readonly profileId: string;
-}) => {
+}): Promise<Awaited<ReturnType<typeof readHomeTimelineCache>> | 'error'> => {
   try {
     return await readHomeTimelineCache(options);
   } catch {
-    return null;
+    return 'error';
   }
 };
+
+const recordHomeCache = (result: string, entries: number) =>
+  Sentry.getActiveSpan()?.setAttributes({
+    'home.cache.result': result,
+    'home.cache.entries': entries,
+  });
 
 builder.queryField('homeTimeline', (t) =>
   t.withAuth({ profileRole: AccountProfileRole.MEMBER }).connection(
@@ -238,7 +259,7 @@ builder.queryField('homeTimeline', (t) =>
                 ? before.postId
                 : undefined;
             const profileId = ctx.session.profile.id;
-            let databaseFallbackAfterCacheMiss = false;
+            let cacheFailure: 'miss' | 'error' | undefined;
 
             if (
               compatibleCursors &&
@@ -252,19 +273,21 @@ builder.queryField('homeTimeline', (t) =>
                 limit,
                 inverted,
               });
-              if (cached !== null) {
+              if ('failure' in cached) {
+                cacheFailure = cached.failure;
+              } else {
                 scoresByRow = cached.scoresByRow;
                 includedPostIds = cached.includedPostIds;
+                recordHomeCache(cached.result, cached.entries);
                 return cached.rows;
               }
-
-              databaseFallbackAfterCacheMiss = true;
             }
 
-            if (!databaseFallbackAfterCacheMiss) {
+            if (cacheFailure === undefined) {
               await touchHomeTimeline({ profileId });
             }
 
+            recordHomeCache(cacheFailure ?? 'db_cursor', 0);
             const page = await queryHomeTimelineForInsertion({
               profileId,
               after: databaseAfter,
@@ -276,7 +299,7 @@ builder.queryField('homeTimeline', (t) =>
             if (
               !inverted &&
               before === undefined &&
-              (after?.kind === 'db' || (databaseFallbackAfterCacheMiss && after === undefined))
+              (after?.kind === 'db' || (cacheFailure !== undefined && after === undefined))
             ) {
               void cacheHomeTimelinePage({
                 profileId,
