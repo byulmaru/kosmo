@@ -2,11 +2,15 @@ import * as dc from 'node:diagnostics_channel';
 import { performance } from 'node:perf_hooks';
 import * as Sentry from '@sentry/node';
 import { watchEventLoopDelay } from '../event-loop-delay';
-import type { Socket } from 'node:net';
 import type { Span } from '@sentry/node';
 
-type PoolContext = { ATTR_SERVER_ADDRESS?: string; ATTR_SERVER_PORT?: string | number };
-type ConnectionWatch = { port: string; opened: number; maxConnectMs: number };
+type PoolContext = {
+  ATTR_DB_NAMESPACE?: string;
+  ATTR_SERVER_ADDRESS?: string;
+  ATTR_SERVER_PORT?: string | number;
+};
+type ConnectContext = { database?: string };
+type ConnectionWatch = { database: string; opened: number; maxConnectMs: number };
 
 const inFlightByPool = new Map<string, number>();
 const connectionWatches = new Set<ConnectionWatch>();
@@ -27,29 +31,35 @@ const releaseInFlight = (key: string): void => {
   inFlightByPool.set(key, count);
 };
 
-// postgres.js has no public hook for connection setup, and its onparameter callback did not fire per connection when tested. A socket is created when a connection starts, so the connect handler counts only for ports a sampled span is watching. Matching by port alone can also count connections to another server on the same port, or connections another overlapping query opened.
-const onClientSocket = (message: unknown): void => {
-  const { socket } = message as { socket: Socket };
-  const createdAt = performance.now();
-  socket.once('connect', () => {
-    const port = String(socket.remotePort);
-    const connectMs = performance.now() - createdAt;
-    for (const watch of connectionWatches) {
-      if (watch.port !== port) {
-        continue;
-      }
-      watch.opened += 1;
-      watch.maxConnectMs = Math.max(watch.maxConnectMs, connectMs);
-    }
-  });
+const connectStartedAt = new WeakMap<object, number>();
+
+const onConnectStart = (message: unknown): void => {
+  connectStartedAt.set(message as object, performance.now());
 };
 
-const addConnectionWatch = (port: string): ConnectionWatch => {
-  const watch: ConnectionWatch = { port, opened: 0, maxConnectMs: 0 };
+const onConnectEnd = (message: unknown): void => {
+  const context = message as ConnectContext;
+  const startedAt = connectStartedAt.get(context);
+  if (startedAt === undefined || 'error' in context) {
+    return;
+  }
+  const connectMs = performance.now() - startedAt;
+  for (const watch of connectionWatches) {
+    if (watch.database !== context.database) {
+      continue;
+    }
+    watch.opened += 1;
+    watch.maxConnectMs = Math.max(watch.maxConnectMs, connectMs);
+  }
+};
+
+const addConnectionWatch = (database: string): ConnectionWatch => {
+  const watch: ConnectionWatch = { database, opened: 0, maxConnectMs: 0 };
   connectionWatches.add(watch);
   if (!subscribed) {
     subscribed = true;
-    dc.subscribe('net.client.socket', onClientSocket);
+    dc.subscribe('tracing:postgres:connect:start', onConnectStart);
+    dc.subscribe('tracing:postgres:connect:asyncEnd', onConnectEnd);
   }
   return watch;
 };
@@ -65,8 +75,8 @@ export const trackDatabaseSpan = (span: Span, query?: string, context?: PoolCont
   const recording = span.isRecording();
   const stopWatching = recording ? watchEventLoopDelay() : undefined;
   const watch =
-    recording && context?.ATTR_SERVER_PORT !== undefined
-      ? addConnectionWatch(String(context.ATTR_SERVER_PORT))
+    recording && context?.ATTR_DB_NAMESPACE !== undefined
+      ? addConnectionWatch(context.ATTR_DB_NAMESPACE)
       : undefined;
 
   const end = span.end.bind(span);
