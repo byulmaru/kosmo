@@ -29,16 +29,18 @@ function loadExpoImage(): ExpoImageModule | null {
 function FallbackImage({ contentFit = 'cover', onLoad, source, ...props }: ExpoImage.ImageProps) {
   const report = (width: number, height: number) =>
     onLoad?.({ cacheType: 'none', source: { height, mediaType: null, url: '', width } });
+  const sourceUri =
+    typeof source === 'string' ? source : ((source as { uri?: string } | null)?.uri ?? '');
   return (
     <NativeImage
       {...(props as object)}
       fadeDuration={0}
       onLoad={({ nativeEvent }) => {
-        const { height = 0, uri = '', width = 0 } = nativeEvent?.source ?? {};
+        const { height = 0, width = 0 } = nativeEvent?.source ?? {};
         if (width > 0 && height > 0) {
           report(width, height);
         } else {
-          NativeImage.getSize(uri, report, () => report(0, 0));
+          NativeImage.getSize(sourceUri, report, () => report(0, 0));
         }
       }}
       resizeMode={resizeModes[contentFit as keyof typeof resizeModes] ?? 'cover'}

@@ -6,7 +6,12 @@ import type { ComponentType } from 'react';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const state = { cacheConfigs: [] as object[], hasModule: true, os: 'ios' };
+const state = {
+  cacheConfigs: [] as object[],
+  hasModule: true,
+  os: 'ios',
+  sizeQueries: [] as string[],
+};
 const ExpoImageMock = Object.assign((props: object) => createElement('ExpoImage', props), {
   configureCache: (config: object) => state.cacheConfigs.push(config),
 });
@@ -17,7 +22,10 @@ mockModule('expo', { requireOptionalNativeModule: () => (state.hasModule ? {} : 
 mockModule('expo-image', { Image: ExpoImageMock });
 mockModule('react-native', {
   Image: Object.assign((props: object) => createElement('RNImage', props), {
-    getSize: (_uri: string, done: (width: number, height: number) => void) => done(1600, 900),
+    getSize: (uri: string, done: (width: number, height: number) => void) => {
+      state.sizeQueries.push(uri);
+      done(1600, 900);
+    },
   }),
   Platform: {
     get OS() {
@@ -45,6 +53,7 @@ function render(Image: ComponentType<Record<string, unknown>>, props: Record<str
 
 beforeEach(() => {
   state.cacheConfigs = [];
+  state.sizeQueries = [];
   state.hasModule = true;
   state.os = 'ios';
 });
@@ -110,5 +119,6 @@ describe('RemoteImage', () => {
     assert.deepEqual(loaded, [
       { cacheType: 'none', source: { height: 900, mediaType: null, url: '', width: 1600 } },
     ]);
+    assert.deepEqual(state.sizeQueries, ['a']);
   });
 });
