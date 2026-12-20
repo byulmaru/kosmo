@@ -46,7 +46,11 @@ const { Slot } = createRequire(require.resolve('expo-router/build/ui/Slot'))(
 );
 
 const navigations: string[] = [];
-const routerActions: Array<{ href: string; mode: 'navigate' | 'push' | 'replace' }> = [];
+const routerActions: Array<{
+  href: string;
+  mode: 'navigate' | 'push' | 'replace';
+  options?: { dangerouslySingular?: (name: string, params: object) => string };
+}> = [];
 const platform: { OS: 'web' | 'ios' } = { OS: 'web' };
 let currentPathname = '/home';
 let consumeIntent: ((pathname: string) => boolean) | undefined;
@@ -88,7 +92,10 @@ mockModule('expo-router', {
       routerActions.push({ href, mode: 'navigate' });
       navigations.push(href);
     },
-    push: (href: string) => routerActions.push({ href, mode: 'push' }),
+    push: (
+      href: string,
+      options?: { dangerouslySingular?: (name: string, params: object) => string },
+    ) => routerActions.push({ href, mode: 'push', ...(options && { options }) }),
     replace: (href: string) => routerActions.push({ href, mode: 'replace' }),
   }),
   usePathname: () => currentPathname,
@@ -333,7 +340,21 @@ describe('NavigationLink', () => {
     assert.ok(pendingAction);
     await act(async () => pendingAction?.());
 
-    assert.deepEqual(routerActions, [{ href: '/post/1', mode: 'push' }]);
+    assert.equal(routerActions.length, 1);
+    const { dangerouslySingular } = routerActions[0]?.options ?? {};
+    assert.ok(dangerouslySingular);
+    assert.equal(
+      dangerouslySingular('[handle]/index', { handle: 'a' }),
+      dangerouslySingular('[handle]/index', { handle: 'a' }),
+    );
+    assert.notEqual(
+      dangerouslySingular('[handle]/index', { handle: 'a' }),
+      dangerouslySingular('[handle]/index', { handle: 'b' }),
+    );
+    assert.notEqual(
+      dangerouslySingular('search', { q: 'a' }),
+      dangerouslySingular('search', { q: 'b' }),
+    );
   });
 
   it('실제 무guard primary navigation에서만 scroll intent를 기록한다', async () => {

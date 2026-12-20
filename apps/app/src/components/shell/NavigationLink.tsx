@@ -28,6 +28,8 @@ type Props = Omit<LinkProps, 'asChild' | 'children' | 'href' | 'onPress'> & {
 
 type NavigationMode = 'navigate' | 'push' | 'replace';
 
+const nativeSingular = (name: string, params: object) => `${name}:${JSON.stringify(params)}`;
+
 export function NavigationLink({
   children,
   current = false,
@@ -43,6 +45,10 @@ export function NavigationLink({
   const router = useRouter();
   const pathname = usePathname();
   const navigationMode = getNavigationMode(requestedNavigationMode, props);
+  const pushOptions =
+    Platform.OS !== 'web' && navigationMode === 'push'
+      ? { dangerouslySingular: nativeSingular }
+      : undefined;
   const { request } = useNavigationGuard();
   const { record } = usePrimaryNavigationScroll();
   const recordScrollNavigation = () => {
@@ -74,7 +80,7 @@ export function NavigationLink({
       recordScrollNavigation();
       onNavigate?.();
       if (navigationMode === 'push') {
-        router.push(href);
+        router.push(href, pushOptions);
       } else if (navigationMode === 'replace') {
         router.replace(href);
       } else {
@@ -97,6 +103,7 @@ export function NavigationLink({
         : navigationMode === 'replace'
           ? { replace: true }
           : {})}
+      {...pushOptions}
       asChild
       href={href}
       onPress={handlePress}
