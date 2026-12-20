@@ -60,7 +60,7 @@ mockModule('@/analytics/client', {
 mockModule(new URL('../../session/SessionProvider.tsx', import.meta.url), {
   useSession: () => ({ accountId: 'account-a' }),
 });
-mockModule('@/components/ui/RemoteImage', { Image: 'Image' });
+mockModule('@/lib/RemoteImage', { Image: 'Image' });
 mockModule('react-native', {
   Platform: platform,
   StyleSheet: {

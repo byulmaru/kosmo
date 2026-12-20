@@ -1,10 +1,10 @@
 import { Linking, StyleSheet, View } from 'react-native';
 import { NavigationLink } from '@/components/shell/NavigationLink';
 import { PressableSurface } from '@/components/ui/PressableSurface';
-import { Image } from '@/components/ui/RemoteImage';
 import { Surface } from '@/components/ui/Surface';
 import { Text } from '@/components/ui/Text';
 import { resolveAppLink } from '@/lib/appLink';
+import { Image } from '@/lib/RemoteImage';
 import { space } from '@/theme/tokens';
 
 export type PostLinkPreviewData = Readonly<{

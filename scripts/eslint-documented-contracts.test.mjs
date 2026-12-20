@@ -55,8 +55,20 @@ const cases = [
         'apps/app/src/components/Body.tsx',
         "import { Node } from 'prosemirror-model';\n\nexport const node = Node;\n",
       ],
+      [
+        'apps/app/src/components/Photo.tsx',
+        "import { Image } from 'expo-image';\n\nexport const photo = Image;\n",
+      ],
     ],
     allowed: [
+      [
+        'apps/app/src/components/Photo.tsx',
+        "import type { ImageProps } from 'expo-image';\n\nexport type PhotoProps = ImageProps;\n",
+      ],
+      [
+        'apps/app/src/lib/RemoteImage.tsx',
+        "import { Image } from 'expo-image';\n\nexport const photo = Image;\n",
+      ],
       [
         'packages/core/db/query.ts',
         "import { eq } from 'drizzle-orm';\n\nexport const equals = eq;\n",

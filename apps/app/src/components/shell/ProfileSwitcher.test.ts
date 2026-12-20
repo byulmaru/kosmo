@@ -156,7 +156,7 @@ require.extensions['.png'] = (module, filename) => {
 };
 
 mockModule('expo-router', { usePathname: () => '/home' });
-mockModule('@/components/ui/RemoteImage', { Image: 'Image' });
+mockModule('@/lib/RemoteImage', { Image: 'Image' });
 mockModule('react-native', {
   KeyboardAvoidingView: 'KeyboardAvoidingView',
   Platform: platform,

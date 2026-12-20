@@ -14,12 +14,12 @@ import { Icon } from '@/components/ui/Icon';
 import { getIconButtonHitSlop, IconButton } from '@/components/ui/IconButton';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { PressableSurface } from '@/components/ui/PressableSurface';
-import { Image } from '@/components/ui/RemoteImage';
 import { Surface } from '@/components/ui/Surface';
 import { Switch } from '@/components/ui/Switch';
 import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
 import { useToast } from '@/components/ui/ToastProvider';
+import { Image } from '@/lib/RemoteImage';
 import { colors, layoutRecipes, spacing } from '@/theme/tokens';
 import {
   createClipboardMediaAsset,

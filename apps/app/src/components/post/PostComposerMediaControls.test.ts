@@ -61,7 +61,7 @@ const asset = (): ImagePickerAsset =>
 mockModule('expo-image-picker', {
   launchImageLibraryAsync: async () => pickerResult,
 });
-mockModule('@/components/ui/RemoteImage', { Image: 'Image' });
+mockModule('@/lib/RemoteImage', { Image: 'Image' });
 mockModule('react-native', {
   ActivityIndicator: 'ActivityIndicator',
   Platform: platform,

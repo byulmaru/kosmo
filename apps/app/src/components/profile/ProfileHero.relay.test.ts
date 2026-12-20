@@ -47,7 +47,7 @@ const relayGraphql = (parts: TemplateStringsArray) => {
 const require = createRequire(import.meta.url);
 
 mockModule('react-relay', { ...ReactRelay, graphql: relayGraphql });
-mockModule('@/components/ui/RemoteImage', { Image: 'Image' });
+mockModule('@/lib/RemoteImage', { Image: 'Image' });
 mockModule('react-native', {
   Platform: {
     OS: 'web',

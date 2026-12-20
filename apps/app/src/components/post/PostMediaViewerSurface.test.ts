@@ -105,7 +105,7 @@ mock.module('react-native', {
   },
 } as unknown as Parameters<typeof mock.module>[1]);
 
-mock.module('@/components/ui/RemoteImage', {
+mock.module('@/lib/RemoteImage', {
   exports: { Image: MockImage },
 } as unknown as Parameters<typeof mock.module>[1]);
 

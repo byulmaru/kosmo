@@ -26,7 +26,7 @@ mockModule('react-native', {
   Text: 'Text',
   View: 'View',
 });
-mockModule('@/components/ui/RemoteImage', { Image: 'Image' });
+mockModule('@/lib/RemoteImage', { Image: 'Image' });
 mockModule('@/components/shell/NavigationLink', {
   NavigationLink: ({ children, href }: { children: ReactNode; href: unknown }) =>
     createElement('NavigationLink', { href }, children),

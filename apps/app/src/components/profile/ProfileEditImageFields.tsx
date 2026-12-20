@@ -5,10 +5,10 @@ import {
 } from '@/components/media/imageUploadErrors';
 import { ActionMenu } from '@/components/ui/ActionMenu';
 import { PressableSurface } from '@/components/ui/PressableSurface';
-import { Image } from '@/components/ui/RemoteImage';
 import { Separator } from '@/components/ui/Separator';
 import { Surface } from '@/components/ui/Surface';
 import { Text } from '@/components/ui/Text';
+import { Image } from '@/lib/RemoteImage';
 import { breakpoints, space } from '@/theme/tokens';
 import cameraAffordanceAsset from '../../../assets/profile/profile-edit-camera.png';
 import cameraAffordanceDisabledAsset from '../../../assets/profile/profile-edit-camera-disabled.png';

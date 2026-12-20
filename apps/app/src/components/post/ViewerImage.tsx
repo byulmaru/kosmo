@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Image } from '@/components/ui/RemoteImage';
 import { Surface } from '@/components/ui/Surface';
+import { Image } from '@/lib/RemoteImage';
 import { spacing } from '@/theme/tokens';
 import { MediaProtectionBadge } from './MediaProtectionBadge';
 import type { ImageLoadEventData } from 'expo-image';

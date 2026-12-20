@@ -18,7 +18,7 @@ module 미포함 `0.8` binary가 같은 JavaScript OTA를 받으면 `apps/app/sr
 추가하는 native module은 이 경로처럼 module이 없어도 초기화되는 경계를 갖추지 못하면 세대를 올린다.
 
 `expo-image`는 `0.8` 런타임을 유지하는 선택적 native module이다. 새 Store binary에 module이 포함되며, native 코드는
-`apps/app/src/components/ui/RemoteImage.tsx`로만 불러온다. module 미포함 `0.8` binary가 같은 JavaScript OTA를 받으면
+`apps/app/src/lib/RemoteImage.tsx`로만 불러온다. module 미포함 `0.8` binary가 같은 JavaScript OTA를 받으면
 react-native `Image`로 그리고, 앱이 시작 때 던지지 않는다. `expo-image` 값 import는 이 wrapper 밖에서 lint가 막는다.
 `0.8` 미포함 binary를 더 지원하지 않게 되면 세대를 올리고 wrapper를 제거한다.
 

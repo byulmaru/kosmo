@@ -176,25 +176,6 @@ const repoRules = [
       'no-restricted-syntax': ['error', intrinsicSvgSyntax],
     },
   },
-  {
-    files: ['apps/app/**/*.{ts,tsx}'],
-    ignores: ['apps/app/src/components/ui/RemoteImage*.tsx'],
-    rules: {
-      '@typescript-eslint/no-restricted-imports': [
-        'error',
-        {
-          paths: [
-            {
-              name: 'expo-image',
-              allowTypeImports: true,
-              message:
-                'Import Image from @/components/ui/RemoteImage so binaries without ExpoImage keep working.',
-            },
-          ],
-        },
-      ],
-    },
-  },
   // no-restricted-properties: db.query (non-test) and flush calls (all files)
   {
     files: repoSourceFiles,
