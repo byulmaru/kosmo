@@ -127,7 +127,7 @@ describe('Web app Sentry configuration', { concurrency: false }, () => {
     assert.equal(Sentry.getClient()?.getDsn()?.host, 'example.invalid');
     assert.equal(options?.environment, 'prod');
     assert.equal(options?.release, 'kosmo@abc123');
-    assert.deepEqual(options?.initialScope, { tags: { runtime: 'web' } });
+    assert.deepEqual(options?.initialScope, { tags: { 'kosmo.service': 'web' } });
     assert.equal(options?.beforeSend, undefined);
     assert.equal(options?.beforeBreadcrumb?.({ category: 'test' }, {}), null);
     assert.equal(
@@ -140,7 +140,7 @@ describe('Web app Sentry configuration', { concurrency: false }, () => {
     assert.partialDeepStrictEqual(capturedEvents[0], {
       environment: 'prod',
       release: 'kosmo@abc123',
-      tags: { runtime: 'web' },
+      tags: { 'kosmo.service': 'web' },
       exception: { values: [{ type: 'Error', value: 'isolated Sentry test error' }] },
     });
   });

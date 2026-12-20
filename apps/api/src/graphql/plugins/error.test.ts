@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import { PermissionDeniedError, ValidationError } from '@kosmo/core/error';
 import { buildSchema, execute, GraphQLError, parse, subscribe } from 'graphql';
 import { isAsyncIterable } from 'graphql-yoga';
-import { useError } from './error';
+import { getRootFieldName, useError } from './error';
 import type { ExecutionResult } from 'graphql';
 
 const schema = buildSchema('type Query { value: String! }');
@@ -70,6 +70,22 @@ const transformSubscription = async (
 const executeValue = (value: () => unknown) => execute({ document, rootValue: { value }, schema });
 
 describe('GraphQL error collection', () => {
+  it('names the root field of an unexpected error without using its alias', async () => {
+    const aliased = await execute({
+      document: parse('{ renamed: value }'),
+      rootValue: {
+        value: () => {
+          throw new Error('Unexpected resolver failure');
+        },
+      },
+      schema,
+    });
+
+    assert.equal(getRootFieldName(aliased.errors?.[0]), 'value');
+    assert.equal(getRootFieldName(new GraphQLError('No node')), undefined);
+    assert.equal(getRootFieldName(), undefined);
+  });
+
   it('preserves an intentionally thrown GraphQLError', async () => {
     const result = await executeValue(() => {
       throw new GraphQLError('Expected error', { extensions: { code: 'EXPECTED' } });

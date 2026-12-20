@@ -1,4 +1,5 @@
 import * as Sentry from '@sentry/node';
+import { SERVICE_TAG } from '../sentry-trace';
 import type { Event, EventHint, Span } from '@sentry/node';
 
 export type NaturalLanguageMutePost = {
@@ -102,7 +103,7 @@ function sanitizeDecisionEvent(
   outcome: DecisionOutcome,
   httpStatus: number | undefined,
 ): Event {
-  const runtime = event.tags?.runtime;
+  const runtime = event.tags?.[SERVICE_TAG];
   const trace = event.contexts?.trace;
   const traceId =
     typeof trace?.trace_id === 'string' && /^[a-f0-9]{32}$/i.test(trace.trace_id)
@@ -144,7 +145,7 @@ function sanitizeDecisionEvent(
     provider: 'openai',
     model,
     ...(httpStatus === undefined ? {} : { status: httpStatus }),
-    ...(runtime === 'api' || runtime === 'worker' ? { runtime } : {}),
+    ...(runtime === 'api' || runtime === 'worker' ? { [SERVICE_TAG]: runtime } : {}),
   };
   hint.attachments = [];
 
@@ -210,8 +211,8 @@ export async function evaluateNaturalLanguageMute({
           sanitizeDecisionEvent(event, hint, outcome, httpStatus),
         );
 
-        const currentRuntime = scope.getScopeData().tags.runtime;
-        const isolationRuntime = isolationScope.getScopeData().tags.runtime;
+        const currentRuntime = scope.getScopeData().tags[SERVICE_TAG];
+        const isolationRuntime = isolationScope.getScopeData().tags[SERVICE_TAG];
         const runtime =
           currentRuntime === 'api' || currentRuntime === 'worker'
             ? currentRuntime

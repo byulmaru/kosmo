@@ -1,3 +1,4 @@
+import { SERVICE_TAG } from '@kosmo/core/sentry-trace';
 import * as Sentry from '@sentry/react-native';
 import { getPublicConfig } from '@/config/public';
 import { GraphQLHttpError } from '@/relay/network';
@@ -37,7 +38,7 @@ if (enabled) {
     enableAutoSessionTracking: false,
     enableTombstone: true,
     environment: channel,
-    initialScope: { tags: { runtime: 'native' } },
+    initialScope: { tags: { [SERVICE_TAG]: 'native' } },
     integrations: [
       // Spans record full URLs, so third-party requests such as signed uploads get none.
       Sentry.reactNativeTracingIntegration({

@@ -8,7 +8,7 @@ Kosmo는 API, Web BFF, Fedify consumer, Web browser와 Android·iOS Native의 �
 
 ## Project와 자격 증명
 
-브라우저의 공개 Sentry DSN은 코드 공개 설정표로 관리하고, API, Web BFF, Fedify consumer와 Worker의 server runtime은 환경별 Vault 객체의 `EXPO_PUBLIC_SENTRY_DSN`을 사용한다. 두 경계는 같은 공개 ingest DSN을 사용할 수 있지만 client bundle 설정과 server runtime Secret의 수명·전달 경계는 분리한다. 모든 runtime은 `kosmo` project 하나를 공유하고 `runtime` tag로 구분한다.
+브라우저의 공개 Sentry DSN은 코드 공개 설정표로 관리하고, API, Web BFF, Fedify consumer와 Worker의 server runtime은 환경별 Vault 객체의 `EXPO_PUBLIC_SENTRY_DSN`을 사용한다. 두 경계는 같은 공개 ingest DSN을 사용할 수 있지만 client bundle 설정과 server runtime Secret의 수명·전달 경계는 분리한다. 모든 runtime은 `kosmo` project 하나를 공유하고 `kosmo.service` tag로 구분한다.
 
 | 이름                     | 용도                                                           |
 | ------------------------ | -------------------------------------------------------------- |
@@ -52,7 +52,7 @@ Sentry SDK가 만든 error event는 `beforeSend`에서 재구성하거나 제거
 - Sentry SDK가 만든 exception 전체(values, type, message, mechanism, stack frame과 frame metadata)
 - Web event의 source map debug ID
 - 각 runtime event의 environment와 full commit SHA release
-- `api`, `web-bff`, `fedify-consumer`, `worker`, `web`, `native` runtime tag와 Native platform context
+- `kosmo.service` tag 값 `api`, `web-bff`, `fedify-consumer`, `worker`, `web`, `native`와 Native platform context
 - SDK가 수집한 request, user, extra와 context
 
 자동 breadcrumb는 `beforeBreadcrumb`에서 모두 제거한다.
@@ -150,7 +150,7 @@ Stack root가 바뀌지 않도록 `lint:policy`가 image `WORKDIR /app`을, sour
 1. API GraphQL resolver에서 예상하지 못한 `Error`를 한 번 발생시키고 `api` event가 기존 `INTERNAL_SERVER_ERROR` 응답과 함께 한 번만 수집되는지 확인한다.
 2. Web BFF route에서 예상하지 못한 `Error`를 발생시키고 `web-bff` event와 기존 500 응답을 확인한다.
 3. Web React boundary 아래에서 render 오류를 발생시키고 기존 오류 화면·재시도와 `web` event를 확인한다.
-4. 세 event의 environment, runtime tag와 full commit SHA release가 일치하는지 확인한다.
+4. 세 event의 environment, `kosmo.service` tag와 full commit SHA release가 일치하는지 확인한다. API event는 root field에서 난 오류일 때 `kosmo.graphql.root_field` tag가 붙는지도 확인한다.
 5. Web stack이 원본 TypeScript·React 파일과 행으로 symbolicate되는지 확인한다. 서버 원본 TypeScript symbolication은 PROD-516에서 확인한다.
 6. event JSON에서 SDK가 만든 exception, request와 context가 누락 없이 유지되고 breadcrumb는 없는지 확인한다.
 7. Sentry project의 새 issue 알림이 Discord 채널에 도착하는지 확인한다.
@@ -163,7 +163,7 @@ Stack root가 바뀌지 않도록 `lint:policy`가 image `WORKDIR /app`을, sour
 
 ## Triage
 
-새 Sentry issue를 확인한 운영자는 environment와 release를 먼저 확인해 현재 배포인지 판단한다. stack의 첫 Kosmo source frame으로 owning runtime과 영역을 식별하고 재현 가능성, 영향 사용자 여정과 발생량을 기록해 프로덕트 팀 GitHub issue를 만든다. GitHub issue에는 Sentry issue URL, 최초·최근 발생 시각, environment/release/runtime, redacted stack 위치와 재현 절차를 첨부한다. 인증 정보, request payload, 사용자 콘텐츠를 GitHub issue로 복사하지 않는다.
+새 Sentry issue를 확인한 운영자는 environment와 release를 먼저 확인해 현재 배포인지 판단한다. stack의 첫 Kosmo source frame으로 owning runtime과 영역을 식별하고 재현 가능성, 영향 사용자 여정과 발생량을 기록해 프로덕트 팀 GitHub issue를 만든다. GitHub issue에는 Sentry issue URL, 최초·최근 발생 시각, environment/release/`kosmo.service`, redacted stack 위치와 재현 절차를 첨부한다. 인증 정보, request payload, 사용자 콘텐츠를 GitHub issue로 복사하지 않는다.
 
 이미 담당 issue가 있으면 새 issue를 만들지 않고 Sentry link와 최신 release 증거를 기존 issue에 추가한다. 오류가 예상 도메인 실패이거나 중복 경계 보고라면 SDK 필터·경계 회귀로 분류한다.
 

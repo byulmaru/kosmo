@@ -104,7 +104,10 @@ describe('API Sentry configuration', () => {
           observedError = hint.originalException;
           return { ...event, request: syntheticRequest };
         });
-        assert.equal(reportError(originalError), null);
+        assert.equal(
+          reportError(originalError, { tags: { 'kosmo.graphql.root_field': 'value' } }),
+          null,
+        );
       });
 
       assert.equal(await Sentry.flush(1_000), true);
@@ -119,6 +122,7 @@ describe('API Sentry configuration', () => {
         .at(-1);
       assert.ok(errorEvent, 'the SDK transport must receive an ERROR event');
       assert.deepEqual(errorEvent.request, syntheticRequest);
+      assert.equal(errorEvent.tags?.['kosmo.graphql.root_field'], 'value');
       assert.ok(
         errorEvent.exception?.values?.some(({ value }) => value === originalError.message),
         'the ERROR event must preserve the original exception value',

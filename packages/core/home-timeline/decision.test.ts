@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as Sentry from '@sentry/node';
-import { restrictedDataCollection } from '../sentry-trace';
+import { restrictedDataCollection, SERVICE_TAG } from '../sentry-trace';
 import { evaluateNaturalLanguageMute } from './decision';
 import type { Event, NodeOptions } from '@sentry/node';
 import type { NaturalLanguageMuteInput } from './decision';
@@ -38,7 +38,7 @@ function initializeSentry(): CapturedEnvelope[] {
       flush: async () => true,
     }),
   });
-  Sentry.getIsolationScope().setTag('runtime', 'worker');
+  Sentry.getIsolationScope().setTag(SERVICE_TAG, 'worker');
   sentryEnvelopes = envelopes;
   return envelopes;
 }
@@ -103,7 +103,7 @@ function decisionSpanObservations(
           provider: tags.provider,
           model: tags.model,
           status: tags.status,
-          runtime: tags.runtime,
+          runtime: tags[SERVICE_TAG],
           spanStatus: trace.status,
         });
       }
@@ -409,7 +409,7 @@ test('captures bounded outcomes and excludes inherited request data from telemet
             request: { url: `https://kosmo.invalid/${secret}`, data: secret },
             user: { id: secret },
             extra: { private: secret },
-            tags: { ...event.tags, private: secret, runtime: 'worker' },
+            tags: { ...event.tags, private: secret, [SERVICE_TAG]: 'worker' },
             contexts: {
               trace: {
                 trace_id: 'a'.repeat(32),
@@ -464,11 +464,11 @@ test('captures bounded outcomes and excludes inherited request data from telemet
     assert.equal(event.release, 'kosmo@test');
     assert.equal(event.tags?.provider, 'openai');
     assert.equal(event.tags?.model, 'gpt-6-luna');
-    assert.equal(event.tags?.runtime, 'worker');
+    assert.equal(event.tags?.[SERVICE_TAG], 'worker');
     assert.equal(event.tags?.status, expectedStatuses.get(String(event.tags?.outcome)));
     assert.ok(
       Object.keys(event.tags ?? {}).every((key) =>
-        ['outcome', 'provider', 'model', 'status', 'runtime'].includes(key),
+        ['outcome', 'provider', 'model', 'status', SERVICE_TAG].includes(key),
       ),
     );
     assert.ok(

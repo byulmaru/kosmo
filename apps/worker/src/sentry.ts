@@ -1,5 +1,5 @@
 import { trackDatabaseSpan } from '@kosmo/core/db/span-diagnostics';
-import { restrictedDataCollection, scrubTransaction } from '@kosmo/core/sentry-trace';
+import { restrictedDataCollection, scrubTransaction, SERVICE_TAG } from '@kosmo/core/sentry-trace';
 import * as Sentry from '@sentry/node';
 import { nodeProfilingIntegration } from '@sentry/profiling-node';
 import type { ActivityInterceptorsFactory } from '@temporalio/worker';
@@ -20,7 +20,7 @@ if (dsn && environment && release) {
     dsn,
     enableOpenTelemetrySetup: true,
     environment,
-    initialScope: { tags: { runtime: 'worker' } },
+    initialScope: { tags: { [SERVICE_TAG]: 'worker' } },
     integrations: [
       // The Worker only serves health checks and metrics scrapes over HTTP.
       Sentry.httpIntegration({
