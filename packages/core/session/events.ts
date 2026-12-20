@@ -12,7 +12,6 @@ export const sessionPubSub = createPubSub<SessionEvents>({
 
 export const publishSessionEnded = async (sessionId: string): Promise<void> => {
   try {
-    // PubSub.publish cannot await the Redis publisher's first connection.
     const result = await runRedisCommand(
       (client) => client.publish(`sessionEnded:${sessionId}`, JSON.stringify({ detail: true })),
       { waitForReady: true },

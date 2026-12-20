@@ -55,7 +55,7 @@ export function SearchToolbar({
   const theme = useTheme();
   const internalInputRef = useRef<NativeTextInput>(null);
   const resolvedInputRef = inputRef ?? internalInputRef;
-  // Keep the draft beside TextInput; Stack options otherwise replay the route's previous value.
+
   const [draft, setDraft] = useState({ focused, query, text: query });
   const [inputFocused, setInputFocused] = useState(false);
 
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
   },
   input: {
     ...textStyles.uiCopyM,
-    // iOS Web 입력 포커스 시 자동 확대를 막는 기존 16px 계약을 유지한다.
+
     fontSize: fontSizes[16],
     flex: 1,
     minWidth: 0,

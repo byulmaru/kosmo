@@ -59,7 +59,6 @@ function Fixture({ state, displayName, onSelectAction, onRetry }: Props) {
                         relativeHandle={profile.relativeHandle}
                         style={{ height: 64, paddingVertical: 0 }}
                       >
-                        {/* Presentation event only; no fake mutation or relationship update. */}
                         <Button
                           accessibilityLabel={`${name} 차단 해제`}
                           onPress={() => onSelectAction(profile.id)}

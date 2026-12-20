@@ -28,7 +28,6 @@ let renderer: ReactTestRenderer | null = null;
 let ProfileRouteFrame: typeof ProfileRouteFrameExport;
 let ProfileLayout: ComponentType;
 
-// The navigator stand-in must keep one instance while the leaf query suspends or fails.
 let slotChild: ReactNode = null;
 let slotMounts = 0;
 
@@ -99,7 +98,6 @@ mockModule(new URL('./ProfileRouteShell.tsx', import.meta.url), {
   ProfileRouteProvider: ({ children }: { children?: ReactNode }) => children,
 });
 
-// Stand-in error boundary: the real RouteBoundary catches query errors, so the test must too.
 class ErrorCatcher extends Component<
   { children?: ReactNode; error?: (retry: () => void) => ReactNode },
   { failed: boolean }

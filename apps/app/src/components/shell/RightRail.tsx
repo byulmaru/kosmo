@@ -79,13 +79,6 @@ export function RightRailFooter() {
             </Text>
           </PressableSurface>
         </NavigationLink>
-        {/* PROD-764: 표시 tag 공급 방식을 결정할 때 버전 표시를 복원한다. */}
-        {/* <Text aria-hidden tone="secondary" variant="labelS"> */}
-        {/*   · */}
-        {/* </Text> */}
-        {/* <Text tone="secondary" variant="copyS"> */}
-        {/*   버전: {getBuildVersionLabel(process.env.EXPO_PUBLIC_RELEASE_TAG)} */}
-        {/* </Text> */}
       </View>
       <SupportAcknowledgement breakBeforeInstitute />
     </View>

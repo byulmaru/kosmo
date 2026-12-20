@@ -40,8 +40,6 @@ type SuspensionUpdateInput = {
   readonly updateId: string;
 };
 
-// Each test replaces these before it starts a lifecycle, so the worker
-// records the federation calls the Workflow makes in commit order.
 const stubs: {
   deleteActor: (input: DeleteActorInput) => Promise<void>;
   suspensionUpdate: (input: SuspensionUpdateInput) => Promise<void>;

@@ -122,15 +122,8 @@ export const materializeQuoteNotificationIfEligible = async (
     source.sourceAuthorInstanceKind !== InstanceKind.LOCAL ||
     source.quoteAuthorInstanceKind !== InstanceKind.LOCAL
   ) {
-    // This slice consumes only the synchronous Local-to-Local approval path.
-    // Neither a Remote Quote nor a Remote Source FK proves approval. Leave
-    // its judgment untouched until the actual upstream approval adapter exists.
     return [];
   }
-
-  // Local Quote creation commits this relation only after validateQuoteSource
-  // accepts the Local Source; Kosmo does not have a per-Quote manual approval
-  // state for Local Sources.
 
   const replyNotification = await materializeReplyNotificationIfEligible(
     database,
@@ -141,7 +134,6 @@ export const materializeQuoteNotificationIfEligible = async (
     return [];
   }
 
-  // Only the Source Author's eligible typed Mention can represent this Quote.
   await materializeMentionNotificationIfEligible(
     database,
     quotePostId,

@@ -260,9 +260,7 @@ export function NotificationExample(args: Args) {
   );
 }
 
-// 종류 아이콘 아래 빈 줄 영역을 실제 hit test로 눌러 행 전체가 눌림 대상인지 확인한다.
 function clickEmptyAreaBelowIcon(icon: HTMLElement, row: HTMLElement) {
-  // 뷰포트 밖 좌표는 elementFromPoint가 null을 돌려주므로 행의 아랫부분이 보이게 먼저 스크롤한다.
   row.scrollIntoView({ block: 'end' });
   const iconBounds = icon.getBoundingClientRect();
   const rowBounds = row.getBoundingClientRect();
@@ -591,7 +589,7 @@ export const ReactionRepostProfileTargetsContract: Story = {
       expect(iconBounds.width).toBe(48);
       expect(iconBounds.height).toBe(48);
       expect(rowBounds.height).toBeGreaterThan(iconBounds.height);
-      // 행 자체는 포인터 전용이라 포커스 정지점이나 접근성 요소가 아니다.
+
       expect(row).not.toHaveAttribute('href');
       expect(row).not.toHaveAttribute('role');
       expect(row).toHaveAttribute('tabindex', '-1');
@@ -647,7 +645,7 @@ export const ReactionRepostKeyboardContract: Story = {
       for (const target of targets) {
         args.onNavigate.mockClear();
         await userEvent.tab();
-        // Tab 순서에 행이나 종류 아이콘 줄이 끼지 않는다.
+
         await expect(row).not.toHaveFocus();
         await expect(target).toHaveFocus();
         await expect(target).toHaveStyle({ outlineWidth: '2px', outlineStyle: 'solid' });
@@ -866,7 +864,7 @@ export const ReplyLayoutContract: Story = {
     );
     await expect(canvas.getByRole('toolbar', { name: '액션 바' })).toBeVisible();
     const row = canvas.getByTestId('reply-notification-row-target');
-    // 행과 종류 아이콘 줄은 포커스 정지점이 아니므로 첫 Tab이 작성자 링크로 간다.
+
     await userEvent.tab();
     await expect(row).not.toHaveFocus();
     await expect(author).toHaveFocus();
@@ -1100,7 +1098,6 @@ export const PostNotificationRowActivationContract: Story = {
       clickEmptyAreaBelowIcon(icon, row);
       await expect(args.onNavigate).toHaveBeenCalledOnce();
 
-      // 안쪽 링크를 누르면 행 눌림이 겹쳐 두 번 실행되지 않는다.
       args.onNavigate.mockClear();
       await userEvent.click(group.getByTestId('notification-post-author'));
       await expect(args.onNavigate).toHaveBeenCalledOnce();

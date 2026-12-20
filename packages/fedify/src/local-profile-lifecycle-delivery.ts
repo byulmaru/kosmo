@@ -8,12 +8,9 @@ import { createLocalProfilePerson } from './local-profile-person';
 import { dispatchActivityPubActivity } from './outbound-recipient-dispatch';
 import type { Activity } from '@fedify/vocab';
 
-// Deliveries that replace the same actor's remote representation must keep their order,
-// otherwise a retried older suspension/update can land after a newer one.
 export const getProfileActorOrderingKey = (profileId: string): string =>
   `profile-actor:${profileId}`;
 
-// The lifecycle Workflow runs each committed plan in commit order, so delivery must not re-judge eligibility from the current state.
 const findLocalProfile = (profileId: string) =>
   db
     .select({
@@ -39,8 +36,6 @@ const createLocalContext = (source: { canonicalOrigin: string; localInstanceId: 
     localInstanceId: source.localInstanceId,
   });
 
-// Servers of followed actors keep this Profile as a follower and keep delivering to its
-// inbox, so a lifecycle change must reach them as well as this Profile's own followers.
 const dispatchToFollowersAndFollowees = async ({
   activity,
   context,
@@ -78,7 +73,7 @@ export const sendLocalProfileDelete = async ({
   }
 
   const context = createLocalContext({ ...source, canonicalOrigin: source.canonicalOrigin });
-  // Without a stored key the actor was never published, so no remote server can know it.
+
   if ((await context.getActorKeyPairs(profileId)).length === 0) {
     return;
   }

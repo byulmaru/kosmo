@@ -12,11 +12,6 @@ import {
 import { AccountState, NotificationKind, ProfileState, SessionState } from '../enums';
 import { KosmoError } from '../error';
 
-/**
- * Applies a Provider invalid/unregistered result only to the matching
- * Account-owned token. Matching the token prevents a late result for an old
- * token from invalidating a refreshed token on the same installation.
- */
 export const invalidatePushInstallation = async (input: {
   readonly accountId: string;
   readonly id: string;
@@ -41,18 +36,6 @@ export const invalidatePushInstallation = async (input: {
   }
 };
 
-/**
- * Finds installation candidates for a committed Notification using registration,
- * saved Account, current AccountProfile/Session eligibility, and the original
- * 24-hour delivery cutoff.
- *
- * The query intentionally does not inspect `Notifications.readAt`: Push
- * delivery is independent from the canonical in-app read state. The
- * registration epoch and original Notification timestamp enforce no-backlog
- * and the 24-hour delivery window at the shared core boundary. PROD-914's
- * delivery owner performs the final Notification body, Mute/Block/visibility,
- * and privacy checks before Provider handoff.
- */
 export const findEligiblePushInstallations = async ({
   notificationId,
 }: {

@@ -71,15 +71,12 @@ const loadLocaleData = (
   loadMatchedLocaleModule(context, locale, algorithm);
 };
 
-// PluralRules data is language-only in several cases (for example, sr-Latn maps to sh), so use lookup to match NumberFormat's requested language fallback.
 export const loadIntlLocale = (locale: string) => {
   loadLocaleData(shouldPolyfillPluralRules, pluralRulesLocaleDataContext, locale, 'lookup');
   loadLocaleData(shouldPolyfillNumberFormat, numberFormatLocaleDataContext, locale);
   loadLocaleData(shouldPolyfillRelativeTimeFormat, localeDataContext, locale);
 };
 
-// The polyfills probe an English formatter before locale data is selected.
-// Seed the native default first so a missing NumberFormat keeps device locale semantics.
 const nativeLocale = nativeDefaultNumberFormatLocale ?? 'en';
 loadMatchedLocaleModule(pluralRulesLocaleDataContext, nativeLocale, 'lookup');
 loadMatchedLocaleModule(numberFormatLocaleDataContext, nativeLocale);

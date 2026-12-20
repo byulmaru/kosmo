@@ -182,7 +182,6 @@ function flattenStyle(style: unknown): Record<string, unknown> {
   );
 }
 
-// 텍스트는 Text 래퍼가 중첩 경계를 넣으므로 직계 children이 아니라 하위 노드를 모아 읽는다.
 function textOf(node: ReactTestInstance): string {
   return node.children.map((child) => (typeof child === 'string' ? child : textOf(child))).join('');
 }

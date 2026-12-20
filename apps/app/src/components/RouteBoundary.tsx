@@ -14,7 +14,6 @@ import { NativeResumeRetry } from './NativeResumeRetry';
 import type { ReactNode } from 'react';
 
 export type RouteBoundaryHandle = {
-  /** Re-run the visible route query while retaining the mounted route subtree. */
   refetch: () => void;
 };
 
@@ -39,12 +38,6 @@ function createFetchKey() {
 
 const RouteBoundaryContext = createContext<RouteBoundaryContextValue | null>(null);
 
-/**
- * Returns the query lifecycle owned by the nearest RouteBoundary.
- *
- * Route components should not maintain their own retry state. `refetch` changes the visible query
- * fetch key and exposes the network-only retry policy to queries that use it.
- */
 export function useRouteBoundary(): RouteBoundaryContextValue {
   const value = useContext(RouteBoundaryContext);
 

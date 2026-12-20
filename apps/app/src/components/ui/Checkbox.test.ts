@@ -133,7 +133,7 @@ mockModule('@/theme/tokens', {
   },
   radius: { 4: 4, 8: 8, full: 999 },
 });
-// Checkbox는 FieldContext만 읽는다. 실제 Field를 로드하면 Text와 전체 토큰이 필요해 이 테스트 범위를 벗어난다.
+
 mockModule(new URL('./Field.tsx', import.meta.url), {
   FieldContext: createContext(null),
 });

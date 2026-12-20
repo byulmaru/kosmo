@@ -274,7 +274,7 @@ let SettingsNavigationList: ComponentType<{
 }>;
 let renderer: ReactTestRenderer | null = null;
 let environment: Environment | null = null;
-// undefined is the shell's loading signal for the current actor; null means no profile is selected.
+
 let selectedProfile:
   | NonNullable<NonNullable<UniversalShellQuery$data['currentSession']>['selectedProfile']>
   | null
@@ -903,7 +903,6 @@ async function renderWithSelectedProfile() {
     me: { profiles: [] },
   });
 
-  // Read the fragment reference produced by the real UniversalShell query and Relay Store.
   selectedProfile =
     (environment.lookup(shellQuery.fragment).data as UniversalShellQuery$data).currentSession
       ?.selectedProfile ?? null;

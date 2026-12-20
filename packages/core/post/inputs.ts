@@ -8,10 +8,7 @@ import type { PostContentMentionReference } from '../post-content/server';
 export type LegacyLocalPostInput = {
   admissionId?: string;
   accountId?: string;
-  /**
-   * Normalized authored body paired with `document`, supplied by the API after validating the
-   * selected mention ranges. GraphQL clients send body text and ranges, never this value or a doc.
-   */
+
   authoredBodyText?: string;
   document: PostContentDocumentV1;
   media?: readonly {
@@ -102,9 +99,9 @@ export type QuoteConsentIdentity = {
 
 type QuoteConsentExpectation = QuoteConsentIdentity & {
   readonly expectedRepostSourceId: string | null;
-  /** Capture with expectedApprovalUri before asynchronous protocol proof verification. */
+
   readonly expectedStatus: PostQuoteConsentStatusType | null;
-  /** Reuse the pre-verification value with expectedStatus in the write CAS. */
+
   readonly expectedApprovalUri: string | null;
 };
 
@@ -112,7 +109,7 @@ type QuoteConsentResolveOperation =
   | {
       readonly operation: 'RESOLVE';
       readonly result: 'PENDING';
-      /** Remote-issued Authorization reference, including an unverified candidate. */
+
       readonly approvalUri: string | null;
       readonly quoteAuthorActorUri: string;
     }
@@ -123,12 +120,7 @@ type QuoteConsentResolveOperation =
       readonly proof:
         | {
             readonly kind: 'AUTHORIZATION';
-            /**
-             * Pass only after freshly verifying the issuer's Authorization object from
-             * the current Quote Note or correlated Accept: interactingObject,
-             * interactionTarget, and attributedTo must match the Quote, Source, and
-             * Source author. Never reuse proof cached from before revocation.
-             */
+
             readonly approvalUri: string;
             readonly issuerActorUri: string;
           }
@@ -153,10 +145,4 @@ type QuoteConsentOperation =
       readonly issuerActorUri: string;
     };
 
-/**
- * Capture the expected status and Authorization reference before asynchronous proof
- * verification, then pass that same snapshot to this compare-and-swap. An Authorization
- * URI is opaque and does not identify a grant generation: when an issuer reuses a URI,
- * current grant verification or reconciliation must come from the caller's protocol path.
- */
 export type ApplyPostQuoteConsentInput = QuoteConsentExpectation & QuoteConsentOperation;

@@ -222,7 +222,7 @@ test('태그별 조회와 팔로우가 독립적으로 진행되고 두 태그 �
     await musicTagButton.click();
     await expect(musicTagButton).toHaveAttribute('aria-pressed', 'true');
     await expect(profileRow(page, open.handle)).toBeVisible();
-    // Optimistic follows omit Relay's normalization-added ID, so store-or-network may refresh the active tag.
+
     if (tagQueries.length === 3) {
       expect(tagQueries).toEqual([initialTagId, otherTagId, musicTagId]);
     } else {

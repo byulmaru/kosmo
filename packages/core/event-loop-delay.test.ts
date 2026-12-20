@@ -1,13 +1,9 @@
 import assert from 'node:assert/strict';
-import { performance } from 'node:perf_hooks';
 import { describe, it } from 'node:test';
 import { watchEventLoopDelay } from './event-loop-delay';
 
 const busyWait = (ms: number): void => {
-  const end = performance.now() + ms;
-  while (performance.now() < end) {
-    // Intentionally blocks the event loop.
-  }
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 };
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));

@@ -95,7 +95,6 @@ after(() => {
   mock.restoreAll();
 });
 
-// ui Text는 자식을 중첩 경계로 감싸므로 하위 노드까지 내려가며 글자를 모은다.
 const textContent = (node: ReactTestInstance | string): string =>
   typeof node === 'string' ? node : node.children.map(textContent).join('');
 

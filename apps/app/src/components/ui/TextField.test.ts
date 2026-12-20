@@ -6,7 +6,6 @@ import type { ElementType } from 'react';
 import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import type * as TextFieldModule from './TextField';
 
-// 테두리와 포커스 링은 입력을 감싸는 상자 View가 그리므로 입력의 가장 가까운 View를 읽는다.
 const boxStyleOf = (input: ReactTestInstance) => {
   let node = input.parent;
   while (node && (node.type as unknown) !== 'View') {

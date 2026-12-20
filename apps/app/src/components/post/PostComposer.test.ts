@@ -328,7 +328,6 @@ function homeTimelinePostIds(environment: Environment) {
   });
 }
 
-// ReactTestRenderer lifecycle probe only; this fixture does not model browser or device focus.
 function TrackedTextInput(props: Record<string, unknown>) {
   useEffect(() => {
     textInputMountCount += 1;
@@ -526,7 +525,7 @@ let PostComposer: typeof PostComposerComponent;
 
 before(async () => {
   ({ PostComposerMentionInput } = await import('./PostComposerMentionInput'));
-  // Load the real shell while the controller's `./PostComposer` import stays mocked above.
+
   const mobileComposerModuleUrl = new URL('./PostComposer.tsx', import.meta.url);
   mobileComposerModuleUrl.searchParams.set('test', 'initial-anchor-regression');
   const mobileComposerModule = (await import(mobileComposerModuleUrl.href)) as {
@@ -2271,7 +2270,7 @@ describe('PostComposer mention suggestions', () => {
         onSelectionChange({ nativeEvent: { selection: { start: caret, end: caret } } }),
       );
     };
-    // ui Text는 자식을 중첩 경계로 감싸므로 하위 노드까지 내려가며 글자를 모은다.
+
     const textContent = (node: ReactTestInstance | string): string =>
       typeof node === 'string' ? node : node.children.map(textContent).join('');
     const hasMessage = (message: string) =>

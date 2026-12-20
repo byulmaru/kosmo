@@ -34,8 +34,6 @@ export const mediaUploadServiceHandler = serviceHandler(mediaUploadService, {
         throw error;
       }
     },
-    cancelWorkflowRun: async () => {
-      // A post request does not own the shared media upload.
-    },
+    cancelWorkflowRun: async () => {},
   }),
 });

@@ -95,8 +95,7 @@ try {
     migrationNames,
     'Fresh migration history must contain all local migration names in version-control order.',
   );
-  // Reverse the disposable fixture's history IDs to model a parallel-branch
-  // apply order while preserving each migration's name, hash, and timestamps.
+
   await sql`UPDATE ${sql(migrationsSchema)}.${sql(migrationsTable)} SET id = -id`;
   const nonlinearHistory = await readHistory();
   assert.notDeepEqual(

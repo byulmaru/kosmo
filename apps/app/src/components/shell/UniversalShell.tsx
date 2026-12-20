@@ -84,10 +84,6 @@ type LoadedShellData = {
   data: UniversalShellQuery['response'];
 };
 
-/**
- * Loads the shell query under its own Suspense boundary so that an actor switch only
- * suspends this loader, not the navigator frame that wraps it.
- */
 function ShellDataLoader({ onLoaded }: { onLoaded: (loaded: LoadedShellData) => void }) {
   const actorKey = useRelayActorLifecycleKey();
   const authKey = useRelayAuthLifecycleKey();
@@ -97,8 +93,6 @@ function ShellDataLoader({ onLoaded }: { onLoaded: (loaded: LoadedShellData) => 
     { fetchPolicy: 'store-and-network' },
   );
 
-  // Lift before paint so the shell does not render one frame without the loaded profile.
-  // The parent ignores entries whose actor or auth key no longer matches, so stale data never shows.
   useLayoutEffect(() => {
     onLoaded({ actorKey, authKey, data });
   }, [actorKey, authKey, data, onLoaded]);
@@ -204,9 +198,7 @@ function UniversalShellContent({ children }: { children?: ReactNode }) {
   const authKey = useRelayAuthLifecycleKey();
   const actorSettled = useActorSettled();
   const [loadedShell, setLoadedShell] = useState<LoadedShellData | null>(null);
-  // Data loaded for a previous actor or account is not shown while the current query is pending.
-  // accountId is read from the session without actor gating, so the auth key must gate it too.
-  // The settled check covers the window where the session has not yet confirmed the new actor.
+
   const data =
     actorSettled &&
     loadedShell &&
@@ -241,8 +233,7 @@ function UniversalShellContent({ children }: { children?: ReactNode }) {
     }
   }, [accountId, availableProfileCount, status, web]);
   const nativeDrawerSwipeEnabled = !web && isNativeDrawerSwipeEnabled(pathname);
-  // Web keeps the shell root out of the tab order. Native View#focus() requires an explicit
-  // focusable host target; tabIndex={-1} maps to focusable=false on Native.
+
   const screenFallbackFocusProps = web ? { tabIndex: -1 as const } : { focusable: true };
   const { layout, settingsWorkspace, showRightRail } = getShellRoutePresentation(
     web,
@@ -313,7 +304,6 @@ function UniversalShellContent({ children }: { children?: ReactNode }) {
     setSwitcherOpen(false);
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       requestAnimationFrame(() => {
-        // Actor changes can replace the route trigger while the drawer is open.
         if (document.activeElement === document.body) {
           (menuButtonRef.current ?? screenFallbackRef.current)?.focus();
         }
@@ -322,7 +312,6 @@ function UniversalShellContent({ children }: { children?: ReactNode }) {
   }, []);
 
   const openComposer = useCallback(() => {
-    // While the shell is loading, a guest-style redirect to /home would be wrong.
     if (!data) {
       return;
     }
@@ -450,7 +439,6 @@ function UniversalShellContent({ children }: { children?: ReactNode }) {
       >
         {showRightRail ? <Separator orientation="vertical" style={styles.rightSeparator} /> : null}
         {profile ? (
-          // Kept beside the route so tab navigation does not tear down the notification stream.
           <RelayActorBoundary>
             <NotificationStreamUpdates profileId={profile.id} />
           </RelayActorBoundary>
@@ -480,9 +468,7 @@ function UniversalShellContent({ children }: { children?: ReactNode }) {
             onDismiss={() => {
               try {
                 globalThis.sessionStorage?.setItem(invitationDismissedKey, '1');
-              } catch {
-                // Keep the current render dismissible when browser storage is unavailable.
-              }
+              } catch {}
               setInvitationDismissed(true);
               setInvitationHeight(0);
             }}
@@ -572,7 +558,6 @@ function UniversalShellContent({ children }: { children?: ReactNode }) {
       openComposer={openComposer}
       openNavigationDrawer={openNavigationDrawer}
       openProfileSwitcher={openProfileSwitcher}
-      // undefined tells settings screens that the actor is still loading, not that no profile exists.
       selectedProfile={data ? profile : undefined}
       registerHomeReselection={registerHomeReselection}
       registerTabReselection={registerTabReselection}
@@ -600,7 +585,7 @@ const styles = StyleSheet.create({
   backgroundBlocked: { pointerEvents: 'none' },
   nativeRoot: { flex: 1 },
   webRoot: { flexGrow: 1 },
-  // 오른쪽 구분선은 흐름 밖에 두므로 1px 오른쪽 여백으로 안쪽 내용 폭을 그대로 둔다.
+
   sidebar: { minHeight: '100%', paddingRight: 1 },
   rightSeparator: { bottom: 0, position: 'absolute', right: 0, top: 0 },
   sidebarWithOverlay: { zIndex: 30 },

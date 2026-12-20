@@ -32,7 +32,7 @@ function NotificationsScreen() {
   useFocusEffect(
     useCallback(() => {
       loadQuery({}, { fetchPolicy: 'store-and-network' });
-      // Advance the reset key after failures without remounting the retained list on refocus.
+
       routeBoundaryRef.current?.refetch();
     }, [loadQuery]),
   );

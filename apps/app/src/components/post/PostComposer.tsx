@@ -154,12 +154,12 @@ function useVisibilityMenu(
         setVisibilityOpen(false);
       }
     };
-    // Escape은 Dropdown이 keyup에서 처리한다. 여기서 먼저 닫으면 keyup이 부모 모달까지 닫는다.
+
     const onKeyDown = (event: KeyboardEvent) => {
       if (!menu.contains(document.activeElement)) {
         return;
       }
-      // 메뉴는 포털이라 Tab이 문서 순서의 엉뚱한 컨트롤로 빠지므로 닫고 트리거로 돌려보낸다.
+
       if (event.key === 'Tab') {
         event.preventDefault();
         setVisibilityOpen(false);
@@ -736,7 +736,7 @@ export function MobileFullscreenComposerShellCandidate({
       return;
     }
     const availableHeight = input.clientHeight;
-    // Setting the textarea to zero height can clamp the outer scroll position.
+
     const scrollNode = scrollRef.current?.getScrollableNode() as unknown as HTMLElement | null;
     const scrollTop = scrollNode?.scrollTop;
     input.style.height = '0px';
@@ -857,7 +857,7 @@ export function MobileFullscreenComposerShellCandidate({
                       return;
                     }
                     const availableHeight = input.clientHeight;
-                    // Setting the textarea to zero height can clamp the outer scroll position.
+
                     const scrollNode =
                       scrollRef.current?.getScrollableNode() as unknown as HTMLElement | null;
                     const scrollTop = scrollNode?.scrollTop;
@@ -885,7 +885,6 @@ export function MobileFullscreenComposerShellCandidate({
                 onSelectionChange={mentionInput.onSelectionChange}
                 placeholder={composerPlaceholder}
                 ref={bodyRef ?? bodyInputRef}
-                // Let the outer ScrollView keep the caret above the keyboard.
                 scrollEnabled={
                   shouldAutoSizeBody && !bodyUsesTrailingContentLayout ? undefined : false
                 }
@@ -1207,7 +1206,7 @@ function VisibilityMenu({
       />
     );
   }
-  // 가장 긴 설명이 한 줄에 들어가는 너비다. 좁은 화면에서는 뷰포트 안으로 줄인다.
+
   const menuWidth = Math.min(visibilityMenuWidth, windowWidth - space[8] * 2);
   return (
     <Dropdown
@@ -1230,7 +1229,6 @@ function VisibilityMenu({
           style={[styles.visibilityMenu, { maxHeight, width: menuWidth }]}
           tone="elevated"
         >
-          {/* 높이가 제한돼 스크롤되면 키보드로 닿아야 하므로 스크롤 영역 자체가 포커스 가능한 listbox가 된다. */}
           <ScrollView
             accessibilityLabel="공개 범위 선택"
             keyboardShouldPersistTaps="handled"
@@ -1282,7 +1280,6 @@ function VisibilitySheet({
       backdropAccessibilityLabel="공개 범위 닫기"
       dismissDisabled={!open}
       onRequestClose={() => onDismiss(false)}
-      // 시트가 닫힌 뒤 스크린 리더 포커스를 열었던 트리거로 돌려보낸다.
       onDismiss={() => {
         if (triggerRef.current) {
           AccessibilityInfo.sendAccessibilityEvent(triggerRef.current, 'focus');
@@ -1300,7 +1297,7 @@ function VisibilitySheet({
         <Text accessibilityRole="header" style={styles.visibilitySheetTitle} variant="headingS">
           공개 범위
         </Text>
-        {/* 시트 높이가 화면으로 제한되므로 큰 글자 크기에서도 아래 항목에 닿도록 목록만 스크롤한다. */}
+
         <ScrollView style={styles.visibilitySheetList}>
           <RadioGroup
             accessibilityLabel="공개 범위 선택"
@@ -1389,7 +1386,7 @@ const styles = StyleSheet.create({
   },
   content: { gap: space[12], paddingHorizontal: space[12] },
   contentWarning: { paddingBottom: space[12] },
-  // 테두리는 Surface가 그리고 입력은 그 바깥 가장자리까지 덮는다. 높이와 글자 위치를 main과 맞추기 위해서다.
+
   contentWarningInput: {
     margin: -borderWidths[1],
     minHeight: 44,
@@ -1405,7 +1402,7 @@ const styles = StyleSheet.create({
   overlayRoot: { gap: space[0], paddingBottom: space[0] },
   overlayVisibilityControl: { marginHorizontal: -space[16] },
   overlayTextBody: { minHeight: 80 },
-  // 위쪽 구분선 1px이 따로 붙는 푸터는 그만큼 낮춰 전체 높이를 64로 맞춘다.
+
   footer: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -1477,7 +1474,7 @@ const styles = StyleSheet.create({
   mobileTitle: { flex: 1, textAlign: 'center' },
   mobileTrailingSlot: { alignItems: 'flex-end', width: 84 },
   mobileVisibilityControl: { position: 'relative', zIndex: 12 },
-  // 위아래 구분선 2px이 따로 붙으므로 48에서 뺀다.
+
   mobileVisibility: {
     alignItems: 'center',
     flexDirection: 'row',

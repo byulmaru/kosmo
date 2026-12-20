@@ -70,9 +70,7 @@ export async function cacheNaturalLanguageMuteDecision(
     if (result?.value !== null && result?.value !== undefined) {
       return result.value;
     }
-  } catch {
-    // Redis is disposable; cache failures do not change the decision.
-  }
+  } catch {}
 
   return decision;
 }

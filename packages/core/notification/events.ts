@@ -30,7 +30,5 @@ export const publishNotificationAdded = ({
       notificationId,
       recipientProfileId,
     });
-  } catch {
-    // A live notification event must not fail the committed notification write.
-  }
+  } catch {}
 };

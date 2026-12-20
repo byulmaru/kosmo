@@ -13,7 +13,7 @@ const HTML_COMMENT = /<!--[\s\S]*?-->/g;
 const FENCE = /^\s*(```|~~~)/;
 const KOREAN_MENTION_PLACEHOLDER = /@[가-힣]+/g;
 const H2_HEADING = /^##\s+(.+?)\s*$/;
-// 템플릿이 생략을 허용한 섹션: 헤딩 괄호, 또는 안내 주석의 "해당 없음"/"지워도 됩니다"/"해당하는 경우".
+
 const OPTIONAL_SECTION_TEXT = /해당하는 경우|해당 없음|지워도 됩니다/;
 const AGENT_FOOTER = /Generated with \[?(Claude|Codex)/i;
 
@@ -21,7 +21,6 @@ function readTemplate() {
   return readFileSync(TEMPLATE_PATH, 'utf8');
 }
 
-// 본문 헤딩 비교용 키. 헤딩 괄호 안내문과, 질문형 어미만 다른 표기("했나요"/"했는지")는 같은 섹션으로 본다.
 function headingKey(text) {
   return text
     .replace(/\s*\([^)]*\)\s*$/, '')
@@ -44,7 +43,6 @@ function withoutFencedLines(lines) {
   return result;
 }
 
-// 템플릿의 `## ` 섹션과 생략 가능 여부. 안내 주석은 생략 판정에만 쓰고 헤딩 탐색에서는 제외한다.
 function templateSections(templateMarkdown) {
   const sections = [];
   for (const line of withoutFencedLines(templateMarkdown.split(/\r?\n/))) {
@@ -67,10 +65,6 @@ export function deriveRequiredHeadings(templateMarkdown = readTemplate()) {
     .map((section) => ({ title: section.title.trim(), key: headingKey(section.title) }));
 }
 
-// 템플릿에서 "채워 넣어야 하는 자리"로 볼 줄만 placeholder로 삼는다.
-//  - `### 결정 제목`처럼 값 대신 남긴 소제목
-//  - `- 선택:`처럼 값이 비어 있는 라벨 줄
-//  - `@작성자`처럼 한글 이름이 들어간 멘션 자리 (GitHub login은 ASCII라 실제 멘션과 구분된다)
 export function derivePlaceholders(templateMarkdown = readTemplate()) {
   const lines = new Set();
   const mentions = new Set();

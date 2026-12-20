@@ -57,7 +57,7 @@ export function NativePushProvider({ children }: PropsWithChildren) {
   const webPush = getPublicConfig('webPush');
   const [permission, setPermission] = useState(readBrowserNotificationPermission);
   const [support, setSupport] = useState<WebPushSupport>('checking');
-  // Firebase and Service Worker handles are external resources used by event callbacks.
+
   const resources = useRef<WebPushResources | null>(null);
   const [commitRegister] = useMutation<WebPushRegisterInstallationMutationType>(
     WebPushRegisterInstallationMutation,
@@ -141,7 +141,6 @@ export function NativePushProvider({ children }: PropsWithChildren) {
   }, [commitUnregister]);
 
   useEffect(() => {
-    // Firebase listeners and browser lifecycle events are external resources; remove them when the authenticated session changes.
     let active = true;
     let unsubscribeFromMessages: () => void = () => {};
     let unsubscribeFromRegistration: () => void = () => {};

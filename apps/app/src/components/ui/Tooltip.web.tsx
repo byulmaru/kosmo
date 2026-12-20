@@ -11,7 +11,7 @@ export function Tooltip({ children, label }: TooltipProps) {
   const theme = useTheme();
   const elevation = useElevation();
   const tooltipId = useId();
-  // Dropdown.web measures this intrinsic DOM span as its anchor.
+
   const triggerRef = useRef<HTMLSpanElement>(null);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);

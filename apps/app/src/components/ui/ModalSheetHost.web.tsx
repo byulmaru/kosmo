@@ -53,7 +53,7 @@ function useVisualViewportBounds(visible: boolean) {
         current?.height === next.height && current.offsetTop === next.offsetTop ? current : next,
       );
     };
-    // React 19.3 schedules native resize updates as continuous; commit the new bounds before the focus-correction rAF reads layout.
+
     const handleResize = () => flushSync(update);
     update();
     viewport.addEventListener('resize', handleResize);
@@ -88,7 +88,7 @@ export function ModalSheetHost({
 }: ModalSheetHostProps) {
   const visible = props.role === 'alertdialog' ? Boolean(props.visible) : (props.visible ?? true);
   const visualViewportBounds = useVisualViewportBounds(visible);
-  // React Native Web's Modal always overwrites role with dialog. Keep its existing dialog path.
+
   return props.role === 'alertdialog' ? (
     <AlertDialog
       closeRequestDisabled={closeRequestDisabled}

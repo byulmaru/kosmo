@@ -21,7 +21,6 @@ const RAW_PRIMITIVES = new Set([
   'TouchableWithoutFeedback',
 ]);
 
-// react-native-gesture-handler의 같은 이름 컴포넌트도 화면에서 직접 쓰면 기본 컴포넌트를 우회한다.
 const GESTURE_HANDLER_PRIMITIVES = new Set([
   'Pressable',
   'TouchableOpacity',
@@ -35,7 +34,6 @@ export const RAW_PRIMITIVE_SOURCES = new Map([
   ['react-native-gesture-handler', GESTURE_HANDLER_PRIMITIVES],
 ]);
 
-// lucide 아이콘을 JSX로 직접 그리면 Icon 기본 컴포넌트를 우회한다. 아이콘 색과 크기 규칙이 흩어진다.
 const LUCIDE_SOURCE = 'lucide-react-native';
 
 const VISUAL_STYLE_KEY =
@@ -600,7 +598,6 @@ function createPrimitivesOnlyRule(context) {
   const visitedNodes = new Set();
   const visitedSheets = new Set();
 
-  // StyleSheet.create 인자의 최상위 키는 스타일 이름이라 건너뛰고 값 객체 안의 키만 센다.
   function collectStyleSheet(argument) {
     const expression = unwrapExpression(argument);
     if (expression?.type === 'Identifier') {
@@ -625,7 +622,6 @@ function createPrimitivesOnlyRule(context) {
     }
   }
 
-  // 같은 파일의 const/let 변수 초기값. 구조 분해는 어느 부분인지 알 수 없어 따라가지 않는다.
   function sameFileInitializers(identifier) {
     const variable = findVariable(sourceCode, identifier, identifier.name);
     return (variable?.defs ?? [])
@@ -638,7 +634,6 @@ function createPrimitivesOnlyRule(context) {
       .map((definition) => definition.node.init);
   }
 
-  // StyleSheet.create 호출은 CallExpression 방문자가 따로 세므로 변수를 따라 들어가지 않는다.
   function isFollowableInitializer(node) {
     const expression = unwrapExpression(node);
     return (
@@ -660,7 +655,6 @@ function createPrimitivesOnlyRule(context) {
       .map((statement) => statement.argument);
   }
 
-  // 같은 속성이 여러 경로로 도달해도 노드 단위로 한 번만 센다.
   function collectVisualProperties(root) {
     const pending = [root];
     while (pending.length > 0) {
@@ -695,7 +689,6 @@ function createPrimitivesOnlyRule(context) {
             expression?.type === 'ArrowFunctionExpression' ||
             expression?.type === 'FunctionExpression'
           ) {
-            // 함수에 담긴 스타일은 반환값만 따라간다. 본문의 다른 객체는 스타일로 흘러간다는 증거가 없다.
             pending.push(...functionResults(expression));
           } else if (isFollowableInitializer(expression)) {
             pending.push(expression);
@@ -771,7 +764,6 @@ function createPrimitivesOnlyRule(context) {
       : undefined;
   }
 
-  // View와 Animated.View는 레이아웃 컨테이너라 세지 않으므로 Animated 쪽은 Text만 본다.
   function isReactNativeAnimated(anchor, localName) {
     const binding = importBinding(anchor, localName);
     return (
@@ -827,7 +819,6 @@ function createPrimitivesOnlyRule(context) {
     );
   }
 
-  // Animated.createAnimatedComponent(X)로 만든 컴포넌트는 JSX에서 쓴 곳마다 X 한 건으로 센다.
   function wrappedPrimitive(variable) {
     for (const definition of variable?.defs ?? []) {
       if (definition.type !== 'Variable' || definition.node.id.type !== 'Identifier') {
@@ -876,8 +867,6 @@ function createPrimitivesOnlyRule(context) {
       : undefined;
   }
 
-  // 가져온 lucide 이름이나 lucide 이름을 고르는 조건식 변수를 JSX로 그리는 곳을 찾는다.
-  // 조건식은 두 가지 모두 센다. 정적으로 알 수 없는 props.icon 같은 값은 세지 않는다.
   function lucideIconOfName(anchor, name, seen) {
     const binding = importBinding(anchor, name);
     if (binding) {

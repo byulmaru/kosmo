@@ -16,7 +16,6 @@ const HomeDirectRepostSourceProfiles = alias(Profiles, 'home_post_list_direct_re
 const HomeDirectRepostSourceInstances = alias(Instances, 'home_post_list_direct_repost_instance');
 const HomePostAuthorProfiles = alias(Profiles, 'home_post_profile_state_author');
 
-/** Home read-time lifecycle checks for the outer and direct source authors. */
 export const homePostProfileStateWhere = ({
   db,
 }: {
@@ -35,7 +34,7 @@ export const homePostProfileStateWhere = ({
   );
   const directSourceAuthorIsActive = or(
     isNull(Posts.repostSourceId),
-    // OFFSET 0 keeps this direct-source probe correlated instead of materializing source IDs.
+
     sql<boolean>`exists (${db
       .select({ id: HomeDirectRepostSources.id })
       .from(HomeDirectRepostSources)
@@ -54,7 +53,6 @@ export const homePostProfileStateWhere = ({
   return sql<boolean>`${and(outerAuthorIsActive, directSourceAuthorIsActive)!}`;
 };
 
-/** Home timeline eligibility and access for one selected Profile. */
 export const homePostListWhere = ({
   db,
   viewerProfileId,
@@ -189,7 +187,7 @@ export const homePostListWhere = ({
     and(
       isNull(Posts.currentContentId),
       isNull(Posts.replyParentId),
-      // OFFSET 0 keeps this direct-source probe correlated instead of materializing source IDs.
+
       sql<boolean>`exists (${db
         .select({ id: HomeDirectRepostSources.id })
         .from(HomeDirectRepostSources)

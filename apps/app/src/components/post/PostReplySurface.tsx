@@ -20,7 +20,6 @@ const PostReplySurfaceFragment = graphql`
   }
 `;
 
-/** Share Reply execution and focus lifecycle; each consumer places its own surface. */
 export function usePostReplySurface(postKey: PostReplySurface_post$key) {
   const post = useFragment(PostReplySurfaceFragment, postKey);
   const binding = usePostComposerBinding(post.id);

@@ -56,9 +56,7 @@ type OpenedContentReport = Readonly<{
 export function ContentReportProvider({ children }: PropsWithChildren) {
   const actorKey = useRelayActorLifecycleKey();
   const [opened, setOpened] = useState<OpenedContentReport | null>(null);
-  // A report opened under a previous actor must not stay visible after the actor switches,
-  // because its target may belong to that actor's view. Comparing the key here discards it
-  // without an effect that would briefly render the stale report.
+
   const target = opened && opened.actorKey === actorKey ? opened.target : null;
   const openContentReport = useCallback(
     (nextTarget: ContentReportTarget) => {
@@ -74,7 +72,7 @@ export function ContentReportProvider({ children }: PropsWithChildren) {
   return (
     <ContentReportContext.Provider value={value}>
       {children}
-      {/* The overlay holds actor-scoped content, so it remounts with the actor lifecycle. */}
+
       <RelayActorBoundary>
         <ContentReportOverlay
           onRequestClose={closeContentReport}

@@ -26,7 +26,6 @@ export type ProfileFollowRequestRow = typeof ProfileFollowRequests.$inferSelect;
 
 export type ProfileFollowEffectOrigin = 'LOCAL' | 'ACTIVITYPUB';
 
-/** Minimal JSON-safe identity needed to respond to an inbound ActivityPub Follow. */
 export type ProfileFollowInboundFollow = {
   readonly actorUri: string;
   readonly objectUri: string;
@@ -71,28 +70,21 @@ export type ProfileFollowPairLifecycleState =
   | 'REJECTED'
   | 'CANCELLED';
 
-/** Input for the pair transaction Activity. Values are JSON-safe. */
 export type ProfileFollowPairTransitionInput = {
   readonly pair: ProfileFollowPair;
   readonly command: ProfileFollowPairCommand;
-  /** Opts a compatible Workflow revision into planning inbound Accept effects. */
+
   readonly acceptInboundFollow?: true;
-  /** Only the pending request identity is retained across Activity retries. */
+
   readonly pendingRequestId?: string;
 };
 
-/** The committed projection identity needed by notification/Fedify Activities. */
 export type ProfileFollowCreateEffectInput = {
   readonly sourceId: string;
   readonly sourceKind: 'FOLLOW' | 'FOLLOW_REQUEST';
   readonly sendActivityPub?: boolean;
 };
 
-/**
- * A delete never carries a deleted row or timestamp. `sourceId` is the exact
- * generation being removed and the pair is enough to rebuild an Undo after
- * an Activity completion is lost.
- */
 export type ProfileFollowDeleteEffectInput = {
   readonly sourceId: string;
   readonly followerProfileId: string;
@@ -101,7 +93,6 @@ export type ProfileFollowDeleteEffectInput = {
   readonly sendActivityPub?: boolean;
 };
 
-/** Accept response owed for one exact inbound Follow request generation. */
 export type ProfileFollowAcceptEffectInput = {
   readonly followerProfileId: string;
   readonly followeeProfileId: string;
@@ -157,7 +148,6 @@ export type ProfileFollowPairTransitionFailure = {
   readonly reason?: 'PROFILE_PAIR_BLOCKED';
 };
 
-/** Public transition result; effect orchestration stays inside the Worker. */
 export type ProfileFollowPairTransitionOutcome =
   | {
       readonly ok: true;
@@ -165,7 +155,6 @@ export type ProfileFollowPairTransitionOutcome =
     }
   | { readonly ok: false; readonly error: ProfileFollowPairTransitionFailure };
 
-/** Activity result with the Worker-only lifecycle and effect plan metadata. */
 export type ProfileFollowPairTransitionExecution =
   | (Extract<ProfileFollowPairTransitionOutcome, { readonly ok: true }> & {
       readonly nextState: Exclude<ProfileFollowPairLifecycleState, 'INITIAL'>;
@@ -179,13 +168,11 @@ type ProfileFollowPairTransitionSuccess = Extract<
   { readonly ok: true }
 >;
 
-/** Separate short command used after an established Follow. */
 export type ProfileFollowRemovalInput = ProfileFollowPair & {
   readonly expectedRowId: string;
   readonly origin: ProfileFollowEffectOrigin;
 };
 
-/** Public removal result; effect orchestration stays inside the Worker. */
 export type ProfileFollowRemovalOutcome =
   | {
       readonly ok: true;
@@ -196,7 +183,6 @@ export type ProfileFollowRemovalOutcome =
     }
   | { readonly ok: false; readonly error: ProfileFollowPairTransitionFailure };
 
-/** Activity result with the Worker-only effect plan metadata. */
 export type ProfileFollowRemovalExecution =
   | (Extract<ProfileFollowRemovalOutcome, { readonly ok: true }> & {
       readonly effectPlan: readonly {
@@ -294,7 +280,6 @@ const shouldAcceptInboundActivityPubFollow = async (
   );
 };
 
-/** Read only the pending request identity before a mutating Update. */
 export const loadPendingFollowRequestId = async (input: {
   readonly pair: ProfileFollowPair;
   readonly expectedRowId?: string;
@@ -314,7 +299,6 @@ export const loadPendingFollowRequestId = async (input: {
     .then(first)
     .then((row) => row?.id);
 
-/** Verify the exact Follow source before the removal transaction is scheduled. */
 export const verifyProfileFollowRemoval = async (
   input: Pick<
     ProfileFollowRemovalInput,
@@ -687,7 +671,6 @@ const executeRejectOrCancel = async (
   };
 };
 
-/** Transaction-only pair lifecycle Activity. */
 export const executeProfileFollowPairTransition = async (
   input: ProfileFollowPairTransitionInput,
 ): Promise<ProfileFollowPairTransitionExecution> => {
@@ -712,7 +695,6 @@ export const executeProfileFollowPairTransition = async (
   }
 };
 
-/** Rehydrates only the public result after the Temporal boundary. */
 export const hydrateProfileFollowPairTransition = async (
   result: ProfileFollowPairTransitionResult,
 ): Promise<HydratedProfileFollowPairTransition> => {
@@ -763,7 +745,6 @@ export const hydrateProfileFollowPairTransition = async (
   };
 };
 
-/** Short command used after an established Follow (local Unfollow or Undo). */
 export const executeProfileFollowRemoval = async (
   input: ProfileFollowRemovalInput,
 ): Promise<ProfileFollowRemovalExecution> => {

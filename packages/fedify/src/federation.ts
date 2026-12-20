@@ -96,7 +96,6 @@ type FederationLoaderOverrides = Pick<
   'authenticatedDocumentLoaderFactory' | 'contextLoaderFactory' | 'documentLoaderFactory'
 > & { quoteAuthorizationDocumentLoader?: DocumentLoader };
 
-/** Creates the configured application federation; production uses the singleton below. */
 export const createKosmoFederation = (
   overrides: FederationLoaderOverrides = {},
 ): Federation<void> => {
@@ -110,8 +109,6 @@ export const createKosmoFederation = (
     meterProvider: fedifyMeterProvider,
     ...(fedifyQueue
       ? {
-          // Producer and consumer processes share one durable queue.  Queue
-          // listeners are started only by the dedicated Fedify consumer app.
           queue: fedifyQueue,
           manuallyStartQueue: true,
         }
@@ -246,8 +243,6 @@ export const createKosmoFederation = (
     context: Pick<Context<void>, 'canonicalOrigin' | 'host'>,
     profileId: string,
   ) => {
-    // Multiple Local Instances are valid domain state. This runtime currently serves only its
-    // configured origin; request-origin instance resolution is tracked by PROD-376.
     if (
       context.host !== new URL(context.canonicalOrigin).host ||
       !isCanonicalLocalProfileId(profileId)
@@ -339,7 +334,7 @@ export const createKosmoFederation = (
       hasCanonicalHost(context) ? { identifier: localInstanceActorIdentifier } : null,
     )
     .on(Accept, withInboundObservability('accept', handleInboundAccept))
-    // 원격 featured는 증분 반영하지 않고 collection 전체를 다시 동기화한다.
+
     .on(Add, withInboundObservability('featured', handleInboundFeaturedChange))
     .on(Announce, withInboundObservability('announce', handleInboundAnnounce))
     .on(Block, withInboundObservability('block', handleInboundBlock))
@@ -375,10 +370,6 @@ export const createKosmoFederation = (
         return;
       }
 
-      // Fedify invokes this boundary for failures that happen before a typed
-      // listener receives an Activity (for example, malformed request JSON).
-      // Typed listener errors are marked observed by withInboundObservability,
-      // so SyntaxError is external only at this unobserved pre-dispatch edge.
       const external = error instanceof SyntaxError || isExternalInboundError(error);
       observeInbound({
         activityType: 'Unknown',

@@ -67,7 +67,6 @@ type CheckboxFieldCatalogProps = {
   onValueChange?: (value: boolean) => void;
 };
 
-// Checkbox는 접근성 이름을 생략해 Field 라벨을 쓴다. 라벨 누르기 계약을 Switch와 같은 방식으로 검증한다.
 function CheckboxFieldCatalog({
   description,
   disabled = false,
@@ -235,7 +234,6 @@ export const BodyCheckboxInteractionContract: Story = {
 
 const errorText = '설정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.';
 
-// aria-describedby가 가리키는 id마다 실제 텍스트 노드가 있어야 스크린리더가 읽는다.
 function describedTexts(control: HTMLElement) {
   const ids = (control.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean);
   return ids.map((id) => document.getElementById(id)?.textContent);

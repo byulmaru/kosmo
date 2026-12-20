@@ -8,7 +8,6 @@ type PostThreadConnectorProps = {
   testID: string;
 };
 
-// Separator는 testID를 받지 않으므로 호출부와 테스트가 찾는 위치와 testID는 감싸는 View가 맡는다.
 export function PostThreadConnector({ style, testID }: PostThreadConnectorProps) {
   return (
     <View

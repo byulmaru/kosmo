@@ -87,9 +87,7 @@ export const resolveStoredInboundMentionCandidates = async (
         if (isHttpUri(profileUrl) && profileUrl.hostname) {
           verifiedHrefs.push(profileUrl.href);
         }
-      } catch {
-        // A malformed stored URL cannot be used as a trusted profile URL.
-      }
+      } catch {}
     }
     if (
       profile.instanceKind === InstanceKind.LOCAL &&
@@ -104,9 +102,7 @@ export const resolveStoredInboundMentionCandidates = async (
         if (isHttpUri(humanProfileHref)) {
           verifiedHrefs.push(humanProfileHref.href);
         }
-      } catch {
-        // A malformed stored origin cannot be used as a trusted human URL.
-      }
+      } catch {}
     }
 
     return [...new Set(verifiedHrefs)].map((targetHref) => ({

@@ -1,11 +1,6 @@
 import * as Updates from 'expo-updates';
 import type { NativeChannel } from './nativeChannel';
 
-/**
- * Expo Updates exposes the active request header as a module-evaluation singleton. A development
- * client has no configured channel, so retain the existing dev fallback until a release-like
- * binary supplies the declared prod header.
- */
 export function getNativeDeploymentChannel(): NativeChannel {
   const channel = Updates.channel;
   if (channel === 'dev' || channel === 'prod') {
@@ -47,10 +42,7 @@ export async function switchNativeChannel(
     if (targetOverrideApplied) {
       try {
         Updates.setUpdateRequestHeadersOverride({ 'expo-channel-name': currentChannel });
-      } catch {
-        // The original process is still running; there is no useful local recovery action when the
-        // native override itself cannot be restored.
-      }
+      } catch {}
     }
 
     return 'failed' as const;

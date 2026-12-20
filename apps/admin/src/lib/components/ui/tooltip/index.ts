@@ -9,7 +9,6 @@ export {
   Portal,
   Provider,
   Root,
-  //
   Root as Tooltip,
   Content as TooltipContent,
   Portal as TooltipPortal,

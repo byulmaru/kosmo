@@ -112,7 +112,6 @@ type Props = {
   onChangeMuted: (muted: boolean) => Promise<void>;
   onFeedback?: (feedback: ProfileMuteFeedback) => void;
   profileId: string;
-  /** Menu on the profile, button in management, compact button in the ProfileHero status row. */
 } & (
   | {
       renderMenuItem: (props: ProfileMuteMenuItemRenderProps) => ReactNode;
@@ -137,7 +136,6 @@ export function ProfileMuteActionControl(props: Props) {
     revision: 0,
   });
 
-  // A changed target owns a fresh request lifecycle; old completions cannot update its feedback.
   return (
     <ProfileMuteActionContent
       key={props.profileId}
@@ -213,9 +211,7 @@ function ProfileMuteActionContent({
     try {
       await onChangeMuted(nextMuted);
       succeeded = true;
-    } catch {
-      // The public boundary presents a safe message, never a backend error string.
-    }
+    } catch {}
     if (
       claimedRevisionRef.current === null ||
       committedTargetRef.current.profileId !== profileId ||

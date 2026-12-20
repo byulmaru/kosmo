@@ -27,7 +27,6 @@ function PushTapRoute({ tap }: { tap?: string | string[] }) {
   const { accountId, selectedProfileId, status } = useSession();
   const [snapshot, setSnapshot] = useState<PushTapSnapshot>({ status: 'pending' });
 
-  // Browser notification clicks enter through an external URL; resolve them after SessionProvider is ready.
   useEffect(() => {
     void readWebPushTap(tap).then((value) => {
       setSnapshot((current) =>
@@ -75,7 +74,6 @@ function PushTapRoute({ tap }: { tap?: string | string[] }) {
 
           await clearWebPushTap(tap);
           try {
-            // React Native Web Linking opens a new tab; replace this validated action URL in place.
             window.location.replace(target.href.href);
           } catch {
             replace('/notifications');

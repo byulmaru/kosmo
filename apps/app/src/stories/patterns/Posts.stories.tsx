@@ -7384,10 +7384,9 @@ export const ContentWarningProductionConsumersShareRevealStateInteraction: Story
     ]);
     expect(pathname.textContent).toBe(initialPath);
 
-    // Drive RN Web's real responder with coordinates on the empty avatar column.
     await waitFor(() => expect(row.getBoundingClientRect().height).toBeGreaterThan(0));
     const bounds = row.getBoundingClientRect();
-    // userEvent defaults pageX/Y to zero rather than deriving them from clientX/Y.
+
     const coords = (clientX: number) => ({
       clientX,
       clientY: bounds.bottom - 2,
@@ -8404,7 +8403,7 @@ export const ComposerVisibilityAndSubmitInteraction: Story = {
   parameters: { relay: { mutationRequestObserver: postComposerMutationRequestObserver } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // 공개 범위 메뉴는 Dropdown 포털이라 canvas 밖에 그려질 수 있다.
+
     const page = within(canvasElement.ownerDocument.body);
     const body = canvas.getByRole('textbox', { name: '게시글 본문' });
     const visibilityButton = canvas.getByRole('button', { name: '공개 범위: 조용한 공개' });
@@ -8415,7 +8414,7 @@ export const ComposerVisibilityAndSubmitInteraction: Story = {
     await userEvent.click(visibilityButton);
 
     let menu = await page.findByRole('listbox', { name: '공개 범위 선택' });
-    // listbox는 Surface 테두리 안쪽의 스크롤 영역이라 메뉴 상자는 부모 요소로 잰다.
+
     const menuRect = menu.parentElement!.getBoundingClientRect();
     const viewportWidth = canvasElement.ownerDocument.defaultView?.innerWidth;
     expect(viewportWidth).toBeDefined();
@@ -8527,7 +8526,7 @@ export const ComposerProfileDefaultVisibilitySeed: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // 공개 범위 메뉴는 Dropdown 포털이라 canvas 밖에 그려질 수 있다.
+
     const page = within(canvasElement.ownerDocument.body);
     expect(canvas.getByRole('button', { name: '공개 범위: 공개' })).toBeVisible();
     await userEvent.click(canvas.getByRole('button', { name: '공개 범위: 공개' }));
@@ -8554,7 +8553,7 @@ export const ComposerVisibilityFocusLifecycle: Story = {
   globals: { viewport: { isRotated: false, value: 'kosmoMobile' } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // 공개 범위 메뉴는 Dropdown 포털이라 canvas 밖에 그려질 수 있다.
+
     const page = within(canvasElement.ownerDocument.body);
     const body = canvas.getByRole('textbox', { name: '게시글 본문' });
     const trigger = canvas.getByRole('button', { name: '공개 범위: 조용한 공개' });
@@ -8622,7 +8621,7 @@ export const ComposerVisibilityKeyboardFocusLifecycle: Story = {
   globals: { viewport: { isRotated: false, value: 'kosmoMobile' } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // 공개 범위 메뉴는 Dropdown 포털이라 canvas 밖에 그려질 수 있다.
+
     const page = within(canvasElement.ownerDocument.body);
     const body = canvas.getByRole('textbox', { name: '게시글 본문' });
     const trigger = canvas.getByRole('button', { name: '공개 범위: 조용한 공개' });
@@ -8807,7 +8806,7 @@ export const ComposerReplyGraphQLErrorWithoutCommittedPostPreservesInput: Story 
 export const ComposerReplyMutationContract: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // 공개 범위 메뉴는 Dropdown 포털이라 canvas 밖에 그려질 수 있다.
+
     const page = within(canvasElement.ownerDocument.body);
     const body = canvas.getByRole('textbox', { name: '답글 본문' });
 
@@ -8844,7 +8843,7 @@ export const ComposerReplyMutationContract: Story = {
 export const ComposerReplyProfileDefaultVisibilitySeed: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // 공개 범위 메뉴는 Dropdown 포털이라 canvas 밖에 그려질 수 있다.
+
     const page = within(canvasElement.ownerDocument.body);
     expect(canvas.getByRole('button', { name: '공개 범위: 조용한 공개' })).toBeVisible();
     await userEvent.click(canvas.getByRole('button', { name: '공개 범위: 조용한 공개' }));
@@ -9556,7 +9555,6 @@ export const ReplyFullscreenVisibleViewport: Story = {
       expect(surface.getBoundingClientRect().height).toBeCloseTo(360, 0);
       expect(footer.getBoundingClientRect().bottom).toBeLessThanOrEqual(401);
 
-      // Synthetic input does not trigger native caret scrolling; real keyboard QA covers that behavior.
       await userEvent.clear(body);
       for (let line = 1; line <= 16; line += 1) {
         await userEvent.type(body, `작성 줄 ${line}`);
@@ -9629,7 +9627,6 @@ export const ReplyModalBackdropDismissInteraction: Story = {
   render: () => <ReplyModalPresentationStory />,
 };
 
-// Direct native keyboard QA opens this fixture without running the simulated viewport interaction above.
 export const ReplyFullscreenKeyboardFixture: Story = {
   globals: { viewport: { isRotated: false, value: 'kosmoMobile' } },
   render: () => <ReplyModalPresentationStory />,
@@ -10038,7 +10035,7 @@ export const ReplyFullscreenPresentation: Story = {
     expect(bounds.width).toBe(documentElement.clientWidth);
     expect(bounds.height).toBe(documentElement.clientHeight);
     expect(getComputedStyle(surface).borderRadius).toBe('0px');
-    // 트리거 위 구분선이 형제 요소라 트리거 윗면은 행 윗면보다 구분선 두께만큼 아래다.
+
     expect(connector.getBoundingClientRect().bottom).toBeCloseTo(
       visibility.parentElement!.getBoundingClientRect().top,
       0,
@@ -10211,7 +10208,7 @@ function actionBarNavigationStory(postId: string, expectedPath: string): Story {
         const button = within(toolbar).getByTestId(`post-action-${name}`);
         const blocked = button.getAttribute('aria-disabled') === 'true';
         const bounds = button.getBoundingClientRect();
-        // Includes the transparent target above the 28px visual row and count's right edge.
+
         await pressActionBarPoint(canvasElement, { x: bounds.right - 1, y: bounds.top + 1 });
         if (!blocked) {
           await waitFor(() => expect(button).toHaveAttribute('aria-expanded', 'true'));
@@ -10421,7 +10418,7 @@ export const ActionBarThreadNavigation: Story = {
         Math.abs(current.getBoundingClientRect().top - header.getBoundingClientRect().bottom),
       ).toBeLessThanOrEqual(1),
     );
-    // Ancestor navigation starts with user scrolling, which releases the initial current-row anchor.
+
     canvas
       .getByTestId('post-thread')
       .dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: -1 }));
@@ -10442,7 +10439,7 @@ export const ActionBarThreadNavigation: Story = {
       ['post-thread-item-route-reply-quote', 'route-reply-quote'],
     ]) {
       const row = canvas.getByTestId(rowId!);
-      // A pointer click must survive focus moving from the screen ancestor to its background host.
+
       routeFocus.focus({ preventScroll: true });
       expect(routeFocus).toHaveFocus();
       await checkActionBarWhitespace(row, () => {
@@ -10452,7 +10449,7 @@ export const ActionBarThreadNavigation: Story = {
     }
     const toolbar = within(current).getByRole('toolbar', { name: '액션 바' });
     toolbar.parentElement!.focus({ preventScroll: true });
-    // Background hosts stay outside the sequential Tab order between existing actions.
+
     for (const action of ['reply', 'repost', 'reaction', 'bookmark', 'more']) {
       await userEvent.tab();
       expect(within(current).getByTestId(`post-action-${action}`)).toHaveFocus();

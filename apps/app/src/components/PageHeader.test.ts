@@ -125,7 +125,7 @@ test('all PageHeader variants share the same frame', () => {
       },
       { minHeight: 64, paddingBottom: 1, paddingHorizontal: 16 },
     );
-    // 구분선은 박스 안쪽에 겹쳐 그려 헤더 높이 64를 유지한다.
+
     assert.equal(findElements(header, 'Separator').length, 1);
   }
 });

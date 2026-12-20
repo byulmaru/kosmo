@@ -34,7 +34,6 @@ const ACCOUNT_DELETION_NOTICES = [
   '별마루 ID는 유지돼요. 별마루 ID 탈퇴는 따로 신청해야 해요.',
 ];
 
-/** Controlled presentation only: the caller owns eligibility, mutation, credentials and navigation. */
 export function AccountDeletionScreen({
   onAcknowledgementChange,
   onCancel,

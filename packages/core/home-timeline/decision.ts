@@ -165,9 +165,7 @@ function captureDecisionFailure(outcome: DecisionOutcome, httpStatus: number | u
         Sentry.captureException(new Error(`Smart Filter Decision request failed: ${outcome}`));
       });
     });
-  } catch {
-    // Sentry failures must not change the provider's fail-open behavior.
-  }
+  } catch {}
 }
 
 export async function evaluateNaturalLanguageMute({
@@ -231,9 +229,7 @@ export async function evaluateNaturalLanguageMute({
         });
       });
     });
-  } catch {
-    // Sentry failures must not change the provider request.
-  }
+  } catch {}
 
   try {
     requestSignal = AbortSignal.timeout(5_000);
@@ -317,9 +313,7 @@ export async function evaluateNaturalLanguageMute({
           decisionSpan.setStatus({ code: outcome === 'success' ? 1 : 2 });
           decisionSpan.end();
         });
-      } catch {
-        // Sentry failures must not change the provider result.
-      }
+      } catch {}
     }
 
     if (outcome !== 'success') {

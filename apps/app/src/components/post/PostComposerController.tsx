@@ -474,7 +474,7 @@ function PostComposerContents({
   const [mediaGeneration, setMediaGeneration] = useState(0);
   const [commit, commitPending] = useMutation<PostComposerCreatePostMutation>(CreatePostMutation);
   const [editSubmitting, setEditSubmitting] = useState(false);
-  // Use Rights는 서버가 처음 게시 처리할 때 확정하므로, 저장이 실패해도 그 새 이미지는 이후 재시도에서 이용조건을 바꾸지 못하게 잠근다.
+
   const [rightsLockedMediaIds, setRightsLockedMediaIds] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
@@ -802,7 +802,7 @@ function PostComposerContents({
     if (!focusOnMount || Platform.OS === 'web') {
       return;
     }
-    // Keep the native composer stable when an app switch leaves its keyboard open.
+
     const subscription = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'background') {
         Keyboard.dismiss();
@@ -1033,7 +1033,6 @@ function PostComposerContents({
                   <>
                     <View
                       onTouchStart={
-                        // Keep Native touch events attached so closing the picker doesn't reparent the input.
                         Platform.OS !== 'web'
                           ? () => {
                               if (profilePickerOpen) {

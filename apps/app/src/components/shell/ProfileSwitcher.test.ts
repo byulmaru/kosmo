@@ -391,7 +391,7 @@ describe('ProfileSwitcher Relay normalization', () => {
     const mutation = createOperationDescriptor(getRequest(SelectProfileMutation), {
       id: 'profile-b',
     });
-    // Keep the legacy session payload in the fixture: the generated mutation must ignore it.
+
     environment.commitPayload(mutation, {
       selectProfile: {
         profile: { id: 'profile-b' },

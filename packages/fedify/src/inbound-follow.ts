@@ -54,7 +54,6 @@ export const handleInboundFollow = async (
     return;
   }
 
-  // Local validation intentionally precedes every remote lookup.
   const localRecipient = await resolveInboundLocalRecipient(context, objectUri);
   if (!localRecipient) {
     observeInbound({
@@ -185,7 +184,6 @@ export const handleInboundFollow = async (
       senderProfileId: localRecipient.id,
     });
   } catch {
-    // The projection is authoritative; delivery retries belong to a separate slice.
     observeInbound({
       outcome: 'external_failure',
       activityType: 'Follow',

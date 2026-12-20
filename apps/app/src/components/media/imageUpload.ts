@@ -187,17 +187,9 @@ function assertSupportedImageAsset(asset: ImagePickerAsset): void {
 }
 
 export type ImageTransferResult = {
-  /** The storage service already held this upload's source, so only completion can confirm it. */
   readonly alreadyUploaded: boolean;
 };
 
-/**
- * Transfers an already issued image; GraphQL actions retain their own lifecycle.
- *
- * Pass `completesUpload` only when the caller always completes the Media afterwards: a 409
- * `already_uploaded` means an earlier, possibly unvalidated PUT stored the source, and only
- * completion re-validates it.
- */
 export async function transferImage(
   asset: ImagePickerAsset,
   uploadUrl: string,
@@ -233,10 +225,9 @@ export async function transferImage(
 }
 
 export type ImageUploadReportDiagnostics = {
-  /** The transfer was accepted from a 409 `already_uploaded`, so a later failure may be a 422 the client never saw. */
   readonly alreadyUploaded?: boolean;
   readonly fallbackOperation?: ImageUploadOperation;
-  /** Whether the app left the foreground at any point of this upload; undefined when unknown. */
+
   readonly leftForeground?: boolean;
   readonly stageElapsedMs?: number;
   readonly totalElapsedMs?: number;
@@ -286,7 +277,6 @@ export function reportImageUploadError(
       tags['image_upload.left_foreground'] = String(leftForeground);
     }
 
-    // Elapsed times stay out of tags and the fingerprint because every value would be unique.
     const context: Record<string, number> = {};
     if (stageElapsedMs !== undefined) {
       context.stageElapsedMs = stageElapsedMs;
@@ -304,14 +294,11 @@ export function reportImageUploadError(
       ],
       tags,
     });
-  } catch {
-    // Observability must not change the upload result.
-  }
+  } catch {}
 }
 
 type ForegroundWatch = { readonly leftForeground: () => boolean; readonly stop: () => void };
 
-// A missing AppState (for example in a test mock) only drops the signal; it must not fail the upload.
 function watchForeground(): ForegroundWatch | undefined {
   try {
     let left = AppState.currentState !== 'active';
@@ -386,9 +373,7 @@ export async function uploadImage({
           totalElapsedMs: now - startedAt,
         });
       }
-    } catch {
-      // Observability must not change the upload result.
-    }
+    } catch {}
     throw uploadError;
   } finally {
     foreground?.stop();

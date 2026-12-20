@@ -8,7 +8,6 @@ const MentionNotificationPostFragment = graphql`
   }
 `;
 
-/** Recipient-relative Mention presentation, composed inside NotificationListItemView. */
 export function MentionNotificationPost({
   onActivate,
   post: postKey,

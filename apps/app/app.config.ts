@@ -10,11 +10,6 @@ if (!/^\d+\.\d+\.\d+$/.test(appVersion)) {
   throw new Error('Expected KOSMO_APP_VERSION to use major.minor.patch format.');
 }
 
-// Temporary Android workaround: expo-font 56 ignores requested weights for runtime-loaded variable fonts (SUIT defaults to 100).
-// Upstream fix: https://github.com/expo/expo/pull/48129
-// Remove this list and the Android expo-font plugin config after upgrading to an Expo SDK with the fix (expo-font >=58.0.0)
-// and verifying runtime-loaded SUIT/Pretendard weights in a new Android build without this registration.
-// Keep the existing useFonts fallback until then.
 const staticFontFaces = [
   [400, 'Regular'],
   [600, 'SemiBold'],
@@ -84,7 +79,6 @@ const config: ExpoConfig = {
   },
   runtimeVersion: '0.8',
   updates: {
-    // E2E must run the PR's embedded bundle against dev servers, not fetch a prod OTA update.
     checkAutomatically: isNativeE2E ? 'NEVER' : 'ON_LOAD',
     codeSigningCertificate: './certs/certificate.pem',
     codeSigningMetadata: {
@@ -122,7 +116,7 @@ const config: ExpoConfig = {
     ],
     'expo-secure-store',
     'expo-notifications',
-    // RNFirebase SPM is incompatible with static frameworks; use CocoaPods for static RNFB linkage.
+
     [
       '@react-native-firebase/app',
       {
@@ -137,7 +131,7 @@ const config: ExpoConfig = {
       {
         android: {
           enableMinifyInReleaseBuilds: true,
-          // AGP 9's resource shrinker drops attrs that Material 1.13 XML still references, so repack-app (apktool) cannot relink a cached E2E APK.
+
           enableShrinkResourcesInReleaseBuilds: !isNativeE2E,
         },
         ios: {

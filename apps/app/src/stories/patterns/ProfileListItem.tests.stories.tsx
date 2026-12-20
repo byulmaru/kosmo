@@ -72,7 +72,7 @@ export const HitAreaContract: Story = {
     try {
       const rowBounds = row.getBoundingClientRect();
       const linkBounds = link.getBoundingClientRect();
-      // 구분선은 테두리가 아니라 행 맨 아래에 겹친 Separator이고, 그 한 줄 높이를 패딩으로 남겨 둔다.
+
       const rowBorderBottom = row.lastElementChild?.getBoundingClientRect().height ?? 0;
       expect(linkBounds.left).toBeCloseTo(rowBounds.left);
       expect(linkBounds.top).toBeCloseTo(rowBounds.top);

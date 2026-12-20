@@ -51,7 +51,7 @@ export function SettingsNavigationList({
 }) {
   const shellChrome = useShellChrome();
   const selectedProfileRef = shellChrome?.selectedProfile ?? null;
-  // While the shell loads the actor, show an empty row instead of the "select a profile" prompt.
+
   const profileLoading = shellChrome != null && shellChrome.selectedProfile === undefined;
   const selectedProfile = useFragment<SettingsNavigationList_profile$key>(
     settingsNavigationListProfileFragment,

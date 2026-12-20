@@ -184,7 +184,6 @@ function findByTestID(root: ReactTestInstance, testID: string) {
   return root.findByProps({ testID });
 }
 
-// ui Surface는 testID를 host View로 넘기므로, 스타일을 읽을 때는 합성 컴포넌트가 아니라 host 노드를 본다.
 function findHostByTestID(root: ReactTestInstance, testID: string) {
   const match = root.findAllByProps({ testID }).find((node) => typeof node.type === 'string');
   assert.ok(match, `${testID} must be rendered`);

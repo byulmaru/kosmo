@@ -10,7 +10,6 @@ export type ProfilePostingSettingsValue = {
   followPolicy: 'OPEN' | 'APPROVAL_REQUIRED';
 };
 
-/** Field presentation only; the caller owns the draft and its persistence. */
 export function ProfilePostingSettings({
   disabled = false,
   editable = true,

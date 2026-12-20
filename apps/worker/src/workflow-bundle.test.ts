@@ -9,8 +9,6 @@ const disallowedModuleWorkflowPath = new URL(
   import.meta.url,
 ).pathname;
 
-// 워크플로 번들러가 Node 내장 모듈 import를 거부하는지 서버 없이 확인한다.
-// 웹팩 진단은 thrown error가 아니라 logger.error로만 나오므로 error 레벨만 모은다.
 const createErrorCollector = () => {
   const errors: string[] = [];
   const logger: Logger = {

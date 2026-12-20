@@ -65,7 +65,6 @@ export const Sizes: Story = {
   ),
 };
 
-// onMedia는 사진 위 흰색 고정 아이콘이라 테마를 따르지 않는 검은 바탕에서 확인한다.
 function ToneRow({ tone }: { tone: (typeof tones)[number] }) {
   const theme = useTheme();
   return (

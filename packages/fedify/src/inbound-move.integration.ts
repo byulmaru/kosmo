@@ -18,8 +18,6 @@ process.env.DATABASE_URL = databaseUrl;
 process.env.PUBLIC_ORIGIN = publicOrigin;
 process.env.NODE_ENV = 'test';
 
-// This integration file starts the real Temporal runtime and Worker before importing
-// the client, so workflow.start remains the production call under test.
 await startTestTemporalRuntime();
 
 const {

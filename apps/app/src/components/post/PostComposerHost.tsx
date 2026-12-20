@@ -304,7 +304,7 @@ const styles = StyleSheet.create({
   nativeBackdrop: { flex: 1, justifyContent: 'center' },
   nativeDialogWrap: { flex: 1, justifyContent: 'center' },
   nativeMobileSurface: { flex: 1 },
-  // Only the visual surface clips; dropdown portals stay in the existing dialog focus scope.
+
   dialog: { minHeight: 0, overflow: 'visible', position: 'relative' },
   clippedSurface: { minHeight: 0, flexShrink: 1, overflow: 'hidden' },
   railDialog: { width: '100%' },

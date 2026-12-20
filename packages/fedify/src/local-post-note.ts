@@ -73,8 +73,6 @@ type LocalPostNoteProjection = LocalPostNote & {
 
 type LocalPostNoteContext = Pick<Context<void>, 'canonicalOrigin' | 'getActorUri'>;
 
-// Outbound-only, after the caller verifies a REVOKED consent and its owner effect.
-// Ordinary Note fetch/authorization must retain the default active-author checks.
 type LocalPostNoteOptions = {
   readonly forQuoteRevocation?: boolean;
   readonly directRecipientUris?: readonly URL[];
@@ -594,14 +592,6 @@ const appendQuoteFallback = (content: string, sourceUri: string | null): string 
     ? `${content}<span class="quote-inline">RE: <a href="${escapeText(sourceUri)}">${escapeText(sourceUri)}</a></span>`
     : content;
 
-/**
- * Builds the request-only Note used as a FEP-044f QuoteRequest instrument.
- *
- * A pending quote must stay hidden from the ordinary Note projection, while a
- * QuoteRequest still needs to carry the candidate source relationship to the
- * source author. Keeping this as a separate projection prevents the pending
- * relationship from leaking to normal audiences.
- */
 export const projectLocalPostQuoteRequestInstrument = async (
   context: LocalPostNoteContext,
   postId: string,
@@ -633,9 +623,6 @@ export const projectLocalPostQuoteRequestInstrument = async (
     return quote;
   }
 
-  // A followers-only Quote may be visible to the local author but not to the
-  // remote Source author. Send the identity-only instrument in that case so
-  // the request does not widen the Quote's ordinary audience.
   return new Note({
     attribution: context.getActorUri(projection.authorProfileId),
     id: projection.object.id,

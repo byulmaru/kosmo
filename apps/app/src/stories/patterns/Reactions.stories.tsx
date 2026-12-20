@@ -363,7 +363,7 @@ export const ProfileListStates: Story = {
       .getAllByLabelText('❤️ 반응')
       .map((reaction) => reaction.parentElement!);
     const singleProfileRow = singleProfileSection.getByLabelText('❤️ 반응').parentElement!;
-    // 구분선은 행 사이에만 한 줄 그린다. 마지막 행과 한 명뿐인 목록은 아래에 선이 없다.
+
     const dividerBelow = (row: HTMLElement) => row.nextElementSibling as HTMLElement | null;
     for (const row of populatedRows.slice(0, -1)) {
       expect(row.parentElement!.children).toHaveLength(2);

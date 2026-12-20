@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import type { ReactNode } from 'react';
 
 export type GuardedNavigationAction = () => void;
-// false allows navigation; true blocks it; deferred retains the action for confirmation.
+
 export type NavigationRequestHandler = (action: GuardedNavigationAction) => boolean | 'deferred';
 
 type NavigationGuardContextValue = {

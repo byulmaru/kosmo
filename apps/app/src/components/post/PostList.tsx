@@ -338,9 +338,7 @@ export const PostList = memo(function PostList({
           ? hashtag?.posts
           : profile?.posts;
   const edges = connection?.edges ?? [];
-  // A successful delete can remove the node record before Relay prunes an
-  // unhandled connection edge. Treat that stale edge as empty until the next
-  // server payload instead of passing a missing fragment ref to PostListItem.
+
   const visibleEdges = edges
     .filter((edge) => edge.node != null)
     .filter(

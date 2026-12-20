@@ -66,7 +66,7 @@ export function PublicContentInvitation({
               paddingBottom: space[12] + insets.bottom,
               paddingLeft: spacing.lg + insets.left,
               paddingRight: spacing.lg + insets.right,
-              // Keep every control reachable when reflow makes the fixed panel taller than the viewport.
+
               maxHeight: '100dvh',
               overflowY: 'auto',
             } as unknown as LayoutStyle)
@@ -131,7 +131,6 @@ export function PublicContentInvitation({
 }
 
 const styles = StyleSheet.create({
-  // 위 구분선은 흐름 밖에 두므로 1px만큼 위 여백을 더해 안쪽 내용 위치와 전체 높이를 그대로 둔다.
   root: {
     paddingBottom: space[12],
     paddingHorizontal: spacing.lg,
@@ -141,7 +140,7 @@ const styles = StyleSheet.create({
   flowRoot: { position: 'relative', width: '100%' },
   content: { gap: space[8], minWidth: 0 },
   header: { justifyContent: 'center', minHeight: 44, paddingHorizontal: 44 + space[8] },
-  // This banner is Web-only: keep Korean words intact and balance wrapped lines.
+
   invitationText: {
     minWidth: 0,
     textAlign: 'center',

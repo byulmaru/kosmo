@@ -83,7 +83,7 @@ function ProfileSettingsExampleContents({ onPhaseChange, ...args }: Args) {
     if (args.outcome === 'pending') {
       return;
     }
-    // Simulates only the caller's request result; no API, authentication or navigation runs here.
+
     await new Promise<void>((resolve) => setTimeout(resolve, 400));
     updatePhase('error');
   };

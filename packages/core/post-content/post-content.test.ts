@@ -808,7 +808,7 @@ test('rejects invalid authored Mention ranges', () => {
 
   for (const mention of [
     { ...valid, start: start + 0.5 },
-    { ...valid, start: 1, end: 2 }, // splits the emoji's surrogate pair
+    { ...valid, start: 1, end: 2 },
     { ...valid, start: start + 1 },
     { ...valid, end: bodyText.length + 1 },
     { ...valid, end: valid.end - 1 },

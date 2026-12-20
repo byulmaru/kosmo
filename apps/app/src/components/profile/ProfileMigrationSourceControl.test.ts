@@ -603,6 +603,5 @@ function rendered(type: string): ReactTestInstance[] {
   return renderer.root.findAll((node) => node.type === type);
 }
 
-// ui Text는 children을 TextNestingBoundary 요소로 감싸므로 host Text의 children이 문자열이 아니다.
 const textContent = (node: ReactTestInstance | string): string =>
   typeof node === 'string' ? node : node.children.map(textContent).join('');

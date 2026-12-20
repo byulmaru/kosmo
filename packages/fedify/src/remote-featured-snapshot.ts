@@ -9,10 +9,6 @@ export type RemoteFeaturedSnapshotInput = {
   postIds: readonly string[];
 };
 
-/**
- * Replaces all remote Featured pins atomically. The transaction rolls back the
- * deletion if any candidate pin cannot be inserted.
- */
 export const replaceRemoteFeaturedSnapshot = async ({
   postIds,
   profileId,

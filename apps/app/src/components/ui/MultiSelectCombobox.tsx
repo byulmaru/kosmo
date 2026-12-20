@@ -333,7 +333,7 @@ export function MultiSelectCombobox({
             {...(Platform.OS === 'web'
               ? {
                   'aria-multiselectable': true,
-                  // React Native's Role type omits this Web-only role.
+
                   role: 'listbox' as ViewProps['role'],
                 }
               : undefined)}

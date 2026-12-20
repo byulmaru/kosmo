@@ -6,10 +6,6 @@ const { cleanupUnavailableNotificationsActivity } = proxyActivities<typeof activ
   startToCloseTimeout: '30 seconds',
 });
 
-/**
- * Run one bounded cleanup batch. Temporal retries the Activity according to
- * its default policy; a retry may therefore remove a different batch.
- */
 export async function notificationCleanupWorkflow(): Promise<void> {
   await cleanupUnavailableNotificationsActivity();
 }

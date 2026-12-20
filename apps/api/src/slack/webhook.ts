@@ -50,9 +50,7 @@ export const postSlackWebhook = async <T>(
       controller.abort();
       try {
         void response.body.cancel().catch(() => undefined);
-      } catch {
-        // Delivery classification belongs to the caller, not response cleanup.
-      }
+      } catch {}
     }
   }
 };

@@ -15,8 +15,6 @@ type LocaleContextValue = Readonly<{
 
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
-// 화면 문구 이관(phase 1)이 끝나기 전에는 일부 화면만 번역되어 있어 prod에 en, ja가 나가면 안 된다.
-// 채널을 모를 때도 같은 이유로 막는다.
 export function isLocaleSwitchingEnabled(): boolean {
   try {
     return getPublicConfig('channel') === 'dev';
@@ -40,7 +38,6 @@ function applyLocale(locale: Locale) {
 }
 
 export function LocaleProvider({ children }: PropsWithChildren) {
-  // 기기 locale은 동기라 첫 렌더부터 맞추고, 비동기로 읽는 저장값은 있을 때만 뒤늦게 반영한다.
   const [locale, setLocaleState] = useState<Locale>(() => {
     const initial = pickLocale(null);
     applyLocale(initial);

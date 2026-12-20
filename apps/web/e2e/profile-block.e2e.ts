@@ -120,7 +120,6 @@ test('UI Block 성공은 양방향 Follow·Request cleanup을 완료하고 보�
   await expect(targetPostContent).toBeVisible();
   await blockFromProfile(page);
 
-  // Inspect captured cleanup and preserved rows after confirmed UI success.
   expect(
     await db.$count(
       ProfileFollows,
@@ -202,7 +201,6 @@ test('UI Block 성공은 양방향 Follow·Request cleanup을 완료하고 보�
   expect(targetView.profile.posts.edges).toEqual([]);
   expect(targetView.searchProfiles.edges).toEqual([]);
 
-  // A cold Settings route gets the exact Owner relationship ID from the server.
   await page.goto('/settings/blocked-profiles');
   await page.getByRole('button', { name: /E2E Block Target.*차단 해제/u }).click();
   await confirmUnblock(page);
@@ -247,7 +245,7 @@ test('Remote Target의 직접 route·Settings 차단 상태는 selected Profile 
   await blockFromProfile(page);
   await page.getByRole('button', { name: '게시물 보기', exact: true }).click();
   await expect(page.getByText('E2E remote block content', { exact: true })).toBeVisible();
-  // The profile switcher is in the desktop sidebar; keep the current route mounted.
+
   await page.setViewportSize({ height: 900, width: 1440 });
   await selectProfile(page, second.handle);
   await expect(page.getByText('차단한 프로필의 게시물입니다', { exact: true })).toHaveCount(0);
@@ -468,7 +466,6 @@ for (const targetKind of ['Local', 'Remote'] as const) {
           node: { id: toGlobalId('Post', actor.otherPost.id) },
         });
       } else {
-        // Remote posts are outside the Local timeline even before Block.
         expect(before.localTimeline.edges).not.toContainEqual({
           node: { id: toGlobalId('Post', actor.otherPost.id) },
         });

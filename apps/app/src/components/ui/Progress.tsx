@@ -17,10 +17,9 @@ type WebProgressProps = {
   'aria-valuenow': number;
 };
 
-// 호출부가 value를 1..total 정수로 검증한다. 여기서는 단계 수만 그린다.
 export function Progress({ accessibilityLabel, style, total, value }: ProgressProps) {
   const theme = useTheme();
-  // RNW 0.21은 accessibilityValue 객체를 읽지 않으므로 web에서는 aria-value*를 직접 넘긴다.
+
   const webValueProps: WebProgressProps | undefined =
     Platform.OS === 'web'
       ? { 'aria-valuemax': total, 'aria-valuemin': 1, 'aria-valuenow': value }

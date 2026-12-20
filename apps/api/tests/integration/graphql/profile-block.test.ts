@@ -1339,9 +1339,6 @@ describe('GraphQL Profile Block', () => {
     assertNoGraphQLErrors(blockingOwnerResult);
     assert.equal(blockingOwnerResult.data?.createBookmark.bookmark.post?.id, postId);
 
-    // Block returns after its transition commits but before post-commit effects
-    // finish. This policy test replaces the relation out of band, so wait for
-    // that run to close before starting a new generation for the same pair.
     await temporalClient.workflow
       .getHandle(
         profileBlockWorkflowId({
@@ -1478,7 +1475,6 @@ describe('GraphQL Profile Block', () => {
       );
       assert.equal(next.owner.bookmarks.pageInfo.hasNextPage, false);
 
-      // Stored reverse relation tests read policy without creating a Remote-selected session.
       await db
         .insert(ProfileBlocks)
         .values({ ownerProfileId: target.id, targetProfileId: owner.profile.id });

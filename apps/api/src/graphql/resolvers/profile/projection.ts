@@ -7,7 +7,6 @@ const pluginName = 'profileProjection';
 const identityFields = new Set(['id', 'handle', 'relativeHandle']);
 
 declare global {
-  // Pothos plugins extend the global plugin registry through namespace merging.
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace PothosSchemaTypes {
     interface Plugins<Types extends SchemaTypes> {

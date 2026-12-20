@@ -309,9 +309,7 @@ export const materializeInboundReaction = async (
       if (input.onWorkflowStartError) {
         try {
           await input.onWorkflowStartError(error);
-        } catch {
-          // Workflow-start observability must not alter the committed Reaction result.
-        }
+        } catch {}
       } else {
         console.error('Reaction Create effects Workflow start failed', {
           error,
@@ -400,9 +398,7 @@ export const undoInboundReaction = async ({
       if (onWorkflowStartError) {
         try {
           await onWorkflowStartError(error);
-        } catch {
-          // Workflow-start observability must not alter the committed Reaction result.
-        }
+        } catch {}
       } else {
         console.error('Reaction Delete effects Workflow start failed', {
           error,

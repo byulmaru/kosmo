@@ -196,7 +196,7 @@ function EditableProfileRoute({ profile }: { profile: EditableProfile }) {
   const { showToast } = useToast();
   const initialAvatar = createProfileEditRouteImage(profile.avatar);
   const initialHeader = createProfileEditRouteImage(profile.header);
-  // The picker trigger can unmount before confirmation closes; the editor remains a focus target.
+
   const headingRef = useRef<Text>(null);
   const initialValue: ProfileEditDraft = {
     avatar: initialAvatar.presentation,
@@ -431,9 +431,7 @@ function EditableProfileRoute({ profile }: { profile: EditableProfile }) {
           allowNextNavigation(() => {
             try {
               router.replace(`/${response.updateProfile.profile.relativeHandle}` as Href);
-            } catch {
-              // Keep the saved draft recoverable when navigation cannot start.
-            }
+            } catch {}
           });
         },
         onError: handleSaveFailure,

@@ -18,12 +18,12 @@ export function createI18n(locale: Locale, { bindReact = false }: CreateI18nOpti
   void instance.init({
     defaultNS: 'common',
     fallbackLng: [...FALLBACK_LOCALES],
-    // 첫 렌더 전에 번역이 준비되어야 화면에 키가 깜빡이지 않는다.
+
     initAsync: false,
     interpolation: { escapeValue: false },
     lng: locale,
     ns: namespaces,
-    // i18next가 전달받은 객체를 직접 수정하므로 instance마다 복사본을 준다.
+
     resources: JSON.parse(JSON.stringify(resources)) as typeof resources,
     supportedLngs: [...SUPPORTED_LOCALES],
   });

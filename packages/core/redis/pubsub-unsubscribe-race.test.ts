@@ -52,7 +52,6 @@ test(
     redisEventTarget.addEventListener(channel, second);
     await waitForSubscriberCount(redis, channel, 1);
 
-    // A Session revocation ends the existing subscriptions while a new one opens and closes at once.
     redisEventTarget.removeEventListener(channel, first);
     redisEventTarget.removeEventListener(channel, second);
     redisEventTarget.addEventListener(channel, late);

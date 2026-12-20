@@ -49,7 +49,6 @@ mock.module('expo-secure-store', {
   },
 } as unknown as Parameters<typeof mock.module>[1]);
 mock.module('react-relay', {
-  // Node/tsx needs the artifact binding normally supplied by Relay's Babel transform.
   exports: { ...ReactRelay, graphql: () => SessionQuery },
 } as unknown as Parameters<typeof mock.module>[1]);
 mock.module('@/components/Splash', {

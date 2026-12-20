@@ -126,7 +126,6 @@ const materializeMentionCandidateIfEligible = async (
   );
 };
 
-/** Materialize an eligible Mention for one recipient inside the caller's transaction. */
 export const materializeMentionNotificationIfEligible = async (
   database: Transaction,
   postId: string,
@@ -139,7 +138,6 @@ export const materializeMentionNotificationIfEligible = async (
     : [];
 };
 
-/** Materialize Mention inbox rows for each eligible local Account recipient of a stored Post. */
 export const createMentionNotification = async (
   postId: string,
   handle?: Database,
@@ -152,9 +150,6 @@ export const createMentionNotification = async (
       return [];
     }
 
-    // Run the higher-priority Reply candidate in this same transaction. This
-    // lets a Reply that is actually eligible represent the Post for its parent,
-    // while an ineligible or suppressed Reply cannot hide another Mention.
     await materializeReplyNotificationIfEligible(tx, postId, eventCollector);
 
     const notificationIds: string[] = [];

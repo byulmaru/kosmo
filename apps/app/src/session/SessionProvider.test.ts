@@ -728,7 +728,7 @@ describe('SessionProvider actor settled gate', () => {
 
   it('is unsettled while an auth change waits for the new identity to restore', async () => {
     await renderSettled();
-    // 초기 restore가 mock actor에 profile을 적용한 뒤 render될 때까지 bounded하게 기다린다.
+
     for (let i = 0; i < 8 && !readSettled(); i += 1) {
       await updateSettled();
     }
@@ -744,8 +744,7 @@ describe('SessionProvider actor settled gate', () => {
     await updateSettled();
 
     assert.equal(settledRenders[0], false);
-    // accountChanged는 actor를 null로 비우고, 이어지는 restore가 mock actor에 profile을 적용한다.
-    // mock resetActor는 render를 일으키지 않으므로 restore 체인이 끝날 때까지 bounded하게 다시 render한다.
+
     for (let i = 0; i < 8 && readSession().selectedProfileId !== 'profile-second'; i += 1) {
       await updateSettled();
     }

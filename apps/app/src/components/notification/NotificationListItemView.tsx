@@ -36,7 +36,7 @@ type Preview = {
 
 type ActorSummary<TActor extends Actor = Actor> = {
   actors: readonly [TActor, ...TActor[]];
-  /** Server-owned total; never infer grouping or actor order here. */
+
   totalActorCount?: number;
   actor?: never;
   children?: never;
@@ -65,7 +65,7 @@ type GroupedNotificationProps = FollowNotificationProps | ReactionRepostNotifica
 type PostNotificationChildProps = {
   kind: 'mention' | 'reply' | 'quote' | 'postEdited';
   unread?: boolean;
-  /** Compose a post notification surface; this wrapper owns the divider and Read state. */
+
   children: ReactElement;
   actor?: never;
   actors?: never;
@@ -117,7 +117,6 @@ const actions = {
   repost: '이 게시글을 재게시했습니다',
 } as const;
 
-/** Presentation only. The consumer owns navigation and Read state. */
 export function NotificationListItemView(props: NotificationListItemViewProps) {
   const web = Platform.OS === 'web';
   const unread = props.unread ?? false;

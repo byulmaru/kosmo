@@ -60,7 +60,6 @@ let SettingsBlockedProfiles: typeof SettingsBlockedProfilesExport;
 const mockModule = (specifier: string | URL, exports: object) =>
   mock.module(specifier, { exports } as unknown as Parameters<typeof mock.module>[1]);
 
-// Only replace the compile-time tag; queries, fragments, pagination and mutations use real Relay.
 mockModule('react-relay', {
   ...ReactRelay,
   graphql: (parts: TemplateStringsArray) => {
@@ -142,7 +141,7 @@ beforeEach(() => mock.timers.enable({ apis: ['setTimeout'] }));
 
 afterEach(async () => {
   await act(async () => renderer?.unmount());
-  // Drain Relay's temporary Suspense retention after the tree has released its queries.
+
   await act(async () => mock.timers.tick(300_001));
   mock.timers.reset();
   renderer = null;

@@ -226,8 +226,7 @@ export async function postQuoteOwnerWorkflow(input: QuoteOwnerState): Promise<vo
         )
       ) {
         latestCommandId = command.commandId;
-        // Fresh intent supersedes delayed reconciliation. A duplicate Create
-        // does not cancel the current pending verification.
+
         for (let i = queue.length - 1; i >= 0; i--) {
           if (results.has(queue[i]!.commandId)) {
             queue.splice(i, 1);
@@ -245,7 +244,7 @@ export async function postQuoteOwnerWorkflow(input: QuoteOwnerState): Promise<vo
   quoteAuthorActorUri = bootstrap.quoteAuthorActorUri;
   missingHistoricalBinding = bootstrap.status !== null && !targetUri;
   bootstrapped = true;
-  // Bootstrap DB state does not recover approval generations from a closed Run.
+
   let previousApproval = bootstrap.approvalUri;
   try {
     while (true) {
@@ -317,7 +316,7 @@ export async function postQuoteOwnerWorkflow(input: QuoteOwnerState): Promise<vo
       const prepared = ignoredBindings.has(command.commandId)
         ? { kind: 'NOOP' as const, retryable: false }
         : await prepareQuoteConsentActivity(command, 'VERIFY', Boolean(ambiguous));
-      // Activity completion stores the immutable pre-write proof/CAS input in History.
+
       token = `${command.commandId}:${sequence++}:apply`;
       phase = 'WRITE';
       let result: Awaited<ReturnType<typeof applyQuoteConsentActivity>>;
@@ -334,8 +333,6 @@ export async function postQuoteOwnerWorkflow(input: QuoteOwnerState): Promise<vo
         await drainQuoteOwnerActivity(input.postId, input.initialSourcePostId);
       }
       if (result.uncertainCommit) {
-        // Re-establish current truth after a commit/completion gap. Never infer
-        // ownership from an equal status/URI, or repeat the old proof blindly.
         uncertainHistory = true;
         phase = 'READ';
         const fresh = await prepareQuoteConsentActivity(command, 'VERIFY', true);
