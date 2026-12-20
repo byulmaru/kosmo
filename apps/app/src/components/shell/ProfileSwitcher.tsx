@@ -1,8 +1,9 @@
 import { localProfileHandleSchema, profileHandlePolicyErrorMessage } from '@kosmo/core/validation';
+import { Image } from 'expo-image';
 import { usePathname } from 'expo-router';
 import { ChevronDownIcon, ChevronUpIcon, PlusIcon } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { graphql, useFragment, useMutation } from 'react-relay';
 import { trackAnalytics } from '@/analytics/client';
 import { writeSelectedProfile } from '@/auth/selectedProfileStorage';
@@ -626,8 +627,8 @@ export function ProfileSwitcher({
       <Surface style={styles.cover} tone="primary">
         <Image
           accessible={false}
-          fadeDuration={0}
-          resizeMode="cover"
+          cachePolicy="memory-disk"
+          contentFit="cover"
           source={active?.header?.url ? { uri: active.header.url } : coverFallbackSource}
           style={styles.coverImage}
         />

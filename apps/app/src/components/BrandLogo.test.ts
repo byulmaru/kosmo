@@ -8,8 +8,8 @@ const mockModule = (specifier: string | URL, exports: object) =>
     exports,
   } as unknown as Parameters<typeof mock.module>[1]);
 
+mockModule('expo-image', { Image: 'Image' });
 mockModule('react-native', {
-  Image: 'Image',
   StyleSheet: { create: <T>(styles: T) => styles },
 });
 
@@ -46,7 +46,7 @@ test('mark variant renders the approved mark as a square accessible image', asyn
 
   assert.equal(image.props.accessibilityLabel, 'KOSMO 로고');
   assert.equal(image.props.accessibilityRole, 'image');
-  assert.equal(image.props.resizeMode, 'contain');
+  assert.equal(image.props.contentFit, 'contain');
   assert.match(String((image.props.source as { uri?: string }).uri), /brand-mark-light\.png$/);
   assert.deepEqual((image.props.style as Array<unknown>)[0], { height: 56, width: 56 });
 });

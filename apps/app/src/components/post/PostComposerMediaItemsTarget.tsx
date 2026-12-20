@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -7,7 +8,7 @@ import {
   XIcon,
 } from 'lucide-react-native';
 import { useRef, useState } from 'react';
-import { Image, Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { Badge } from '@/components/ui/Badge';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
@@ -115,7 +116,7 @@ export function PostComposerMediaItemsTarget({
               accessibilityIgnoresInvertColors
               accessibilityLabel={`첨부 이미지 ${itemNumber} 미리보기`}
               accessibilityRole="image"
-              fadeDuration={0}
+              cachePolicy={item.kind === 'existing' ? 'memory-disk' : undefined}
               source={{ uri: item.kind === 'existing' ? item.url : item.asset.uri }}
               style={styles.preview}
             />

@@ -1,4 +1,5 @@
-import { Image, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Image } from 'expo-image';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import {
   formatImageUploadFailureMessage,
   formatImageUploadRetryLabel,
@@ -151,8 +152,7 @@ function ImageEditControl({
         {draft.previewUri ? (
           <Image
             accessibilityIgnoresInvertColors
-            fadeDuration={0}
-            resizeMode="cover"
+            contentFit="cover"
             source={{ uri: draft.previewUri }}
             style={styles.fill}
             testID={`${testID}-content`}
@@ -185,7 +185,6 @@ function ImageEditControl({
         <Image
           accessibilityElementsHidden
           accessibilityIgnoresInvertColors
-          fadeDuration={0}
           importantForAccessibility="no-hide-descendants"
           source={disabled ? cameraAffordanceDisabledSource : cameraAffordanceSource}
           style={styles.cameraAffordance}

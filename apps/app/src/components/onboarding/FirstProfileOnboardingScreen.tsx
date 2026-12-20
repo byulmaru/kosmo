@@ -1,5 +1,6 @@
 import { localProfileHandleSchema } from '@kosmo/core/validation';
-import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { ProfileEditImageFields } from '@/components/profile/ProfileEditImageFields';
 import { ProfileTagChip } from '@/components/profile/ProfileTagChip';
 import { ProfileTagEditor } from '@/components/profile/ProfileTagEditor';
@@ -114,7 +115,8 @@ export function FirstProfileOnboardingScreen(props: FirstProfileOnboardingScreen
           <Surface radius={12} style={styles.summaryHeader}>
             <Image
               accessible={false}
-              resizeMode="cover"
+              cachePolicy="memory-disk"
+              contentFit="cover"
               source={{ uri: summaryHeader.previewUri }}
               style={styles.summaryHeaderImage}
             />

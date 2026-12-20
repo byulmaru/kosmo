@@ -1,6 +1,7 @@
+import { Image } from 'expo-image';
 import { Ban, Link2, VolumeOff } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { Image, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { graphql, useFragment } from 'react-relay';
 import { trackAnalytics } from '@/analytics/client';
 import { setStringAsync } from '@/components/post/postClipboard';
@@ -241,8 +242,8 @@ export function ProfileHero({
         {data.header?.url ? (
           <Image
             accessible={false}
-            fadeDuration={0}
-            resizeMode="cover"
+            cachePolicy="memory-disk"
+            contentFit="cover"
             source={{ uri: data.header.url }}
             style={styles.coverImage}
           />

@@ -24,10 +24,7 @@ const zoomToCalls: Array<{
   x: number;
   y: number;
 }> = [];
-const MockImage = Object.assign((props: Record<string, unknown>) => createElement('Image', props), {
-  getSize: (_url: string, onSuccess: (width: number, height: number) => void) =>
-    onSuccess(1600, 900),
-});
+const MockImage = (props: Record<string, unknown>) => createElement('Image', props);
 const Link = ({
   children,
   href,
@@ -82,7 +79,6 @@ mock.module('react-native', {
   exports: {
     ActivityIndicator: 'ActivityIndicator',
     Animated: { View: 'AnimatedView' },
-    Image: MockImage,
     Platform: mockPlatform,
     Pressable: (props: Record<string, unknown>) => {
       const children = props.children;
@@ -107,6 +103,10 @@ mock.module('react-native', {
     View: 'View',
     useWindowDimensions: () => ({ height: mockWindowHeight, width: 390 }),
   },
+} as unknown as Parameters<typeof mock.module>[1]);
+
+mock.module('expo-image', {
+  exports: { Image: MockImage },
 } as unknown as Parameters<typeof mock.module>[1]);
 
 mock.module('@/components/ui/IconButton', {
@@ -366,7 +366,7 @@ describe('PostMediaViewerSurface', () => {
         nativeEvent: { layout: { width: 390, height: 600 } },
       }),
     );
-    await act(async () => image().props.onLoad());
+    await act(async () => image().props.onLoad({ source: { height: 900, width: 1600 } }));
     const animated = byTestId('post-media-viewer-android-zoom').find(
       (node) => String(node.type) === 'AnimatedView',
     );
@@ -681,7 +681,7 @@ describe('PostMediaViewerSurface', () => {
         (node) => String(node.type) === 'GestureDetector',
       ).props.gesture as FakeGesture;
     assert.equal(gesture().gestures?.[0]?.enabledValue, false);
-    await act(async () => image().props.onLoad());
+    await act(async () => image().props.onLoad({ source: { height: 900, width: 1600 } }));
     const animated = byTestId('post-media-viewer-android-zoom').find(
       (node) => String(node.type) === 'AnimatedView',
     );
@@ -712,7 +712,7 @@ describe('PostMediaViewerSurface', () => {
     assert.notEqual(image(), previousImage);
     assert.equal(byTestId('post-media-viewer-native-pager').props.scrollEnabled, true);
     assert.equal(image().parent!.props.accessibilityValue, undefined);
-    await act(async () => image().props.onLoad());
+    await act(async () => image().props.onLoad({ source: { height: 900, width: 1600 } }));
     assert.equal(image().parent!.props.accessibilityValue.now, 1);
     const preview = byTestId('post-media-viewer-preview-image');
     assert.equal(preview.parent!.props.accessibilityActions, undefined);
@@ -733,7 +733,7 @@ describe('PostMediaViewerSurface', () => {
         nativeEvent: { layout: { width: 390, height: 600 } },
       }),
     );
-    await act(async () => image().props.onLoad());
+    await act(async () => image().props.onLoad({ source: { height: 900, width: 1600 } }));
     assert.equal(image().props.accessible, true);
     assert.equal(image().parent!.props.accessibilityActions, undefined);
     assert.equal(queryByTestId('post-media-viewer-ios-zoom'), null);
@@ -964,9 +964,7 @@ describe('PostMediaViewerSurface', () => {
     await act(async () => {
       renderer = create(createElement(NativeZoom, props));
     });
-    await act(async () =>
-      image().props.onLoad({ nativeEvent: { source: { height: 600, width: 300 } } }),
-    );
+    await act(async () => image().props.onLoad({ source: { height: 600, width: 300 } }));
     const imageFrame = image().parent;
     assert.ok(imageFrame);
     await act(async () =>
@@ -1037,7 +1035,7 @@ describe('PostMediaViewerSurface', () => {
         nativeEvent: { layout: { width: 390, height: 600 } },
       }),
     );
-    await act(async () => image().props.onLoad());
+    await act(async () => image().props.onLoad({ source: { height: 900, width: 1600 } }));
 
     const pager = byTestId('post-media-viewer-native-pager');
     const zoom = byTestId('post-media-viewer-ios-zoom');
@@ -1202,7 +1200,7 @@ describe('PostMediaViewerSurface', () => {
         nativeEvent: { layout: { width: 390, height: 600 } },
       }),
     );
-    await act(async () => image().props.onLoad());
+    await act(async () => image().props.onLoad({ source: { height: 900, width: 1600 } }));
 
     const zoom = byTestId('post-media-viewer-ios-zoom');
     const zoomAccessibilityOwner = () => image().parent as ReactTestInstance;
@@ -1385,7 +1383,7 @@ describe('PostMediaViewerSurface', () => {
     assert.equal(image().props.accessibilityState.busy, true);
     await act(async () => oldFailure());
     assert.equal(getToast(), null);
-    await act(async () => image().props.onLoad());
+    await act(async () => image().props.onLoad({ source: { height: 900, width: 1600 } }));
     assert.equal(image().props.accessibilityState.busy, false);
     await act(async () => image().props.onLoadStart());
     assert.equal(image().props.accessibilityState.busy, false);
@@ -1410,7 +1408,7 @@ describe('PostMediaViewerSurface', () => {
     assert.equal(image().props.accessibilityState.busy, true);
     await act(async () => {
       oldFailure();
-      oldLoad();
+      oldLoad({ source: { height: 900, width: 1600 } });
       oldLoadStart();
     });
     assert.equal(getToast(), null, '이전 mount callback은 현재 요청을 변경하지 않는다');
@@ -1586,9 +1584,7 @@ describe('PostMediaViewerSurface', () => {
         nativeEvent: { layout: { height: 600, width: 390 } },
       }),
     );
-    await act(async () =>
-      image().props.onLoad({ nativeEvent: { source: { height: 600, width: 300 } } }),
-    );
+    await act(async () => image().props.onLoad({ source: { height: 600, width: 300 } }));
     const imageFrame = image().parent;
     assert.ok(imageFrame);
     await act(async () =>
@@ -1610,7 +1606,7 @@ describe('PostMediaViewerSurface', () => {
     assert.equal(image().props.accessible, true);
     assert.equal(image().props.accessibilityLabel, 'Trimmed alt, 학습방지 필터 적용됨');
     assert.equal(image().props.accessibilityRole, 'image');
-    assert.equal(image().props.resizeMode, 'contain');
+    assert.equal(image().props.contentFit, 'contain');
     assert.equal(renderer?.root.findAllByProps({ testID: 'media-protection-badge' }).length, 1);
 
     await render({
@@ -1639,7 +1635,7 @@ describe('PostMediaViewerSurface', () => {
     await act(async () =>
       viewport.props.onLayout({ nativeEvent: { layout: { height: 600, width: 1000 } } }),
     );
-    await act(async () => image().props.onLoad());
+    await act(async () => image().props.onLoad({ source: { height: 900, width: 1600 } }));
 
     const frame = image().parent;
     assert.ok(frame);

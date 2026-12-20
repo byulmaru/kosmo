@@ -60,8 +60,8 @@ mockModule('@/analytics/client', {
 mockModule(new URL('../../session/SessionProvider.tsx', import.meta.url), {
   useSession: () => ({ accountId: 'account-a' }),
 });
+mockModule('expo-image', { Image: 'Image' });
 mockModule('react-native', {
-  Image: 'Image',
   Platform: platform,
   StyleSheet: {
     absoluteFillObject: {},
@@ -357,7 +357,7 @@ describe('ProfileHero media presentation', () => {
       images.map((node) => node.props.source),
       [{ uri: 'https://media.example/header.webp' }, { uri: 'https://media.example/avatar.webp' }],
     );
-    assert.ok(images.every((node) => node.props.resizeMode === 'cover'));
+    assert.ok(images.every((node) => node.props.contentFit === 'cover'));
   });
 
   it('URL이 없으면 승인된 기본 아바타 asset을 렌더한다', async () => {

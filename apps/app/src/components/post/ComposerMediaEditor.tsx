@@ -4,6 +4,7 @@ import {
   MediaUsePermission,
   mediaUseTermsUrl,
 } from '@kosmo/core/media-metadata';
+import { Image } from 'expo-image';
 import { Link } from 'expo-router';
 import {
   ArrowLeftIcon,
@@ -16,7 +17,7 @@ import {
   XIcon,
 } from 'lucide-react-native';
 import { useEffect, useRef } from 'react';
-import { Image, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useFeatureFlag } from '@/components/FeatureFlagsContext';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
@@ -368,8 +369,7 @@ function MediaPreview({
             accessibilityIgnoresInvertColors
             accessibilityLabel={`선택한 첨부 이미지 ${selectedIndex + 1} 미리보기`}
             accessibilityRole="image"
-            fadeDuration={0}
-            resizeMode="contain"
+            contentFit="contain"
             source={{ uri: getComposerMediaPreviewUri(selected) }}
             style={styles.fill}
           />
@@ -428,7 +428,6 @@ function MediaGallery({
               <Surface radius={4} style={[styles.thumbnail, mobile && styles.mobileThumbnail]}>
                 <Image
                   accessibilityIgnoresInvertColors
-                  fadeDuration={0}
                   source={{ uri: getComposerMediaPreviewUri(item) }}
                   style={styles.fill}
                 />

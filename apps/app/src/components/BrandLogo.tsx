@@ -1,4 +1,5 @@
-import { Image, StyleSheet } from 'react-native';
+import { Image } from 'expo-image';
+import { StyleSheet } from 'react-native';
 import fullLogo from '../../assets/brand/brand-logo-full-light.png';
 import brandMark from '../../assets/brand/brand-mark-light.png';
 import type { ImageSourcePropType, ImageStyle, StyleProp } from 'react-native';
@@ -33,7 +34,7 @@ export function BrandLogo({
       accessibilityIgnoresInvertColors
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="image"
-      resizeMode="contain"
+      contentFit="contain"
       source={resolveBrandLogoSource(brandLogoAssets[variant])}
       style={[dimensions, styles.image, style]}
     />

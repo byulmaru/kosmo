@@ -1,7 +1,8 @@
+import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { ImagePlusIcon, RefreshCwIcon, XIcon } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { Image, Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { graphql, useMutation } from 'react-relay';
 import { releaseImagePreview, uploadImage } from '@/components/media/imageUpload';
 import {
@@ -621,7 +622,6 @@ export function PostComposerMediaItems({
                 accessibilityIgnoresInvertColors
                 accessibilityLabel={`첨부 이미지 ${index + 1} 미리보기`}
                 accessibilityRole="image"
-                fadeDuration={0}
                 source={{ uri: getComposerMediaPreviewUri(item) }}
                 style={styles.mediaPreview}
               />

@@ -9,36 +9,10 @@ import type { PostMediaItem, PostMediaOpenHandler } from './PostMediaImage';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const ImageMock = Object.assign((props: Record<string, unknown>) => createElement('Image', props), {
-  getSize: (
-    uri: string,
-    success: (width: number, height: number) => void,
-    failure?: () => void,
-  ) => {
-    const attempts = getSizeAttempts.get(uri) ?? 0;
-    getSizeAttempts.set(uri, attempts + 1);
-    if (uri.includes('/delayed-')) {
-      const callbacks = pendingGetSizes.get(uri) ?? [];
-      callbacks.push(success);
-      pendingGetSizes.set(uri, callbacks);
-      return;
-    }
-    if (uri.endsWith('/transient-size-error.webp') && attempts === 0) {
-      failure?.();
-      return;
-    }
-    success(
-      uri.endsWith('/portrait.webp') ? 900 : 1600,
-      uri.endsWith('/portrait.webp') ? 1600 : 900,
-    );
-  },
-});
-const getSizeAttempts = new Map<string, number>();
-const pendingGetSizes = new Map<string, Array<(width: number, height: number) => void>>();
+const ImageMock = (props: Record<string, unknown>) => createElement('Image', props);
 
 mock.module('react-native', {
   exports: {
-    Image: ImageMock,
     StyleSheet: {
       absoluteFill: { bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 },
       create: <T>(styles: T) => styles,
@@ -46,6 +20,9 @@ mock.module('react-native', {
     Text: 'Text',
     View: 'View',
   },
+} as unknown as Parameters<typeof mock.module>[1]);
+mock.module('expo-image', {
+  exports: { Image: ImageMock },
 } as unknown as Parameters<typeof mock.module>[1]);
 mock.module('@/theme/ThemeProvider', {
   exports: {
@@ -82,8 +59,6 @@ before(async () => {
 });
 
 afterEach(async () => {
-  getSizeAttempts.clear();
-  pendingGetSizes.clear();
   if (renderer) {
     await act(async () => renderer?.unmount());
     renderer = null;
@@ -98,7 +73,7 @@ describe('PostMediaImage', () => {
     assert.equal(rendered('Skeleton')[0]?.props.width, '100%');
     assert.equal(image('landscape').props.accessibilityState.busy, true);
 
-    await act(async () => image('landscape').props.onLoad());
+    await act(async () => image('landscape').props.onLoad(loaded()));
     assert.equal(rendered('Skeleton').length, 0);
     assert.equal(image('landscape').props.accessibilityState.busy, false);
 
@@ -112,7 +87,7 @@ describe('PostMediaImage', () => {
     await render(0, original);
     const previousLoad = image(original.id).props.onLoad;
 
-    await act(async () => previousLoad());
+    await act(async () => previousLoad(loaded()));
     assert.equal(rendered('Skeleton').length, 0);
 
     const updated = { ...original, url: 'https://media.example/delayed-same-id-updated.webp' };
@@ -122,11 +97,11 @@ describe('PostMediaImage', () => {
     assert.equal(image(original.id).props.accessibilityState.busy, true);
     assert.equal(frameAspectRatio(original.id), 1);
 
-    await act(async () => previousLoad());
+    await act(async () => previousLoad(loaded()));
     assert.equal(rendered('Skeleton').length, 1);
     assert.equal(image(original.id).props.accessibilityState.busy, true);
 
-    await act(async () => image(original.id).props.onLoad());
+    await act(async () => image(original.id).props.onLoad(loaded()));
     assert.equal(rendered('Skeleton').length, 0);
     assert.equal(image(original.id).props.accessibilityState.busy, false);
 
@@ -136,61 +111,45 @@ describe('PostMediaImage', () => {
     assert.equal(rendered('Skeleton').length, 1);
     assert.equal(image('new-media').props.accessibilityState.busy, true);
 
-    await act(async () => previousMediaLoad());
+    await act(async () => previousMediaLoad(loaded()));
     assert.equal(rendered('Skeleton').length, 1);
     assert.equal(image('new-media').props.accessibilityState.busy, true);
   });
 
-  it('이전 URL의 크기 조회는 무시하고 같은 URL의 pending 조회는 재시도 뒤 반영한다', async () => {
-    const original = {
-      ...media('same-id', '가로 이미지'),
-      url: 'https://media.example/delayed-old.webp',
-    };
+  it('이전 URL의 load 이벤트는 새 URL의 비율을 바꾸지 못한다', async () => {
+    const original = media('same-id', '가로 이미지');
     await render(0, original);
-    const oldUrlSize = pendingGetSizes.get(original.url)?.[0];
-    assert.ok(oldUrlSize);
+    const previousLoad = image(original.id).props.onLoad;
 
-    const updated = { ...original, url: 'https://media.example/delayed-current.webp' };
-    await render(0, updated);
-    const currentUrlSize = pendingGetSizes.get(updated.url)?.[0];
-    assert.ok(currentUrlSize);
+    await render(0, { ...original, url: 'https://media.example/same-id-updated.webp' });
+    await act(async () => previousLoad(loaded(2400, 900)));
+    assert.equal(frameAspectRatio(original.id), 1);
 
-    await act(async () => oldUrlSize(2400, 900));
-    assert.equal(frameAspectRatio('same-id'), 1);
-
-    await act(async () => image('same-id').props.onError());
-    await act(async () => pressable('가로 이미지 다시 시도').props.onPress());
-    assert.equal(rendered('Skeleton').length, 1);
-    assert.equal(frameAspectRatio('same-id'), 1);
-    assert.equal(getSizeAttempts.get(updated.url), 1);
-
-    await act(async () => currentUrlSize(1600, 900));
-    assert.equal(frameAspectRatio('same-id'), 1600 / 900);
+    await act(async () => image(original.id).props.onLoad(loaded(1600, 900)));
+    assert.equal(frameAspectRatio(original.id), 1600 / 900);
   });
 
-  it('nullable Alt Text fallback과 원본 비율을 적용하되 세로 이미지는 정사각형으로 제한한다', async () => {
+  it('nullable Alt Text fallback과 load 크기의 비율을 적용하되 세로 이미지는 정사각형으로 제한한다', async () => {
     await render(1, media('landscape', null));
+    assert.equal(frameAspectRatio('landscape'), 1);
+    await act(async () => image('landscape').props.onLoad(loaded(1600, 900)));
 
     assert.equal(image('landscape').props.accessibilityLabel, '2번째 첨부 이미지');
     assert.equal(frameAspectRatio('landscape'), 1600 / 900);
 
     await render(0, media('portrait', '세로 이미지'));
+    await act(async () => image('portrait').props.onLoad(loaded(900, 1600)));
     assert.equal(frameAspectRatio('portrait'), 1);
   });
 
-  it('Image lookup 실패 뒤 native onLoad 크기를 사용한다', async () => {
-    const item = media('transient-size-error', '가로 이미지');
+  it('크기가 없는 load 이벤트는 비율을 바꾸지 않고 로딩을 끝낸다', async () => {
+    const item = media('landscape', '가로 이미지');
     await render(0, item);
+
+    await act(async () => image(item.id).props.onLoad(loaded(0, 0)));
+
     assert.equal(frameAspectRatio(item.id), 1);
-
-    await act(async () =>
-      image(item.id).props.onLoad({
-        nativeEvent: { source: { width: 1800, height: 900 } },
-      }),
-    );
-
-    assert.equal(frameAspectRatio(item.id), 2);
-    assert.equal(getSizeAttempts.get(item.url!), 1);
+    assert.equal(rendered('Skeleton').length, 0);
   });
 
   it('interactive 정상 image tile은 viewer 목적을 알리고 선택 index만 연다', async () => {
@@ -242,20 +201,10 @@ describe('PostMediaImage', () => {
     }
   });
 
-  it('초기 크기 조회가 실패해도 성공한 Image load 뒤 원본 비율을 다시 조회한다', async () => {
-    await render(0, media('transient-size-error', '가로 이미지'));
-    assert.equal(frameAspectRatio('transient-size-error'), 1);
-
-    await act(async () => image('transient-size-error').props.onLoad());
-
-    assert.equal(frameAspectRatio('transient-size-error'), 1600 / 900);
-    assert.equal(getSizeAttempts.get(media('transient-size-error', null).url!), 2);
-  });
-
   it('단일 이미지 오류에서 action만 표시하고 같은 URL로 Image를 다시 mount한다', async () => {
     await render(0, media('landscape', '가로 이미지'));
     const source = image('landscape').props.source;
-    const sizeAttempts = getSizeAttempts.get(source.uri as string);
+    await act(async () => image('landscape').props.onLoad(loaded(1600, 900)));
 
     await act(async () => image('landscape').props.onError());
     assert.equal(rendered('Image').length, 0);
@@ -265,9 +214,8 @@ describe('PostMediaImage', () => {
     assert.equal(rendered('Skeleton').length, 1);
     assert.equal(image('landscape').props.accessibilityState.busy, true);
     assert.equal(frameAspectRatio('landscape'), 1600 / 900);
-    assert.equal(getSizeAttempts.get(source.uri as string), sizeAttempts);
 
-    await act(async () => image('landscape').props.onLoad());
+    await act(async () => image('landscape').props.onLoad(loaded()));
     assert.equal(rendered('Skeleton').length, 0);
     assert.equal(image('landscape').props.accessibilityState.busy, false);
 
@@ -314,6 +262,10 @@ describe('PostMediaImage', () => {
     assert.equal(retryStyle.width, '100%');
   });
 });
+
+function loaded(width = 1600, height = 900) {
+  return { cacheType: 'none', source: { height, mediaType: null, url: '', width } };
+}
 
 function media(id: string, altText: string | null): PostMediaItem {
   return { altText, id, url: `https://media.example/${id}.webp` };

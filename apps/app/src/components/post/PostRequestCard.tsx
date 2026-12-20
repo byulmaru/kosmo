@@ -1,6 +1,7 @@
+import { Image } from 'expo-image';
 import { Link, useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Image, Platform, StyleSheet, View } from 'react-native';
+import { AppState, Platform, StyleSheet, View } from 'react-native';
 import { graphql, useMutation, useRefetchableFragment } from 'react-relay';
 import { thumbHashToDataURL } from 'thumbhash';
 import { Avatar } from '@/components/ui/Avatar';
@@ -275,7 +276,9 @@ export function PostRequestCard({
               <Surface radius={8} style={styles.thumbnailFrame} tone="surface">
                 <Image
                   accessibilityLabel={`${thumbnail.altText || '첨부 이미지'}${thumbnail.aiProhibitFilterApplied ? ', 학습방지 필터 적용됨' : ''}`}
-                  resizeMode="cover"
+                  cachePolicy="memory-disk"
+                  contentFit="cover"
+                  recyclingKey={thumbnail.uri}
                   source={{ uri: thumbnail.uri }}
                   style={styles.thumbnail}
                 />

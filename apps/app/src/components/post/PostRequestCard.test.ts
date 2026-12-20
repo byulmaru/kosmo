@@ -73,12 +73,12 @@ mockModule('react-native', {
     },
     currentState: 'active',
   },
-  Image: 'Image',
   Platform: { OS: 'ios' },
   StyleSheet: { create: <T>(styles: T) => styles },
   Text: 'Text',
   View: 'View',
 });
+mockModule('expo-image', { Image: 'Image' });
 mockModule('react-relay', {
   graphql: () => ({}),
   useMutation: () => [cancelCommit, false],

@@ -1,4 +1,5 @@
-import { Image, StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
+import { StyleSheet, View } from 'react-native';
 import { useTheme } from '@/theme/ThemeProvider';
 import { borderWidths, radius } from '@/theme/tokens';
 import defaultAvatar from '../../../assets/avatar/default-avatar.png';
@@ -46,8 +47,9 @@ export function Avatar({
     >
       <Image
         accessible={false}
-        fadeDuration={0}
-        resizeMode="cover"
+        cachePolicy="memory-disk"
+        contentFit="cover"
+        recyclingKey={imageUri ?? undefined}
         source={resolveAvatarSource(imageUri)}
         style={styles.image}
       />

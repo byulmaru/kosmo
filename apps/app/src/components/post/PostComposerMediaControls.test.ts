@@ -61,9 +61,9 @@ const asset = (): ImagePickerAsset =>
 mockModule('expo-image-picker', {
   launchImageLibraryAsync: async () => pickerResult,
 });
+mockModule('expo-image', { Image: 'Image' });
 mockModule('react-native', {
   ActivityIndicator: 'ActivityIndicator',
-  Image: 'Image',
   Platform: platform,
   Pressable: 'Pressable',
   StyleSheet: { absoluteFill: {}, create: <T>(styles: T) => styles },

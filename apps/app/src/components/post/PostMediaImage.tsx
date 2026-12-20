@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
+import { useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { PressableSurface } from '@/components/ui/PressableSurface';
 import { Skeleton } from '@/components/ui/StateView';
@@ -7,8 +8,9 @@ import { Surface } from '@/components/ui/Surface';
 import { Text } from '@/components/ui/Text';
 import { radii, spacing } from '@/theme/tokens';
 import { MediaProtectionBadge } from './MediaProtectionBadge';
+import type { ImageLoadEventData } from 'expo-image';
 import type { RefObject } from 'react';
-import type { GestureResponderEvent, ImageLoadEvent, View as NativeView } from 'react-native';
+import type { GestureResponderEvent, View as NativeView } from 'react-native';
 
 export type PostMediaItem = {
   readonly aiProhibitFilterApplied?: boolean | null;
@@ -61,33 +63,12 @@ function PostMediaImageSource({
       ? `${accessibilityLabel}, 학습방지 필터 적용됨`
       : accessibilityLabel;
   const canRetry = Boolean(item.url) && interactive;
-  const updateAspectRatio = useCallback((width: number, height: number) => {
-    if (height > 0 && width > 0) {
-      setAspectRatio(Math.max(width / height, 1));
-    }
-  }, []);
-  const handleLoad = (event?: ImageLoadEvent) => {
+  const handleLoad = ({ source }: ImageLoadEventData) => {
     setStatus('ready');
-    if (fill || !item.url || aspectRatio !== null) {
-      return;
+    if (!fill && source.width > 0 && source.height > 0) {
+      setAspectRatio(Math.max(source.width / source.height, 1));
     }
-
-    const source = event?.nativeEvent?.source;
-    if (source) {
-      updateAspectRatio(source.width, source.height);
-      return;
-    }
-
-    Image.getSize(item.url, updateAspectRatio, () => undefined);
   };
-
-  useEffect(() => {
-    if (fill || !item.url) {
-      return;
-    }
-
-    Image.getSize(item.url, updateAspectRatio, () => undefined);
-  }, [fill, item.url, updateAspectRatio]);
 
   if (!item.url || status === 'error') {
     return (
@@ -131,10 +112,11 @@ function PostMediaImageSource({
         accessible={!onOpen || !interactive}
         accessibilityLabel={imageAccessibilityLabel}
         accessibilityState={{ busy: status === 'loading' }}
-        fadeDuration={0}
+        cachePolicy="memory-disk"
+        contentFit="cover"
         onError={() => setStatus('error')}
         onLoad={handleLoad}
-        resizeMode="cover"
+        recyclingKey={item.url}
         source={{ uri: item.url }}
         style={styles.image}
         testID={`post-media-image-${item.id}`}

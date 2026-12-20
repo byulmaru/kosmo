@@ -19,10 +19,7 @@ let closeFocused = 0;
 const openedUrls: string[] = [];
 const viewerKeyTarget = { tagName: 'DIV' };
 const childOverlayKeyTarget = { tagName: 'DIV' };
-const MockImage = Object.assign((props: Record<string, unknown>) => createElement('Image', props), {
-  getSize: (_url: string, onSuccess: (width: number, height: number) => void) =>
-    onSuccess(1600, 900),
-});
+const MockImage = (props: Record<string, unknown>) => createElement('Image', props);
 const MockScrollView = forwardRef<
   { scrollTo: (options: { animated?: boolean; x?: number; y?: number }) => void },
   Record<string, unknown>
@@ -72,11 +69,14 @@ Object.assign(globalThis, {
   },
 });
 
+mock.module('expo-image', {
+  exports: { Image: MockImage },
+} as unknown as Parameters<typeof mock.module>[1]);
+
 mock.module('react-native', {
   exports: {
     ActivityIndicator: 'ActivityIndicator',
     Animated: { View: 'AnimatedView' },
-    Image: MockImage,
     Linking: { openURL: (url: string) => openedUrls.push(url) },
     Modal: 'Modal',
     Platform: platform,
@@ -958,7 +958,7 @@ describe('PostMediaViewer', () => {
   it('같은 Media ID의 URL이 바뀌면 이전 Image와 load state를 폐기한다', async () => {
     const original = media(0, '첫 번째 이미지');
     await render({ post: viewerPost({ media: [original] }) });
-    await act(async () => currentImage().props.onLoad());
+    await act(async () => currentImage().props.onLoad({ source: { height: 900, width: 1600 } }));
     const previousImage = currentImage();
     assert.deepEqual(previousImage.props.accessibilityState, { busy: false });
 
