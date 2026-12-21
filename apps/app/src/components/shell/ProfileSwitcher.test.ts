@@ -425,12 +425,11 @@ describe('ProfileSwitcher Relay normalization', () => {
       shell.request,
     );
     const createdProfile = {
+      ...queryData.me.profiles[1],
       id: 'profile-c',
       handle: 'profile-c',
       relativeHandle: '@profile-c',
-      displayName: null,
-      unreadNotificationCount: 0,
-      avatar: null,
+      displayName: 'Profile C',
     };
 
     environment.commitPayload(
@@ -451,6 +450,10 @@ describe('ProfileSwitcher Relay normalization', () => {
       assert.notEqual(profile.unreadNotificationCount, undefined);
       assert.notEqual(profile.avatar, undefined);
     }
+    assert.deepEqual(
+      afterData?.me?.profiles.map((profile) => profile.id),
+      ['profile-a', 'profile-b', 'profile-c'],
+    );
   });
 });
 
