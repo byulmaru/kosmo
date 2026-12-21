@@ -89,15 +89,6 @@ const SelectProfileMutation = graphql`
 const CreateProfileMutation = graphql`
   mutation ProfileSwitcherCreateProfileMutation($handle: String!) {
     createProfile(input: { handle: $handle }) {
-      account {
-        id
-        profiles {
-          id
-          handle
-          relativeHandle
-          displayName
-        }
-      }
       profile {
         id
         handle

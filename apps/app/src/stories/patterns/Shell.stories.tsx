@@ -1583,7 +1583,6 @@ export const ProfileSwitcherCreateTracksAnalytics: Story = {
         ProfileSwitcherCreateProfileMutation: {
           data: {
             createProfile: {
-              account: { ...unselectedProfileQuery.me, profiles: [selectedProfile, secondProfile] },
               profile: secondProfile,
             },
           },
