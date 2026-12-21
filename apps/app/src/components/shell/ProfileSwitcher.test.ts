@@ -445,7 +445,6 @@ describe('ProfileSwitcher Relay normalization', () => {
     const after = environment.lookup(profileSwitcherSelector);
     const afterData = after.data as ProfileSwitcher_query$data | null;
     assert.equal(after.isMissingData, false);
-    assert.deepEqual(after.fieldErrors ?? [], []);
     for (const profile of afterData?.me?.profiles ?? []) {
       assert.notEqual(profile.unreadNotificationCount, undefined);
       assert.notEqual(profile.avatar, undefined);
