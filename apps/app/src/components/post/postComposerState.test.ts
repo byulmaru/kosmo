@@ -538,9 +538,9 @@ describe('appendPostComposerHashtag', () => {
     const draft = appendPostComposerHashtag(emptyDraft, '코스모');
 
     assert.equal(draft.body, '#코스모 ');
-    assert.deepEqual(draft.selection, { start: 6, end: 6 });
-    assert.deepEqual(draft.previousSelection, { start: 6, end: 6 });
-    assert.deepEqual(draft.selectionToApply, { start: 6, end: 6 });
+    assert.deepEqual(draft.selection, { start: 5, end: 5 });
+    assert.deepEqual(draft.previousSelection, { start: 5, end: 5 });
+    assert.deepEqual(draft.selectionToApply, { start: 5, end: 5 });
   });
 
   it('separates a non-empty body from the hashtag with one newline', async () => {
