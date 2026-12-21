@@ -1,18 +1,15 @@
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowLeftIcon, PencilIcon } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
+import { ArrowLeftIcon } from 'lucide-react-native';
+import { StyleSheet } from 'react-native';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import { PageHeader } from '@/components/PageHeader';
+import { HashtagComposeButton } from '@/components/post/HashtagComposeButton';
 import { PostList } from '@/components/post/PostList';
 import { RouteBoundary, useRouteBoundary } from '@/components/RouteBoundary';
 import { MobileWebRouteMenu } from '@/components/shell/MobileWebRouteMenu';
-import { useShellChrome } from '@/components/shell/ShellChromeContext';
-import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { StateView } from '@/components/ui/StateView';
-import { Text } from '@/components/ui/Text';
-import { useTranslation } from '@/i18n';
 import { withActorRoute } from '@/relay/ActorRouteBoundary';
 import { spacing } from '@/theme/tokens';
 import type { ReactNode } from 'react';
@@ -110,8 +107,6 @@ function HashtagPostsContent({
   hashtagId: string;
 }) {
   const { fetchKey } = useRouteBoundary();
-  const { t } = useTranslation('common');
-  const shellChrome = useShellChrome();
   const data = useLazyLoadQuery<HashtagPostsPageQuery>(
     HashtagPostsPageQuery,
     { id: hashtagId },
@@ -123,7 +118,6 @@ function HashtagPostsContent({
     return <HashtagPostsState active={active} backButton={backButton} state="notFound" />;
   }
 
-  const openComposer = shellChrome?.openComposer;
   const identityKey = `hashtag:${hashtag.id}:${selectedProfile?.id ?? 'guest'}`;
   return (
     <>
@@ -131,21 +125,7 @@ function HashtagPostsContent({
         leading={backButton}
         title={`#${hashtag.name}`}
         titleLines={1}
-        trailing={
-          selectedProfile && openComposer ? (
-            <Button
-              accessibilityLabel={t('hashtag.compose.a11yLabel', { tag: `#${hashtag.name}` })}
-              onPress={() => openComposer({ hashtag: hashtag.name })}
-              size="compact"
-              tone="secondary"
-            >
-              <View style={styles.composeContent}>
-                <Icon icon={PencilIcon} size={16} />
-                <Text variant="labelM">{t('hashtag.compose.label')}</Text>
-              </View>
-            </Button>
-          ) : undefined
-        }
+        trailing={selectedProfile ? <HashtagComposeButton hashtagName={hashtag.name} /> : undefined}
       />
       <PostList
         active={active}
@@ -189,11 +169,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginLeft: -spacing.sm,
     width: 44,
-  },
-  composeContent: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: spacing.xs,
   },
 });
 

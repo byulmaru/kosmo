@@ -11,6 +11,7 @@ import baseMeta, {
   UniversalComposerMediaEditorResponsiveAt968 as universalComposerMediaEditorResponsiveAt968,
   UniversalFullComposerLifecycle as universalFullComposerLifecycle,
   UniversalFullComposerMediaEditorLifecycle as universalFullComposerMediaEditorLifecycle,
+  UniversalFullHashtagComposeLifecycle as universalFullHashtagComposeLifecycle,
   UniversalMobile as universalMobile,
   UniversalMobileComposerLifecycle as universalMobileComposerLifecycle,
   UniversalMobileGuardedProfilePicker as universalMobileGuardedProfilePicker,
@@ -106,6 +107,7 @@ export const UniversalCompactOverlayGeometry: Story = {
     await waitFor(() => expect(surface.getBoundingClientRect().height).toBeLessThan(maxHeight));
   },
 };
+export const UniversalFullHashtagComposeLifecycle = universalFullHashtagComposeLifecycle;
 export const UniversalFullComposerLifecycle: Story = {
   ...universalFullComposerLifecycle,
   play: async (context) => {
