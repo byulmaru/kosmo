@@ -23,11 +23,11 @@ worker:
     captureKey: phc_wtHL2JZViyDBizGfTYXqjHwejEwJiEwHoEzPZ3DtUmDS
   resources:
     requests:
-      cpu: 100m
-      memory: 512Mi
+      cpu: 200m
+      memory: 1Gi
     limits:
       cpu: 500m
-      memory: 1Gi
+      memory: 1536Mi
 autoscaling:
   minReplicas: 2
   maxReplicas: 10
