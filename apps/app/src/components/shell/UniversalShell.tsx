@@ -146,6 +146,9 @@ function UniversalShellContent({ children }: { children?: ReactNode }) {
   const { height, width } = useWindowDimensions();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
+  const [composerPrefill, setComposerPrefill] = useState<{ hashtag?: string; id: number }>({
+    id: 0,
+  });
   const composerTriggerFocusRef = useRef<HTMLElement | null>(null);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
@@ -311,21 +314,25 @@ function UniversalShellContent({ children }: { children?: ReactNode }) {
     }
   }, []);
 
-  const openComposer = useCallback(() => {
-    if (!data) {
-      return;
-    }
-    if (!profile) {
-      router.push('/home');
-      return;
-    }
-    if (web && typeof document !== 'undefined') {
-      composerTriggerFocusRef.current = document.activeElement as HTMLElement | null;
-    }
-    setComposerOpen(true);
-    setDrawerOpen(false);
-    setSwitcherOpen(false);
-  }, [data, profile, router, web]);
+  const openComposer = useCallback(
+    (options?: { hashtag?: string }) => {
+      if (!data) {
+        return;
+      }
+      if (!profile) {
+        router.push('/home');
+        return;
+      }
+      if (web && typeof document !== 'undefined') {
+        composerTriggerFocusRef.current = document.activeElement as HTMLElement | null;
+      }
+      setComposerPrefill((previous) => ({ hashtag: options?.hashtag, id: previous.id + 1 }));
+      setComposerOpen(true);
+      setDrawerOpen(false);
+      setSwitcherOpen(false);
+    },
+    [data, profile, router, web],
+  );
 
   const closeComposer = useCallback(
     (reason: 'created' | 'dismiss' = 'dismiss') => {
@@ -502,6 +509,11 @@ function UniversalShellContent({ children }: { children?: ReactNode }) {
               fallbackFocusRef={screenFallbackRef as unknown as RefObject<HTMLElement | null>}
               onRequestClose={closeComposer}
               open={composerVisible}
+              prefill={
+                composerPrefill.hashtag
+                  ? { hashtag: composerPrefill.hashtag, id: composerPrefill.id }
+                  : undefined
+              }
               profile={profile}
               query={data}
               triggerFocusRef={composerTriggerFocusRef}

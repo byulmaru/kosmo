@@ -524,3 +524,70 @@ describe('post edit composer state', () => {
     assert.equal('newMedia' in input, false);
   });
 });
+
+describe('appendPostComposerHashtag', () => {
+  const emptyDraft = {
+    body: '',
+    mentionRanges: [],
+    previousSelection: { start: 0, end: 0 },
+    selection: { start: 0, end: 0 },
+  };
+
+  it('fills an empty body with the hashtag and a trailing space, selecting the end', async () => {
+    const { appendPostComposerHashtag } = await import('./postComposerState');
+    const draft = appendPostComposerHashtag(emptyDraft, '코스모');
+
+    assert.equal(draft.body, '#코스모 ');
+    assert.deepEqual(draft.selection, { start: 6, end: 6 });
+    assert.deepEqual(draft.previousSelection, { start: 6, end: 6 });
+    assert.deepEqual(draft.selectionToApply, { start: 6, end: 6 });
+  });
+
+  it('separates a non-empty body from the hashtag with one newline', async () => {
+    const { appendPostComposerHashtag } = await import('./postComposerState');
+    const draft = appendPostComposerHashtag({ ...emptyDraft, body: '본문' }, '코스모');
+
+    assert.equal(draft.body, '본문\n#코스모 ');
+    assert.deepEqual(draft.selection, { start: draft.body.length, end: draft.body.length });
+  });
+
+  it('does not add a second newline when the body already ends with one', async () => {
+    const { appendPostComposerHashtag } = await import('./postComposerState');
+    const draft = appendPostComposerHashtag({ ...emptyDraft, body: '본문\n' }, '코스모');
+
+    assert.equal(draft.body, '본문\n#코스모 ');
+  });
+
+  it('returns the same draft when the hashtag already appears as a standalone tag', async () => {
+    const { appendPostComposerHashtag } = await import('./postComposerState');
+    const draft = { ...emptyDraft, body: '안녕 #코스모 반가워' };
+
+    assert.equal(appendPostComposerHashtag(draft, '코스모'), draft);
+
+    const leading = { ...emptyDraft, body: '#코스모 반가워' };
+    assert.equal(appendPostComposerHashtag(leading, '코스모'), leading);
+  });
+
+  it('does not treat a longer tag sharing the prefix as the same hashtag', async () => {
+    const { appendPostComposerHashtag } = await import('./postComposerState');
+    const draft = appendPostComposerHashtag({ ...emptyDraft, body: '#코스모스' }, '코스모');
+
+    assert.equal(draft.body, '#코스모스\n#코스모 ');
+  });
+
+  it('matches duplicates case-insensitively and after NFKC normalization', async () => {
+    const { appendPostComposerHashtag } = await import('./postComposerState');
+    const draft = { ...emptyDraft, body: '#abc' };
+
+    assert.equal(appendPostComposerHashtag(draft, 'ABC'), draft);
+    const fullWidth = { ...emptyDraft, body: '#ＡＢＣ' };
+    assert.equal(appendPostComposerHashtag(fullWidth, 'abc'), fullWidth);
+  });
+
+  it('ignores a matching string that is not a standalone hashtag', async () => {
+    const { appendPostComposerHashtag } = await import('./postComposerState');
+    const draft = appendPostComposerHashtag({ ...emptyDraft, body: 'a#코스모' }, '코스모');
+
+    assert.equal(draft.body, 'a#코스모\n#코스모 ');
+  });
+});

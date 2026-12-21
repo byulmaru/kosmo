@@ -11,7 +11,7 @@ export type HomeReselectionHandler = () => void;
 type ShellChromeActions = {
   navigationDrawerOpen: boolean;
   navigationDrawerTriggerRef?: RefObject<NativeView | null>;
-  openComposer?: () => void;
+  openComposer?: (options?: { hashtag?: string }) => void;
   openNavigationDrawer: () => void;
   openProfileSwitcher: () => void;
 

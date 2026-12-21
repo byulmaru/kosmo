@@ -71,6 +71,35 @@ export function updatePostComposerDraftBody(
   };
 }
 
+export function appendPostComposerHashtag(
+  draft: PostComposerDraft,
+  hashtagName: string,
+): PostComposerDraft {
+  const hashtagKey = normalizePostComposerHashtagKey(`#${hashtagName}`);
+  const hasHashtag = [...draft.body.matchAll(/#[\p{L}\p{M}\p{N}_]+/gu)].some(
+    (match) =>
+      (match.index === 0 || !/[\p{L}\p{M}\p{N}_#/&]/u.test(draft.body.charAt(match.index - 1))) &&
+      normalizePostComposerHashtagKey(match[0]) === hashtagKey,
+  );
+  if (hasHashtag) {
+    return draft;
+  }
+
+  const separator = draft.body.length === 0 || draft.body.endsWith('\n') ? '' : '\n';
+  const body = `${draft.body}${separator}#${hashtagName} `;
+  const end = body.length;
+  return {
+    ...updatePostComposerDraftBody(draft, body),
+    previousSelection: { start: end, end },
+    selection: { start: end, end },
+    selectionToApply: { start: end, end },
+  };
+}
+
+function normalizePostComposerHashtagKey(value: string): string {
+  return value.normalize('NFKC').toLowerCase();
+}
+
 export function findPostComposerMentionQuery(
   body: string,
   selectionStart: number,

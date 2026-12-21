@@ -29,6 +29,7 @@ type PostComposerHostProps = {
   fallbackFocusRef?: RefObject<HTMLElement | null>;
   onRequestClose: (reason: PostComposerHostCloseReason) => void;
   open: boolean;
+  prefill?: { hashtag: string; id: number };
   profile: PostComposer_profile$key;
   profiles?: readonly PostComposerProfileRef[];
   triggerFocusRef?: RefObject<HTMLElement | null>;
@@ -42,6 +43,7 @@ export function PostComposerHost({
   onExpand,
   onRequestClose,
   open,
+  prefill,
   profile,
   profiles,
   triggerFocusRef,
@@ -140,6 +142,7 @@ export function PostComposerHost({
         onPostCreated={web ? undefined : handleNativePostCreated}
         onPostRequestAccepted={() => requestClose('created')}
         onSubmittingChange={setSubmitting}
+        prefill={prefill}
         profile={profile}
         profiles={profiles}
         registerNativeBackHandler={registerNativeBackHandler}

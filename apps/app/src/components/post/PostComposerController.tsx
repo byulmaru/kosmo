@@ -23,6 +23,7 @@ import {
 } from './PostComposerMediaControls';
 import { PostComposerProfileSwitcher } from './PostComposerProfileSwitcher';
 import {
+  appendPostComposerHashtag,
   createPostComposerContextKey,
   createPostComposerMutationInput,
   createPostEditMutationInput,
@@ -185,6 +186,7 @@ type PostComposerBaseProps = {
   onPostRequestAccepted?: () => void;
   onSubmitEdit?: (input: PostEditMutationInput) => Promise<void>;
   onSubmittingChange?: (submitting: boolean) => void;
+  prefill?: { hashtag: string; id: number };
   profile: PostComposer_profile$key;
   profiles?: readonly PostComposerProfileRef[];
   renderSurface?: (props: { form: ReactNode; mediaEditorOpen: boolean }) => ReactNode;
@@ -340,6 +342,7 @@ function PostComposerContents({
   onPostRequestAccepted,
   onSubmitEdit,
   accountId,
+  prefill,
   onRequestClose,
   onSubmittingChange,
   onExpand,
@@ -375,14 +378,20 @@ function PostComposerContents({
   const [draft, setDraft] = useState<PostComposerDraft>(() => {
     const initialBody = initialBodyText ?? '';
     const end = initialBody.length;
-    return {
+    const initialDraft: PostComposerDraft = {
       body: initialBody,
       mentionRanges: [],
       previousSelection: { start: end, end },
       selection: { start: end, end },
       selectionToApply: { start: end, end },
     };
+    return prefill ? appendPostComposerHashtag(initialDraft, prefill.hashtag) : initialDraft;
   });
+  const [appliedPrefillId, setAppliedPrefillId] = useState(prefill?.id);
+  if (prefill && prefill.id !== appliedPrefillId) {
+    setAppliedPrefillId(prefill.id);
+    setDraft((previous) => appendPostComposerHashtag(previous, prefill.hashtag));
+  }
   const { body, mentionRanges, selection } = draft;
   const activeMentionQuery = findPostComposerMentionQuery(body, selection.start, selection.end);
   const mentionQuery = activeMentionQuery?.query ?? '';

@@ -15,6 +15,7 @@ type RightRailProps = {
   fallbackFocusRef?: RefObject<HTMLElement | null>;
   onRequestClose: (reason: PostComposerHostCloseReason) => void;
   open?: boolean;
+  prefill?: { hashtag: string; id: number };
   profile: RightRail_profile$key;
   query: RightRail_query$key;
   triggerFocusRef?: RefObject<HTMLElement | null>;
@@ -44,6 +45,7 @@ export function RightRail({
   onExpand,
   onRequestClose,
   open = true,
+  prefill,
   profile: profileKey,
   query: queryKey,
   triggerFocusRef,
@@ -55,6 +57,7 @@ export function RightRail({
       fallbackFocusRef={fallbackFocusRef}
       onRequestClose={onRequestClose}
       open={open}
+      prefill={prefill}
       profile={profile}
       profiles={query.me?.profiles ?? []}
       triggerFocusRef={triggerFocusRef}
