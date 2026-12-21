@@ -30,7 +30,8 @@ permissions:
   id-token: write
 
 env:
-  OPENBAO_ADDR: https://openbao.tail1fdd55.ts.net
+  OPENBAO_ADDR: https://openbao-1.tail1fdd55.ts.net
+  OPENBAO_AUDIENCE: https://openbao.tail1fdd55.ts.net
 
 jobs:
   android:
@@ -222,7 +223,7 @@ jobs:
           path: github-actions
           method: jwt
           role: kosmo-native-store-distribution
-          jwtGithubAudience: ${{ env.OPENBAO_ADDR }}
+          jwtGithubAudience: ${{ env.OPENBAO_AUDIENCE }}
           exportEnv: false
           secrets: |
             secret/data/kosmo/prod/android-play ANDROID_RELEASE_KEYSTORE_BASE64 | ANDROID_RELEASE_KEYSTORE_BASE64 ;
@@ -526,7 +527,7 @@ jobs:
           path: github-actions
           method: jwt
           role: kosmo-native-store-distribution
-          jwtGithubAudience: ${{ env.OPENBAO_ADDR }}
+          jwtGithubAudience: ${{ env.OPENBAO_AUDIENCE }}
           exportEnv: false
           secrets: |
             secret/data/kosmo/prod/ios-signing IOS_DISTRIBUTION_CERTIFICATE_BASE64 | IOS_DISTRIBUTION_CERTIFICATE_BASE64 ;
