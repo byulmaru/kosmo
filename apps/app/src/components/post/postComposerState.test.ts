@@ -568,6 +568,27 @@ describe('appendPostComposerHashtag', () => {
     assert.equal(appendPostComposerHashtag(leading, '코스모'), leading);
   });
 
+  it('matches the server parser for slash-prefixed tags, URL fragments and mentions', async () => {
+    const { appendPostComposerHashtag } = await import('./postComposerState');
+    const slashed = { ...emptyDraft, body: '오늘/#코스모' };
+    assert.equal(appendPostComposerHashtag(slashed, '코스모'), slashed);
+
+    const url = appendPostComposerHashtag(
+      { ...emptyDraft, body: 'https://a.com/#코스모' },
+      '코스모',
+    );
+    assert.equal(url.body, 'https://a.com/#코스모\n#코스모 ');
+
+    const mention = { profileId: 'p1', start: 0, end: 6 };
+    const selected = {
+      ...emptyDraft,
+      body: '@alice',
+      mentionRanges: [mention],
+      selection: { start: 0, end: 6 },
+    };
+    assert.deepEqual(appendPostComposerHashtag(selected, '코스모').mentionRanges, [mention]);
+  });
+
   it('does not treat a longer tag sharing the prefix as the same hashtag', async () => {
     const { appendPostComposerHashtag } = await import('./postComposerState');
     const draft = appendPostComposerHashtag({ ...emptyDraft, body: '#코스모스' }, '코스모');

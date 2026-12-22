@@ -337,6 +337,7 @@ function UniversalShellContent({ children }: { children?: ReactNode }) {
   const closeComposer = useCallback(
     (reason: 'created' | 'dismiss' = 'dismiss') => {
       setComposerOpen(false);
+      setComposerPrefill(({ id }) => ({ id }));
       if (reason === 'created' && composerMode === 'mobile') {
         router.replace('/home');
       }

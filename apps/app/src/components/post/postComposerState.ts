@@ -1,6 +1,7 @@
 import {
   hasPostContentMentionTokenBoundaries,
   normalizePostContentPlainText,
+  postContentCodePointBefore,
 } from '@kosmo/core/post-content';
 import type { PostVisibility } from '@kosmo/core/enums';
 import type { MediaPublicationRights } from '@kosmo/core/media-metadata';
@@ -76,11 +77,18 @@ export function appendPostComposerHashtag(
   hashtagName: string,
 ): PostComposerDraft {
   const hashtagKey = normalizePostComposerHashtagKey(`#${hashtagName}`);
-  const hasHashtag = [...draft.body.matchAll(/#[\p{L}\p{M}\p{N}_]+/gu)].some(
-    (match) =>
-      (match.index === 0 || !/[\p{L}\p{M}\p{N}_#/&]/u.test(draft.body.charAt(match.index - 1))) &&
-      normalizePostComposerHashtagKey(match[0]) === hashtagKey,
-  );
+  const hasHashtag = [...draft.body.matchAll(/#[\p{L}\p{M}\p{N}_]+/gu)].some((match) => {
+    const previous = postContentCodePointBefore(draft.body, match.index);
+    const token = draft.body.slice(
+      draft.body.slice(0, match.index).search(/\S*$/u),
+      match.index + match[0].length,
+    );
+    return (
+      !(previous && /[\p{L}\p{M}\p{N}_#]/u.test(previous)) &&
+      !/:\/\/|^mailto:/iu.test(token) &&
+      normalizePostComposerHashtagKey(match[0]) === hashtagKey
+    );
+  });
   if (hasHashtag) {
     return draft;
   }
@@ -89,7 +97,8 @@ export function appendPostComposerHashtag(
   const body = `${draft.body}${separator}#${hashtagName} `;
   const end = body.length;
   return {
-    ...updatePostComposerDraftBody(draft, body),
+    ...draft,
+    body,
     previousSelection: { start: end, end },
     selection: { start: end, end },
     selectionToApply: { start: end, end },
