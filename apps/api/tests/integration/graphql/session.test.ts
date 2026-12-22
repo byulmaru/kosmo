@@ -1,10 +1,11 @@
 import '@kosmo/core/polyfill';
 
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import { AccountState, SessionState } from '@kosmo/core/enums';
 import { encodeGlobalId } from '@kosmo/core/global-id';
-import { eq, inArray } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import type * as CoreDb from '@kosmo/core/db';
 import type { deriveContext as DeriveContext, Env } from '../../../src/context';
@@ -236,6 +237,65 @@ test('동시 GraphQL 폐기는 한 Session만 Revoked로 수렴한다', async ()
       .where(eq(Sessions.accountId, account.id));
     assert.equal(states.find(({ id }) => id === session.id)?.state, SessionState.REVOKED);
     assert.equal(states.find(({ id }) => id === other.id)?.state, SessionState.ACTIVE);
+  } finally {
+    await cleanup([account.id]);
+  }
+});
+
+const currentSessionId = (token: string) =>
+  request<{ currentSession: { id: string } | null }>('query { currentSession { id } }', token);
+
+test('발급 후 364일 Session은 인증하고 366일 Session은 거부한다', async () => {
+  const recent = await createSession();
+  const expired = await createSession();
+
+  try {
+    await db
+      .update(Sessions)
+      .set({ issuedAt: sql`now() - interval '364 days'` })
+      .where(eq(Sessions.id, recent.session.id));
+    await db
+      .update(Sessions)
+      .set({ issuedAt: sql`now() - interval '366 days'` })
+      .where(eq(Sessions.id, expired.session.id));
+
+    assert.deepEqual(await currentSessionId(recent.session.token), {
+      data: { currentSession: { id: encodeGlobalId('Session', recent.session.id) } },
+    });
+    assert.deepEqual(await currentSessionId(expired.session.token), {
+      data: { currentSession: null },
+    });
+  } finally {
+    await cleanup([recent.account.id, expired.account.id]);
+  }
+});
+
+test('token 해시가 일치하면 평문 token 컬럼과 무관하게 인증한다', async () => {
+  const { account, session } = await createSession();
+  const presented = `presented-${crypto.randomUUID()}`;
+
+  try {
+    await db
+      .update(Sessions)
+      .set({ tokenHash: createHash('sha256').update(presented).digest('hex') })
+      .where(eq(Sessions.id, session.id));
+
+    assert.deepEqual(await currentSessionId(presented), {
+      data: { currentSession: { id: encodeGlobalId('Session', session.id) } },
+    });
+  } finally {
+    await cleanup([account.id]);
+  }
+});
+
+test('저장된 token 해시를 Bearer token으로 제시하면 인증하지 않는다', async () => {
+  const { account, session } = await createSession();
+  const stored = createHash('sha256').update(`plain-${crypto.randomUUID()}`).digest('hex');
+
+  try {
+    await db.update(Sessions).set({ tokenHash: stored }).where(eq(Sessions.id, session.id));
+
+    assert.deepEqual(await currentSessionId(stored), { data: { currentSession: null } });
   } finally {
     await cleanup([account.id]);
   }

@@ -86,6 +86,7 @@ Profile 조회 가능 상태를 서버에서 확인하고 Membership에서 역�
 - **THEN** 시스템은 세션 ID, 계정 ID, 선택적 actor profile ID를 request context에 설정한다
 - **AND** 연결된 계정은 `ACTIVE` 상태여야 한다
 - **AND** 세션은 `ACTIVE` 상태여야 한다
+- **AND** 세션은 발급 후 365일 이내여야 한다
 
 #### Scenario: actor profile 선택
 

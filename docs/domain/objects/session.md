@@ -46,7 +46,7 @@ Session credential의 원문은 Session의 조회 가능한 속성이 아니다.
 | ----------------- | --------- | --------- | ------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Session 생성      | Account   | Session   | 검증된 로그인 결과 | `Account.Active` | 검증된 로그인 결과가 Account와 연결된다                                                                                                                                   | Account에 속한 새 Active Session이 생성된다                                                                                                                           |
 | 현재 Session 폐기 | Account   | Session   | 없음               | `Session.Self`   | 요청 credential을 검증한 서버 인증 경계가 Active Session을 식별하고, 연결된 Account State가 Active 또는 Suspended이며, 클라이언트가 다른 Session 식별자를 지정하지 않는다 | Active Session은 Revoked가 된다. 인증 뒤 경쟁 요청으로 이미 Revoked 또는 Expired가 된 Session은 terminal 상태를 유지한다. 같은 Account의 다른 Session은 바뀌지 않는다 |
-| Session 만료      | 시스템    | Session   | 없음               | 없음             | Active Session이 적용되는 유효 기간 정책을 더 이상 만족하지 않는다                                                                                                        | Session State가 Expired가 된다                                                                                                                                        |
+| Session 만료      | 시스템    | Session   | 없음               | 없음             | Active Session이 발급 후 365일을 넘긴다                                                                                                                                   | 인증 경계가 해당 Session의 credential을 거부하며 저장된 Session State는 바뀌지 않는다                                                                                 |
 
 Account 삭제가 성공하면 해당 Account의 모든 Active Session을 Revoked로 전이한다. 여기에는 탈퇴 요청에 사용한
 현재 Session도 포함되며, 이 Account 수준 전이는 한 Session만 대상으로 하는 현재 Session 폐기와 다르다. 다른
@@ -78,6 +78,7 @@ Deleted Account 또는 Revoked/Expired Session을 가리키면 폐기 행동에 
 
 - 현재 Session 조회는 요청 credential로 식별된 Active Session만 반환한다.
 - credential이 Revoked 또는 Expired Session을 가리키면 현재 Session을 반환하지 않는다.
+- 발급 후 365일을 넘긴 Session은 Active여도 현재 Session으로 반환하지 않는다.
 - 현재 계약은 다른 Session의 목록과 조회를 제공하지 않는다.
 
 ## 확정 용어
@@ -89,7 +90,7 @@ Deleted Account 또는 Revoked/Expired Session을 가리키면 폐기 행동에 
 
 ## 제외/보류
 
-- absolute expiration과 idle expiration의 채택 여부, 기간 및 사용 시각 갱신 정책
+- idle expiration의 채택 여부, 기간 및 사용 시각 갱신 정책
 - 동일한 로그인 결과에서 기존 Active Session을 재사용할지 새 Session을 생성할지에 관한 정책
 - Session 목록, 일반적인 전체 로그아웃과 분실 기기의 원격 Session 폐기
 - Session 폐기 시각과 감사 이력의 저장·노출

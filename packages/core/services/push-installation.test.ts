@@ -2,7 +2,7 @@ import '@kosmo/core/polyfill';
 
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
-import { eq, inArray } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import {
   AccountProfiles,
   Accounts,
@@ -448,6 +448,57 @@ test('Operational Notifications select the recipient Account installations direc
       .set({ state: AccountState.DISABLED })
       .where(eq(Accounts.id, fixture.account.id));
     assert.deepEqual(await findEligiblePushInstallations({ notificationId: notification.id }), []);
+  } finally {
+    await cleanupFixture(fixture);
+  }
+});
+
+test('Session이 발급 후 365일을 넘기면 push installation을 전달 대상에서 제외한다', async () => {
+  const fixture = await createFixture({ sessionCount: 2 });
+  const [oldSession, recentSession] = fixture.sessions;
+  assert.ok(oldSession);
+  assert.ok(recentSession);
+
+  try {
+    await db
+      .update(Sessions)
+      .set({ issuedAt: sql`now() - interval '366 days'` })
+      .where(eq(Sessions.id, oldSession.id));
+    await db.insert(PushInstallations).values({
+      accountId: fixture.account.id,
+      platform: PushInstallationPlatform.ANDROID,
+      registrationEpoch: Temporal.Now.instant().subtract({ seconds: 1 }),
+      sessionId: oldSession.id,
+      token: `token-${crypto.randomUUID()}`,
+    });
+    const recentInstallation = await db
+      .insert(PushInstallations)
+      .values({
+        accountId: fixture.account.id,
+        platform: PushInstallationPlatform.IOS,
+        registrationEpoch: Temporal.Now.instant().subtract({ seconds: 1 }),
+        sessionId: recentSession.id,
+        token: `token-${crypto.randomUUID()}`,
+      })
+      .returning({ id: PushInstallations.id })
+      .then(firstOrThrow);
+    const notification = await db
+      .insert(Notifications)
+      .values({
+        data: { href: '/settings', title: 'Scheduled maintenance' },
+        kind: NotificationKind.OPERATIONAL,
+        recipientAccountId: fixture.account.id,
+        sourceId: crypto.randomUUID(),
+      })
+      .returning()
+      .then(firstOrThrow);
+
+    assert.deepEqual(
+      (await findEligiblePushInstallations({ notificationId: notification.id })).map(
+        ({ id }) => id,
+      ),
+      [recentInstallation.id],
+    );
   } finally {
     await cleanupFixture(fixture);
   }

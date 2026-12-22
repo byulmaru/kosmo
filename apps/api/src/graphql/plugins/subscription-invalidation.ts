@@ -1,6 +1,7 @@
 import { Accounts, db, Sessions, withPrimaryDatabase } from '@kosmo/core/db';
 import { AccountState, SessionState } from '@kosmo/core/enums';
 import { profilePubSub } from '@kosmo/core/profile/events';
+import { sessionNotExpired } from '@kosmo/core/session/credential';
 import { sessionPubSub } from '@kosmo/core/session/events';
 import { and, eq } from 'drizzle-orm';
 import { isAsyncIterable } from 'graphql-yoga';
@@ -36,6 +37,7 @@ const closeOnInvalidation = (
             eq(Sessions.id, sessionId),
             eq(Sessions.accountId, accountId),
             eq(Sessions.state, SessionState.ACTIVE),
+            sessionNotExpired(),
             eq(Accounts.state, AccountState.ACTIVE),
           ),
         )

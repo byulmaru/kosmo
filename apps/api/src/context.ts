@@ -9,6 +9,7 @@ import {
 } from '@kosmo/core/db';
 import { AccountState, SessionState } from '@kosmo/core/enums';
 import { decodeGlobalId } from '@kosmo/core/global-id';
+import { sessionNotExpired, sessionTokenMatches } from '@kosmo/core/session/credential';
 import { visibleProfileWhere } from '@kosmo/core/visibility';
 import DataLoader from 'dataloader';
 import { and, eq } from 'drizzle-orm';
@@ -104,9 +105,10 @@ export const deriveContext = async (c: ServerContext): Promise<Context> => {
       .innerJoin(Accounts, eq(Sessions.accountId, Accounts.id))
       .where(
         and(
-          eq(Sessions.token, accessToken),
+          sessionTokenMatches(accessToken),
           eq(Accounts.state, AccountState.ACTIVE),
           eq(Sessions.state, SessionState.ACTIVE),
+          sessionNotExpired(),
         ),
       )
       .limit(1)
