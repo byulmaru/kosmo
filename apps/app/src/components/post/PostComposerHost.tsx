@@ -29,7 +29,7 @@ type PostComposerHostProps = {
   fallbackFocusRef?: RefObject<HTMLElement | null>;
   onRequestClose: (reason: PostComposerHostCloseReason) => void;
   open: boolean;
-  prefill?: { hashtag: string; id: number };
+  prefill?: { hashtag: string };
   profile: PostComposer_profile$key;
   profiles?: readonly PostComposerProfileRef[];
   triggerFocusRef?: RefObject<HTMLElement | null>;

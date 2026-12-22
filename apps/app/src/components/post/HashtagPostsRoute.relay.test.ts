@@ -48,16 +48,9 @@ mockModule('expo-router', {
   useRouter: () => ({ back: () => undefined, canGoBack: () => false, replace: () => undefined }),
   useIsFocused: () => true,
 });
-mockModule('lucide-react-native', {
-  ArrowLeftIcon: 'ArrowLeftIcon',
-  Menu: 'Menu',
-  PencilIcon: 'PencilIcon',
-});
-mockModule(require.resolve('lucide-react-native'), {
-  ArrowLeftIcon: 'ArrowLeftIcon',
-  Menu: 'Menu',
-  PencilIcon: 'PencilIcon',
-});
+const icons = { ArrowLeftIcon: 'ArrowLeftIcon', Menu: 'Menu', PencilIcon: 'PencilIcon' };
+mockModule('lucide-react-native', icons);
+mockModule(require.resolve('lucide-react-native'), icons);
 mockModule('react-native-safe-area-context', { useSafeAreaInsets: () => ({ top: 0 }) });
 mockModule('@/components/shell/ShellChromeContext', { useShellChrome: () => shellChrome.value });
 mockModule('@/i18n', {
@@ -157,11 +150,8 @@ function all(type: string): ReactTestInstance[] {
   return renderer.root.findAll((node) => node.type === type);
 }
 
-function composeButtons(): ReactTestInstance[] {
-  return all('IconButton').filter((node) =>
-    String(node.props.accessibilityLabel).startsWith('hashtag.compose'),
-  );
-}
+const composeButtons = () =>
+  all('IconButton').filter((node) => /^hashtag\.compose/.test(node.props.accessibilityLabel));
 
 function one(type: string): ReactTestInstance {
   const matches = all(type);

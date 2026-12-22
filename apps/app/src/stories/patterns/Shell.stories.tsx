@@ -2007,14 +2007,6 @@ function UniversalShellStory({ children }: { children?: ReactNode } = {}) {
   );
 }
 
-function HashtagComposeStory() {
-  return (
-    <UniversalShellStory>
-      <PageHeader title="#코스모" trailing={<HashtagComposeButton hashtagName="코스모" />} />
-    </UniversalShellStory>
-  );
-}
-
 function GuardedUniversalShellStory() {
   const [pending, setPending] = useState<GuardedNavigationAction | null>(null);
   const profileEditHeadingRef = useRef<Text>(null);
@@ -3267,14 +3259,13 @@ export const UniversalFullComposerLifecycle: Story = {
   },
 };
 
-export const UniversalFullHashtagCompose: Story = {
-  ...UniversalFull,
-  play: undefined,
-  render: () => <HashtagComposeStory />,
-};
-
 export const UniversalFullHashtagComposeLifecycle: Story = {
-  ...UniversalFullHashtagCompose,
+  ...UniversalFull,
+  render: () => (
+    <UniversalShellStory>
+      <PageHeader title="#코스모" trailing={<HashtagComposeButton hashtagName="코스모" />} />
+    </UniversalShellStory>
+  ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const page = within(canvasElement.ownerDocument.body);

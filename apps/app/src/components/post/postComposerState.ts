@@ -1,8 +1,8 @@
 import {
   hasPostContentMentionTokenBoundaries,
   normalizePostContentPlainText,
-  postContentCodePointBefore,
 } from '@kosmo/core/post-content';
+import { normalizeHashtag } from '@kosmo/core/validation';
 import type { PostVisibility } from '@kosmo/core/enums';
 import type { MediaPublicationRights } from '@kosmo/core/media-metadata';
 
@@ -76,37 +76,19 @@ export function appendPostComposerHashtag(
   draft: PostComposerDraft,
   hashtagName: string,
 ): PostComposerDraft {
-  const hashtagKey = normalizePostComposerHashtagKey(`#${hashtagName}`);
-  const hasHashtag = [...draft.body.matchAll(/#[\p{L}\p{M}\p{N}_]+/gu)].some((match) => {
-    const previous = postContentCodePointBefore(draft.body, match.index);
-    const token = draft.body.slice(
-      draft.body.slice(0, match.index).search(/\S*$/u),
-      match.index + match[0].length,
-    );
-    return (
-      !(previous && /[\p{L}\p{M}\p{N}_#]/u.test(previous)) &&
-      !/:\/\/|^mailto:/iu.test(token) &&
-      normalizePostComposerHashtagKey(match[0]) === hashtagKey
-    );
-  });
-  if (hasHashtag) {
+  const { name } = normalizeHashtag(hashtagName);
+  const tags = draft.body
+    .replace(/\S*(?::\/\/|mailto:)\S*/giu, ' ')
+    .matchAll(/(?<![\p{L}\p{M}\p{N}_#])#[\p{L}\p{M}\p{N}_]+/gu);
+  const present = [...tags].some(([tag]) => normalizeHashtag(tag).name === name);
+  if (present) {
     return draft;
   }
 
-  const separator = draft.body.length === 0 || draft.body.endsWith('\n') ? '' : '\n';
+  const separator = draft.body === '' || draft.body.endsWith('\n') ? '' : '\n';
   const body = `${draft.body}${separator}#${hashtagName} `;
-  const end = body.length;
-  return {
-    ...draft,
-    body,
-    previousSelection: { start: end, end },
-    selection: { start: end, end },
-    selectionToApply: { start: end, end },
-  };
-}
-
-function normalizePostComposerHashtagKey(value: string): string {
-  return value.normalize('NFKC').toLowerCase();
+  const caret = { start: body.length, end: body.length };
+  return { ...draft, body, previousSelection: caret, selection: caret, selectionToApply: caret };
 }
 
 export function findPostComposerMentionQuery(

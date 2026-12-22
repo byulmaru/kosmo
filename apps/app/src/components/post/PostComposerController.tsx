@@ -186,7 +186,7 @@ type PostComposerBaseProps = {
   onPostRequestAccepted?: () => void;
   onSubmitEdit?: (input: PostEditMutationInput) => Promise<void>;
   onSubmittingChange?: (submitting: boolean) => void;
-  prefill?: { hashtag: string; id: number };
+  prefill?: { hashtag: string };
   profile: PostComposer_profile$key;
   profiles?: readonly PostComposerProfileRef[];
   renderSurface?: (props: { form: ReactNode; mediaEditorOpen: boolean }) => ReactNode;
@@ -378,18 +378,17 @@ function PostComposerContents({
   const [draft, setDraft] = useState<PostComposerDraft>(() => {
     const initialBody = initialBodyText ?? '';
     const end = initialBody.length;
-    const initialDraft: PostComposerDraft = {
+    return {
       body: initialBody,
       mentionRanges: [],
       previousSelection: { start: end, end },
       selection: { start: end, end },
       selectionToApply: { start: end, end },
     };
-    return prefill ? appendPostComposerHashtag(initialDraft, prefill.hashtag) : initialDraft;
   });
-  const [appliedPrefillId, setAppliedPrefillId] = useState(prefill?.id);
-  if (prefill && prefill.id !== appliedPrefillId) {
-    setAppliedPrefillId(prefill.id);
+  const [appliedPrefill, setAppliedPrefill] = useState<typeof prefill>();
+  if (prefill && prefill !== appliedPrefill) {
+    setAppliedPrefill(prefill);
     setDraft((previous) => appendPostComposerHashtag(previous, prefill.hashtag));
   }
   const { body, mentionRanges, selection } = draft;
