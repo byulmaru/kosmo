@@ -23,6 +23,7 @@ import {
 } from './PostComposerMediaControls';
 import { PostComposerProfileSwitcher } from './PostComposerProfileSwitcher';
 import {
+  appendPostComposerHashtag,
   createPostComposerContextKey,
   createPostComposerMutationInput,
   createPostEditMutationInput,
@@ -185,6 +186,7 @@ type PostComposerBaseProps = {
   onPostRequestAccepted?: () => void;
   onSubmitEdit?: (input: PostEditMutationInput) => Promise<void>;
   onSubmittingChange?: (submitting: boolean) => void;
+  prefill?: { hashtag: string };
   profile: PostComposer_profile$key;
   profiles?: readonly PostComposerProfileRef[];
   renderSurface?: (props: { form: ReactNode; mediaEditorOpen: boolean }) => ReactNode;
@@ -340,6 +342,7 @@ function PostComposerContents({
   onPostRequestAccepted,
   onSubmitEdit,
   accountId,
+  prefill,
   onRequestClose,
   onSubmittingChange,
   onExpand,
@@ -383,6 +386,11 @@ function PostComposerContents({
       selectionToApply: { start: end, end },
     };
   });
+  const [appliedPrefill, setAppliedPrefill] = useState<typeof prefill>();
+  if (prefill && prefill !== appliedPrefill) {
+    setAppliedPrefill(prefill);
+    setDraft((previous) => appendPostComposerHashtag(previous, prefill.hashtag));
+  }
   const { body, mentionRanges, selection } = draft;
   const activeMentionQuery = findPostComposerMentionQuery(body, selection.start, selection.end);
   const mentionQuery = activeMentionQuery?.query ?? '';

@@ -524,3 +524,62 @@ describe('post edit composer state', () => {
     assert.equal('newMedia' in input, false);
   });
 });
+
+describe('appendPostComposerHashtag', () => {
+  const draft = {
+    body: '',
+    mentionRanges: [],
+    previousSelection: { start: 0, end: 0 },
+    selection: { start: 0, end: 0 },
+  };
+  const appended: [string, string][] = [
+    ['', '#코스모 '],
+    ['본문', '본문\n#코스모 '],
+    ['본문\n', '본문\n#코스모 '],
+    ['#코스모스', '#코스모스\n#코스모 '],
+    ['a#코스모', 'a#코스모\n#코스모 '],
+    ['https://a.com/#코스모', 'https://a.com/#코스모\n#코스모 '],
+  ];
+  const unchanged = [
+    '안녕 #코스모 반가워',
+    '#코스모 반가워',
+    '오늘/#코스모',
+    '#코스모',
+    '#ＣＯＳＭＯ',
+  ];
+
+  it('appends the tag after one newline and moves the caret to the end', async () => {
+    const { appendPostComposerHashtag } = await import('./postComposerState');
+
+    for (const [body, expected] of appended) {
+      const next = appendPostComposerHashtag({ ...draft, body }, '코스모');
+      assert.equal(next.body, expected);
+      assert.deepEqual(next.selectionToApply, { start: expected.length, end: expected.length });
+    }
+  });
+
+  it('keeps the draft when the same hashtag is already a tag', async () => {
+    const { appendPostComposerHashtag } = await import('./postComposerState');
+
+    for (const body of unchanged) {
+      const same = { ...draft, body };
+      assert.equal(
+        appendPostComposerHashtag(same, body.includes('ＣＯＳＭＯ') ? 'cosmo' : '코스모'),
+        same,
+      );
+    }
+  });
+
+  it('keeps mention ranges when the selection covers them', async () => {
+    const { appendPostComposerHashtag } = await import('./postComposerState');
+    const mention = { profileId: 'p1', start: 0, end: 6 };
+    const selected = {
+      ...draft,
+      body: '@alice',
+      mentionRanges: [mention],
+      selection: { start: 0, end: 6 },
+    };
+
+    assert.deepEqual(appendPostComposerHashtag(selected, '코스모').mentionRanges, [mention]);
+  });
+});

@@ -2,6 +2,7 @@ import {
   hasPostContentMentionTokenBoundaries,
   normalizePostContentPlainText,
 } from '@kosmo/core/post-content';
+import { normalizeHashtag } from '@kosmo/core/validation';
 import type { PostVisibility } from '@kosmo/core/enums';
 import type { MediaPublicationRights } from '@kosmo/core/media-metadata';
 
@@ -69,6 +70,25 @@ export function updatePostComposerDraftBody(
     selection: draft.selection,
     selectionToApply: undefined,
   };
+}
+
+export function appendPostComposerHashtag(
+  draft: PostComposerDraft,
+  hashtagName: string,
+): PostComposerDraft {
+  const { name } = normalizeHashtag(hashtagName);
+  const tags = draft.body
+    .replace(/\S*(?::\/\/|mailto:)\S*/giu, ' ')
+    .matchAll(/(?<![\p{L}\p{M}\p{N}_#])#[\p{L}\p{M}\p{N}_]+/gu);
+  const present = [...tags].some(([tag]) => normalizeHashtag(tag).name === name);
+  if (present) {
+    return draft;
+  }
+
+  const separator = draft.body === '' || draft.body.endsWith('\n') ? '' : '\n';
+  const body = `${draft.body}${separator}#${hashtagName} `;
+  const caret = { start: body.length, end: body.length };
+  return { ...draft, body, previousSelection: caret, selection: caret, selectionToApply: caret };
 }
 
 export function findPostComposerMentionQuery(

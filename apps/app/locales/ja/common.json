@@ -5,5 +5,10 @@
       "en": "English",
       "ja": "日本語"
     }
+  },
+  "hashtag": {
+    "compose": {
+      "a11yLabel": "{tag} で投稿を書く"
+    }
   }
 }

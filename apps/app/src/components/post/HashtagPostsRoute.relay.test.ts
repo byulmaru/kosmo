@@ -18,6 +18,7 @@ const mockModule = (specifier: string | URL, exports: object) =>
 
 const requests: Request[] = [];
 const routeParams: { hashtagId: string | undefined } = { hashtagId: undefined };
+const shellChrome: { value: { openComposer: (options?: object) => void } | null } = { value: null };
 let renderer: ReactTestRenderer | null = null;
 let HashtagPostsScreen: ComponentType;
 
@@ -47,13 +48,16 @@ mockModule('expo-router', {
   useRouter: () => ({ back: () => undefined, canGoBack: () => false, replace: () => undefined }),
   useIsFocused: () => true,
 });
-mockModule('lucide-react-native', { ArrowLeftIcon: 'ArrowLeftIcon', Menu: 'Menu' });
-mockModule(require.resolve('lucide-react-native'), {
-  ArrowLeftIcon: 'ArrowLeftIcon',
-  Menu: 'Menu',
-});
+const icons = { ArrowLeftIcon: 'ArrowLeftIcon', Menu: 'Menu', PencilIcon: 'PencilIcon' };
+mockModule('lucide-react-native', icons);
+mockModule(require.resolve('lucide-react-native'), icons);
 mockModule('react-native-safe-area-context', { useSafeAreaInsets: () => ({ top: 0 }) });
-mockModule('@/components/shell/ShellChromeContext', { useShellChrome: () => null });
+mockModule('@/components/shell/ShellChromeContext', { useShellChrome: () => shellChrome.value });
+mockModule('@/i18n', {
+  useTranslation: () => ({
+    t: (key: string, options?: { tag?: string }) => (options?.tag ? `${key}:${options.tag}` : key),
+  }),
+});
 mockModule('react-native', {
   Platform: { OS: 'web' },
   View: 'View',
@@ -61,7 +65,8 @@ mockModule('react-native', {
   StyleSheet: { create: <T>(styles: T) => styles },
 });
 mockModule('@/components/PageHeader', {
-  PageHeader: (props: object) => createElement('PageHeader', props),
+  PageHeader: ({ trailing, ...props }: { trailing?: ReactNode }) =>
+    createElement('PageHeader', props, trailing),
 });
 mockModule('@/components/post/PostList', {
   PostList: (props: object) => createElement('PostList', props),
@@ -69,6 +74,9 @@ mockModule('@/components/post/PostList', {
 mockModule('@/components/ui/IconButton', {
   IconButton: ({ children, ...props }: { children?: ReactNode }) =>
     createElement('IconButton', props, children),
+});
+mockModule('@/components/ui/Icon', {
+  Icon: (props: object) => createElement('Icon', props),
 });
 mockModule('@/components/ui/StateView', {
   StateView: (props: object) => createElement('StateView', props),
@@ -96,6 +104,7 @@ afterEach(async () => {
   renderer = null;
   routeParams.hashtagId = undefined;
   requests.length = 0;
+  shellChrome.value = null;
 });
 
 function createEnvironment() {
@@ -141,6 +150,9 @@ function all(type: string): ReactTestInstance[] {
   return renderer.root.findAll((node) => node.type === type);
 }
 
+const composeButtons = () =>
+  all('IconButton').filter((node) => /^hashtag\.compose/.test(node.props.accessibilityLabel));
+
 function one(type: string): ReactTestInstance {
   const matches = all(type);
   assert.equal(matches.length, 1, `Expected one ${type}`);
@@ -159,9 +171,9 @@ async function respond(request: Request, data: object) {
   await act(async () => request.respond(data));
 }
 
-function hashtagPayload(id: string, name: string) {
+function hashtagPayload(id: string, name: string, selectedProfile: object | null = null) {
   return {
-    currentSession: { id: 'session-guest', selectedProfile: null },
+    currentSession: { id: 'session-guest', selectedProfile },
     node: {
       __typename: 'Hashtag',
       id,
@@ -269,5 +281,35 @@ describe('public hashtag posts route with real Relay', () => {
     assert.equal(pageHeader().props.title, '#두 번째');
     assert.equal(postList().props.hashtag.__id, secondHashtagId);
     assert.equal(postList().props.identityKey, `hashtag:${secondHashtagId}:guest`);
+  });
+});
+
+describe('hashtag posts compose button', () => {
+  const profile = { id: 'profile-1', relativeHandle: '@me' };
+  const hashtagId = 'SGFzaHRhZzo5NTA2M2Q4OC0wN2VlLTRhMGUtYjJjNS03ZjU4Y2Q0MDk4ZWQ=';
+
+  it('opens the composer with this hashtag for a signed-in profile', async () => {
+    const environment = createEnvironment();
+    const opened: unknown[] = [];
+    shellChrome.value = { openComposer: (options) => opened.push(options) };
+
+    await mount(environment, hashtagId);
+    await respond(requests[0]!, hashtagPayload(hashtagId, '바다', profile));
+
+    const [button] = composeButtons();
+    assert.ok(button);
+    assert.equal(button.props.accessibilityLabel, 'hashtag.compose.a11yLabel:#바다');
+    await act(async () => button.props.onPress());
+    assert.deepEqual(opened, [{ hashtag: '바다' }]);
+  });
+
+  it('hides the compose button for a guest', async () => {
+    const environment = createEnvironment();
+    shellChrome.value = { openComposer: () => undefined };
+
+    await mount(environment, hashtagId);
+    await respond(requests[0]!, hashtagPayload(hashtagId, '바다'));
+
+    assert.equal(composeButtons().length, 0);
   });
 });

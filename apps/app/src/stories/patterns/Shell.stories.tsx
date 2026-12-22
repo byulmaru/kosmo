@@ -10,6 +10,7 @@ import { expect, fireEvent, fn, mocked, userEvent, waitFor, within } from 'story
 import { trackAnalytics } from '@/analytics/client';
 import { NotificationRouteFrame } from '@/components/notification/NotificationRouteFrame';
 import { PageHeader } from '@/components/PageHeader';
+import { HashtagComposeButton } from '@/components/post/HashtagComposeButton';
 import { FollowButton } from '@/components/profile/FollowButton';
 import { ProfileEditDiscardDialog } from '@/components/profile/ProfileEditDiscardDialog';
 import { ProfileEditScreen } from '@/components/profile/ProfileEditScreen';
@@ -424,6 +425,7 @@ const meta = {
     'UniversalCompactComposerMediaEditorGeometry',
     'UniversalCompactComposerMediaEditorViewportFocusRace',
     'UniversalFullComposerLifecycle',
+    'UniversalFullHashtagComposeLifecycle',
     'UniversalFullComposerMediaEditorLifecycle',
     'UniversalMobileComposerLifecycle',
     'UniversalMobileGuardedProfilePicker',
@@ -3254,6 +3256,24 @@ export const UniversalFullComposerLifecycle: Story = {
       expect(canvas.getByRole('button', { name: 'Composer 확장' })).toHaveFocus(),
     );
     expect(canvas.getByRole('textbox', { name: '게시글 본문' })).toHaveValue('rail draft');
+  },
+};
+
+export const UniversalFullHashtagComposeLifecycle: Story = {
+  ...UniversalFull,
+  render: () => (
+    <UniversalShellStory>
+      <PageHeader title="#코스모" trailing={<HashtagComposeButton hashtagName="코스모" />} />
+    </UniversalShellStory>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.type(canvas.getByRole('textbox', { name: '게시글 본문' }), 'rail draft');
+    await userEvent.click(canvas.getByRole('button', { name: '#코스모 태그로 글쓰기' }));
+    const dialog = await page.findByRole('dialog', { name: '글쓰기' });
+    const body = within(dialog).getByRole('textbox', { name: '게시글 본문' });
+    expect(body).toHaveValue('rail draft\n#코스모 ');
   },
 };
 

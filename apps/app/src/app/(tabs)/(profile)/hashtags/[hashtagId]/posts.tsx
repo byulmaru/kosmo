@@ -3,6 +3,7 @@ import { ArrowLeftIcon } from 'lucide-react-native';
 import { StyleSheet } from 'react-native';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import { PageHeader } from '@/components/PageHeader';
+import { HashtagComposeButton } from '@/components/post/HashtagComposeButton';
 import { PostList } from '@/components/post/PostList';
 import { RouteBoundary, useRouteBoundary } from '@/components/RouteBoundary';
 import { MobileWebRouteMenu } from '@/components/shell/MobileWebRouteMenu';
@@ -120,7 +121,12 @@ function HashtagPostsContent({
   const identityKey = `hashtag:${hashtag.id}:${selectedProfile?.id ?? 'guest'}`;
   return (
     <>
-      <PageHeader leading={backButton} title={`#${hashtag.name}`} titleLines={1} />
+      <PageHeader
+        leading={backButton}
+        title={`#${hashtag.name}`}
+        titleLines={1}
+        trailing={selectedProfile ? <HashtagComposeButton hashtagName={hashtag.name} /> : undefined}
+      />
       <PostList
         active={active}
         hashtag={hashtag.postList}
