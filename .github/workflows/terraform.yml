@@ -33,7 +33,7 @@ env:
   TF_REGISTRY_CLIENT_TIMEOUT: '60'
   TF_REGISTRY_DISCOVERY_RETRY: '3'
   TF_ROOT: apps/terraform
-  ARGOCD_SERVER: argocd-old.tail1fdd55.ts.net:443
+  ARGOCD_SERVER: argocd-chuncheon.tail1fdd55.ts.net:443
 
 jobs:
   plan:
