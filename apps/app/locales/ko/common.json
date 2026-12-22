@@ -8,7 +8,6 @@
   },
   "hashtag": {
     "compose": {
-      "label": "글쓰기",
       "a11yLabel": "{tag} 태그로 글쓰기"
     }
   }

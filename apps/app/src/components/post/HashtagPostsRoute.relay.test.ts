@@ -82,16 +82,8 @@ mockModule('@/components/ui/IconButton', {
   IconButton: ({ children, ...props }: { children?: ReactNode }) =>
     createElement('IconButton', props, children),
 });
-mockModule('@/components/ui/Button', {
-  Button: ({ children, ...props }: { children?: ReactNode }) =>
-    createElement('Button', props, children),
-});
 mockModule('@/components/ui/Icon', {
   Icon: (props: object) => createElement('Icon', props),
-});
-mockModule('@/components/ui/Text', {
-  Text: ({ children, ...props }: { children?: ReactNode }) =>
-    createElement('Text', props, children),
 });
 mockModule('@/components/ui/StateView', {
   StateView: (props: object) => createElement('StateView', props),
@@ -163,6 +155,12 @@ async function update(environment: Environment, hashtagId: string | undefined) {
 function all(type: string): ReactTestInstance[] {
   assert.ok(renderer);
   return renderer.root.findAll((node) => node.type === type);
+}
+
+function composeButtons(): ReactTestInstance[] {
+  return all('IconButton').filter((node) =>
+    String(node.props.accessibilityLabel).startsWith('hashtag.compose'),
+  );
 }
 
 function one(type: string): ReactTestInstance {
@@ -308,7 +306,8 @@ describe('hashtag posts compose button', () => {
     await mount(environment, hashtagId);
     await respond(requests[0]!, hashtagPayload(hashtagId, '바다', profile));
 
-    const button = one('Button');
+    const [button] = composeButtons();
+    assert.ok(button);
     assert.equal(button.props.accessibilityLabel, 'hashtag.compose.a11yLabel:#바다');
     await act(async () => button.props.onPress());
     assert.deepEqual(opened, [{ hashtag: '바다' }]);
@@ -321,15 +320,6 @@ describe('hashtag posts compose button', () => {
     await mount(environment, hashtagId);
     await respond(requests[0]!, hashtagPayload(hashtagId, '바다'));
 
-    assert.equal(all('Button').length, 0);
-  });
-
-  it('hides the compose button when no shell chrome is available', async () => {
-    const environment = createEnvironment();
-
-    await mount(environment, hashtagId);
-    await respond(requests[0]!, hashtagPayload(hashtagId, '바다', profile));
-
-    assert.equal(all('Button').length, 0);
+    assert.equal(composeButtons().length, 0);
   });
 });

@@ -8,7 +8,6 @@
   },
   "hashtag": {
     "compose": {
-      "label": "書く",
       "a11yLabel": "{tag} で投稿を書く"
     }
   }

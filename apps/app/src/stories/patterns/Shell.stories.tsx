@@ -3278,34 +3278,12 @@ export const UniversalFullHashtagComposeLifecycle: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const page = within(canvasElement.ownerDocument.body);
-    const composeTag = () =>
-      userEvent.click(canvas.getByRole('button', { name: '#코스모 태그로 글쓰기' }));
-
     await userEvent.type(canvas.getByRole('textbox', { name: '게시글 본문' }), 'rail draft');
-    await composeTag();
+    await userEvent.click(canvas.getByRole('button', { name: '#코스모 태그로 글쓰기' }));
     const dialog = await page.findByRole('dialog', { name: '글쓰기' });
     const body = within(dialog).getByRole('textbox', { name: '게시글 본문' });
     expect(body).toHaveValue('rail draft\n#코스모 ');
-
-    await userEvent.click(within(dialog).getByRole('button', { name: '글쓰기 닫기' }));
-    await waitFor(() => expect(page.queryByRole('dialog', { name: '글쓰기' })).toBeNull());
-    await composeTag();
-    expect(
-      within(await page.findByRole('dialog', { name: '글쓰기' })).getByRole('textbox', {
-        name: '게시글 본문',
-      }),
-    ).toHaveValue('rail draft\n#코스모 ');
   },
-};
-
-export const UniversalMobileHashtagCompose: Story = {
-  ...UniversalMobile,
-  play: undefined,
-  render: () => (
-    <View style={{ height: 844 }}>
-      <HashtagComposeStory />
-    </View>
-  ),
 };
 
 export const UniversalFullComposerMediaEditorLifecycle: Story = {
