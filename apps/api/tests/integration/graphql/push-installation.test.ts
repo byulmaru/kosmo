@@ -311,6 +311,42 @@ test('Web FID는 기존 installation 등록·갱신·해제 lifecycle을 사용�
   }
 });
 
+test('만료된 Session이 남긴 token은 다른 Account가 등록할 수 있다', async () => {
+  const expired = await createSession();
+  const next = await createSession();
+  const token = `expired-owner-${crypto.randomUUID()}`;
+
+  try {
+    decodeInstallationId(
+      await request<RegisterResult>(
+        registerMutation(PushInstallationPlatform.ANDROID, token),
+        expired.session.token,
+      ),
+    );
+    await db
+      .update(Sessions)
+      .set({ issuedAt: sql`now() - interval '366 days'` })
+      .where(eq(Sessions.id, expired.session.id));
+
+    const installationId = decodeInstallationId(
+      await request<RegisterResult>(
+        registerMutation(PushInstallationPlatform.ANDROID, token),
+        next.session.token,
+      ),
+    );
+
+    assert.deepEqual(
+      await db
+        .select({ id: PushInstallations.id, sessionId: PushInstallations.sessionId })
+        .from(PushInstallations)
+        .where(eq(PushInstallations.token, token)),
+      [{ id: installationId, sessionId: next.session.id }],
+    );
+  } finally {
+    await cleanup([expired.account.id, next.account.id]);
+  }
+});
+
 test('Account 소유권·동일 Account 다른 Session 관리와 token 이동을 검증한다', async () => {
   const owner = await createSession();
   const other = await createSession();
