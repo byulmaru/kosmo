@@ -96,6 +96,11 @@ const CreateProfileMutation = graphql`
           handle
           relativeHandle
           displayName
+          unreadNotificationCount
+          avatar {
+            id
+            url
+          }
         }
       }
       profile {

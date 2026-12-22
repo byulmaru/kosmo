@@ -14,6 +14,7 @@ import {
   Store,
 } from 'relay-runtime';
 import ProfileSwitcherFragment from './__generated__/ProfileSwitcher_query.graphql';
+import CreateProfileMutation from './__generated__/ProfileSwitcherCreateProfileMutation.graphql';
 import SelectProfileMutation from './__generated__/ProfileSwitcherSelectProfileMutation.graphql';
 import UniversalShellQueryArtifact from './__generated__/UniversalShellQuery.graphql';
 import type { ReactNode } from 'react';
@@ -407,6 +408,50 @@ describe('ProfileSwitcher Relay normalization', () => {
     assert.equal(
       afterData?.currentSession?.selectedProfile?.viewerState?.membership?.role,
       'OWNER',
+    );
+  });
+
+  it('keeps every account profile complete after creating a profile', () => {
+    const environment = new Environment({
+      network: Network.create(() => Promise.reject(new Error('network is not used'))),
+      store: new Store(new RecordSource()),
+    });
+    const shell = createOperationDescriptor(getRequest(UniversalShellQueryArtifact), {});
+    environment.commitPayload(shell, queryData);
+    const profileSwitcherSelector = createReaderSelector(
+      getFragment(ProfileSwitcherFragment),
+      'client:root',
+      {},
+      shell.request,
+    );
+    const createdProfile = {
+      ...queryData.me.profiles[1],
+      id: 'profile-c',
+      handle: 'profile-c',
+      relativeHandle: '@profile-c',
+      displayName: 'Profile C',
+    };
+
+    environment.commitPayload(
+      createOperationDescriptor(getRequest(CreateProfileMutation), { handle: 'profile-c' }),
+      {
+        createProfile: {
+          account: { id: 'account-1', profiles: [...queryData.me.profiles, createdProfile] },
+          profile: createdProfile,
+        },
+      },
+    );
+
+    const after = environment.lookup(profileSwitcherSelector);
+    const afterData = after.data as ProfileSwitcher_query$data | null;
+    assert.equal(after.isMissingData, false);
+    for (const profile of afterData?.me?.profiles ?? []) {
+      assert.notEqual(profile.unreadNotificationCount, undefined);
+      assert.notEqual(profile.avatar, undefined);
+    }
+    assert.deepEqual(
+      afterData?.me?.profiles.map((profile) => profile.id),
+      ['profile-a', 'profile-b', 'profile-c'],
     );
   });
 });
