@@ -10,6 +10,7 @@ const sampleRate = environment === 'prod' ? 0.1 : 1;
 
 if (dsn && environment && release) {
   Sentry.init({
+    attachStacktrace: false,
     beforeBreadcrumb: () => null,
     beforeSendTransaction: scrubTransaction,
     dataCollection: restrictedDataCollection,
