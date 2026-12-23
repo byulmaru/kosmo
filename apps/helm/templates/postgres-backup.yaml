@@ -102,7 +102,9 @@ spec:
         cpu: 50m
         memory: 96Mi
       limits:
+        {{- if not .Values.postgres.replicaSource }}
         cpu: 50m
+        {{- end }}
         memory: 384Mi
 ---
 apiVersion: postgresql.cnpg.io/v1
