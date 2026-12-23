@@ -1,3 +1,4 @@
+{{- if not .Values.postgres.replicaSource -}}
 {{- $apiServiceName := printf "%s-api" .Release.Name | trunc 63 | trimSuffix "-" -}}
 apiVersion: argoproj.io/v1alpha1
 kind: Rollout
@@ -123,3 +124,4 @@ spec:
             limits:
               cpu: 500m
               memory: 512Mi
+{{- end }}

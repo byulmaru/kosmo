@@ -1,3 +1,4 @@
+{{- if not .Values.postgres.replicaSource -}}
 {{- $releaseName := .Release.Name | trunc 47 | trimSuffix "-" }}
 ---
 apiVersion: postgresql.cnpg.io/v1
@@ -121,3 +122,4 @@ spec:
   passwordSecret:
     name: {{ include "kosmo.runtimeDatabasePasswordSecretName" . }}
   databaseRoleReclaimPolicy: retain
+{{- end }}

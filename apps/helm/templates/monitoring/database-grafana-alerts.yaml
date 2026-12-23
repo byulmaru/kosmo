@@ -1,3 +1,4 @@
+{{- if not .Values.postgres.replicaSource -}}
 {{- $alertEvaluator := .Values.monitoring.alertEvaluator | default "prometheus" -}}
 {{- if not (has $alertEvaluator (list "prometheus" "grafana")) -}}
 {{- fail "monitoring.alertEvaluator must be prometheus or grafana" -}}
@@ -84,5 +85,6 @@ data:
 {{- if ne $alertEvaluator "grafana" }}
             notification_settings:
               receiver: platform-slack-monitoring
+{{- end }}
 {{- end }}
 {{- end }}

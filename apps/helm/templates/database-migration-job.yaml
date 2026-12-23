@@ -1,3 +1,4 @@
+{{- if not .Values.postgres.replicaSource -}}
 {{- $isDev := eq .Values.env "dev" -}}
 {{- $isProductionMigration := and (eq .Values.env "prod") .Values.migration.enabled -}}
 {{- if $isProductionMigration -}}
@@ -66,4 +67,5 @@ spec:
             limits:
               cpu: 500m
               memory: 256Mi
+{{- end }}
 {{- end }}

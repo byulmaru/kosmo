@@ -1,3 +1,4 @@
+{{- if not .Values.postgres.replicaSource -}}
 {{- if and (eq .Values.env "prod") (eq (.Values.monitoring.alertEvaluator | default "prometheus") "grafana") }}
 apiVersion: v1
 kind: ConfigMap
@@ -126,4 +127,5 @@ data:
               summary: Kosmo public endpoint latency is high
               description: The {{ `{{ $labels.target }}` }} health endpoint has averaged more than 2 seconds from the Prometheus blackbox probe for approximately 5 minutes. Confirm the public URL from a second location, then inspect Cloudflare, the Kosmo ingress/origin, and the in-cluster probe.
               owner: Platform/SRE
+{{- end }}
 {{- end }}

@@ -1,3 +1,4 @@
+{{- if not .Values.postgres.replicaSource -}}
 {{- if eq .Values.env "prod" -}}
 {{- $featureFlagName := printf "%s-flags" .Release.Name | trunc 63 | trimSuffix "-" -}}
 {{- $featureFlagSourceName := printf "%s-flag-source" .Release.Name | trunc 63 | trimSuffix "-" -}}
@@ -129,4 +130,5 @@ spec:
       backendRefs:
         - name: {{ $flagdName }}
           port: 8016
+{{- end }}
 {{- end }}

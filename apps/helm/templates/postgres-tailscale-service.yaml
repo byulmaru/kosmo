@@ -1,3 +1,4 @@
+{{- if not .Values.postgres.replicaSource -}}
 {{- if eq .Values.env "dev" -}}
 apiVersion: v1
 kind: Service
@@ -23,4 +24,5 @@ spec:
   selector:
     cnpg.io/cluster: {{ include "kosmo.postgresName" . }}
     cnpg.io/instanceRole: primary
+{{- end }}
 {{- end }}
