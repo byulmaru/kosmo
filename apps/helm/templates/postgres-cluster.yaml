@@ -1,3 +1,4 @@
+{{- if not .Values.postgres.replicaSource -}}
 {{- if not .Values.postgres.existingCluster }}
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
@@ -53,4 +54,5 @@ spec:
     {{- with .Values.postgres.storage.storageClass }}
     storageClass: {{ . | quote }}
     {{- end }}
+{{- end }}
 {{- end }}

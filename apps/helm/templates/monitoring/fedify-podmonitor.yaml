@@ -1,3 +1,4 @@
+{{- if not .Values.postgres.replicaSource -}}
 {{- if .Values.monitoring.podMonitor.enabled }}
 apiVersion: monitoring.coreos.com/v1
 kind: PodMonitor
@@ -25,4 +26,5 @@ spec:
       path: /metrics
       interval: 30s
       scrapeTimeout: 10s
+{{- end }}
 {{- end }}

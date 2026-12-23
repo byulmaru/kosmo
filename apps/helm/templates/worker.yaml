@@ -1,3 +1,4 @@
+{{- if not .Values.postgres.replicaSource -}}
 {{- $fcm := .Values.worker.fcm | default dict }}
 {{- $fcmConfigName := printf "%s-worker-fcm" .Release.Name | trunc 63 | trimSuffix "-" }}
 {{ if $fcm }}
@@ -180,3 +181,4 @@ spec:
           configMap:
             name: {{ $fcmConfigName }}
 {{ end }}
+{{- end }}

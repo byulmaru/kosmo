@@ -13,6 +13,7 @@ const internalApiOrigin = URL.parse(process.env.INTERNAL_API_ORIGIN ?? '')?.orig
 
 if (enabled) {
   Sentry.init({
+    attachStacktrace: false,
     beforeBreadcrumb: () => null,
     beforeSendTransaction: scrubTransaction,
     dataCollection: restrictedDataCollection,

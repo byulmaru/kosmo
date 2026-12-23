@@ -1,3 +1,4 @@
+{{- if not .Values.postgres.replicaSource -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -119,3 +120,4 @@ spec:
       ports:
         - protocol: TCP
           port: 6379
+{{- end }}

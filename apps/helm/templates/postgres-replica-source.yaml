@@ -1,0 +1,38 @@
+{{- with .Values.postgres.replicaSource }}
+{{- if not (and (eq $.Values.env "prod") (eq $.Values.postgres.existingCluster "kosmo-postgres")) }}
+{{- fail "postgres.replicaSource requires env=prod and postgres.existingCluster=kosmo-postgres" }}
+{{- end }}
+{{- $destinationPath := required "postgres.replicaSource.destinationPath is required" .destinationPath }}
+{{- if eq (trimSuffix "/" $destinationPath) (trimSuffix "/" $.Values.postgres.backup.destinationPath) }}
+{{- fail "postgres.backup.destinationPath must differ from postgres.replicaSource.destinationPath" }}
+{{- end }}
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: kosmo-postgres-replica-source
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=confirm
+    argocd.argoproj.io/sync-wave: "-1"
+  labels:
+    helm.sh/chart: {{ include "kosmo.chart" $ }}
+    app.kubernetes.io/name: postgres-backup
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+    app.kubernetes.io/managed-by: {{ $.Release.Service }}
+spec:
+  configuration:
+    destinationPath: {{ $destinationPath }}
+    endpointURL: {{ required "postgres.replicaSource.endpointURL is required" .endpointURL }}
+    s3Credentials:
+      accessKeyId:
+        name: cnpg-backup-s3
+        key: ACCESS_KEY_ID
+      secretAccessKey:
+        name: cnpg-backup-s3
+        key: ACCESS_SECRET_KEY
+    wal:
+      compression: gzip
+  instanceSidecarConfiguration:
+    env:
+      - name: AWS_DEFAULT_REGION
+        value: {{ required "postgres.replicaSource.region is required" .region }}
+{{- end }}
