@@ -122,8 +122,10 @@ jobs:
       - &argocd_auth
         name: Authenticate to Argo CD
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          ARGOCD_TOKEN_EXPORT_NAME: ARGOCD_AUTH_TOKEN
         with:
-          script: |
+          script: &argocd_token_script |
             const githubToken = await core.getIDToken();
             core.setSecret(githubToken);
 
@@ -152,7 +154,16 @@ jobs:
             }
 
             core.setSecret(dexToken);
-            core.exportVariable("ARGOCD_AUTH_TOKEN", dexToken);
+            core.exportVariable(process.env.ARGOCD_TOKEN_EXPORT_NAME, dexToken);
+
+      - &argocd_seoul_auth
+        name: Authenticate to Argo CD Seoul
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          ARGOCD_SERVER: argocd.tail1fdd55.ts.net:443
+          ARGOCD_TOKEN_EXPORT_NAME: TF_VAR_argocd_seoul_auth_token
+        with:
+          script: *argocd_token_script
 
       - name: Terraform init
         working-directory: ${{ env.TF_ROOT }}
@@ -307,6 +318,7 @@ jobs:
 
       - *tailscale_connect
       - *argocd_auth
+      - *argocd_seoul_auth
 
       - name: Terraform init
         working-directory: ${{ env.TF_ROOT }}
