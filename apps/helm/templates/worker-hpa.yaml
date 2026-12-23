@@ -1,4 +1,4 @@
-{{- if not .Values.postgres.replicaSource -}}
+{{- if or (not .Values.postgres.replicaSource) .Values.standby -}}
 {{- if eq .Values.env "prod" }}
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler

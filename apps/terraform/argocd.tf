@@ -308,9 +308,26 @@ resource "argocd_application_set" "kosmo_seoul" {
           syncOptions:
             - CreateNamespace=true
           {{- if eq .cnpgBackup "true" }}
+            - RespectIgnoreDifferences=true
           managedNamespaceMetadata:
             labels:
               byulmaru.co/cnpg-backup: enabled
+        ignoreDifferences:
+          - group: postgresql.cnpg.io
+            kind: Cluster
+            name: kosmo-postgres
+            jsonPointers:
+              - /spec/replica
+          - group: apps
+            kind: Deployment
+            name: kosmo-worker
+            jsonPointers:
+              - /spec/replicas
+          - group: apps
+            kind: Deployment
+            name: kosmo-fedify-consumer
+            jsonPointers:
+              - /spec/replicas
           {{- end }}
     EOT
   }

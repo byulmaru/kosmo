@@ -1,4 +1,4 @@
-{{- if not .Values.postgres.replicaSource -}}
+{{- if or (not .Values.postgres.replicaSource) .Values.standby -}}
 {{- $fcm := .Values.worker.fcm | default dict }}
 {{- $fcmConfigName := printf "%s-worker-fcm" .Release.Name | trunc 63 | trimSuffix "-" }}
 {{ if $fcm }}
@@ -42,7 +42,9 @@ metadata:
     app.kubernetes.io/version: {{ .Values.version | quote }}
     app.kubernetes.io/managed-by: {{ .Release.Service }}
 spec:
-  {{- if ne .Values.env "prod" }}
+  {{- if .Values.postgres.replicaSource }}
+  replicas: 0
+  {{- else if ne .Values.env "prod" }}
   replicas: 1
   {{- end }}
   selector:
