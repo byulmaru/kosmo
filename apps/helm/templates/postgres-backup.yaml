@@ -74,8 +74,8 @@ metadata:
 spec:
   configuration:
     {{- if $oke }}
-    destinationPath: s3://byulmaru-cnpg-backup/kosmo-prod/
-    endpointURL: https://ax1l6f331yog.compat.objectstorage.ap-chuncheon-1.oci.customer-oci.com
+    destinationPath: {{ .Values.postgres.backup.destinationPath }}
+    endpointURL: {{ .Values.postgres.backup.endpointURL }}
     s3Credentials:
       accessKeyId:
         name: cnpg-backup-s3
@@ -95,14 +95,16 @@ spec:
     {{- if $oke }}
     env:
       - name: AWS_DEFAULT_REGION
-        value: ap-chuncheon-1
+        value: {{ .Values.postgres.backup.region }}
     {{- end }}
     resources:
       requests:
         cpu: 50m
         memory: 96Mi
       limits:
-        cpu: 50m
+        {{- with .Values.postgres.backup.cpuLimit }}
+        cpu: {{ . }}
+        {{- end }}
         memory: 384Mi
 ---
 apiVersion: postgresql.cnpg.io/v1

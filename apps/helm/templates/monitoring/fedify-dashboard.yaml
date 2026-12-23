@@ -1,3 +1,4 @@
+{{- if not .Values.postgres.replicaSource -}}
 {{- if eq .Values.env "prod" }}
 apiVersion: v1
 kind: ConfigMap
@@ -12,4 +13,5 @@ metadata:
 data:
   fedify.json: |
 {{ .Files.Get "files/fedify-dashboard.json" | nindent 4 }}
+{{- end }}
 {{- end }}

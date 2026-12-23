@@ -6,7 +6,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-options: Prune=confirm
 spec:
-  instances: 3
+  instances: {{ ternary 1 3 (not (empty .Values.postgres.replicaSource)) }}
   primaryUpdateStrategy: unsupervised
   primaryUpdateMethod: switchover
   smartShutdownTimeout: 0
@@ -28,8 +28,26 @@ spec:
       isWALArchiver: true
       parameters:
         barmanObjectName: kosmo-postgres-backup
+{{- if .Values.postgres.replicaSource }}
+  bootstrap:
+    recovery:
+      source: replica-source
+      database: kosmo
+      owner: kosmo
+  replica:
+    enabled: true
+    source: replica-source
+  externalClusters:
+    - name: replica-source
+      plugin:
+        name: barman-cloud.cloudnative-pg.io
+        parameters:
+          barmanObjectName: kosmo-postgres-replica-source
+          serverName: kosmo-postgres
+{{- else }}
   bootstrap:
     initdb:
       database: kosmo
       owner: kosmo
+{{- end }}
 {{- end }}

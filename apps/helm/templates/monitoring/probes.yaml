@@ -1,3 +1,4 @@
+{{- if not .Values.postgres.replicaSource -}}
 {{- if eq .Values.env "prod" }}
 apiVersion: monitoring.coreos.com/v1
 kind: Probe
@@ -50,4 +51,5 @@ spec:
         - https://api.kos.moe/health
       labels:
         target: kosmo-api
+{{- end }}
 {{- end }}

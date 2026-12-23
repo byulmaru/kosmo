@@ -1,3 +1,4 @@
+{{- if not .Values.postgres.replicaSource -}}
 {{- if and (eq .Values.env "prod") (ne (.Values.monitoring.alertEvaluator | default "prometheus") "grafana") }}
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
@@ -33,4 +34,5 @@ spec:
             description: The {{ "{{ $labels.target }}" }} health endpoint has averaged more than 2 seconds from the AWS Prometheus blackbox probe for approximately 5 minutes. Confirm the public URL from a second location, then inspect Cloudflare, the Kosmo ingress/origin, and the in-cluster probe.
             owner: Platform/SRE
             runbook_url: https://github.com/byulmaru/kubernetes/blob/main/docs/operations.md#alertmanager-slack-notifications
+{{- end }}
 {{- end }}

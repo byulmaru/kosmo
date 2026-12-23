@@ -1,3 +1,4 @@
+{{- if not .Values.postgres.replicaSource -}}
 {{- $poolers := list (dict "name" (include "kosmo.postgresPoolerName" .) "type" "rw") -}}
 {{- if eq .Values.env "prod" -}}
 {{- $poolers = append $poolers (dict "name" (include "kosmo.postgresReadPoolerName" .) "type" "ro") -}}
@@ -39,4 +40,5 @@ spec:
         - name: pgbouncer
           resources:
 {{ toYaml $.Values.postgres.pooler.resources | indent 12 }}
+{{- end }}
 {{- end }}

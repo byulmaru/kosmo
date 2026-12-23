@@ -1,3 +1,4 @@
+{{- if not .Values.postgres.replicaSource -}}
 {{- if eq .Values.env "prod" }}
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
@@ -25,4 +26,5 @@ spec:
         target:
           type: Utilization
           averageUtilization: {{ .Values.autoscaling.targetCPUUtilizationPercentage }}
+{{- end }}
 {{- end }}
