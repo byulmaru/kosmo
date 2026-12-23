@@ -766,6 +766,7 @@ export const Sessions = pgTable(
     activeProfileId: uuid('active_profile_id').references(() => Profiles.id),
     oidcSessionKey: text('oidc_session_key'),
     token: text('token').unique().notNull(),
+    tokenHash: text('token_hash').unique(),
     state: Enum.sessionState('state').notNull(),
     issuedAt: datetime('issued_at')
       .notNull()
