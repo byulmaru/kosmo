@@ -249,6 +249,7 @@ resource "argocd_application_set" "kosmo_seoul" {
                   destinationPath = "s3://byulmaru-cnpg-backup/kosmo-prod/"
                   endpointURL     = "https://ax1l6f331yog.compat.objectstorage.ap-chuncheon-1.oci.customer-oci.com"
                   region          = "ap-chuncheon-1"
+                  direct          = true
                 }
               }
               secrets = {
@@ -328,6 +329,10 @@ resource "argocd_application_set" "kosmo_seoul" {
             name: kosmo-fedify-consumer
             jsonPointers:
               - /spec/replicas
+          - kind: ConfigMap
+            name: kosmo-postgres-switch
+            jsonPointers:
+              - /data/target.ini
           {{- end }}
     EOT
   }
