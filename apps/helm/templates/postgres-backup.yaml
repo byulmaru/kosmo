@@ -83,6 +83,8 @@ spec:
       secretAccessKey:
         name: cnpg-backup-s3
         key: ACCESS_SECRET_KEY
+    data:
+      compression: zstd
     wal:
       compression: gzip
     {{- else }}
