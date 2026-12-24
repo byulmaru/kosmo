@@ -193,7 +193,7 @@ resource "argocd_application_set" "kosmo_seoul" {
           {
             name          = "kosmo-dev"
             namespace     = "kosmo-dev"
-            syncAutomated = "false"
+            syncAutomated = "true"
             cnpgBackup    = "false"
             values = yamlencode({
               env       = "dev"
