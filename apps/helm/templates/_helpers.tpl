@@ -19,34 +19,6 @@
 {{- printf "%s-pooler-ro" (include "kosmo.postgresName" . | trunc 53 | trimSuffix "-") -}}
 {{- end -}}
 
-{{- define "kosmo.postgresDirect" -}}
-{{- if and .Values.postgres.replicaSource .Values.postgres.replicaSource.direct -}}true{{- end -}}
-{{- end -}}
-
-{{- define "kosmo.postgresSourceName" -}}
-{{- printf "%s-source" (include "kosmo.postgresName" .) -}}
-{{- end -}}
-
-{{- define "kosmo.postgresSwitchName" -}}
-{{- printf "%s-switch" (include "kosmo.postgresName" .) -}}
-{{- end -}}
-
-{{- define "kosmo.postgresWriteHost" -}}
-{{- if include "kosmo.postgresDirect" . -}}
-{{- include "kosmo.postgresSwitchName" . -}}
-{{- else -}}
-{{- include "kosmo.postgresPoolerName" . -}}
-{{- end -}}
-{{- end -}}
-
-{{- define "kosmo.fedifyQueueHost" -}}
-{{- if include "kosmo.postgresDirect" . -}}
-{{- include "kosmo.postgresSwitchName" . -}}
-{{- else -}}
-{{- printf "%s-rw" (include "kosmo.postgresName" .) -}}
-{{- end -}}
-{{- end -}}
-
 {{- define "kosmo.postgresTailscaleName" -}}
 {{- printf "%s-postgres-ts" .Release.Name | trunc 63 | trimSuffix "-" -}}
 {{- end -}}

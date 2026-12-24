@@ -76,7 +76,7 @@ spec:
                   name: {{ include "kosmo.runtimeDatabasePasswordSecretName" . | quote }}
                   key: password
             - name: PGHOST
-              value: {{ include "kosmo.postgresWriteHost" . | quote }}
+              value: {{ include "kosmo.postgresPoolerName" . | quote }}
             - name: PGREADHOST
               value: {{ ternary (include "kosmo.postgresReadPoolerName" .) "" (eq .Values.env "prod") | quote }}
             - name: PGPORT
@@ -95,7 +95,7 @@ spec:
                   name: {{ include "kosmo.fedifyQueueResourceName" . | quote }}
                   key: password
             - name: FEDIFY_QUEUE_DATABASE_URL
-              value: {{ printf "postgres://kosmo_fedify_queue@%s:5432/kosmo_fedify_queue" (include "kosmo.fedifyQueueHost" .) | quote }}
+              value: {{ printf "postgres://kosmo_fedify_queue@%s-rw:5432/kosmo_fedify_queue" (include "kosmo.postgresName" .) | quote }}
           envFrom:
             - secretRef:
                 name: env
