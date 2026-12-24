@@ -11,6 +11,7 @@ import {
 } from '../db';
 import { AccountState, NotificationKind, ProfileState, SessionState } from '../enums';
 import { KosmoError } from '../error';
+import { sessionNotExpired } from '../session/credential';
 
 export const invalidatePushInstallation = async (input: {
   readonly accountId: string;
@@ -73,6 +74,7 @@ export const findEligiblePushInstallations = async ({
         eq(Profiles.state, ProfileState.ACTIVE),
         eq(Accounts.state, AccountState.ACTIVE),
         eq(Sessions.state, SessionState.ACTIVE),
+        sessionNotExpired(),
         lte(PushInstallations.registrationEpoch, Notifications.createdAt),
         gt(Notifications.createdAt, expiryCutoff),
       ),
@@ -91,6 +93,7 @@ export const findEligiblePushInstallations = async ({
         isNull(Notifications.recipientProfileId),
         eq(Accounts.state, AccountState.ACTIVE),
         eq(Sessions.state, SessionState.ACTIVE),
+        sessionNotExpired(),
         lte(PushInstallations.registrationEpoch, Notifications.createdAt),
         gt(Notifications.createdAt, expiryCutoff),
       ),

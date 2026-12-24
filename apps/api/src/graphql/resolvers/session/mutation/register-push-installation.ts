@@ -1,8 +1,16 @@
-import { db, first, firstOrThrow, isUniqueViolation, PushInstallations } from '@kosmo/core/db';
+import {
+  db,
+  first,
+  firstOrThrow,
+  isUniqueViolation,
+  PushInstallations,
+  Sessions,
+} from '@kosmo/core/db';
 import { PushInstallationPlatform } from '@kosmo/core/enums';
 import { ConflictError, KosmoError } from '@kosmo/core/error';
 import { encodeGlobalId } from '@kosmo/core/global-id';
-import { and, eq } from 'drizzle-orm';
+import { sessionNotExpired } from '@kosmo/core/session/credential';
+import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { builder } from '@/graphql/builder';
 
@@ -29,14 +37,16 @@ builder.mutationField('registerPushInstallation', (t) =>
             .select({
               accountId: PushInstallations.accountId,
               id: PushInstallations.id,
+              sessionLive: sql<boolean>`${sessionNotExpired()}`,
             })
             .from(PushInstallations)
+            .innerJoin(Sessions, eq(Sessions.id, PushInstallations.sessionId))
             .where(eq(PushInstallations.token, input.token))
             .limit(1)
             .then(first);
 
           if (conflict) {
-            if (conflict.accountId !== ctx.session.accountId) {
+            if (conflict.accountId !== ctx.session.accountId && conflict.sessionLive) {
               throw new ConflictError({ message: 'Push token belongs to another installation.' });
             }
 

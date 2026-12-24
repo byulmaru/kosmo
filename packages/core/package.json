@@ -32,6 +32,7 @@
     "./search": "./search.ts",
     "./sentry-trace": "./sentry-trace.ts",
     "./services": "./services/index.ts",
+    "./session/credential": "./session/credential.ts",
     "./session/events": "./session/events.ts",
     "./temporal/client": "./temporal/client.ts",
     "./temporal/follow-command": "./temporal/follow-command.ts",

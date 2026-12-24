@@ -3,7 +3,6 @@ import {
   AccountProfiles,
   Accounts,
   first,
-  firstOrThrow,
   getDatabaseConnection,
   Profiles,
   PushInstallations,
@@ -11,6 +10,7 @@ import {
 } from '../db';
 import { AccountState, ProfileState, SessionState } from '../enums';
 import { PermissionDeniedError } from '../error';
+import { hashSessionToken, sessionTokenMatches } from '../session/credential';
 import { publishSessionEnded } from '../session/events';
 import { noPostCommit, oncePostCommit } from './post-commit';
 import type { DatabaseHandle, Transaction } from '../db';
@@ -46,7 +46,7 @@ const loadCurrentSession = async (token: string, tx: Transaction) =>
     })
     .from(Sessions)
     .innerJoin(Accounts, eq(Accounts.id, Sessions.accountId))
-    .where(eq(Sessions.token, token))
+    .where(sessionTokenMatches(token))
     .limit(1)
     .then((rows) => rows[0] as CurrentSessionState | undefined);
 
@@ -166,16 +166,14 @@ export const createOidcSession = async (
           .limit(1)
           .then(first);
 
-    return tx
-      .insert(Sessions)
-      .values({
-        accountId: account.id,
-        activeProfileId: activeProfile?.id ?? null,
-        state: SessionState.ACTIVE,
-        token: Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url'),
-      })
-      .returning({ token: Sessions.token })
-      .then(firstOrThrow)
-      .then((session) => session.token);
+    const token = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url');
+    await tx.insert(Sessions).values({
+      accountId: account.id,
+      activeProfileId: activeProfile?.id ?? null,
+      state: SessionState.ACTIVE,
+      token,
+      tokenHash: hashSessionToken(token),
+    });
+    return token;
   });
 };

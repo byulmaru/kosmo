@@ -1,6 +1,8 @@
 import '@kosmo/core/polyfill';
 
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { after, mock, test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { and, eq, inArray, sql } from 'drizzle-orm';
@@ -24,6 +26,7 @@ import {
   SessionState,
 } from '../enums';
 import { PermissionDeniedError } from '../error';
+import { hashSessionToken } from '../session/credential';
 import type { RedisClientType } from '@redis/client';
 
 const publishedEvents: Array<{ readonly channel: string; readonly message: string }> = [];
@@ -559,6 +562,102 @@ test('post-commit event 오류가 폐기 성공을 실패로 바꾸지 않는다
     );
   } finally {
     redisUnavailable = false;
+    await cleanup([account.id]);
+  }
+});
+
+test('OIDC Session은 평문 token과 함께 token의 SHA-256 해시를 저장한다', async () => {
+  const identity = createIdentity();
+
+  const token = await createOidcSession(identity);
+
+  const account = await loadAccount(identity.oidcSubject);
+  try {
+    const [session] = await loadSessions(account.id);
+    assert.equal(session?.tokenHash, createHash('sha256').update(token).digest('hex'));
+    assert.equal(session?.tokenHash, hashSessionToken(token));
+  } finally {
+    await cleanup([account.id]);
+  }
+});
+
+test('token 해시가 일치하면 평문 token 컬럼과 무관하게 현재 Session을 폐기한다', async () => {
+  const { account, session } = await createFixture();
+  const presented = `presented-${crypto.randomUUID()}`;
+
+  try {
+    await db
+      .update(Sessions)
+      .set({ tokenHash: hashSessionToken(presented) })
+      .where(eq(Sessions.id, session.id));
+
+    assert.equal((await revokeCurrentSession({ token: presented })).status, 'REVOKED');
+    assert.equal(
+      (
+        await db.select({ state: Sessions.state }).from(Sessions).where(eq(Sessions.id, session.id))
+      )[0]?.state,
+      SessionState.REVOKED,
+    );
+  } finally {
+    await cleanup([account.id]);
+  }
+});
+
+test('저장된 token 해시를 token으로 제시해도 Session을 폐기하지 않는다', async () => {
+  const { account, session } = await createFixture();
+  const stored = hashSessionToken(`plain-${crypto.randomUUID()}`);
+
+  try {
+    await db.update(Sessions).set({ tokenHash: stored }).where(eq(Sessions.id, session.id));
+
+    const result = await revokeCurrentSession({ token: stored });
+    assert.equal(result.status, 'ALREADY_UNAUTHENTICATED');
+    await result.postCommit();
+    assert.equal(
+      (
+        await db.select({ state: Sessions.state }).from(Sessions).where(eq(Sessions.id, session.id))
+      )[0]?.state,
+      SessionState.ACTIVE,
+    );
+  } finally {
+    await cleanup([account.id]);
+  }
+});
+
+test('token 해시가 없는 366일 전 Session도 현재 Session 폐기는 허용한다', async () => {
+  const { account, session } = await createFixture();
+
+  try {
+    await db
+      .update(Sessions)
+      .set({ issuedAt: sql`now() - interval '366 days'` })
+      .where(eq(Sessions.id, session.id));
+
+    assert.equal((await revokeCurrentSession({ token: session.token })).status, 'REVOKED');
+  } finally {
+    await cleanup([account.id]);
+  }
+});
+
+test('backfill migration은 token_hash가 없는 Session에 token의 SHA-256 해시를 채운다', async () => {
+  const { account, session } = await createFixture();
+  const backfill = await readFile(
+    new URL(
+      '../../../drizzle/20261222051217_session_token_hash_backfill/migration.sql',
+      import.meta.url,
+    ),
+    'utf8',
+  );
+
+  try {
+    await db.execute(sql.raw(backfill));
+
+    const [row] = await db
+      .select({ tokenHash: Sessions.tokenHash })
+      .from(Sessions)
+      .where(eq(Sessions.id, session.id));
+    assert.equal(row?.tokenHash, hashSessionToken(session.token));
+  } finally {
     await cleanup([account.id]);
   }
 });
