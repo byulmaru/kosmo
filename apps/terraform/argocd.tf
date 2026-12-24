@@ -226,7 +226,7 @@ resource "argocd_application_set" "kosmo_seoul" {
           {
             name          = "kosmo-prod"
             namespace     = "kosmo-prod"
-            syncAutomated = "true"
+            syncAutomated = "false"
             cnpgBackup    = "true"
             values = yamlencode({
               env       = "prod"
