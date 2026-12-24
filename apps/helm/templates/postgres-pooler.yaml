@@ -1,4 +1,4 @@
-{{- if not .Values.postgres.replicaSource -}}
+{{- if or (not .Values.postgres.replicaSource) .Values.standby -}}
 {{- $poolers := list (dict "name" (include "kosmo.postgresPoolerName" .) "type" "rw") -}}
 {{- if eq .Values.env "prod" -}}
 {{- $poolers = append $poolers (dict "name" (include "kosmo.postgresReadPoolerName" .) "type" "ro") -}}

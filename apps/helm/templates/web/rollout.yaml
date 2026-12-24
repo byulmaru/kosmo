@@ -1,4 +1,4 @@
-{{- if not .Values.postgres.replicaSource -}}
+{{- if or (not .Values.postgres.replicaSource) .Values.standby -}}
 {{- $apiServiceName := printf "%s-api" .Release.Name | trunc 63 | trimSuffix "-" -}}
 apiVersion: argoproj.io/v1alpha1
 kind: Rollout

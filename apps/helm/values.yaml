@@ -2,6 +2,7 @@ env:
 image: ghcr.io/byulmaru/kosmo
 imageDigest: ''
 version: main
+standby: false
 gateway:
   name: public
   namespace: gateway

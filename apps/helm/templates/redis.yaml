@@ -1,4 +1,4 @@
-{{- if not .Values.postgres.replicaSource -}}
+{{- if or (not .Values.postgres.replicaSource) .Values.standby -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:

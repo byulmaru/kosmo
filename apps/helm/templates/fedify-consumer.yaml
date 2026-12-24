@@ -1,4 +1,4 @@
-{{- if not .Values.postgres.replicaSource -}}
+{{- if or (not .Values.postgres.replicaSource) .Values.standby -}}
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -24,7 +24,7 @@ metadata:
     app.kubernetes.io/version: {{ .Values.version | quote }}
     app.kubernetes.io/managed-by: {{ .Release.Service }}
 spec:
-  replicas: {{ get .Values.fedify.consumer.replicas .Values.env }}
+  replicas: {{ ternary 0 (get .Values.fedify.consumer.replicas .Values.env) (not (empty .Values.postgres.replicaSource)) }}
   selector:
     matchLabels:
       app.kubernetes.io/name: fedify-consumer
