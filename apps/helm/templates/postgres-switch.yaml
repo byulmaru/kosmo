@@ -1,0 +1,171 @@
+{{- if and (include "kosmo.postgresDirect" .) .Values.standby -}}
+{{- $name := include "kosmo.postgresSwitchName" . }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}
+  annotations:
+    argocd.argoproj.io/sync-options: PruneLast=true
+  labels:
+    helm.sh/chart: {{ include "kosmo.chart" . }}
+    app.kubernetes.io/name: postgres-switch
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+data:
+  target.ini: |
+    kosmo = host={{ include "kosmo.postgresSourceName" . }}-pooler
+    kosmo_fedify_queue = host={{ include "kosmo.postgresSourceName" . }}-pooler
+  pgbouncer.ini: |
+    [databases]
+    %include /run/pgbouncer/target.ini
+
+    [pgbouncer]
+    listen_addr = *
+    listen_port = 5432
+    unix_socket_dir = /run/pgbouncer
+    pool_mode = transaction
+    max_client_conn = {{ .Values.postgres.pooler.maxClientConnections }}
+    default_pool_size = {{ .Values.postgres.pooler.defaultPoolSize }}
+    server_reset_query = DISCARD ALL
+    server_login_retry = 1
+    server_connect_timeout = 2
+    server_tls_sslmode = verify-ca
+    server_tls_ca_file = /run/pgbouncer/ca.crt
+    auth_type = hba
+    auth_hba_file = /etc/pgbouncer/pg_hba.conf
+    auth_file = /run/pgbouncer/userlist.txt
+    admin_users = pgbouncer
+    ignore_startup_parameters = extra_float_digits,options
+  pg_hba.conf: |
+    local pgbouncer pgbouncer peer
+    host all all all scram-sha-256
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  annotations:
+    argocd.argoproj.io/sync-options: PruneLast=true
+    argocd.argoproj.io/sync-wave: "1"
+  labels:
+    helm.sh/chart: {{ include "kosmo.chart" . }}
+    app.kubernetes.io/name: postgres-switch
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: postgres-switch
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: postgres-switch
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 998
+        runAsGroup: 996
+        fsGroup: 996
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: postgres-switch
+              app.kubernetes.io/instance: {{ .Release.Name }}
+          matchLabelKeys:
+            - pod-template-hash
+      containers:
+        - name: pgbouncer
+          image: ghcr.io/cloudnative-pg/pgbouncer:1.26.1@sha256:9f648625e11f67f5171f1edd31648c7d02a1a4a5e1b8adf7d4a9db30dce8c22b
+          command:
+            - bash
+            - -euc
+            - |
+              cd /run/pgbouncer
+              [ -e target.ini ] || cp /etc/pgbouncer/target.ini target.ini
+              cat /etc/postgres-ca/*.crt > ca.crt
+              umask 077
+              printf '"kosmo_runtime" "%s"\n"kosmo_fedify_queue" "%s"\n' "${RUNTIME_PASSWORD//\"/\"\"}" "${QUEUE_PASSWORD//\"/\"\"}" > userlist.txt
+              exec pgbouncer /etc/pgbouncer/pgbouncer.ini
+          env:
+            - name: RUNTIME_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "kosmo.runtimeDatabasePasswordSecretName" . | quote }}
+                  key: password
+            - name: QUEUE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "kosmo.fedifyQueueResourceName" . | quote }}
+                  key: password
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          ports:
+            - name: postgres
+              containerPort: 5432
+          readinessProbe:
+            tcpSocket:
+              port: postgres
+            periodSeconds: 2
+          resources:
+{{ toYaml .Values.postgres.pooler.resources | indent 12 }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/pgbouncer
+            - name: ca
+              mountPath: /etc/postgres-ca
+            - name: run
+              mountPath: /run/pgbouncer
+      volumes:
+        - name: config
+          configMap:
+            name: {{ $name }}
+        - name: ca
+          projected:
+            sources:
+              - secret:
+                  name: {{ include "kosmo.postgresSourceName" . }}-ca
+                  items:
+                    - key: ca.crt
+                      path: source.crt
+              - secret:
+                  name: {{ include "kosmo.postgresName" . }}-ca
+                  items:
+                    - key: ca.crt
+                      path: local.crt
+        - name: run
+          emptyDir:
+            medium: Memory
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  annotations:
+    argocd.argoproj.io/sync-options: PruneLast=true
+  labels:
+    helm.sh/chart: {{ include "kosmo.chart" . }}
+    app.kubernetes.io/name: postgres-switch
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+spec:
+  selector:
+    app.kubernetes.io/name: postgres-switch
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+{{- end }}
