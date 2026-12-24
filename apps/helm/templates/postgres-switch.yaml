@@ -90,7 +90,7 @@ spec:
             - -euc
             - |
               cd /run/pgbouncer
-              cp /etc/pgbouncer/target.ini target.ini
+              [ -e target.ini ] || cp /etc/pgbouncer/target.ini target.ini
               cat /etc/postgres-ca/*.crt > ca.crt
               umask 077
               printf '"kosmo_runtime" "%s"\n"kosmo_fedify_queue" "%s"\n' "${RUNTIME_PASSWORD//\"/\"\"}" "${QUEUE_PASSWORD//\"/\"\"}" > userlist.txt
