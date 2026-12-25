@@ -66,7 +66,7 @@ after(async () => {
   if (postIds.length > 0) {
     await db
       .update(Posts)
-      .set({ currentContentId: null, replyParentId: null, repostSourceId: null })
+      .set({ currentContentId: null, repostSourceId: null })
       .where(inArray(Posts.id, postIds));
   }
   if (contentIds.length > 0) {
@@ -147,7 +147,6 @@ const createProfiles = async (instanceId: string, count: number) => {
 const createPost = async ({
   profileId,
   id,
-  replyParentId,
   bodyText = 'home cache post',
   document = postContentDocumentFromText(bodyText),
   mentions = [],
@@ -155,7 +154,6 @@ const createPost = async ({
 }: {
   readonly profileId: string;
   readonly id?: string;
-  readonly replyParentId?: string;
   readonly bodyText?: string;
   readonly document?: PostContentDocumentV1;
   readonly mentions?: readonly string[];
@@ -166,7 +164,6 @@ const createPost = async ({
     .values({
       ...(id === undefined ? {} : { id }),
       profileId,
-      replyParentId,
       state: PostState.ACTIVE,
       visibility,
     })
@@ -556,16 +553,11 @@ test(
     await waitForRedis();
     const author = await createProfile();
     const followers = await createProfiles(author.instanceId, 100);
-    const parentOwner = await createProfile();
     const formerFollower = (await createProfiles(author.instanceId, 1))[0]!;
-    const recipientProfiles = [author, ...followers, parentOwner];
+    const recipientProfiles = [author, ...followers];
     const missingCacheViewer = recipientProfiles[0]!;
     const targetOnlyViewer = followers[0]!;
-    const parentPost = await createPost({ profileId: parentOwner.id });
-    const targetPost = await createPost({
-      profileId: author.id,
-      replyParentId: parentPost.id,
-    });
+    const targetPost = await createPost({ profileId: author.id });
     await db
       .insert(ProfileFollows)
       .values([
@@ -655,30 +647,14 @@ test(
     await waitForRedis();
     const viewer = await createProfile();
     const target = await createProfile();
-    const replyAuthor = await createProfile();
-    const mentionParentAuthor = await createProfile();
+    const mentioningAuthor = await createProfile();
     const unrelatedAuthor = await createProfile();
     const nextPostId = createOrderedPostIdSequence();
     const outsideBefore = await createPost({ profileId: target.id, id: nextPostId() });
     const lowerAnchor = await createPost({ profileId: viewer.id, id: nextPostId() });
     const targetPost = await createPost({ profileId: target.id, id: nextPostId() });
-    const mentionParent = await createPost({
-      profileId: mentionParentAuthor.id,
-      id: nextPostId(),
-    });
-    const replyToTarget = await createPost({
-      profileId: replyAuthor.id,
-      id: nextPostId(),
-      replyParentId: targetPost.id,
-    });
-    const replyMentioningTarget = await createPost({
-      profileId: replyAuthor.id,
-      id: nextPostId(),
-      replyParentId: mentionParent.id,
-      mentions: [target.id],
-    });
     const postAddressingTarget = await createPost({
-      profileId: replyAuthor.id,
+      profileId: mentioningAuthor.id,
       id: nextPostId(),
       document: mentionStartDocument(target.id),
       mentions: [target.id],
@@ -713,8 +689,7 @@ test(
     ]);
     await db.insert(ProfileFollows).values([
       { followerProfileId: viewer.id, followeeProfileId: target.id },
-      { followerProfileId: viewer.id, followeeProfileId: replyAuthor.id },
-      { followerProfileId: viewer.id, followeeProfileId: mentionParentAuthor.id },
+      { followerProfileId: viewer.id, followeeProfileId: mentioningAuthor.id },
       { followerProfileId: viewer.id, followeeProfileId: unrelatedAuthor.id },
     ]);
 
@@ -746,11 +721,9 @@ test(
       followeeProfileIds: [target.id],
     });
 
-    assert.equal((await runRedisCommand((client) => client.zCard(key)))?.value, 7);
+    assert.equal((await runRedisCommand((client) => client.zCard(key)))?.value, 5);
     const addedPosts = [
       [targetPost.id, targetPostCreatedAt.epochMilliseconds],
-      [replyToTarget.id, replyToTarget.createdAt.epochMilliseconds],
-      [replyMentioningTarget.id, replyMentioningTarget.createdAt.epochMilliseconds],
       [postAddressingTarget.id, postAddressingTarget.createdAt.epochMilliseconds],
       [repostOfTarget.id, repostOfTarget.createdAt.epochMilliseconds],
     ] as const;
@@ -785,29 +758,16 @@ test(
     await waitForRedis();
     const viewer = await createProfile();
     const target = await createProfile();
-    const replyAuthor = await createProfile();
-    const mentionParentAuthor = await createProfile();
+    const mentioningAuthor = await createProfile();
     const unrelatedAuthor = await createProfile();
-    const outsider = await createProfile();
     const targetPost = await createPost({ profileId: target.id });
-    const targetParent = await createPost({ profileId: target.id });
-    const replyToTarget = await createPost({
-      profileId: replyAuthor.id,
-      replyParentId: targetParent.id,
-    });
-    const mentionParent = await createPost({ profileId: mentionParentAuthor.id });
-    const replyMentioningTarget = await createPost({
-      profileId: replyAuthor.id,
-      replyParentId: mentionParent.id,
-      mentions: [target.id],
-    });
     const postAddressingTarget = await createPost({
-      profileId: replyAuthor.id,
+      profileId: mentioningAuthor.id,
       document: mentionStartDocument(target.id),
       mentions: [target.id],
     });
     const postMentioningTargetInside = await createPost({
-      profileId: replyAuthor.id,
+      profileId: mentioningAuthor.id,
       mentions: [target.id],
     });
     const followersOnlySource = await createPost({
@@ -824,29 +784,19 @@ test(
       repostSourceId: publicSource.id,
     });
     const viewerPost = await createPost({ profileId: viewer.id });
-    const replyToViewer = await createPost({
-      profileId: outsider.id,
-      replyParentId: viewerPost.id,
-    });
     const unrelatedPost = await createPost({ profileId: unrelatedAuthor.id });
     const cachedPosts = [
       targetPost,
-      targetParent,
-      replyToTarget,
-      mentionParent,
-      replyMentioningTarget,
       postAddressingTarget,
       postMentioningTargetInside,
       followersOnlyRepost,
       publicRepost,
       viewerPost,
-      replyToViewer,
       unrelatedPost,
     ];
     await db.insert(ProfileFollows).values([
       { followerProfileId: viewer.id, followeeProfileId: target.id },
-      { followerProfileId: viewer.id, followeeProfileId: replyAuthor.id },
-      { followerProfileId: viewer.id, followeeProfileId: mentionParentAuthor.id },
+      { followerProfileId: viewer.id, followeeProfileId: mentioningAuthor.id },
       { followerProfileId: viewer.id, followeeProfileId: unrelatedAuthor.id },
     ]);
 
@@ -898,22 +848,8 @@ test(
       followeeProfileIds: [target.id],
     });
 
-    const removedPosts = [
-      targetPost,
-      targetParent,
-      replyToTarget,
-      replyMentioningTarget,
-      postAddressingTarget,
-      followersOnlyRepost,
-    ];
-    const retainedPosts = [
-      postMentioningTargetInside,
-      mentionParent,
-      publicRepost,
-      viewerPost,
-      replyToViewer,
-      unrelatedPost,
-    ];
+    const removedPosts = [targetPost, postAddressingTarget, followersOnlyRepost];
+    const retainedPosts = [postMentioningTargetInside, publicRepost, viewerPost, unrelatedPost];
     assert.equal(
       (await runRedisCommand((client) => client.zCard(key)))?.value,
       retainedPosts.length,
@@ -1419,38 +1355,33 @@ test(
 );
 
 test(
-  'post fanout reaches reply-parent and follow candidates only when Home policy accepts them',
+  'post fanout reaches a follower only when Home policy accepts whom the post addresses',
   { skip: !testRedisUrl },
   async () => {
     await waitForRedis();
-    const parentOwner = await createProfile();
+    const author = await createProfile();
+    const mentioned = await createProfile();
     const followsBoth = await createProfile();
-    const followsReplyOnly = await createProfile();
-    const replyAuthor = await createProfile();
-    const parent = await createPost({ profileId: parentOwner.id });
-
+    const followsAuthorOnly = await createProfile();
     await db.insert(ProfileFollows).values([
-      { followerProfileId: followsBoth.id, followeeProfileId: replyAuthor.id },
-      { followerProfileId: followsBoth.id, followeeProfileId: parentOwner.id },
-      { followerProfileId: followsReplyOnly.id, followeeProfileId: replyAuthor.id },
+      { followerProfileId: followsBoth.id, followeeProfileId: author.id },
+      { followerProfileId: followsBoth.id, followeeProfileId: mentioned.id },
+      { followerProfileId: followsAuthorOnly.id, followeeProfileId: author.id },
     ]);
-    const reply = await createPost({ profileId: replyAuthor.id, replyParentId: parent.id });
-    await fanoutHomeTimelinePost({ postId: reply.id });
+    const post = await createPost({
+      profileId: author.id,
+      document: mentionStartDocument(mentioned.id),
+      mentions: [mentioned.id],
+    });
+    await fanoutHomeTimelinePost({ postId: post.id });
 
-    const parentOwnerEntries = await readHomeTimelineCache({
-      profileId: parentOwner.id,
-      limit: 10,
-    });
-    const followsBothEntries = await readHomeTimelineCache({
-      profileId: followsBoth.id,
-      limit: 10,
-    });
-    const followsReplyOnlyEntries = await readHomeTimelineCache({
-      profileId: followsReplyOnly.id,
-      limit: 10,
-    });
-    assert.ok(parentOwnerEntries?.entries.some(({ postId }) => postId === reply.id));
-    assert.ok(followsBothEntries?.entries.some(({ postId }) => postId === reply.id));
-    assert.ok(!followsReplyOnlyEntries?.entries.some(({ postId }) => postId === reply.id));
+    for (const [{ id }, expected] of [
+      [author, true],
+      [followsBoth, true],
+      [followsAuthorOnly, false],
+    ] as const) {
+      const cached = await readHomeTimelineCache({ profileId: id, limit: 10 });
+      assert.equal(cached?.entries.some(({ postId }) => postId === post.id) ?? false, expected);
+    }
   },
 );

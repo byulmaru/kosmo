@@ -23,11 +23,8 @@ import { filterHomeTimelinePosts } from './natural-language-mute';
 import type { AnyColumn } from 'drizzle-orm';
 
 type PostRow = typeof Posts.$inferSelect;
-const HomeFollowReplyParents = alias(Posts, 'home_timeline_follow_reply_parent');
 const HomeFollowRepostSources = alias(Posts, 'home_timeline_follow_repost_source');
 const HomeCandidateAuthorPosts = alias(Posts, 'home_candidate_author_post');
-const HomeCandidateViewerPosts = alias(Posts, 'home_candidate_viewer_post');
-const HomeCandidateReplies = alias(Posts, 'home_candidate_reply');
 const homeCandidateBatchSize = 64;
 const homeCandidateMaximumBatchSize = 256;
 const homeCandidateMaximumBatches = 16;
@@ -36,16 +33,6 @@ const homeTimelineFollowCandidateWhere = (
   profileId: string,
   followeeProfileIds: readonly string[],
 ) => {
-  const replyParentAuthorIsFollowee = sql<boolean>`exists (${db
-    .select({ id: HomeFollowReplyParents.id })
-    .from(HomeFollowReplyParents)
-    .where(
-      and(
-        eq(HomeFollowReplyParents.id, Posts.replyParentId),
-        inArray(HomeFollowReplyParents.profileId, followeeProfileIds),
-        ne(Posts.profileId, profileId),
-      ),
-    )} offset 0)`;
   const currentContentMentionsFollowee = sql<boolean>`exists (${db
     .select({ postContentId: PostMentions.postContentId })
     .from(PostMentions)
@@ -67,13 +54,11 @@ const homeTimelineFollowCandidateWhere = (
         eq(HomeFollowRepostSources.id, Posts.repostSourceId),
         inArray(HomeFollowRepostSources.profileId, followeeProfileIds),
         isNull(Posts.currentContentId),
-        isNull(Posts.replyParentId),
       ),
     )} offset 0)`;
 
   return or(
     inArray(Posts.profileId, followeeProfileIds),
-    replyParentAuthorIsFollowee,
     currentContentMentionsFollowee,
     pureRepostSourceAuthorIsFollowee,
   );
@@ -199,7 +184,7 @@ const selectHomeTimelineCandidateIds = async ({
   const rows = await db
     .select({ id: sql<string>`"home_candidate"."id"` })
     .from(
-      sql`((select "home_candidate_author_page"."id" from (select ${ProfileFollows.followeeProfileId} as "profile_id" from ${ProfileFollows} where ${ProfileFollows.followerProfileId} = ${profileId} union select ${profileId}::uuid) as "home_candidate_author" cross join lateral (select ${HomeCandidateAuthorPosts.id} from ${Posts} as ${HomeCandidateAuthorPosts} where ${HomeCandidateAuthorPosts.profileId} = "home_candidate_author"."profile_id" ${homeCandidateRangeWhere(HomeCandidateAuthorPosts.id, after, before)} order by ${HomeCandidateAuthorPosts.id} ${order} limit ${limit}) as "home_candidate_author_page") union (select "home_candidate_reply_page"."id" from ${Posts} as ${HomeCandidateViewerPosts} cross join lateral (select ${HomeCandidateReplies.id} from ${Posts} as ${HomeCandidateReplies} where ${HomeCandidateReplies.replyParentId} = ${HomeCandidateViewerPosts.id} ${homeCandidateRangeWhere(HomeCandidateReplies.id, after, before)} order by ${HomeCandidateReplies.id} ${order} limit ${limit}) as "home_candidate_reply_page" where ${HomeCandidateViewerPosts.profileId} = ${profileId})) as "home_candidate"`,
+      sql`(select "home_candidate_author_page"."id" from (select ${ProfileFollows.followeeProfileId} as "profile_id" from ${ProfileFollows} where ${ProfileFollows.followerProfileId} = ${profileId} union select ${profileId}::uuid) as "home_candidate_author" cross join lateral (select ${HomeCandidateAuthorPosts.id} from ${Posts} as ${HomeCandidateAuthorPosts} where ${HomeCandidateAuthorPosts.profileId} = "home_candidate_author"."profile_id" ${homeCandidateRangeWhere(HomeCandidateAuthorPosts.id, after, before)} order by ${HomeCandidateAuthorPosts.id} ${order} limit ${limit}) as "home_candidate_author_page") as "home_candidate"`,
     )
     .orderBy(sql`"home_candidate"."id" ${order}`)
     .limit(limit);

@@ -150,7 +150,7 @@ test('Home query applies selected Profile candidate, mention, access, block, mut
 
   try {
     const ownPost = await createPost({ authorProfileId: viewer.id, bodyText: 'own post' });
-    const ownReply = await createPost({
+    const outsiderReplyToViewer = await createPost({
       authorProfileId: outsider.id,
       bodyText: 'reply to viewer',
       replyParentId: ownPost.id,
@@ -169,12 +169,6 @@ test('Home query applies selected Profile candidate, mention, access, block, mut
       bodyText: 'direct mention',
       visibility: PostVisibility.DIRECT,
       mentions: [viewer.id],
-    });
-    const followerOnlyOutsider = await createPost({
-      authorProfileId: outsider.id,
-      bodyText: 'private to another profile',
-      visibility: PostVisibility.FOLLOWERS,
-      replyParentId: ownPost.id,
     });
     const outsiderRoot = await createPost({
       authorProfileId: outsider.id,
@@ -200,12 +194,6 @@ test('Home query applies selected Profile candidate, mention, access, block, mut
       bodyText: 'reply that mentions a followee',
       replyParentId: parent.id,
       mentions: [followedMentionTarget.id],
-    });
-    const hiddenMentionReply = await createPost({
-      authorProfileId: followedAuthor.id,
-      bodyText: 'reply that mentions an unseen profile',
-      replyParentId: parent.id,
-      mentions: [outsider.id],
     });
     assert.ok(viewerMentionReply.currentContentId);
     await db
@@ -303,7 +291,6 @@ test('Home query applies selected Profile candidate, mention, access, block, mut
       visiblePostIds,
       new Set([
         ownPost.id,
-        ownReply.id,
         followedRoot.id,
         followerOnlyRoot.id,
         directMention.id,
@@ -315,9 +302,8 @@ test('Home query applies selected Profile candidate, mention, access, block, mut
       ]),
     );
     for (const excludedPost of [
-      followerOnlyOutsider,
+      outsiderReplyToViewer,
       outsiderRoot,
-      hiddenMentionReply,
       mutedRoot,
       blockedRoot,
       blocksViewerRoot,

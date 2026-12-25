@@ -141,6 +141,7 @@ Account 요청에서 Profile이 주체인 행동의 `Account.Active`는 해당 P
 - [ADR 0034: Remote Post Content Edit via Update(Note)](./decisions/0034-remote-post-content-edit-update-note.md)
 - [ADR 0035: Post Edit New Media Attachment](./decisions/0035-post-edit-new-media.md)
 - [ADR 0036: Post Content Revision History](./decisions/0036-post-content-revision-history.md)
+- [ADR 0037: Home Post List Mention Addressing](./decisions/0037-home-post-list-mention-addressing.md)
 - [2026-06-28 DDD 명세 점검 기록](./records/2026-06-28-ddd-spec-audit.md)
 - [2026-06-29 결정 반영 기록](./records/2026-06-29-decision-round.md)
 - [2026-06-29 PR 리뷰 반영 기록](./records/2026-06-29-pr-review-followup.md)

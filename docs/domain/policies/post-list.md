@@ -63,8 +63,8 @@ Post 후보와 Control Decision을 계산하는 조회 정책이다.
   별도의 대량 조회를 하지 않는다. 이후 페이지를 조회하면서 더 과거 항목을 찾으면 가장 오래된 파생 목록 항목에 이어 추가한다. 적격 Post의
   일반 적재는 파생 목록이 없는 Profile의 목록도 만들며 새 목록에는 7일 만료를 설정한다. 새 Post의 일반 적재는 기존처럼
   파생 목록에 추가된 시각을 사용하며, 같은 시각의 동률과 저장된 Post 조회·파생 목록 전환 경계의 중복·누락 가능성은 유지한다.
-- Follow·Unfollow 보정은 변경된 Profile을 작성자, Reply Parent 작성자, 현재 Content의 Mention 대상, 순수
-  Repost의 direct Source 작성자로 하는 Post만 관계 변경의 영향을 받는 후보로 삼는다. 기존 파생 목록 안의 해당 후보는
+- Follow·Unfollow 보정은 변경된 Profile을 작성자, 현재 Content의 Mention 대상, 순수 Repost의
+  direct Source 작성자로 하는 Post만 관계 변경의 영향을 받는 후보로 삼는다. 기존 파생 목록 안의 해당 후보는
   현재 Home 정책으로 다시 판정해 통과하지 못하는 항목만 제거한다. 현재 Follow 중인 변경 대상과 관련된 새 eligible
   후보는 현재 파생 목록에 있는 Post ID의 최솟값과 최댓값을 양 끝에 포함하는 ID 범위 안에서만 추가한다. 파생 목록이 없거나
   비어 있으면 보정이 목록을 채우지 않으며, 기존 항목 수를 맞추기 위해 다시 채우지도 않는다. 파생 목록의 최대 1,000개
@@ -75,18 +75,14 @@ Post 후보와 Control Decision을 계산하는 조회 정책이다.
   새로 추가하는 Post는 저장된 작성 시각을 사용하며, 이미 파생 목록에 있는 항목의 정렬값은 유지한다. 파생 목록 조회는
   정렬값을, 저장된 Post에서의 조회는 Post ID를 페이지 위치로 사용한다. 같은 시각이나 저장된 Post 조회·파생 목록 전환 경계에서는
   중복 또는 누락이 생길 수 있다.
-- viewer Profile이 작성한 eligible Content Post 중 Reply Parent가 없는 Post를 포함한다.
-- viewer Profile이 팔로우한 Active/Normal Profile의 eligible Content Post 중 Reply Parent가 없는 Post를
-  포함한다.
-- viewer Profile의 Post에 달린 Reply, viewer Profile이 작성한 Reply, viewer Profile이 팔로우한 Profile의
-  Post에 viewer Profile이 팔로우한 Profile이 작성한 Reply를 포함한다.
-- viewer Profile 또는 viewer Profile이 팔로우한 Active/Normal Profile이 작성한 Repost를 포함한다.
-- 다른 Profile이 작성한 Reply이거나 Mention으로 시작하는 Content Post는 Current Content의 Mentioned Profile 중 하나
-  이상이 viewer Profile이거나 viewer가 현재 팔로우하는 Profile일 때만 포함한다. Reply Parent가 저장되지 않은 원격
-  답글도 Mention으로 시작하면 이 규칙을 따른다. 시작 여부는 본문 앞의 공백, 줄바꿈과 빈 문단을 건너뛰고 판정한다.
-- viewer Profile이 작성한 Post, Mentioned Profile 관계가 없는 Post, 본문 중간에만 Mention이 있는 Reply 아닌 Post와
-  Content 없는 Repost에는 위 Mention 규칙을 적용하지 않는다. 저장된 Profile로 해석하지 못한 Mention 링크는 Mention이
-  아니라 일반 링크로 취급한다.
+- viewer Profile이 작성한 eligible Post와 Repost를 포함한다.
+- viewer Profile이 팔로우한 Active/Normal Profile의 eligible Post와 Repost를 포함한다. 다만 Current Content가 Mention으로
+  시작하고 Mentioned Profile 중에 viewer Profile도 viewer가 현재 팔로우하는 Profile도 없으면 포함하지 않는다.
+- 그 밖의 Profile이 작성한 Post는 viewer Profile의 Post에 단 Reply여도 포함하지 않는다.
+- Reply인지, Reply Parent를 누가 작성했는지는 Home 후보 판정에 쓰지 않는다.
+  결정은 [ADR 0037](../decisions/0037-home-post-list-mention-addressing.md)에 있다.
+- Mention으로 시작하는지는 본문 앞의 공백, 줄바꿈과 빈 문단을 건너뛰고 판정한다. 저장된 Profile로 해석하지 못한
+  Mention 링크는 Mention이 아니라 일반 링크로 취급한다.
 - Author 또는 Mentioned Profile이 아닌 viewer Profile은 Author Profile과 현재 Follow Relationship이 없을 때
   Followee가 작성한 Followers Only Post의 후보가 될 수 없다. 기존 Post Visibility가 Author 또는 Mentioned
   Profile에 부여한 접근은 유지한다.
@@ -144,7 +140,7 @@ Post 후보와 Control Decision을 계산하는 조회 정책이다.
 | Domain Limit               | Include                                                                                           | Include                    | Include                                                   | Exclude                    |
 | Sensitive Media            | Collapse                                                                                          | Collapse                   | Collapse                                                  | Collapse                   |
 | 조회할 수 없는 Media       | Exclude                                                                                           | Exclude                    | Exclude                                                   | Exclude                    |
-| Reply Parent 있음          | Home 후보 정책 통과 시 Include                                                                    | Exclude                    | pinned segment이면 Include, 기존 chronology에서는 Exclude | Exclude                    |
+| Reply Parent 있음          | 판정에 쓰지 않음                                                                                  | Exclude                    | pinned segment이면 Include, 기존 chronology에서는 Exclude | Exclude                    |
 | Content 없는 Repost        | Home 후보 정책 통과 시 Include                                                                    | Exclude                    | Target 작성 시 Include                                    | Exclude                    |
 
 - Home Post Visibility와 Post Eligibility는 항목을 파생 목록에 넣을 때 적용한다. Local, Profile, Hashtag Post List는

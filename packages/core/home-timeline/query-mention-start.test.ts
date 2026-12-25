@@ -207,41 +207,22 @@ test('Home keeps ordinary posts that mention a stranger after other content', as
   });
 });
 
-test('Home keeps the viewer own posts and a followee thread, and still hides replies to strangers', async () => {
-  const { viewer, author, friend, stranger } = await setup();
-  const own = await createRemotePost({
-    author: viewer,
-    html: `<p>${stranger.link} hello</p>`,
-    mentions: [stranger],
-  });
-  const root = await createRemotePost({ author, html: '<p>thread</p>', mentions: [] });
-  const continued = await createRemotePost({
-    author,
-    html: '<p>thread continues</p>',
-    mentions: [],
-    replyParentId: root,
-  });
+test('Home judges a reply by whom it addresses, not by its Parent', async () => {
+  const { viewer, author, stranger } = await setup();
   const strangerPost = await createRemotePost({
     author: stranger,
     html: '<p>stranger</p>',
     mentions: [],
   });
-  const replyToStranger = await createRemotePost({
-    author,
-    html: '<p>reply</p>',
-    mentions: [],
-    replyParentId: strangerPost,
-  });
-  const replyWithStrangerInside = await createRemotePost({
-    author: friend,
-    html: `<p>look ${stranger.link}</p>`,
-    mentions: [stranger],
-    replyParentId: root,
-  });
+  const reply = (replyAuthor: Profile, html: string, mentions: readonly Profile[]) =>
+    createRemotePost({ author: replyAuthor, html, mentions, replyParentId: strangerPost });
+  const own = await reply(viewer, `<p>${stranger.link} hello</p>`, [stranger]);
+  const addressed = await reply(author, `<p>${stranger.link} hello</p>`, [stranger]);
+  const withoutMention = await reply(author, '<p>hello</p>', []);
+  const withMentionInside = await reply(author, `<p>hello ${stranger.link}</p>`, [stranger]);
 
   assert.equal(await isInHome(viewer, own), true);
-  assert.equal(await isInHome(viewer, root), true);
-  assert.equal(await isInHome(viewer, continued), true);
-  assert.equal(await isInHome(viewer, replyToStranger), false);
-  assert.equal(await isInHome(viewer, replyWithStrangerInside), false);
+  assert.equal(await isInHome(viewer, addressed), false);
+  assert.equal(await isInHome(viewer, withoutMention), true);
+  assert.equal(await isInHome(viewer, withMentionInside), true);
 });

@@ -5577,10 +5577,6 @@ describe('GraphQL remote profile boundary', () => {
       profileId: auth.profile.id,
       replyParentId: unrelatedParent.post.id,
     });
-    const replyToViewer = await createContentPost({
-      profileId: unrelatedAuthor.profile.id,
-      replyParentId: viewerParent.post.id,
-    });
     const followeeReply = await createContentPost({
       profileId: replyAuthor.profile.id,
       replyParentId: followedParent.post.id,
@@ -5615,7 +5611,7 @@ describe('GraphQL remote profile boundary', () => {
         replyParentId: unrelatedParent.post.id,
       })
       .where(eq(Posts.id, pageBoundaryExcludedId));
-    await createContentPost({
+    const replyToUnrelated = await createContentPost({
       profileId: replyAuthor.profile.id,
       replyParentId: unrelatedParent.post.id,
     });
@@ -5646,9 +5642,9 @@ describe('GraphQL remote profile boundary', () => {
       topLevelQuote.post.id,
       contentlessRepost.id,
       viewerReply.post.id,
-      replyToViewer.post.id,
       followeeReply.post.id,
       replyQuote.post.id,
+      replyToUnrelated.post.id,
       replyToTombstonedParent.post.id,
     ];
     assert.ok(includedHomePostIds.every((id) => pageBoundaryExcludedId > id));
