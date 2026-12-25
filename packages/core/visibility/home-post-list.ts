@@ -24,7 +24,7 @@ const HomeDirectRepostSourceProfiles = alias(Profiles, 'home_post_list_direct_re
 const HomeDirectRepostSourceInstances = alias(Instances, 'home_post_list_direct_repost_instance');
 const HomePostAuthorProfiles = alias(Profiles, 'home_post_profile_state_author');
 
-const firstVisibleInlinePath = String.raw`$.body.content[*].content[*] ? (!(@.type == "hard_break") && !(@.type == "text" && @.text like_regex "^[\\s\u00a0\u200b\ufeff]*$"))`;
+const firstVisibleInlinePath = String.raw`$.body.content[*].content[*] ? (!(@.type == "hard_break") && !(@.type == "text" && @.text like_regex "^[\\s\u0085\u00a0\u1680\u2000-\u200f\u2028-\u202f\u205f-\u206f\u3000\ufeff]*$"))`;
 
 export const homePostProfileStateWhere = ({
   db,

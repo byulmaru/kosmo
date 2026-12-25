@@ -5706,8 +5706,9 @@ describe('GraphQL remote profile boundary', () => {
     const addMentionRevision = async (
       postId: string,
       targets: readonly { handle: string; id: string }[],
+      prefix = '',
     ) => {
-      let start = 0;
+      let start = prefix.length;
       const mentions = targets.map(({ handle, id }) => {
         const relativeHandle = `@${handle}`;
         const reference = {
@@ -5720,7 +5721,7 @@ describe('GraphQL remote profile boundary', () => {
         start = reference.end + 1;
         return reference;
       });
-      const bodyText = targets.map(({ handle }) => `@${handle}`).join(' ');
+      const bodyText = prefix + targets.map(({ handle }) => `@${handle}`).join(' ');
       const content = await db
         .insert(PostContents)
         .values({
@@ -5746,7 +5747,9 @@ describe('GraphQL remote profile boundary', () => {
 
     const noMention = await createContentfulPost({ profileId: author.id });
     const viewerParent = await createContentfulPost({ profileId: auth.profile.id });
-    const standaloneUnrelatedMention = await createMentionedPost(author.id, [unrelatedMention]);
+    await createMentionedPost(author.id, [unrelatedMention]);
+    const midBodyUnrelatedMention = await createContentfulPost({ profileId: author.id });
+    await addMentionRevision(midBodyUnrelatedMention.id, [unrelatedMention], 'Hello ');
     const viewerMention = await createMentionedPost(author.id, [auth.profile], {
       replyParentId: viewerParent.id,
     });
@@ -5777,7 +5780,7 @@ describe('GraphQL remote profile boundary', () => {
       profileId: author.id,
       repostSourceId: pageBoundaryExcluded.id,
     });
-    await addMentionRevision(quote.id, [unrelatedMention]);
+    await addMentionRevision(quote.id, [unrelatedMention], 'Hello ');
     const contentlessRepost = await db
       .insert(Posts)
       .values({
@@ -5822,7 +5825,7 @@ describe('GraphQL remote profile boundary', () => {
       expectedHomeIds([
         noMention,
         viewerParent,
-        standaloneUnrelatedMention,
+        midBodyUnrelatedMention,
         viewerMention,
         followedMentionPost,
         mixedMention,
@@ -5854,7 +5857,7 @@ describe('GraphQL remote profile boundary', () => {
       expectedHomeIds([
         noMention,
         viewerParent,
-        standaloneUnrelatedMention,
+        midBodyUnrelatedMention,
         viewerMention,
         noMentionReply,
         ownUnrelatedReply,

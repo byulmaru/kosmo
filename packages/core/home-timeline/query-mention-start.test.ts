@@ -133,6 +133,8 @@ test('Home hides a followed author post that starts by mentioning only strangers
     'line break before the mention': `<p><br>${stranger.link}<br>hello</p>`,
     'empty paragraph before the mention': `<p></p><p>&nbsp;</p><p>${stranger.link} hello</p>`,
     'no-break and zero-width spaces before the mention': `<p>&nbsp;&#8203;${stranger.link} hello</p>`,
+    'full-width space before the mention': `<p>&#12288;${stranger.link} hello</p>`,
+    'direction mark and word joiner before the mention': `<p>&#8206;&#8288;${stranger.link} hello</p>`,
     'mention without a paragraph': `${stranger.link} hello`,
     'mention only': `<p>${stranger.link}</p>`,
   };
