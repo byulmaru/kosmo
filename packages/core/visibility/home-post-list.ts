@@ -1,6 +1,14 @@
 import { and, eq, exists, isNotNull, isNull, not, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
-import { Instances, PostMentions, Posts, ProfileFollows, ProfileMutes, Profiles } from '../db';
+import {
+  Instances,
+  PostContents,
+  PostMentions,
+  Posts,
+  ProfileFollows,
+  ProfileMutes,
+  Profiles,
+} from '../db';
 import { ProfileState } from '../enums';
 import { currentPostMentionWhere, visiblePostWhere } from './post';
 import { activeViewerProfileWhere, visibleProfileWhere } from './profile';
@@ -9,12 +17,12 @@ import type { SQL } from 'drizzle-orm';
 import type { DatabaseHandle } from '../db';
 import type { ProfileIdExpression } from './profile-block';
 
-const HomeReplyParents = alias(Posts, 'home_post_list_reply_parent');
-const HomeReplyParentFollowPosts = alias(Posts, 'home_post_list_reply_parent_follow');
 const HomeDirectRepostSources = alias(Posts, 'home_post_list_direct_repost_source');
 const HomeDirectRepostSourceProfiles = alias(Profiles, 'home_post_list_direct_repost_profile');
 const HomeDirectRepostSourceInstances = alias(Instances, 'home_post_list_direct_repost_instance');
 const HomePostAuthorProfiles = alias(Profiles, 'home_post_profile_state_author');
+
+const firstVisibleInlinePath = String.raw`$.body.content[*].content[*] ? (!(@.type == "hard_break") && !(@.type == "text" && @.text like_regex "^[\\s\u0085\u00a0\u1680\u2000-\u200f\u2028-\u202f\u205f-\u206f\u3000\ufeff]*$"))`;
 
 export const homePostProfileStateWhere = ({
   db,
@@ -81,89 +89,47 @@ export const homePostListWhere = ({
         ),
       ),
   );
-  const replyParentIsViewerPost = exists(
+  const startsWithMention = exists(
     db
-      .select({ id: HomeReplyParents.id })
-      .from(HomeReplyParents)
+      .select({ id: PostContents.id })
+      .from(PostContents)
       .where(
         and(
-          eq(HomeReplyParents.id, Posts.replyParentId),
-          eq(HomeReplyParents.profileId, viewerProfileId),
+          eq(PostContents.id, Posts.currentContentId),
+          sql`jsonb_path_query_first(${PostContents.document}, ${firstVisibleInlinePath}::jsonpath) ->> 'type' = 'mention'`,
         ),
       ),
   );
-  const replyParentAuthorIsFollowee = sql<boolean>`exists (${db
-    .select({ id: HomeReplyParentFollowPosts.id })
-    .from(HomeReplyParentFollowPosts)
-    .innerJoin(
-      ProfileFollows,
-      eq(ProfileFollows.followeeProfileId, HomeReplyParentFollowPosts.profileId),
-    )
-    .where(
-      and(
-        eq(HomeReplyParentFollowPosts.id, Posts.replyParentId),
-        eq(ProfileFollows.followerProfileId, viewerProfileId),
-        profileBlockVisibilityWhere({
-          database: db,
-          ownerProfileId: ProfileFollows.followerProfileId,
-          targetProfileId: ProfileFollows.followeeProfileId,
-        }),
-        profileBlockVisibilityWhere({
-          database: db,
-          ownerProfileId: ProfileFollows.followeeProfileId,
-          targetProfileId: ProfileFollows.followerProfileId,
-        }),
-      ),
-    )} offset 0)`;
-  const homeCandidateWhere = or(
-    eq(Posts.profileId, viewerProfileId),
-    and(isNull(Posts.replyParentId), followeeWhere),
-    replyParentIsViewerPost,
-    and(followeeWhere, replyParentAuthorIsFollowee),
-  );
-  const homeMentionTargetWhere = or(
-    isNull(Posts.replyParentId),
-    eq(Posts.profileId, viewerProfileId),
-    not(
-      exists(
-        db
-          .select({ postContentId: PostMentions.postContentId })
-          .from(PostMentions)
-          .where(
-            currentPostMentionWhere({
-              postId: Posts.id,
-              postContentId: Posts.currentContentId,
-            }),
-          ),
-      ),
-    ),
-    exists(
-      db
-        .select({ postContentId: PostMentions.postContentId })
-        .from(PostMentions)
-        .where(
-          and(
-            currentPostMentionWhere({
-              postId: Posts.id,
-              postContentId: Posts.currentContentId,
-            }),
-            or(
-              eq(PostMentions.profileId, viewerProfileId),
-              exists(
-                db
-                  .select({ id: ProfileFollows.id })
-                  .from(ProfileFollows)
-                  .where(
-                    and(
-                      eq(ProfileFollows.followerProfileId, viewerProfileId),
-                      eq(ProfileFollows.followeeProfileId, PostMentions.profileId),
-                    ),
+  const mentionsViewerOrFollowee = exists(
+    db
+      .select({ postContentId: PostMentions.postContentId })
+      .from(PostMentions)
+      .where(
+        and(
+          currentPostMentionWhere({
+            postId: Posts.id,
+            postContentId: Posts.currentContentId,
+          }),
+          or(
+            eq(PostMentions.profileId, viewerProfileId),
+            exists(
+              db
+                .select({ id: ProfileFollows.id })
+                .from(ProfileFollows)
+                .where(
+                  and(
+                    eq(ProfileFollows.followerProfileId, viewerProfileId),
+                    eq(ProfileFollows.followeeProfileId, PostMentions.profileId),
                   ),
-              ),
+                ),
             ),
           ),
         ),
-    ),
+      ),
+  );
+  const homeCandidateWhere = or(
+    eq(Posts.profileId, viewerProfileId),
+    and(followeeWhere, or(not(startsWithMention), mentionsViewerOrFollowee)),
   );
 
   const postVisibilityWhere = visiblePostWhere({
@@ -186,7 +152,6 @@ export const homePostListWhere = ({
     isNull(Posts.repostSourceId),
     and(
       isNull(Posts.currentContentId),
-      isNull(Posts.replyParentId),
 
       sql<boolean>`exists (${db
         .select({ id: HomeDirectRepostSources.id })
@@ -248,7 +213,6 @@ export const homePostListWhere = ({
 
   return sql<boolean>`${and(
     homeCandidateWhere,
-    homeMentionTargetWhere,
     postVisibilityWhere,
     activeViewerProfileWhere({ db, viewerProfileId }),
     homePostProfileStateWhere({ db }),

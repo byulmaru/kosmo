@@ -118,31 +118,30 @@ kosmo 게시글 capability의 현재 계약을 문서화한다. 게시글·게�
 #### Scenario: 내 Content Post와 Repost 포함
 
 - **WHEN** active profile이 있는 인증자가 `homeTimeline` connection을 조회한다
-- **THEN** 시스템은 현재 active profile이 작성한 eligible Active Content Post 중 Reply Parent가 없는 Post와 eligible Repost를 반환한다
+- **THEN** 시스템은 현재 active profile이 작성한 eligible Active Content Post와 eligible Repost를 반환한다
 - **AND** Content 없는 Repost는 Repost Post와 direct Source가 viewer 기준 조회 가능할 때만 포함한다
 - **AND** 게시글은 최신순으로 정렬되고 connection은 cursor 기반 페이지네이션을 지원한다
 
 #### Scenario: followee Content Post와 Repost 포함
 
 - **WHEN** active profile이 있는 인증자가 `homeTimeline` connection을 조회하고 현재 active profile이 다른 Active/Normal Profile을 팔로우한다
-- **THEN** 시스템은 해당 followee가 작성한 `PUBLIC`, `UNLISTED`, `FOLLOWERS` 범위의 eligible Content Post 중 Reply Parent가 없는 Post와 eligible Repost를 반환한다
+- **THEN** 시스템은 해당 followee가 작성한 `PUBLIC`, `UNLISTED`, `FOLLOWERS` 범위의 eligible Content Post와 eligible Repost를 반환한다
 - **AND** `DIRECT` 공개 범위의 게시글은 반환하지 않는다
 
-#### Scenario: Home Reply 후보
+#### Scenario: Mention으로 시작하는 followee 게시글
 
-- **WHEN** Reply가 viewer Profile의 Post에 달렸거나 viewer Profile이 작성했거나, viewer가 팔로우한 Profile의 Post에 viewer가 팔로우한 Profile이 작성했다
-- **THEN** 시스템은 Reply 자체의 Post Visibility와 Post Eligibility를 통과하면 그 Reply를 Home 후보로 포함한다
-- **AND** 그 밖의 Reply는 Home 후보에서 제외한다
+- **WHEN** followee가 작성한 게시글이 Mention으로 시작하고 Mentioned Profile 중에 viewer Profile도 viewer가 팔로우하는 Profile도 없다
+- **THEN** 시스템은 Reply 여부와 관계없이 그 게시글을 Home 후보에서 제외한다
 
 #### Scenario: 비팔로우 게시글 제외
 
 - **WHEN** active profile이 있는 인증자가 `homeTimeline` connection을 조회하고 현재 active profile이 작성자를 팔로우하지 않는다
-- **THEN** 시스템은 Home Reply 후보 규칙에 해당하지 않는 해당 작성자의 게시글을 반환하지 않는다
+- **THEN** 시스템은 Reply 여부와 관계없이 해당 작성자의 게시글을 반환하지 않는다
 
 #### Scenario: 역방향 팔로워 게시글 제외
 
 - **WHEN** active profile이 있는 인증자가 `homeTimeline` connection을 조회하고 다른 프로필이 현재 active profile을 팔로우하지만 현재 active profile은 그 프로필을 팔로우하지 않는다
-- **THEN** 시스템은 Home Reply 후보 규칙에 해당하지 않는 해당 팔로워의 게시글을 반환하지 않는다
+- **THEN** 시스템은 Reply 여부와 관계없이 해당 팔로워의 게시글을 반환하지 않는다
 
 #### Scenario: unavailable Source 후보 분리
 

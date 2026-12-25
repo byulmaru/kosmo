@@ -22,7 +22,6 @@ const postIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 
 const HomeFanoutViewers = alias(Profiles, 'home_timeline_fanout_viewer');
 const HomeFanoutViewerInstances = alias(Instances, 'home_timeline_fanout_viewer_instance');
-const HomeFanoutReplyParents = alias(Posts, 'home_timeline_fanout_reply_parent');
 
 const homeTimelineCandidateWhere = () => {
   const viewerFollowsAuthor = exists(
@@ -36,22 +35,7 @@ const homeTimelineCandidateWhere = () => {
         ),
       ),
   );
-  const replyParentIsViewerPost = exists(
-    db
-      .select({ id: HomeFanoutReplyParents.id })
-      .from(HomeFanoutReplyParents)
-      .where(
-        and(
-          eq(HomeFanoutReplyParents.id, Posts.replyParentId),
-          eq(HomeFanoutReplyParents.profileId, HomeFanoutViewers.id),
-        ),
-      ),
-  );
-  return or(
-    eq(HomeFanoutViewers.id, Posts.profileId),
-    viewerFollowsAuthor,
-    replyParentIsViewerPost,
-  );
+  return or(eq(HomeFanoutViewers.id, Posts.profileId), viewerFollowsAuthor);
 };
 
 export type HomeTimelineEntry = {

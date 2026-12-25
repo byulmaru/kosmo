@@ -24,6 +24,7 @@ import {
 } from '../enums';
 import { postContentDocumentFromText } from '../post-content/server';
 import { queryHomeTimeline, queryHomeTimelineByCandidates } from './query';
+import type { PostContentDocumentV1 } from '../post-content';
 
 after(async () => pg.end());
 
@@ -58,28 +59,40 @@ const createPost = async ({
   authorProfileId,
   visibility = PostVisibility.PUBLIC,
   state = PostState.ACTIVE,
-  replyParentId = null,
   repostSourceId = null,
   mentions = [],
 }: {
   readonly authorProfileId: string;
   readonly visibility?: PostVisibility;
   readonly state?: PostState;
-  readonly replyParentId?: string | null;
   readonly repostSourceId?: string | null;
   readonly mentions?: readonly string[];
 }): Promise<PostRow> => {
   const post = await db
     .insert(Posts)
-    .values({ profileId: authorProfileId, state, visibility, replyParentId, repostSourceId })
+    .values({ profileId: authorProfileId, state, visibility, repostSourceId })
     .returning()
     .then(firstOrThrow);
   if (repostSourceId !== null) {
     return post;
   }
+  const { body, ...rest } = postContentDocumentFromText(post.id);
+  const document: PostContentDocumentV1 = {
+    ...rest,
+    body: {
+      ...body,
+      content: [
+        ...mentions.map((profileId) => ({
+          type: 'paragraph' as const,
+          content: [{ type: 'mention' as const, attrs: { profileId } }],
+        })),
+        ...body.content,
+      ],
+    },
+  };
   const content = await db
     .insert(PostContents)
-    .values({ postId: post.id, document: postContentDocumentFromText(post.id) })
+    .values({ postId: post.id, document })
     .returning()
     .then(firstOrThrow);
   await db.update(Posts).set({ currentContentId: content.id }).where(eq(Posts.id, post.id));
@@ -239,7 +252,6 @@ test('Home pages keep the reference exposure rules across forward and backward w
         authorProfileId: author.id,
         visibility: pick(visibilities),
         state: random() < 0.05 ? PostState.DELETED : PostState.ACTIVE,
-        replyParentId: roll < 0.5 && source ? source.id : null,
         mentions: random() < 0.3 ? [pick(authors).id, pick(authors).id] : [],
       }),
     );
@@ -278,11 +290,9 @@ test('Home pages end, underfill, and continue across filtered candidate batches'
   for (let index = 0; index < 5; index += 1) {
     roots.push(await createPost({ authorProfileId: followee.id }));
   }
-  const outsiderParent = await createPost({ authorProfileId: outsider.id });
   await insertBarePosts(150, {
     profileId: followee.id,
-    replyParentId: outsiderParent.id,
-    state: PostState.ACTIVE,
+    state: PostState.DELETED,
     visibility: PostVisibility.PUBLIC,
   });
 
@@ -302,8 +312,7 @@ test('Home pages end, underfill, and continue across filtered candidate batches'
 
   await insertBarePosts(1_100, {
     profileId: followee.id,
-    replyParentId: outsiderParent.id,
-    state: PostState.ACTIVE,
+    state: PostState.DELETED,
     visibility: PostVisibility.PUBLIC,
   });
   assert.deepEqual(
@@ -325,8 +334,7 @@ test('Home pages end, underfill, and continue across filtered candidate batches'
 
   await insertBarePosts(3_600, {
     profileId: followee.id,
-    replyParentId: outsiderParent.id,
-    state: PostState.ACTIVE,
+    state: PostState.DELETED,
     visibility: PostVisibility.PUBLIC,
   });
   assert.deepEqual(
@@ -343,8 +351,7 @@ test('Home pages end, underfill, and continue across filtered candidate batches'
   await follow(backwardViewer.id, [backwardFollowee.id]);
   await insertBarePosts(3_700, {
     profileId: backwardFollowee.id,
-    replyParentId: outsiderParent.id,
-    state: PostState.ACTIVE,
+    state: PostState.DELETED,
     visibility: PostVisibility.PUBLIC,
   });
   const backwardRoots = [
