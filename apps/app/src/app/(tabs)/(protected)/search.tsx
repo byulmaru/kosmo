@@ -233,6 +233,7 @@ function SearchScreen() {
   const inputRef = useRef<TextInput>(null);
   const [recent, setRecent] = useState<string[]>([]);
   const [focused, setFocused] = useState(false);
+  const [toolbarKey, setToolbarKey] = useState(0);
   const blurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { clearQueryNavigation, getQueryNavigation, recordQueryNavigation } =
     usePrimaryNavigationScroll();
@@ -410,6 +411,7 @@ function SearchScreen() {
 
   const searchToolbar = (
     <SearchToolbar
+      key={toolbarKey}
       focused={focused}
       inputRef={inputRef}
       leadingAction={leadingAction}
@@ -463,6 +465,7 @@ function SearchScreen() {
                           const primaryActivation = isPrimarySearchLinkActivation(event);
                           if (currentTarget && primaryActivation) {
                             event.preventDefault();
+                            setToolbarKey((key) => key + 1);
                           } else if (primaryActivation) {
                             preserveQueryNavigationPosition();
                           }
