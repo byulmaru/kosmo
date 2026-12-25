@@ -25,6 +25,8 @@ export type ReactionSummaryProps = {
   entries?: ReadonlyArray<ReactionSummaryEntry>;
   error?: boolean;
   errorTypeIds?: ReadonlyArray<string>;
+  firstEntryRef?: RefObject<NativeView | null>;
+  onFirstEntryLayout?: () => void;
   loading?: boolean;
   onBackgroundPress?: () => void;
   onMore?: () => void;
@@ -48,6 +50,8 @@ export function ReactionSummary({
   entries,
   error,
   errorTypeIds = [],
+  firstEntryRef,
+  onFirstEntryLayout,
   loading,
   onBackgroundPress,
   onMore,
@@ -199,8 +203,10 @@ export function ReactionSummary({
                 disabled={entryDisabled}
                 disabledAppearance={selected ? 'none' : 'dim'}
                 key={`${entry.type}-${index}`}
+                onLayout={index === 0 ? onFirstEntryLayout : undefined}
                 onPress={() => onToggle?.({ nextSelected: !selected, optionId: entry.type })}
                 radius={12}
+                ref={index === 0 && !entryDisabled ? firstEntryRef : undefined}
                 style={styles.entry}
               >
                 <Emoji size={20}>{entry.type}</Emoji>
