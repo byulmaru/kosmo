@@ -398,7 +398,9 @@ Notification이 소유하며, Quote·Reply Parent·Repost Source의 구조와 �
   Reply Parent 관계를 변경하지 않으며, Reply Parent 없이 저장된 Post의 후속 Parent 연결·갱신·일괄 보정은 별도 생명주기다.
 - Quote Source가 Reply이면 Source Note 자체의 identity·author·audience를 기준으로 처리한다. Parent나 Parent
   작성자로 대체하지 않는다. Source 저장은 Quote 승인이나 viewer의 Source 조회 권한을 부여하지 않는다.
-- 현재 원문이 지정한 답글 대상을 별도로 보존하지 않으므로 Reply Parent 없이 저장된 Reply의 자동 관계 복구를 보장할 수
+- 원문이 답글 대상을 지정했는지는 Reply Parent를 찾았는지와 관계없이 최초 저장 때 함께 기록한다. 이 기록은 답글을
+  제외하는 목록의 판정에만 쓰고, Reply Parent 관계를 대신하지 않는다.
+- 현재 원문이 지정한 답글 대상의 주소를 별도로 보존하지 않으므로 Reply Parent 없이 저장된 Reply의 자동 관계 복구를 보장할 수
   없다. 후속 복구는 대상 식별·검증 근거·재조회 가능성 및 과거 데이터 일괄 보정의 한계를 먼저 확정해야 한다.
   이 후속 과제는 현재 최초 저장의 완료 조건이 아니다.
 

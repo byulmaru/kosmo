@@ -111,13 +111,14 @@ Post 후보와 Control Decision을 계산하는 조회 정책이다.
 - configured Local Instance 또는 운영자가 추가 설정한 Instance에 속한 Active/Normal Profile이 작성한 Public Post 중 Content가 있고 Reply Parent가 없는 eligible Post를 포함한다.
 - 이미 기존 수신 경로를 통해 Kosmo에 수신·저장된 Post만 조회한다. Instance 설정은 새 Post를 수집하지 않으며, 선택한 Instance의 모든 Post가 노출됨을 보장하지 않는다.
 - Content와 Repost Source를 함께 가진 Quote는 포함한다.
-- Reply Parent가 있는 Post와 Content 없는 Repost는 포함하지 않는다.
+- Reply Parent가 있는 Post, 원문이 답글이라고 밝힌 원격 Post와 Content 없는 Repost는 포함하지 않는다. Reply Parent가 저장되지
+  않은 원격 답글도 제외하지만, 답글 여부를 기록하기 전에 저장된 Post에는 소급하지 않는다.
 
 ### Federated Post List
 
 - Kosmo의 Local Profile과 이미 수신·저장된 Remote Profile이 작성한 Public Post를 함께 조회한다. 조회는 새로운 Post를 수집하거나 기존 Post를 소급해 저장하지 않는다.
 - 목록은 기존 Local Post List와 같은 정렬·페이지 탐색 규칙을 따른다. 저장된 Natural Language Mute Exclude 판정으로 숨긴 Post가 있으면 한 페이지에 표시되는 Post 수가 줄거나 비어 있을 수 있다.
-- Active Instance의 Active/Normal Profile이 작성하고 Content가 있으며 Reply Parent가 없는 eligible Post를 포함한다. Reply Parent가 있는 Post와 Content 없는 Repost는 포함하지 않으며, Content와 Repost Source를 함께 가진 Quote는 포함한다.
+- Active Instance의 Active/Normal Profile이 작성하고 Content가 있으며 Reply Parent가 없는 eligible Post를 포함한다. 답글 제외 기준은 Local Post List와 같다. Content 없는 Repost는 포함하지 않으며, Content와 Repost Source를 함께 가진 Quote는 포함한다.
 - 현재 Post Visibility, Post Eligibility, Profile Block, Profile Mute와 Repost Source 접근 정책을 적용한다. 이 목록은 기존 Post 접근 범위를 넓히지 않는다.
 - 현재 선택한 viewer Profile에 Natural Language Mute Rule이 있으면 Local Post List와 동일하게 해당 Post 자체의 저장된 유효 Exclude 판정을 적용한다. 새 판정은 만들지 않으며 viewer가 작성한 Post는 기존 정책에 따라 표시한다.
 

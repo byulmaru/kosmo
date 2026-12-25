@@ -116,6 +116,7 @@ export const ActivityPubPosts = pgTable('activitypub_post', {
     .references(() => Posts.id, { onDelete: 'cascade' }),
   receivedAt: datetime('received_at').notNull(),
   publishedAt: datetime('published_at'),
+  isReply: boolean('is_reply'),
 });
 
 export const ActivityPubReactions = pgTable('activitypub_reaction', {

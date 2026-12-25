@@ -1,0 +1,1 @@
+ALTER TABLE "activitypub_post" ADD COLUMN "is_reply" boolean;

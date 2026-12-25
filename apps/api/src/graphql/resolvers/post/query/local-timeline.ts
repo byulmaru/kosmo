@@ -2,24 +2,13 @@ import { db, Instances, Posts, ProfilePinnedPosts, Profiles } from '@kosmo/core/
 import { PostVisibility } from '@kosmo/core/enums';
 import { resolveConfiguredLocalInstance } from '@kosmo/core/local-instance';
 import { resolveCursorConnection } from '@pothos/plugin-relay';
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  getColumns,
-  gt,
-  inArray,
-  isNotNull,
-  isNull,
-  lt,
-  notExists,
-} from 'drizzle-orm';
+import { and, asc, desc, eq, getColumns, gt, inArray, isNotNull, lt, notExists } from 'drizzle-orm';
 import { env } from '@/env';
 import { builder } from '@/graphql/builder';
 import { postAccessWhere } from '../access';
 import { Post, PostConnection } from '../ref';
 import { filterNaturalLanguageMuteExcludes } from './filter-natural-language-mute-excludes';
+import { notReplyWhere } from './not-reply';
 
 type PostRow = typeof Posts.$inferSelect;
 
@@ -52,7 +41,7 @@ builder.queryField('localTimeline', (t) =>
                   ]),
                   eq(Posts.visibility, PostVisibility.PUBLIC),
                   isNotNull(Posts.currentContentId),
-                  isNull(Posts.replyParentId),
+                  notReplyWhere(),
                   postAccessWhere({ ctx, profileMute: 'exclude' }),
                   notExists(
                     db

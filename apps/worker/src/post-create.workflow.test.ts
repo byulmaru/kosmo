@@ -57,6 +57,7 @@ const activityPubPostInput = (objectUri: string): ActivityPubPostCreateInput => 
     version: 1,
   },
   hashtagNames: [],
+  isReply: true,
   media: [],
   mentionProfileIds: [],
   objectUri,

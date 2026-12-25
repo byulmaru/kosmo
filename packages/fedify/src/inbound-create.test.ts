@@ -2543,6 +2543,9 @@ describe('inbound Create dispatch', () => {
     assert.equal(unlistedReply.post.replyParentId, remoteParent.post.id);
     assert.equal(unlistedReply.post.visibility, PostVisibility.UNLISTED);
     assert.equal(fallbackReply.post.replyParentId, null);
+    assert.equal(publicReply.mapping.isReply, true);
+    assert.equal(fallbackReply.mapping.isReply, true);
+    assert.equal(remoteParent.mapping.isReply, false);
   });
 
   test('propagates Parent lookup failures without falling back or creating a Post', async () => {
@@ -3928,6 +3931,8 @@ describe('inbound Create dispatch', () => {
         replyTarget: contentlessParentUri,
         to: PUBLIC_COLLECTION,
       }),
+    ];
+    const parentWithoutId = [
       new Note({
         attribution: remoteActorUri,
         content: 'Embedded Parent fallback',
@@ -3937,7 +3942,8 @@ describe('inbound Create dispatch', () => {
       }),
     ];
 
-    for (const note of invalidNotes) {
+    const fallbackNotes = [...invalidNotes, ...parentWithoutId];
+    for (const note of fallbackNotes) {
       await handleInboundCreate(
         createContext(parentLoader),
         new Create({ actor: remoteActorUri, object: note }),
@@ -3946,12 +3952,16 @@ describe('inbound Create dispatch', () => {
     }
 
     assert.equal(parentLoader.mock.calls.length, 0);
-    assert.equal(await db.$count(Posts), existingPostCount + invalidNotes.length);
-    assert.equal(await db.$count(PostContents), existingContentCount + invalidNotes.length);
-    assert.equal(await db.$count(ActivityPubPosts), existingMappingCount + invalidNotes.length);
-    for (const note of invalidNotes) {
+    assert.equal(await db.$count(Posts), existingPostCount + fallbackNotes.length);
+    assert.equal(await db.$count(PostContents), existingContentCount + fallbackNotes.length);
+    assert.equal(await db.$count(ActivityPubPosts), existingMappingCount + fallbackNotes.length);
+    for (const note of fallbackNotes) {
       assert.equal((await getMaterializedPost(note.id!)).post.replyParentId, null);
     }
+    for (const note of invalidNotes) {
+      assert.equal((await getMaterializedPost(note.id!)).mapping.isReply, true);
+    }
+    assert.equal(source.mapping.isReply, false);
   });
 
   test('preserves first-write Parent state for top-level fallback and resolved Reply duplicates', async () => {

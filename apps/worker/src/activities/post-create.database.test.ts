@@ -901,6 +901,7 @@ test('Post Activity falls back for an invalid remote Reply Parent but rejects a 
         url: `https://remote.example/media/${crypto.randomUUID()}.png`,
       },
     ],
+    isReply: true,
     replyParentId: invalidParentId,
   });
 
@@ -922,6 +923,15 @@ test('Post Activity falls back for an invalid remote Reply Parent but rejects a 
       .then(firstOrThrow)
       .then(({ replyParentId }) => replyParentId),
     null,
+  );
+  assert.equal(
+    await db
+      .select({ isReply: ActivityPubPosts.isReply })
+      .from(ActivityPubPosts)
+      .where(eq(ActivityPubPosts.postId, postId))
+      .then(firstOrThrow)
+      .then(({ isReply }) => isReply),
+    true,
   );
   assert.deepEqual(await createPostActivity({ input, postId }), fallback);
   const media = await db.select().from(Media).where(eq(Media.profileId, author.profile.id));

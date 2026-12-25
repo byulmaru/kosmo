@@ -59,6 +59,7 @@ const localPostCreateInputSchema = z.object({
 const activityPubPostCreateInputSchema = z.object({
   document: z.custom<ActivityPubPostCreateInput['document']>(isPostContentDocumentV1),
   hashtagNames: z.array(z.string()).optional(),
+  isReply: z.boolean().optional(),
   media: z
     .array(
       z.object({
