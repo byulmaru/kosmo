@@ -17,6 +17,7 @@
     "db:bootstrap-local-instance": "pnpm --filter @kosmo/api db:bootstrap-local-instance",
     "dev": "pnpm local:services:up && node scripts/vault-run.mjs -- node scripts/local-development.mjs run",
     "dev:worker": "pnpm local:services:up && node scripts/vault-run.mjs -- node scripts/local-development.mjs run -- pnpm --workspace-root run --parallel \"/^local-dev:(temporal|worker)$/\"",
+    "generate:reaction-emoji": "node scripts/generate-reaction-emoji.mjs",
     "lint:docs": "node scripts/check-docs.mjs",
     "lint:policy": "node scripts/check-repo-policy.mjs",
     "lint:comments": "eslint --no-inline-config --max-warnings 0 --config eslint.comments.config.mjs .",
