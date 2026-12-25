@@ -419,6 +419,7 @@ function hostPayload() {
             __typename: 'Media',
             altText: '첫 이미지',
             id: 'media-1',
+            thumbhash: null,
             url: 'https://media.example/1.webp',
           },
         ],

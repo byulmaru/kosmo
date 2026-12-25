@@ -68,6 +68,7 @@ type RendererProps = {
   interactive?: boolean;
   linkPreview?: PostLinkPreviewData | null;
   media: ReadonlyArray<PostMediaItem> | null;
+  mediaLayout?: 'grid' | 'stacked';
   mediaPresentation?: 'default' | 'hidden';
   mentionedProfiles: ReadonlyArray<{
     readonly displayName: string;
@@ -513,6 +514,24 @@ describe('PostContentRenderer', () => {
         ?.props.accessibilityLabel,
       '긴 경고 요약, 본문 · 이미지 2개, 보기',
     );
+  });
+
+  it('mediaLayout을 PostMediaGallery layout으로 전달한다', async () => {
+    const media: PostMediaItem[] = [
+      { altText: null, id: 'media-1', url: 'https://media.example/1.webp' },
+      { altText: null, id: 'media-2', url: 'https://media.example/2.webp' },
+    ];
+    await render({
+      bodyText: '원문 본문',
+      contentWarning: null,
+      document: null,
+      media,
+      mediaLayout: 'stacked',
+      mentionedProfiles: [],
+      postId: 'post-media-layout',
+    });
+
+    assert.equal(rendered('PostMediaGallery')[0]?.props.layout, 'stacked');
   });
 
   it('Media를 숨기는 상세 표현에서는 unavailable Gallery도 렌더하지 않는다', async () => {

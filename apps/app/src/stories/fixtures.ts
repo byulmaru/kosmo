@@ -128,6 +128,7 @@ export type StoryMedia = {
   aiProhibitFilterApplied: boolean | null;
   altText: string | null;
   id: string;
+  thumbhash: string | null;
   url: string | null;
 };
 
@@ -189,8 +190,9 @@ export function post({
   isPinned?: boolean;
   lastEditedAt?: string | null;
   media?: Array<
-    Omit<StoryMedia, 'aiProhibitFilterApplied'> & {
+    Omit<StoryMedia, 'aiProhibitFilterApplied' | 'thumbhash'> & {
       aiProhibitFilterApplied?: StoryMedia['aiProhibitFilterApplied'];
+      thumbhash?: StoryMedia['thumbhash'];
     }
   >;
   profile?: StoryProfile;
@@ -221,6 +223,7 @@ export function post({
             media: media.map((item) => ({
               ...item,
               aiProhibitFilterApplied: item.aiProhibitFilterApplied ?? null,
+              thumbhash: item.thumbhash ?? null,
             })),
             mentionedProfiles: [],
           },

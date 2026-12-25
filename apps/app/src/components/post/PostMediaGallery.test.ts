@@ -25,6 +25,7 @@ mock.module('./PostMediaImage', {
 
 let PostMediaGallery: ComponentType<{
   interactive?: boolean;
+  layout?: 'grid' | 'stacked';
   media: ReadonlyArray<PostMediaItem>;
   onMediaOpen?: (index: number) => void;
   sensitive: boolean;
@@ -181,6 +182,66 @@ describe('PostMediaGallery', () => {
     assert.equal(rendered('PostMediaImage').length, 0);
     assert.equal(rendered('Pressable').length, 0);
   });
+
+  it('stacked layout은 네 장을 document 순서대로 grid tile 없이 원본 비율 image로 쌓는다', async () => {
+    const opened: number[] = [];
+    await render({
+      layout: 'stacked',
+      media: Array.from({ length: 4 }, (_, index) => media(index + 1, null)),
+      onMediaOpen: (index) => opened.push(index),
+      sensitive: false,
+    });
+
+    const images = rendered('PostMediaImage');
+    assert.deepEqual(
+      images.map(({ props }) => props.item.id),
+      ['media-1', 'media-2', 'media-3', 'media-4'],
+    );
+    for (const image of images) {
+      assert.equal(image.props.uncropped, true);
+      assert.notEqual(image.props.fill, true);
+      assert.equal(typeof image.props.onOpen, 'function');
+    }
+    assert.equal(
+      rendered('View').filter((node) => node.props.testID?.startsWith('post-media-tile-')).length,
+      0,
+    );
+
+    await act(async () => images[2]!.props.onOpen(2));
+    assert.deepEqual(opened, [2]);
+  });
+
+  it('stacked Sensitive 다중 이미지는 공개 전에는 image를 mount하지 않고 공개 뒤 모두 표시한다', async () => {
+    await render({
+      layout: 'stacked',
+      media: [media(1, null), media(2, '두 번째 이미지'), media(3, null)],
+      sensitive: true,
+    });
+
+    assert.equal(rendered('PostMediaImage').length, 0);
+    await act(async () => pressable('민감한 이미지 표시').props.onPress());
+    const images = rendered('PostMediaImage');
+    assert.equal(images.length, 3);
+    assert.ok(images.every(({ props }) => props.uncropped === true));
+  });
+
+  it('기본 grid의 다중 이미지는 fill tile로 표시하고 원본 비율을 쓰지 않는다', async () => {
+    await render({
+      media: [media(1, null), media(2, null)],
+      sensitive: false,
+    });
+
+    const images = rendered('PostMediaImage');
+    assert.equal(images.length, 2);
+    for (const image of images) {
+      assert.equal(image.props.fill, true);
+      assert.notEqual(image.props.uncropped, true);
+    }
+    assert.equal(
+      rendered('View').filter((node) => node.props.testID?.startsWith('post-media-tile-')).length,
+      2,
+    );
+  });
 });
 
 function media(index: number, altText: string | null): PostMediaItem {
@@ -189,6 +250,7 @@ function media(index: number, altText: string | null): PostMediaItem {
 
 async function render(props: {
   interactive?: boolean;
+  layout?: 'grid' | 'stacked';
   media: ReadonlyArray<PostMediaItem>;
   onMediaOpen?: (index: number) => void;
   sensitive: boolean;

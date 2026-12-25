@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, before, describe, it, mock } from 'node:test';
 import { createElement } from 'react';
 import { act, create } from 'react-test-renderer';
+import { rgbaToThumbHash } from 'thumbhash';
 import { colors, elevations } from '@/theme/tokens';
 import type { ComponentType } from 'react';
 import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
@@ -51,6 +52,7 @@ let PostMediaImage: ComponentType<{
   interactive?: boolean;
   item: PostMediaItem;
   onOpen?: PostMediaOpenHandler;
+  uncropped?: boolean;
 }>;
 let renderer: ReactTestRenderer | null = null;
 
@@ -241,6 +243,58 @@ describe('PostMediaImage', () => {
     assert.equal(textContents().includes('가로 이미지을 불러오지 못했습니다.'), true);
   });
 
+  it('uncropped 이미지는 load된 원본 비율과 contain 표시를 사용한다', async () => {
+    await render(0, media('tall', '세로 긴 이미지'), true, false, undefined, true);
+    assert.equal(image('tall').props.contentFit, 'contain');
+
+    await act(async () => image('tall').props.onLoad(loaded(600, 1800)));
+    assert.equal(frameAspectRatio('tall'), 1 / 3);
+  });
+
+  it('기본 표시는 contain 없이 cover를 쓰고 세로 이미지를 정사각형으로 제한한다', async () => {
+    await render(0, media('tall', '세로 긴 이미지'));
+    assert.equal(image('tall').props.contentFit, 'cover');
+
+    await act(async () => image('tall').props.onLoad(loaded(600, 1800)));
+    assert.equal(frameAspectRatio('tall'), 1);
+  });
+
+  it('uncropped 이미지는 thumbhash의 근사 비율을 load 전 초기 비율로 쓴다', async () => {
+    const thumbhash = thumbhashFor(30, 90);
+    await render(0, { ...media('hashed', '해시 이미지'), thumbhash }, true, false, undefined, true);
+
+    const ratio = frameAspectRatio('hashed');
+    assert.ok(ratio !== undefined);
+    assert.ok(Math.abs(ratio - 1 / 3) < 0.05, `expected about 1/3, got ${ratio}`);
+    assert.equal(rendered('Skeleton').length, 1);
+  });
+
+  it('유효하지 않은 thumbhash는 1:1 초기 비율로 대체한다', async () => {
+    await render(
+      0,
+      { ...media('broken-hash', '깨진 해시'), thumbhash: 'not-a-thumbhash!' },
+      true,
+      false,
+      undefined,
+      true,
+    );
+    assert.equal(frameAspectRatio('broken-hash'), 1);
+  });
+
+  it('thumbhash 근사 비율은 load된 실제 비율로 바뀐다', async () => {
+    const thumbhash = thumbhashFor(30, 90);
+    await render(
+      0,
+      { ...media('corrected', '보정 이미지'), thumbhash },
+      true,
+      false,
+      undefined,
+      true,
+    );
+    await act(async () => image('corrected').props.onLoad(loaded(1600, 900)));
+    assert.equal(frameAspectRatio('corrected'), 1600 / 900);
+  });
+
   it('tile 경계에서는 measured aspect ratio 대신 frame을 채우고 fallback도 같은 경계를 채운다', async () => {
     await render(0, media('landscape', '가로 이미지'), true, true);
 
@@ -277,15 +331,22 @@ async function render(
   interactive = true,
   fill = false,
   onOpen?: PostMediaOpenHandler,
+  uncropped = false,
 ) {
   await act(async () => {
+    const props = { fill, index, interactive, item, onOpen, uncropped };
     if (renderer) {
-      renderer.update(createElement(PostMediaImage, { fill, index, interactive, item, onOpen }));
+      renderer.update(createElement(PostMediaImage, props));
     } else {
-      renderer = create(createElement(PostMediaImage, { fill, index, interactive, item, onOpen }));
+      renderer = create(createElement(PostMediaImage, props));
     }
   });
   assert.ok(renderer);
+}
+
+function thumbhashFor(width: number, height: number): string {
+  const rgba = new Uint8Array(width * height * 4).fill(255);
+  return Buffer.from(rgbaToThumbHash(width, height, rgba)).toString('base64');
 }
 
 function rendered(type: string): ReactTestInstance[] {

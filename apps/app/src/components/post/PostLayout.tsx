@@ -175,6 +175,7 @@ export function PostLayout({
   const body = (
     <PostBody
       contentWarningPresentation={contentWarningPresentation}
+      mediaLayout={compact ? 'grid' : 'stacked'}
       mediaPresentation={mediaPresentation}
       numberOfLines={compact && !bodyExpanded ? 3 : undefined}
       onMediaOpen={mediaPresentation === 'hidden' ? undefined : handleMediaOpen}

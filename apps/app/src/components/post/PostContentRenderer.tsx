@@ -44,6 +44,7 @@ export function PostContentRenderer({
   interactive = true,
   linkPreview,
   media,
+  mediaLayout = 'grid',
   mediaPresentation = 'default',
   mentionedProfiles,
   numberOfLines,
@@ -59,6 +60,7 @@ export function PostContentRenderer({
   interactive?: boolean;
   linkPreview?: PostLinkPreviewData | null;
   media: ReadonlyArray<PostMediaItem> | null;
+  mediaLayout?: 'grid' | 'stacked';
   mediaPresentation?: 'default' | 'hidden';
   mentionedProfiles: ReadonlyArray<PostContentMentionProfile>;
   numberOfLines?: number;
@@ -135,6 +137,7 @@ export function PostContentRenderer({
       {contentVisible && showMedia && media !== null ? (
         <PostMediaGallery
           interactive={interactive}
+          layout={mediaLayout}
           media={media}
           onMediaOpen={onMediaOpen}
           sensitive={document?.attrs?.sensitiveMedia ?? false}

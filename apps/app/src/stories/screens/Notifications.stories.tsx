@@ -69,6 +69,7 @@ const notificationReplyMedia = {
   __typename: 'Media' as const,
   altText: '답글 첨부 이미지',
   id: 'notification-reply-media',
+  thumbhash: null,
   url: unreadFollowerAvatarUrl,
 };
 

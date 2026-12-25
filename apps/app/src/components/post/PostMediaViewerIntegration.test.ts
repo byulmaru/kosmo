@@ -863,6 +863,7 @@ function storyPost(postId: string, contentId: string | null) {
           media: [1, 2, 3].map((index) => ({
             altText: `${index}번째 이미지`,
             id: `media-${contentId}-${index}`,
+            thumbhash: null,
             url: `https://media.example/${contentId}-${index}.webp`,
           })),
         }

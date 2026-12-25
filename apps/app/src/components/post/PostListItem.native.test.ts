@@ -371,7 +371,7 @@ for (const os of ['ios', 'android']) {
 }
 
 for (const [variant, content, repostSource] of [
-  ['Media', { bodyText: 'Media body', media: [{ id: 'media-1' }] }, null],
+  ['Media', { bodyText: 'Media body', media: [{ id: 'media-1', thumbhash: null }] }, null],
   ['PureRepost', null, post],
   ['Quote', { bodyText: 'Quote body', media: [] }, post],
 ] as const) {
