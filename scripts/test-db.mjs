@@ -152,7 +152,7 @@ function getPortOffset(databaseName) {
     hash = (Math.imul(hash, 31) + character.charCodeAt(0)) >>> 0;
   }
 
-  return (hash % 5_000) * 10;
+  return (hash % 1_460) * 10;
 }
 
 function assertSafeTestDatabaseUrl(databaseUrl, { isolated = false } = {}) {

@@ -7,7 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 const databaseUrl = process.env.DATABASE_URL;
 
 test('starts and stops the standalone consumer', { skip: !databaseUrl }, async () => {
-  const port = 18_080 + (Number(process.env.KOSMO_TEST_PORT_OFFSET ?? 0) % 40_000);
+  const port = 18_080 + (Number(process.env.KOSMO_TEST_PORT_OFFSET ?? 0) % 14_600);
   const child = spawn(process.execPath, ['--import', 'tsx', 'src/index.ts'], {
     cwd: new URL('..', import.meta.url),
     env: {
