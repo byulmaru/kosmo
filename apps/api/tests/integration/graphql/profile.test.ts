@@ -5197,6 +5197,67 @@ describe('GraphQL remote profile boundary', () => {
     }
   });
 
+  test('excludes remote Replies with an unknown Parent from Local and Federated only', async () => {
+    const auth = await createAuthenticatedSession();
+    const author = await createStoredActivityPubAuthor({
+      domain: 'unlinked-reply.example',
+      handle: 'unlinked-reply-author',
+      instanceId: configuredLocalTimelineInstanceId,
+    });
+    await db.insert(ProfileFollows).values({
+      followeeProfileId: author.profile.id,
+      followerProfileId: auth.profile.id,
+    });
+    const ordinary = await materializeRemotePost({
+      actorUri: author.actorUri,
+      objectUri: 'https://unlinked-reply.example/notes/ordinary',
+      visibility: PostVisibility.PUBLIC,
+    });
+    const reply = await materializeRemotePost({
+      actorUri: author.actorUri,
+      objectUri: 'https://unlinked-reply.example/notes/reply',
+      replyTarget: 'https://unknown.example/notes/parent',
+      visibility: PostVisibility.PUBLIC,
+    });
+    const storedBeforeMarker = await materializeRemotePost({
+      actorUri: author.actorUri,
+      objectUri: 'https://unlinked-reply.example/notes/stored-before-marker',
+      replyTarget: 'https://unknown.example/notes/parent',
+      visibility: PostVisibility.PUBLIC,
+    });
+    await db
+      .update(ActivityPubPosts)
+      .set({ isReply: null })
+      .where(eq(ActivityPubPosts.id, storedBeforeMarker.mapping.id));
+    const local = await createContentfulPost({ profileId: auth.profile.id });
+    assert.equal(reply.post.replyParentId, null);
+
+    const result = await requestGraphQL<{
+      federatedTimeline: RemotePostConnection;
+      homeTimeline: RemotePostConnection;
+      localTimeline: RemotePostConnection;
+    }>(
+      `query UnlinkedReplyTimelines {
+        federatedTimeline(first: 10) { edges { node { id } } }
+        homeTimeline(first: 10) { edges { node { id } } }
+        localTimeline(first: 10) { edges { node { id } } }
+      }`,
+      {},
+      auth.token,
+    );
+
+    assertNoGraphQLErrors(result);
+    const listed = new Set(
+      [ordinary.post, storedBeforeMarker.post, local].map(({ id }) => globalId('Post', id)),
+    );
+    assert.deepEqual(new Set(connectionIds(result.data?.localTimeline)), listed);
+    assert.deepEqual(new Set(connectionIds(result.data?.federatedTimeline)), listed);
+    assert.deepEqual(
+      new Set(connectionIds(result.data?.homeTimeline)),
+      new Set([...listed, globalId('Post', reply.post.id)]),
+    );
+  });
+
   test('keeps public Local Quote bodies while applying Source visibility and consent', async () => {
     const withoutProfile = await createAuthenticatedSession({ selectedProfile: false });
     const author = await createProfile({

@@ -490,6 +490,7 @@ const prepareRemoteNote = async ({
   const input = {
     document: projection.document,
     hashtagNames: projection.hashtagNames,
+    isReply: note.replyTargetIds.length > 0,
     media: projection.media,
     mentionProfileIds: projection.mentionProfileIds,
     objectUri: objectUri.href,

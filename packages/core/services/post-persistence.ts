@@ -815,6 +815,7 @@ export const createPostInTransaction = async (
 
   if (input.origin === 'ACTIVITYPUB') {
     await tx.insert(ActivityPubPosts).values({
+      isReply: input.isReply,
       postId: post.id,
       publishedAt: input.publishedAt,
       receivedAt: input.receivedAt,

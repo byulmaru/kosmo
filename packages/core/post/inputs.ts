@@ -43,6 +43,7 @@ export type LocalPostInput = {
 export type ActivityPubPostInput = {
   document: PostContentDocumentV1;
   hashtagNames?: readonly string[];
+  isReply?: boolean;
   media?: readonly RemoteMediaCandidate[];
   mentionProfileIds: readonly string[];
   objectUri: string;
