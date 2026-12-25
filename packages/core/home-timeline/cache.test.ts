@@ -39,6 +39,7 @@ import {
   touchHomeTimeline,
 } from './cache';
 import { queryHomeTimeline } from './query';
+import type { PostContentDocumentV1 } from '../post-content';
 
 const testRedisUrl = process.env.KOSMO_TEST_REDIS_URL;
 const previousRedisUrl = process.env.REDIS_URL;
@@ -148,6 +149,7 @@ const createPost = async ({
   id,
   replyParentId,
   bodyText = 'home cache post',
+  document = postContentDocumentFromText(bodyText),
   mentions = [],
   visibility = PostVisibility.PUBLIC,
 }: {
@@ -155,6 +157,7 @@ const createPost = async ({
   readonly id?: string;
   readonly replyParentId?: string;
   readonly bodyText?: string;
+  readonly document?: PostContentDocumentV1;
   readonly mentions?: readonly string[];
   readonly visibility?: PostVisibility;
 }) => {
@@ -172,7 +175,7 @@ const createPost = async ({
   postIds.push(post.id);
   const content = await db
     .insert(PostContents)
-    .values({ postId: post.id, document: postContentDocumentFromText(bodyText) })
+    .values({ postId: post.id, document })
     .returning()
     .then(firstOrThrow);
   contentIds.push(content.id);
@@ -187,6 +190,23 @@ const createPost = async ({
   }
   return post;
 };
+
+const mentionStartDocument = (profileId: string): PostContentDocumentV1 => ({
+  version: 1,
+  summary: null,
+  body: {
+    type: 'doc',
+    content: [
+      {
+        type: 'paragraph',
+        content: [
+          { type: 'mention', attrs: { profileId } },
+          { type: 'text', text: ' hello' },
+        ],
+      },
+    ],
+  },
+});
 
 const createPureRepost = async ({
   id,
@@ -657,6 +677,12 @@ test(
       replyParentId: mentionParent.id,
       mentions: [target.id],
     });
+    const postAddressingTarget = await createPost({
+      profileId: replyAuthor.id,
+      id: nextPostId(),
+      document: mentionStartDocument(target.id),
+      mentions: [target.id],
+    });
     const repostOfTarget = await createPureRepost({
       id: nextPostId(),
       profileId: viewer.id,
@@ -720,11 +746,12 @@ test(
       followeeProfileIds: [target.id],
     });
 
-    assert.equal((await runRedisCommand((client) => client.zCard(key)))?.value, 6);
+    assert.equal((await runRedisCommand((client) => client.zCard(key)))?.value, 7);
     const addedPosts = [
       [targetPost.id, targetPostCreatedAt.epochMilliseconds],
       [replyToTarget.id, replyToTarget.createdAt.epochMilliseconds],
       [replyMentioningTarget.id, replyMentioningTarget.createdAt.epochMilliseconds],
+      [postAddressingTarget.id, postAddressingTarget.createdAt.epochMilliseconds],
       [repostOfTarget.id, repostOfTarget.createdAt.epochMilliseconds],
     ] as const;
     for (const [postId, expectedScore] of addedPosts) {
@@ -774,6 +801,15 @@ test(
       replyParentId: mentionParent.id,
       mentions: [target.id],
     });
+    const postAddressingTarget = await createPost({
+      profileId: replyAuthor.id,
+      document: mentionStartDocument(target.id),
+      mentions: [target.id],
+    });
+    const postMentioningTargetInside = await createPost({
+      profileId: replyAuthor.id,
+      mentions: [target.id],
+    });
     const followersOnlySource = await createPost({
       profileId: target.id,
       visibility: PostVisibility.FOLLOWERS,
@@ -799,6 +835,8 @@ test(
       replyToTarget,
       mentionParent,
       replyMentioningTarget,
+      postAddressingTarget,
+      postMentioningTargetInside,
       followersOnlyRepost,
       publicRepost,
       viewerPost,
@@ -865,9 +903,17 @@ test(
       targetParent,
       replyToTarget,
       replyMentioningTarget,
+      postAddressingTarget,
       followersOnlyRepost,
     ];
-    const retainedPosts = [mentionParent, publicRepost, viewerPost, replyToViewer, unrelatedPost];
+    const retainedPosts = [
+      postMentioningTargetInside,
+      mentionParent,
+      publicRepost,
+      viewerPost,
+      replyToViewer,
+      unrelatedPost,
+    ];
     assert.equal(
       (await runRedisCommand((client) => client.zCard(key)))?.value,
       retainedPosts.length,

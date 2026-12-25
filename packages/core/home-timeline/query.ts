@@ -7,7 +7,6 @@ import {
   gt,
   gte,
   inArray,
-  isNotNull,
   isNull,
   lt,
   lte,
@@ -57,7 +56,6 @@ const homeTimelineFollowCandidateWhere = (
           postContentId: Posts.currentContentId,
         }),
         inArray(PostMentions.profileId, followeeProfileIds),
-        isNotNull(Posts.replyParentId),
         ne(Posts.profileId, profileId),
       ),
     )} offset 0)`;

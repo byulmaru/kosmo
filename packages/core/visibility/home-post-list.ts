@@ -1,6 +1,14 @@
 import { and, eq, exists, isNotNull, isNull, not, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
-import { Instances, PostMentions, Posts, ProfileFollows, ProfileMutes, Profiles } from '../db';
+import {
+  Instances,
+  PostContents,
+  PostMentions,
+  Posts,
+  ProfileFollows,
+  ProfileMutes,
+  Profiles,
+} from '../db';
 import { ProfileState } from '../enums';
 import { currentPostMentionWhere, visiblePostWhere } from './post';
 import { activeViewerProfileWhere, visibleProfileWhere } from './profile';
@@ -15,6 +23,8 @@ const HomeDirectRepostSources = alias(Posts, 'home_post_list_direct_repost_sourc
 const HomeDirectRepostSourceProfiles = alias(Profiles, 'home_post_list_direct_repost_profile');
 const HomeDirectRepostSourceInstances = alias(Instances, 'home_post_list_direct_repost_instance');
 const HomePostAuthorProfiles = alias(Profiles, 'home_post_profile_state_author');
+
+const firstVisibleInlinePath = String.raw`$.body.content[*].content[*] ? (!(@.type == "hard_break") && !(@.type == "text" && @.text like_regex "^[\\s\u00a0\u200b\ufeff]*$"))`;
 
 export const homePostProfileStateWhere = ({
   db,
@@ -121,8 +131,18 @@ export const homePostListWhere = ({
     replyParentIsViewerPost,
     and(followeeWhere, replyParentAuthorIsFollowee),
   );
+  const startsWithMention = exists(
+    db
+      .select({ id: PostContents.id })
+      .from(PostContents)
+      .where(
+        and(
+          eq(PostContents.id, Posts.currentContentId),
+          sql`jsonb_path_query_first(${PostContents.document}, ${firstVisibleInlinePath}::jsonpath) ->> 'type' = 'mention'`,
+        ),
+      ),
+  );
   const homeMentionTargetWhere = or(
-    isNull(Posts.replyParentId),
     eq(Posts.profileId, viewerProfileId),
     not(
       exists(
@@ -164,6 +184,7 @@ export const homePostListWhere = ({
           ),
         ),
     ),
+    and(isNull(Posts.replyParentId), not(startsWithMention)),
   );
 
   const postVisibilityWhere = visiblePostWhere({
