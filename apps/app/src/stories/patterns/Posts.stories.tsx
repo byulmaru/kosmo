@@ -1414,11 +1414,28 @@ function PostCatalog(_args: PostsStoryArgs) {
             presentation="mobile"
           />
         </View>
+        <View testID="media-multi-list">
+          <PostListItem
+            post={requireFragment(
+              requirePostById(posts, threeMediaPost.id).listItem,
+              'three-image media post list item',
+            )}
+            presentation="mobile"
+          />
+        </View>
         <View testID="media-detail">
           <PostLayout
             post={requireFragment(
               requirePostById(posts, mediaTextPost.id).layout,
               'media post detail layout',
+            )}
+          />
+        </View>
+        <View testID="media-detail-multi">
+          <PostLayout
+            post={requireFragment(
+              requirePostById(posts, threeMediaPost.id).layout,
+              'three-image media post detail layout',
             )}
           />
         </View>
@@ -3525,6 +3542,22 @@ export const BodyTimeAndLayoutStates: Story = {
     expect(
       within(canvas.getByTestId('media-detail')).getByTestId('post-media-image-media-story'),
     ).toBeVisible();
+    const multiDetail = canvas.getByTestId('media-detail-multi');
+    expect(multiDetail.querySelectorAll('[data-testid^="post-media-tile-"]')).toHaveLength(0);
+    expect(
+      Array.from(multiDetail.querySelectorAll('[data-testid^="post-media-image-"]'), (element) =>
+        element.getAttribute('data-testid'),
+      ),
+    ).toEqual([
+      'post-media-image-media-three-1',
+      'post-media-image-media-three-2',
+      'post-media-image-media-three-3',
+    ]);
+    expect(
+      canvas
+        .getByTestId('media-multi-list')
+        .querySelectorAll('[data-testid^="post-media-tile-3-"]'),
+    ).toHaveLength(3);
     expect(
       within(canvas.getByTestId('media-only-list')).queryByTestId('post-list-row-body'),
     ).not.toBeInTheDocument();
