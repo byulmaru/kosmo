@@ -1,6 +1,6 @@
 # Post Media Gallery
 
-Post 목록과 상세는 Media가 본문 안에 놓인 순서를 그대로 따르는 공용 Media renderer를 사용한다. Gallery는 최대 4장을 Post 본문의 사용 가능한 폭 안에 배치하며 Home·Profile·상세나 Web·Android·iOS별로 다른 배치와 breakpoint를 두지 않는다.
+Post 목록과 상세는 Media가 본문 안에 놓인 순서를 그대로 따르는 공용 Media renderer를 사용한다. Gallery는 최대 4장을 Post 본문의 사용 가능한 폭 안에 배치하며 Home·Profile·상세나 Web·Android·iOS별로 다른 배치와 breakpoint를 두지 않는다. 예외는 상세 화면의 기준 게시물이며 [상세 기준 게시물](#상세-기준-게시물) 규칙을 따른다.
 
 ## 이미지 개수별 geometry
 
@@ -37,9 +37,18 @@ Post 목록과 상세는 Media가 본문 안에 놓인 순서를 그대로 따�
 현재 표시 URL이 있고 interactive여서 재시도할 수 있는 오류 fallback은 단일·다중 이미지 모두 시각 오류 설명을 생략하고, 영향받은 이미지 맥락이 포함된 accessible name과 재시도 control만 표시한다. 재시도 control은 48 logical unit 높이를 사용하며 분할 tile에서는 전체 높이가 tile 안에 남아야 한다. URL이 없거나 비대화형 부모 preview여서 재시도할 수 없는 fallback은 기존 오류 설명을 계속 표시한다.
 동일한 이미지 URL의 재시도는 이미 확인한 비율을 유지하며, 아직 비율을 확인하지 못한 단일 이미지는 1:1로 표시한다.
 
+## 상세 기준 게시물
+
+상세 화면의 기준 게시물은 이미지 개수와 관계없이 본문 순서대로 세로 한 줄에 쌓는다. 조상 게시물, 답글, 목록 행, Profile 목록, Quote와 Repost 원본 미리보기는 위의 grid를 유지한다.
+
+- 폭과 비율: 본문의 사용 가능한 폭 전체를 쓰고 각 이미지를 원본 비율로 표시한다. 세로 원본도 1:1로 제한하지 않고 crop하지 않으며 높이 상한을 두지 않는다.
+- 간격과 모양: 이미지 사이 간격은 `spacing.sm`, 각 이미지의 radius는 12다. 전체 gallery 외곽 border는 없다.
+- 비율 확인 전: thumbhash가 있으면 근사 비율로, 없으면 1:1로 자리를 잡고 load가 끝나면 실제 원본 비율로 보정한다. 이때 높이가 바뀔 수 있다.
+- Sensitive Media: 가림 상태에서는 개수와 관계없이 1:1 placeholder 하나만 두고 이미지를 내려받지 않는다. 공개하면 세로 배치로 바뀌며 높이가 달라진다.
+
 ## 검증 경계
 
-- 자동 검증은 1·2·3·4장의 구조·순서·surface·tile geometry, 단일 이미지 비율, 필터 적용이 확인된 이미지의 badge 표시와 미적용·확인 불가 이미지의 badge 생략, 기존 viewer 열기 동작, Sensitive 이미지의 미표시와 공개 전후 surface, error·retry 격리와 비대화형 예외를 확인한다.
+- 자동 검증은 1·2·3·4장의 구조·순서·surface·tile geometry, 단일 이미지 비율, 필터 적용이 확인된 이미지의 badge 표시와 미적용·확인 불가 이미지의 badge 생략, 기존 viewer 열기 동작, Sensitive 이미지의 미표시와 공개 전후 surface, error·retry 격리와 비대화형 예외를 확인한다. 상세 기준 게시물의 세로 배치와 load 뒤 비율 보정도 같은 방식으로 확인한다.
 - Storybook은 일반 Post 폭과 compact viewport에서 1·2·3·4장, 필터 적용·미적용·unknown Media, Sensitive, 부분 로딩 실패와 Reply 부모 preview를 확인한다. 현재 a11y 실행은 `color-contrast`를 제외하므로 전체 WCAG 적합성 증거가 아니다.
 - Web runtime의 keyboard·focus·pointer 관찰은 iOS VoiceOver·touch와 Android TalkBack·touch 결과를 대체하지 않는다. 자동화와 플랫폼별 runtime 증거를 PR에 구분해 기록한다.
 

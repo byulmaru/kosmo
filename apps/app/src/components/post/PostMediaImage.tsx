@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { thumbHashToApproximateAspectRatio } from 'thumbhash';
 import { Button } from '@/components/ui/Button';
 import { PressableSurface } from '@/components/ui/PressableSurface';
 import { Skeleton } from '@/components/ui/StateView';
@@ -17,6 +18,7 @@ export type PostMediaItem = {
   readonly altText: string | null;
   readonly id: string;
   readonly licenseUrl?: string | null;
+  readonly thumbhash?: string | null;
   readonly url: string | null;
 };
 
@@ -31,7 +33,27 @@ type PostMediaImageProps = {
   readonly interactive?: boolean;
   readonly item: PostMediaItem;
   readonly onOpen?: PostMediaOpenHandler;
+  readonly uncropped?: boolean;
 };
+
+function getThumbhashAspectRatio(thumbhash: string | null | undefined): number | null {
+  if (!thumbhash) {
+    return null;
+  }
+
+  try {
+    const decoded = atob(thumbhash);
+    if (decoded.length < 5) {
+      return null;
+    }
+
+    const hash = Uint8Array.from(decoded, (character) => character.charCodeAt(0));
+    const ratio = thumbHashToApproximateAspectRatio(hash);
+    return Number.isFinite(ratio) && ratio > 0 ? ratio : null;
+  } catch {
+    return null;
+  }
+}
 
 export function PostMediaImage(props: PostMediaImageProps) {
   const triggerRef = useRef<NativeView>(null);
@@ -52,10 +74,13 @@ function PostMediaImageSource({
   item,
   onOpen,
   triggerRef,
+  uncropped = false,
 }: PostMediaImageProps & {
   readonly triggerRef: RefObject<NativeView | null>;
 }) {
-  const [aspectRatio, setAspectRatio] = useState<number | null>(null);
+  const [aspectRatio, setAspectRatio] = useState<number | null>(() =>
+    uncropped ? getThumbhashAspectRatio(item.thumbhash) : null,
+  );
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const accessibilityLabel = item.altText?.trim() || `${index + 1}번째 첨부 이미지`;
   const imageAccessibilityLabel =
@@ -66,7 +91,8 @@ function PostMediaImageSource({
   const handleLoad = ({ source }: ImageLoadEventData) => {
     setStatus('ready');
     if (!fill && source.width > 0 && source.height > 0) {
-      setAspectRatio(Math.max(source.width / source.height, 1));
+      const ratio = source.width / source.height;
+      setAspectRatio(uncropped ? ratio : Math.max(ratio, 1));
     }
   };
 
@@ -113,7 +139,7 @@ function PostMediaImageSource({
         accessibilityLabel={imageAccessibilityLabel}
         aria-label={imageAccessibilityLabel}
         accessibilityState={{ busy: status === 'loading' }}
-        contentFit="cover"
+        contentFit={uncropped ? 'contain' : 'cover'}
         onError={() => setStatus('error')}
         onLoad={handleLoad}
         recyclingKey={item.url}

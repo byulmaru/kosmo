@@ -48,6 +48,7 @@ export const wideRailCurrentPost = {
         __typename: 'Media',
         altText: '스토리 첨부 이미지 1',
         id: 'wide-rail-media',
+        thumbhash: null,
         url: ogImage,
       },
     ],

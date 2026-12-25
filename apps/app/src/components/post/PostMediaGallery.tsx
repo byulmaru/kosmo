@@ -12,11 +12,13 @@ export type { PostMediaItem } from './PostMediaImage';
 
 export function PostMediaGallery({
   interactive = true,
+  layout = 'grid',
   media,
   onMediaOpen,
   sensitive,
 }: {
   readonly interactive?: boolean;
+  readonly layout?: 'grid' | 'stacked';
   readonly media: ReadonlyArray<PostMediaItem>;
   readonly onMediaOpen?: PostMediaOpenHandler;
   readonly sensitive: boolean;
@@ -28,7 +30,8 @@ export function PostMediaGallery({
     return null;
   }
 
-  const multi = items.length > 1;
+  const stacked = layout === 'stacked';
+  const multi = !stacked && items.length > 1;
   const isRevealed = interactive && revealed;
   const gallery = (
     <Surface
@@ -36,31 +39,32 @@ export function PostMediaGallery({
       style={multi ? [styles.surface, surfaceGeometry(items.length)] : styles.root}
       testID="post-media-gallery"
     >
-      {renderMediaSurface(items, (item, index) =>
-        multi ? (
-          <View
-            key={item.id}
-            style={tileStyle(items.length)}
-            testID={`post-media-tile-${items.length}-${index}`}
-          >
+      {multi
+        ? renderMediaSurface(items, (item, index) => (
+            <View
+              key={item.id}
+              style={tileStyle(items.length)}
+              testID={`post-media-tile-${items.length}-${index}`}
+            >
+              <PostMediaImage
+                fill
+                index={index}
+                interactive={interactive}
+                item={item}
+                onOpen={interactive ? onMediaOpen : undefined}
+              />
+            </View>
+          ))
+        : items.map((item, index) => (
             <PostMediaImage
-              fill
               index={index}
               interactive={interactive}
               item={item}
+              key={item.id}
               onOpen={interactive ? onMediaOpen : undefined}
+              uncropped={stacked}
             />
-          </View>
-        ) : (
-          <PostMediaImage
-            index={index}
-            interactive={interactive}
-            item={item}
-            key={item.id}
-            onOpen={interactive ? onMediaOpen : undefined}
-          />
-        ),
-      )}
+          ))}
     </Surface>
   );
 
@@ -91,7 +95,7 @@ export function PostMediaGallery({
           testID="post-media-sensitive"
           tone="surface"
         >
-          {items.length === 2 ? (
+          {multi && items.length === 2 ? (
             <View
               style={styles.twoItemSensitiveSizer}
               testID="post-media-sensitive-two-item-sizer"

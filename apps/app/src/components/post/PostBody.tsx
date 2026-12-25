@@ -27,6 +27,7 @@ const PostBodyFragment = graphql`
         id
         altText
         aiProhibitFilterApplied
+        thumbhash
         url
       }
     }
@@ -36,6 +37,7 @@ const PostBodyFragment = graphql`
 export function PostBody({
   contentWarningPresentation = 'default',
   interactive = true,
+  mediaLayout = 'grid',
   mediaPresentation = 'default',
   numberOfLines,
   post: postKey,
@@ -45,6 +47,7 @@ export function PostBody({
 }: {
   contentWarningPresentation?: PostContentWarningPresentation;
   interactive?: boolean;
+  mediaLayout?: 'grid' | 'stacked';
   mediaPresentation?: 'default' | 'hidden';
   numberOfLines?: number;
   post: PostBody_post$key;
@@ -70,13 +73,15 @@ export function PostBody({
       media={
         mediaPresentation === 'hidden'
           ? null
-          : content.media.map(({ aiProhibitFilterApplied, altText, id, url }) => ({
+          : content.media.map(({ aiProhibitFilterApplied, altText, id, thumbhash, url }) => ({
               altText: altText ?? null,
               aiProhibitFilterApplied,
               id,
+              thumbhash: thumbhash ?? null,
               url: url ?? null,
             }))
       }
+      mediaLayout={mediaLayout}
       mediaPresentation={mediaPresentation}
       mentionedProfiles={content.mentionedProfiles}
       numberOfLines={numberOfLines}

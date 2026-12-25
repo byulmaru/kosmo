@@ -17,6 +17,7 @@ const viewerPost = post({
     __typename: 'Media',
     altText: `키보드 탐색 이미지 ${index + 1}`,
     id: `keyboard-media-${index + 1}`,
+    thumbhash: null,
     url: ogImage,
   })),
 });
