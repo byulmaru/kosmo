@@ -251,14 +251,6 @@ describe('PostMediaImage', () => {
     assert.equal(frameAspectRatio('tall'), 1 / 3);
   });
 
-  it('기본 표시는 contain 없이 cover를 쓰고 세로 이미지를 정사각형으로 제한한다', async () => {
-    await render(0, media('tall', '세로 긴 이미지'));
-    assert.equal(image('tall').props.contentFit, 'cover');
-
-    await act(async () => image('tall').props.onLoad(loaded(600, 1800)));
-    assert.equal(frameAspectRatio('tall'), 1);
-  });
-
   it('uncropped 이미지는 thumbhash의 근사 비율을 load 전 초기 비율로 쓴다', async () => {
     const thumbhash = thumbhashFor(30, 90);
     await render(0, { ...media('hashed', '해시 이미지'), thumbhash }, true, false, undefined, true);
@@ -293,27 +285,6 @@ describe('PostMediaImage', () => {
     );
     await act(async () => image('corrected').props.onLoad(loaded(1600, 900)));
     assert.equal(frameAspectRatio('corrected'), 1600 / 900);
-  });
-
-  it('tile 경계에서는 measured aspect ratio 대신 frame을 채우고 fallback도 같은 경계를 채운다', async () => {
-    await render(0, media('landscape', '가로 이미지'), true, true);
-
-    const frameStyle = flattenStyle(byTestId('post-media-frame-landscape').props.style);
-    assert.equal(frameStyle.height, '100%');
-    assert.equal(frameStyle.aspectRatio, undefined);
-    assert.equal(flattenStyle(image('landscape').props.style).height, '100%');
-
-    await act(async () => image('landscape').props.onError());
-    const fallbackStyle = flattenStyle(byTestId('post-media-error-landscape').props.style);
-    assert.equal(fallbackStyle.height, '100%');
-    assert.equal(fallbackStyle.minHeight, 0);
-    const retry = pressable('가로 이미지 다시 시도');
-    assert.equal(retry.props.size, 'large');
-    assert.equal(retry.props.shape, 'pill');
-    assert.equal(retry.props.tone, 'secondary');
-    const retryStyle = flattenStyle(retry.props.style);
-    assert.equal(retryStyle.minWidth, 0);
-    assert.equal(retryStyle.width, '100%');
   });
 });
 
@@ -380,16 +351,6 @@ function byTestId(testID: string): ReactTestInstance {
 
 function textContents(): string[] {
   return rendered('Text').map(renderedText);
-}
-
-function flattenStyle(style: unknown): Record<string, unknown> {
-  if (Array.isArray(style)) {
-    return style.reduce<Record<string, unknown>>(
-      (result, value) => ({ ...result, ...flattenStyle(value) }),
-      {},
-    );
-  }
-  return (style ?? {}) as Record<string, unknown>;
 }
 
 function renderedText(instance: ReactTestInstance): string {

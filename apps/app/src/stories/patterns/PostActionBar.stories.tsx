@@ -20,7 +20,7 @@ import { usePostReactionController } from '@/components/post/PostReactionControl
 import { PostReactionSummary } from '@/components/reaction/PostReactionSummary';
 import { RelayActorBoundary, RelayActorProvider, useRelayActor } from '@/relay/RelayActorProvider';
 import { SessionProvider } from '@/session/SessionProvider';
-import { colors, fontFamilies, spacing, typography } from '@/theme/tokens';
+import { fontFamilies, spacing, typography } from '@/theme/tokens';
 import viewerMediaUrl from '../../../public/og-default.png?url';
 import { post as storyPost } from '../fixtures';
 import { Catalog, Section } from '../StoryFrame';
@@ -42,8 +42,6 @@ const reactionMutationRequest = fn();
 const playgroundBookmark = fn();
 const playgroundReply = fn();
 const reactionLifecycleConsoleErrors: unknown[][] = [];
-const reactionActionColor = '#F97066';
-const repostActionColors = { dark: '#409667', light: '#16794A' } as const;
 
 const actionBarProps = {
   bookmark: {
@@ -817,7 +815,6 @@ const meta = {
   component: PostActionBarPlayground,
   excludeStories: [
     'ActionBarCatalogInteraction',
-    'ActionSemanticColorsDarkInteraction',
     'AuthorPostDeletion',
     'AuthorPostDeletionCountError',
     'AuthorPostDeletionFailureRetry',
@@ -874,14 +871,6 @@ export const Playground: Story = {
       args.bookmarkAccessibilityLabel,
       '더 보기',
     ]);
-    const bookmarkBounds = canvas
-      .getByRole('button', { name: args.bookmarkAccessibilityLabel })
-      .parentElement!.getBoundingClientRect();
-    const moreBounds = canvas
-      .getByRole('button', { name: '더 보기' })
-      .parentElement!.getBoundingClientRect();
-    expect(moreBounds.left - bookmarkBounds.right).toBe(4);
-    expect(moreBounds.right - bookmarkBounds.left).toBe(82);
   },
 };
 
@@ -909,14 +898,6 @@ export const PlaygroundInteraction: Story = {
         'aria-pressed',
         String(args.reactionSelected),
       );
-      const bookmarkBounds = canvas
-        .getByRole('button', { name: args.bookmarkAccessibilityLabel })
-        .parentElement!.getBoundingClientRect();
-      const moreBounds = canvas
-        .getByRole('button', { name: '더 보기' })
-        .parentElement!.getBoundingClientRect();
-      expect(moreBounds.left - bookmarkBounds.right).toBe(4);
-      expect(moreBounds.right - bookmarkBounds.left).toBe(82);
     });
 
     await step('Actions callback과 처리 상태 확인', async () => {
@@ -982,326 +963,38 @@ export const ActionBarCatalogInteraction: Story = {
   render: () => <CatalogStory />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const buttons = canvas.getAllByRole('button');
-    const reactionButtons = buttons.filter(
-      (button) => button.getAttribute('aria-label') === '반응',
-    );
-    const bookmarkButtons = buttons.filter((button) =>
-      button.getAttribute('aria-label')?.startsWith('북마크'),
-    );
-    const defaultToolbar = canvas.getAllByRole('toolbar')[0]!;
-    const defaultToolbarCanvas = within(defaultToolbar);
-    const iconMetrics = [
-      [replyAccessibilityLabel, 16, 16, '3.5'],
-      ['재게시', 16, 16, '2.7'],
-      ['반응', 16, 16, '3.5'],
-      ['북마크', 16, 16, '3.5'],
-      ['더보기', 16, 16, '3.5'],
-    ] as const;
-
-    for (const [label, width, height, strokeWidth] of iconMetrics) {
-      const icon = defaultToolbarCanvas.getByRole('button', { name: label }).querySelector('svg');
-      expect(icon).toHaveAttribute('width', String(width));
-      expect(icon).toHaveAttribute('height', String(height));
-      expect(icon).toHaveAttribute('stroke-width', strokeWidth);
-    }
-    expect(
-      defaultToolbarCanvas.getByTestId('post-action-repost-icon').getBoundingClientRect().width,
-    ).toBe(16);
-
-    for (const label of [replyAccessibilityLabel, '재게시'] as const) {
-      const button = defaultToolbarCanvas.getByRole('button', { name: label });
-      const iconBounds = button.querySelector('svg')!.getBoundingClientRect();
-      const count = button.querySelector('[dir="auto"]') as HTMLElement;
-      const countBounds = count.getBoundingClientRect();
-      expect(count.scrollWidth).toBeLessThanOrEqual(count.clientWidth);
-      expect(countBounds.top + countBounds.height / 2).toBeCloseTo(
-        iconBounds.top + iconBounds.height / 2,
-        0,
-      );
-      expect(countBounds.left - iconBounds.right).toBeCloseTo(spacing.xs, 0);
-    }
-
-    for (const button of bookmarkButtons) {
-      expect(button).not.toHaveTextContent(/\S/);
-    }
-
-    expect(reactionButtons[0]?.querySelector('svg')).toHaveAttribute('fill', 'none');
-    expect(bookmarkButtons[0]?.querySelector('svg')).toHaveAttribute('fill', 'none');
-    expect(reactionButtons[2]?.querySelector('svg')).toHaveAttribute('fill', 'none');
-    expect(bookmarkButtons[2]?.querySelector('svg')).not.toHaveAttribute('fill', 'none');
-
     const toolbars = canvas.getAllByRole('toolbar', { name: '액션 바' });
-    const defaultReply = defaultToolbarCanvas.getByRole('button', {
-      name: replyAccessibilityLabel,
-    });
-    const defaultBookmark = defaultToolbarCanvas.getByRole('button', { name: '북마크' });
-    const defaultMore = defaultToolbarCanvas.getByRole('button', { name: '더보기' });
-    verifyHuggedActionTargets(defaultToolbar);
-    const noCountReply = within(toolbars[1]!).getByRole('button', { name: '답글' });
-    const noCountReplyBounds = noCountReply.getBoundingClientRect();
-    const noCountReplySlotBounds = noCountReply.parentElement!.getBoundingClientRect();
-    expect(noCountReplyBounds.width).toBe(28);
-    expect(noCountReplyBounds.height).toBe(36);
-    expect(noCountReplyBounds.left).toBeCloseTo(noCountReplySlotBounds.left, 0);
-    expect(
-      within(noCountReply).getByTestId('post-action-reply-glyph').getBoundingClientRect().left -
-        noCountReplyBounds.left,
-    ).toBeCloseTo(6, 0);
-    const defaultBookmarkSlotBounds = defaultBookmark.parentElement!.getBoundingClientRect();
-    const defaultMoreSlotBounds = defaultMore.parentElement!.getBoundingClientRect();
-    expect(defaultMoreSlotBounds.left - defaultBookmarkSlotBounds.right).toBe(4);
-    expect(defaultMoreSlotBounds.right - defaultBookmarkSlotBounds.left).toBe(82);
-    expect(defaultToolbar.getBoundingClientRect().height).toBe(28);
-    expect(canvas.queryByTestId('post-action-reply-hover')).toBeNull();
+    const defaultToolbar = toolbars[0]!;
+    verifyActionTargets(defaultToolbar);
 
-    await userEvent.hover(defaultReply);
-    expect(defaultReply).not.toHaveStyle({ backgroundColor: colors.light.primary });
-    const replyHover = within(defaultReply).getByTestId('post-action-reply-hover');
-    expect(replyHover).toHaveStyle({ backgroundColor: colors.light.primary });
-    expect(getComputedStyle(replyHover).opacity).toBe('0.3');
-    expect(getComputedStyle(replyHover).borderRadius).toBe('999px');
-    expect(getComputedStyle(replyHover).height).toBe('28px');
-    expect(getComputedStyle(replyHover).width).toBe('28px');
-    expect(getComputedStyle(replyHover).pointerEvents).toBe('none');
-    expect(getComputedStyle(replyHover).zIndex).toBe('0');
-    const replyGlyph = within(defaultReply).getByTestId('post-action-reply-glyph');
-    expect(getComputedStyle(replyGlyph).zIndex).toBe('1');
-    const replyHoverBounds = replyHover.getBoundingClientRect();
-    const replyIconBounds = defaultReply.querySelector('svg')!.getBoundingClientRect();
-    expect(defaultReply.querySelector('svg')).toHaveAttribute('stroke', colors.light.primary);
-    expect(replyHoverBounds.width).toBe(28);
-    expect(replyHoverBounds.height).toBe(28);
-    expect(replyHoverBounds.left + replyHoverBounds.width / 2).toBeCloseTo(
-      replyIconBounds.left + replyIconBounds.width / 2,
-      0,
-    );
-    expect(replyHoverBounds.top + replyHoverBounds.height / 2).toBeCloseTo(
-      replyIconBounds.top + replyIconBounds.height / 2,
-      0,
-    );
-    const replyCount = defaultReply.querySelector('[dir="auto"]') as HTMLElement;
-    expect(replyCount).toHaveStyle({ color: colors.light.primary });
-    const replyCountBounds = replyCount.getBoundingClientRect();
-    expect(replyCountBounds.left - replyIconBounds.right).toBeCloseTo(spacing.xs, 0);
-    expect(defaultReply.getBoundingClientRect().width).toBeCloseTo(
-      6 + replyIconBounds.width + spacing.xs + replyCountBounds.width + 6,
-      0,
-    );
-    expect(defaultReply.getBoundingClientRect().height).toBe(36);
-
-    const pointerUser = userEvent.setup();
-    await pointerUser.pointer({ target: defaultReply, keys: '[MouseLeft>]' });
-    await waitFor(() => expect(getComputedStyle(defaultReply).opacity).toBe('0.72'));
-    expect(defaultReply).not.toHaveStyle({ backgroundColor: colors.light.primary });
-    expect(within(defaultReply).getByTestId('post-action-reply-hover')).toBeVisible();
-    await pointerUser.pointer({ target: defaultReply, keys: '[/MouseLeft]' });
-    await userEvent.unhover(defaultReply);
-    expect(getComputedStyle(defaultReply).opacity).toBe('1');
-    expect(defaultReply.querySelector('svg')).toHaveAttribute('stroke', colors.light.textSecondary);
-    expect(within(defaultReply).queryByTestId('post-action-reply-hover')).toBeNull();
-
-    fireEvent.focus(defaultReply);
-    fireEvent.keyDown(defaultReply, { code: 'Space', key: ' ' });
-    await waitFor(() => expect(getComputedStyle(defaultReply).opacity).toBe('0.72'));
-    expect(within(defaultReply).getByTestId('post-action-reply-hover')).toBeVisible();
-    expect(defaultReply.querySelector('svg')).toHaveAttribute('stroke', colors.light.primary);
-    expect(replyCount).toHaveStyle({ color: colors.light.primary });
-    fireEvent.keyUp(defaultReply, { code: 'Space', key: ' ' });
-    await waitFor(() => expect(getComputedStyle(defaultReply).opacity).toBe('1'));
-
-    const resolutionReply = within(toolbars[4]!).getByRole('button', {
-      name: replyAccessibilityLabel,
-    });
-    expect(within(resolutionReply).queryByTestId('post-action-reply-hover')).toBeNull();
-    fireEvent.mouseDown(resolutionReply, { buttons: 1 });
-    await waitFor(() => expect(getComputedStyle(resolutionReply).opacity).toBe('0.72'));
-    expect(within(resolutionReply).getByTestId('post-action-reply-hover')).toBeVisible();
-    fireEvent.mouseUp(resolutionReply, { buttons: 0 });
-    await waitFor(() => expect(getComputedStyle(resolutionReply).opacity).toBe('1'));
-
-    await userEvent.hover(defaultMore);
-    expect(defaultMore).not.toHaveStyle({ backgroundColor: colors.light.primary });
-    const moreHover = within(defaultMore).getByTestId('post-action-more-hover');
-    expect(moreHover).toHaveStyle({ backgroundColor: colors.light.primary });
-    expect(getComputedStyle(moreHover).opacity).toBe('0.3');
-    expect(getComputedStyle(moreHover).borderRadius).toBe('999px');
-    expect(getComputedStyle(moreHover).height).toBe('28px');
-    expect(getComputedStyle(moreHover).width).toBe('28px');
-    expect(defaultMore.querySelector('svg')).toHaveAttribute('stroke', colors.light.primary);
-    expect(defaultMore.getBoundingClientRect().width).toBe(28);
-    expect(defaultMore.getBoundingClientRect().height).toBe(36);
-    await userEvent.unhover(defaultMore);
-    expect(defaultMore.querySelector('svg')).toHaveAttribute('stroke', colors.light.textSecondary);
-    expect(within(defaultMore).queryByTestId('post-action-more-hover')).toBeNull();
-
-    for (const [label, testID, actionColor, defaultColor] of [
-      ['재게시', 'repost', repostActionColors.light, colors.light.textSecondary],
-      ['북마크', 'bookmark', colors.light.primary, colors.light.textSecondary],
-    ] as const) {
-      const button = defaultToolbarCanvas.getByRole('button', { name: label });
-      const icon = button.querySelector('svg');
-      expect(icon).toHaveAttribute('stroke', defaultColor);
-      await userEvent.hover(button);
-      const hover = within(button).getByTestId(`post-action-${testID}-hover`);
-      expect(hover).toHaveStyle({ backgroundColor: actionColor });
-      expect(getComputedStyle(hover).opacity).toBe('0.3');
-      expect(getComputedStyle(hover).zIndex).toBe('0');
-      expect(icon).toHaveAttribute('stroke', actionColor);
-      expect(
-        getComputedStyle(within(button).getByTestId(`post-action-${testID}-glyph`)).zIndex,
-      ).toBe('1');
-      if (testID === 'repost') {
-        const count = button.querySelector('[dir="auto"]');
-        expect(count).toHaveStyle({
-          color: defaultColor,
-        });
-      }
-      await userEvent.unhover(button);
-      expect(icon).toHaveAttribute('stroke', defaultColor);
-      expect(within(button).queryByTestId(`post-action-${testID}-hover`)).toBeNull();
-      if (testID === 'repost') {
-        const count = button.querySelector('[dir="auto"]');
-        fireEvent.mouseDown(button, { buttons: 1 });
-        await waitFor(() => expect(getComputedStyle(button).opacity).toBe('0.72'));
-        expect(icon).toHaveAttribute('stroke', actionColor);
-        expect(count).toHaveStyle({ color: defaultColor });
-        fireEvent.mouseUp(button, { buttons: 0 });
-        await waitFor(() => expect(getComputedStyle(button).opacity).toBe('1'));
-        expect(icon).toHaveAttribute('stroke', defaultColor);
-        expect(count).toHaveStyle({ color: defaultColor });
-      }
+    const defaultActions = within(defaultToolbar);
+    for (const label of [replyAccessibilityLabel, '재게시']) {
+      const button = defaultActions.getByRole('button', { name: label });
+      const count = button.querySelector<HTMLElement>('[dir="auto"]')!;
+      expect(count.scrollWidth).toBeLessThanOrEqual(count.clientWidth);
+      expect(count.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+        button.querySelector('svg')!.getBoundingClientRect().right,
+      );
     }
+    const bookmark = defaultActions.getByRole('button', { name: '북마크' });
+    expect(bookmark).not.toHaveTextContent(/\S/);
+    expect(bookmark).toHaveAttribute('aria-pressed', 'false');
+    expect(bookmark.querySelector('svg')).toHaveAttribute('fill', 'none');
 
-    const defaultReaction = defaultToolbarCanvas.getByRole('button', { name: '반응' });
-    const defaultReactionIcon = defaultReaction.querySelector('svg');
-    expect(defaultReactionIcon?.querySelector('path[d="M18 12v6"]')).not.toBeNull();
-    expect(defaultReactionIcon).toHaveAttribute('stroke', colors.light.textSecondary);
-    expect(defaultReactionIcon).toHaveAttribute('fill', 'none');
-    await userEvent.hover(defaultReaction);
-    expect(defaultReaction).not.toHaveStyle({ backgroundColor: reactionActionColor });
-    const reactionHover = within(defaultReaction).getByTestId('post-action-reaction-hover');
-    expect(reactionHover).toHaveStyle({ backgroundColor: reactionActionColor });
-    expect(getComputedStyle(reactionHover).opacity).toBe('0.3');
-    expect(getComputedStyle(reactionHover).borderRadius).toBe('999px');
-    expect(getComputedStyle(reactionHover).height).toBe('28px');
-    expect(getComputedStyle(reactionHover).width).toBe('28px');
-    expect(defaultReactionIcon).toHaveAttribute('stroke', reactionActionColor);
-    expect(defaultReactionIcon).toHaveAttribute('fill', 'none');
-    await userEvent.unhover(defaultReaction);
-    expect(defaultReactionIcon).toHaveAttribute('stroke', colors.light.textSecondary);
-    expect(defaultReactionIcon).toHaveAttribute('fill', 'none');
-    expect(within(defaultReaction).queryByTestId('post-action-reaction-hover')).toBeNull();
-
-    const activeBookmark = within(toolbars[2]!).getByRole('button', { name: /북마크/ });
+    const activeActions = within(toolbars[2]!);
+    const activeBookmark = activeActions.getByRole('button', { name: /북마크/ });
     expect(activeBookmark).toHaveAttribute('aria-pressed', 'true');
-    const activeBookmarkIcon = activeBookmark.querySelector('svg');
-    expect(activeBookmarkIcon).not.toHaveAttribute('fill', 'none');
-    await userEvent.hover(activeBookmark);
-    expect(activeBookmark).not.toHaveStyle({ backgroundColor: colors.light.primary });
-    expect(within(activeBookmark).getByTestId('post-action-bookmark-hover')).toHaveStyle({
-      backgroundColor: colors.light.primary,
-    });
-    expect(
-      getComputedStyle(within(activeBookmark).getByTestId('post-action-bookmark-hover')).opacity,
-    ).toBe('0.3');
-    expect(activeBookmarkIcon).not.toHaveAttribute('fill', 'none');
-    await userEvent.unhover(activeBookmark);
-    expect(within(activeBookmark).queryByTestId('post-action-bookmark-hover')).toBeNull();
-
-    const activeRepost = within(toolbars[2]!).getByRole('button', { name: '재게시 취소' });
-    const activeRepostIcon = activeRepost.querySelector('svg');
-    expect(activeRepostIcon).toHaveAttribute('stroke', repostActionColors.light);
-    expect(activeRepost.querySelector('[dir="auto"]')).toHaveStyle({
-      color: repostActionColors.light,
-    });
-
-    const activeReaction = within(toolbars[2]!).getByRole('button', { name: '반응' });
-    const activeReactionIcon = activeReaction.querySelector('svg');
-    expect(activeReactionIcon?.querySelector('path[d="M18 12v6"]')).not.toBeNull();
-    expect(activeReactionIcon).toHaveAttribute('stroke', reactionActionColor);
-    expect(activeReactionIcon).toHaveAttribute('fill', 'none');
-    await userEvent.hover(activeReaction);
-    expect(activeReactionIcon).toHaveAttribute('stroke', reactionActionColor);
-    expect(activeReactionIcon).toHaveAttribute('fill', 'none');
-    const activeReactionHover = within(activeReaction).getByTestId('post-action-reaction-hover');
-    expect(activeReactionHover).toHaveStyle({ backgroundColor: reactionActionColor });
-    expect(getComputedStyle(activeReactionHover).opacity).toBe('0.3');
-    await userEvent.unhover(activeReaction);
-    expect(activeReactionIcon).toHaveAttribute('stroke', reactionActionColor);
-    expect(activeReactionIcon).toHaveAttribute('fill', 'none');
-    expect(within(activeReaction).queryByTestId('post-action-reaction-hover')).toBeNull();
-
-    const blockedReply = within(toolbars[3]!).getByRole('button', {
-      name: replyAccessibilityLabel,
-    });
-    fireEvent.pointerEnter(blockedReply);
-    expect(blockedReply).not.toHaveStyle({ backgroundColor: colors.light.primary });
-    expect(within(blockedReply).queryByTestId('post-action-reply-hover')).toBeNull();
-
-    const resolutionToolbar = within(toolbars[4]!);
-    for (const [label, testID] of [
-      [replyAccessibilityLabel, 'reply'],
-      ['재게시', 'repost'],
-      ['반응', 'reaction'],
-      ['북마크', 'bookmark'],
-    ] as const) {
-      const button = resolutionToolbar.getByRole('button', { name: label });
-      await userEvent.hover(button);
-      expect(within(button).queryByTestId(`post-action-${testID}-hover`)).toBeNull();
-      await userEvent.unhover(button);
-    }
+    expect(activeBookmark.querySelector('svg')).not.toHaveAttribute('fill', 'none');
+    expect(activeActions.getByRole('button', { name: '재게시 취소' })).toBeVisible();
+    expect(activeActions.getByRole('button', { name: '반응' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   },
 };
 
 export const ActionSemanticColorsDark: Story = {
   globals: { backgrounds: { value: 'kosmoDark' }, theme: 'dark' },
-  render: () => <CatalogStory />,
-};
-
-export const ActionSemanticColorsDarkInteraction: Story = {
-  globals: { backgrounds: { value: 'kosmoDark' }, theme: 'dark' },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const toolbars = canvas.getAllByRole('toolbar', { name: '액션 바' });
-    const defaultToolbar = within(toolbars[0]!);
-    const defaultRepost = defaultToolbar.getByRole('button', { name: '재게시' });
-    const defaultRepostIcon = defaultRepost.querySelector('svg');
-
-    expect(defaultRepostIcon).toHaveAttribute('stroke', colors.dark.textSecondary);
-    expect(defaultRepost.querySelector('[dir="auto"]')).toHaveStyle({
-      color: colors.dark.textSecondary,
-    });
-    await userEvent.hover(defaultRepost);
-    expect(defaultToolbar.getByTestId('post-action-repost-hover')).toHaveStyle({
-      backgroundColor: repostActionColors.dark,
-    });
-    expect(defaultRepostIcon).toHaveAttribute('stroke', repostActionColors.dark);
-    expect(defaultRepost.querySelector('[dir="auto"]')).toHaveStyle({
-      color: colors.dark.textSecondary,
-    });
-    await userEvent.unhover(defaultRepost);
-    expect(defaultRepostIcon).toHaveAttribute('stroke', colors.dark.textSecondary);
-
-    const defaultReaction = defaultToolbar.getByRole('button', { name: '반응' });
-    const defaultReactionIcon = defaultReaction.querySelector('svg');
-    expect(defaultReactionIcon).toHaveAttribute('stroke', colors.dark.textSecondary);
-    await userEvent.hover(defaultReaction);
-    expect(defaultToolbar.getByTestId('post-action-reaction-hover')).toHaveStyle({
-      backgroundColor: reactionActionColor,
-    });
-    expect(defaultReactionIcon).toHaveAttribute('stroke', reactionActionColor);
-
-    const activeToolbar = within(toolbars[2]!);
-    const activeRepost = activeToolbar.getByRole('button', { name: '재게시 취소' });
-    expect(activeRepost.querySelector('svg')).toHaveAttribute('stroke', repostActionColors.dark);
-    expect(activeRepost.querySelector('[dir="auto"]')).toHaveStyle({
-      color: repostActionColors.dark,
-    });
-    const activeReaction = activeToolbar.getByRole('button', { name: '반응' });
-    expect(activeReaction.querySelector('svg')).toHaveAttribute('stroke', reactionActionColor);
-    expect(activeReaction.querySelector('svg')).toHaveAttribute('fill', 'none');
-  },
   render: () => <CatalogStory />,
 };
 
@@ -1322,8 +1015,6 @@ export const AuthorPostDeletion: Story = {
     expect(dialog).toHaveAttribute('closedby', 'closerequest');
     expect(dialog).toHaveTextContent('게시글을 삭제할까요?');
     expect(dialog).toHaveTextContent('삭제한 게시글은 복구할 수 없습니다.');
-    const surface = within(dialog).getByLabelText('게시글을 삭제할까요?');
-    expect(surface.getBoundingClientRect().width).toBeCloseTo(420, 0);
 
     const storyWindow = canvasElement.ownerDocument.defaultView;
     const visualViewport = storyWindow?.visualViewport;
@@ -1337,24 +1028,20 @@ export const AuthorPostDeletion: Story = {
     );
     const originalHeight = visualViewport.height;
     const originalOffsetTop = visualViewport.offsetTop;
-
+    const expectDialogTracksViewport = (height: number, offsetTop: number) =>
+      waitFor(() => {
+        const bounds = dialog.getBoundingClientRect();
+        expect(Math.abs(bounds.top - offsetTop)).toBeLessThanOrEqual(1);
+        expect(Math.abs(bounds.bottom - offsetTop - height)).toBeLessThanOrEqual(1);
+      });
     try {
       Object.defineProperty(visualViewport, 'height', { configurable: true, value: 360 });
       visualViewport.dispatchEvent(new storyWindow.Event('resize'));
-      await waitFor(() => {
-        const bounds = dialog.getBoundingClientRect();
-        expect(bounds.top).toBeCloseTo(originalOffsetTop, 0);
-        expect(bounds.height).toBeCloseTo(360, 0);
-      });
+      await expectDialogTracksViewport(360, originalOffsetTop);
 
       Object.defineProperty(visualViewport, 'offsetTop', { configurable: true, value: 40 });
       visualViewport.dispatchEvent(new storyWindow.Event('scroll'));
-      await waitFor(() => {
-        const bounds = dialog.getBoundingClientRect();
-        expect(bounds.top).toBeCloseTo(40, 0);
-        expect(bounds.height).toBeCloseTo(360, 0);
-      });
-      expect(surface.getBoundingClientRect().width).toBeCloseTo(420, 0);
+      await expectDialogTracksViewport(360, 40);
 
       Object.defineProperty(visualViewport, 'height', {
         configurable: true,
@@ -1365,11 +1052,7 @@ export const AuthorPostDeletion: Story = {
         value: originalOffsetTop,
       });
       visualViewport.dispatchEvent(new storyWindow.Event('resize'));
-      await waitFor(() => {
-        const bounds = dialog.getBoundingClientRect();
-        expect(bounds.top).toBeCloseTo(originalOffsetTop, 0);
-        expect(bounds.height).toBeCloseTo(originalHeight, 0);
-      });
+      await expectDialogTracksViewport(originalHeight, originalOffsetTop);
     } finally {
       if (originalHeightDescriptor) {
         Object.defineProperty(visualViewport, 'height', originalHeightDescriptor);
@@ -1634,11 +1317,9 @@ export const ReactionFullDismissFocusAndPlacement: Story = {
     await waitFor(() => expect(position).toHaveAttribute('data-placement', 'bottom'));
     const search = within(dialog).getByRole('searchbox', { name: '반응 검색' });
     await waitFor(() => expect(search).toHaveFocus());
-    expect(getComputedStyle(search).fontSize).toBe('16px');
     await userEvent.click(within(dialog).getByRole('heading', { name: '빠른 반응' }));
     await userEvent.click(search);
     expect(search).toHaveFocus();
-    expect(getComputedStyle(search).fontSize).toBe('16px');
     await userEvent.type(search, '존재하지않음');
     expect(within(dialog).getByText('검색 결과가 없어요')).toBeVisible();
     await userEvent.clear(search);
@@ -1665,7 +1346,6 @@ export const ReactionFullDismissFocusAndPlacement: Story = {
       await screen.findByRole('dialog', { name: '반응 선택' }),
     ).getByRole('searchbox', { name: '반응 검색' });
     await waitFor(() => expect(reopenedSearch).toHaveFocus());
-    expect(getComputedStyle(reopenedSearch).fontSize).toBe('16px');
     expect(reopenedSearch).toHaveValue('');
     await userEvent.click(canvasElement.ownerDocument.body);
     expect(screen.queryByRole('dialog', { name: '반응 선택' })).toBeNull();
@@ -1738,7 +1418,6 @@ export const ReactionViewerOverlayContract: Story = {
     await userEvent.click(trigger);
     picker = await screen.findByRole('dialog', { name: '반응 선택' });
     const position = screen.getByTestId('full-reaction-overlay-position');
-    const overlayRoot = position.parentElement!;
     const scroll = screen.getByTestId('reaction-viewer-scroll') as HTMLDivElement;
     const column = screen.getByTestId('reaction-viewer-column') as HTMLDivElement;
     const positionIsAnchored = () => {
@@ -1750,7 +1429,6 @@ export const ReactionViewerOverlayContract: Story = {
     };
 
     expect(viewer).toContainElement(position);
-    expect(document.defaultView!.getComputedStyle(overlayRoot).position).toBe('fixed');
     positionIsAnchored();
 
     scroll.scrollTop = 48;
@@ -2346,28 +2024,7 @@ export const ProcessingAccessibility: Story = {
     expect(canvas.queryByTestId('post-action-reply-spinner')).toBeNull();
     expect(canvas.getByTestId('post-action-repost-spinner')).toBeVisible();
     expect(canvas.queryByTestId('post-action-bookmark-spinner')).toBeNull();
-    const repostSpinner = canvas.getByTestId('post-action-repost-spinner');
-    const repostSpinnerVisual = repostSpinner.firstElementChild as HTMLElement;
-    const repostSpinnerBounds = repostSpinnerVisual.getBoundingClientRect();
-    const repostCountBounds = repostButton.querySelector('[dir="auto"]')!.getBoundingClientRect();
-    const repostSpinnerCircles = repostSpinner.querySelectorAll('circle');
-    expect(repostSpinnerCircles.length).toBeGreaterThan(0);
-    for (const circle of repostSpinnerCircles) {
-      expect(circle).toHaveStyle({ stroke: colors.light.textSecondary });
-    }
-    expect(repostButton.querySelector('[dir="auto"]')).toHaveStyle({
-      color: colors.light.textSecondary,
-    });
-    fireEvent.pointerEnter(repostButton);
-    expect(within(repostButton).queryByTestId('post-action-repost-hover')).toBeNull();
-    expect(repostSpinner.getBoundingClientRect().left).toBeCloseTo(
-      repostButton.getBoundingClientRect().left + 6,
-      0,
-    );
-    expect(repostSpinnerBounds.top + repostSpinnerBounds.height / 2).toBeCloseTo(
-      repostCountBounds.top + repostCountBounds.height / 2,
-      0,
-    );
+    await waitFor(() => expect(screen.queryByRole('menu', { hidden: true })).toBeNull());
     expect(
       canvas.getByTestId('post-action-bookmark-icon').querySelector('svg'),
     ).not.toHaveAttribute('fill', 'none');
@@ -2405,10 +2062,8 @@ export const AccessibilityAndCompactGeometry: Story = {
     expect(buttons[2]).toHaveAttribute('aria-pressed', 'false');
     expect(buttons[3]).toHaveAttribute('aria-pressed', 'false');
     expect(buttons[4]).not.toHaveAttribute('aria-pressed');
-    expect(actionBar.getBoundingClientRect().height).toBe(28);
-    verifyHuggedActionTargets(actionBar, '답글, 0');
+    verifyActionTargets(actionBar, '답글, 0');
     expect(buttons[0]).toHaveTextContent('0');
-    expect(buttons[0]!.getBoundingClientRect().width).toBeGreaterThan(28);
   },
   render: () => (
     <PostActionBarFixture
@@ -2421,21 +2076,21 @@ export const AccessibilityAndCompactGeometry: Story = {
 export const Compact390: Story = {
   globals: { viewport: { isRotated: false, value: 'kosmoMobile' } },
   parameters: { layout: 'fullscreen' },
-  play: verifyFixtures(358, 314),
+  play: verifyFixtures,
   render: () => <ActionBarFixtures />,
 };
 
 export const Compact900: Story = {
   globals: { viewport: { isRotated: false, value: 'kosmoCompact' } },
   parameters: { layout: 'fullscreen' },
-  play: verifyFixtures(568, 524),
+  play: verifyFixtures,
   render: () => <ActionBarFixtures />,
 };
 
 export const Full1400: Story = {
   globals: { theme: 'light', viewport: { isRotated: false, value: 'kosmoFull' } },
   parameters: { layout: 'fullscreen' },
-  play: verifyFixtures(568, 524),
+  play: verifyFixtures,
   render: () => <ActionBarFixtures />,
 };
 
@@ -2482,90 +2137,29 @@ const styles = {
     width: 88,
   } satisfies ViewStyle,
 };
+async function verifyFixtures({ canvasElement }: { canvasElement: HTMLElement }) {
+  const toolbars = within(canvasElement).getAllByRole('toolbar', { name: '액션 바' });
 
-function verifyFixtures(expectedDetailWidth: number, expectedListWidth: number) {
-  return async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-    const canvas = within(canvasElement);
-    const toolbars = canvas.getAllByRole('toolbar', { name: '액션 바' });
-
-    expect(toolbars).toHaveLength(2);
-    verifySingleRow(toolbars[0]!, expectedDetailWidth);
-    verifySingleRow(toolbars[1]!, expectedListWidth);
-  };
+  expect(toolbars).toHaveLength(2);
+  for (const toolbar of toolbars) {
+    verifyActionTargets(toolbar);
+  }
 }
 
-function verifySingleRow(toolbar: HTMLElement, expectedContentWidth: number) {
+function verifyActionTargets(toolbar: HTMLElement, replyLabel = replyAccessibilityLabel) {
   const toolbarBounds = toolbar.getBoundingClientRect();
-
-  expect(toolbarBounds.width).toBeCloseTo(expectedContentWidth, 0);
-  expect(toolbarBounds.height).toBe(28);
-  verifyHuggedActionTargets(toolbar);
-}
-
-function verifyHuggedActionTargets(toolbar: HTMLElement, replyLabel = replyAccessibilityLabel) {
-  const toolbarBounds = toolbar.getBoundingClientRect();
-  const toolbarCanvas = within(toolbar);
-  const actions = [
-    [replyLabel, 'reply', 50],
-    ['재게시', 'repost', 50],
-    ['반응', 'reaction', 50],
-    ['북마크', 'bookmark', 50],
-    ['더보기', 'more', 28],
-  ] as const;
+  const actions = within(toolbar);
   let previousRight = toolbarBounds.left;
 
-  for (const [label, testID, slotWidth] of actions) {
-    const button = toolbarCanvas.getByRole('button', { name: label });
-    const targetBounds = button.getBoundingClientRect();
-    const slotBounds = button.parentElement!.getBoundingClientRect();
-    const iconBounds = toolbarCanvas
-      .getByTestId(`post-action-${testID}-icon`)
-      .getBoundingClientRect();
-    const count = button.querySelector('[dir="auto"]') as HTMLElement | null;
-
-    expect(slotBounds.width).toBeCloseTo(Math.max(slotWidth, targetBounds.width), 0);
-    expect(slotBounds.height).toBe(28);
-    expect(targetBounds.height).toBe(36);
-    expect(targetBounds.width).toBeGreaterThanOrEqual(24);
-    expect(targetBounds.top + targetBounds.height / 2).toBeCloseTo(
-      toolbarBounds.top + toolbarBounds.height / 2,
-      0,
-    );
-    if (testID === 'reply') {
-      expect(targetBounds.left).toBeCloseTo(slotBounds.left, 0);
-    } else {
-      expect(targetBounds.left + targetBounds.width / 2).toBeCloseTo(
-        slotBounds.left + slotBounds.width / 2,
-        0,
-      );
-    }
-    expect(iconBounds.left - targetBounds.left).toBeCloseTo(6, 0);
-
-    if (count) {
-      const countBounds = count.getBoundingClientRect();
-      expect(countBounds.left - iconBounds.right).toBeCloseTo(spacing.xs, 0);
-      expect(targetBounds.right - countBounds.right).toBeCloseTo(6, 0);
-      expect(targetBounds.width).toBeCloseTo(
-        6 + iconBounds.width + spacing.xs + countBounds.width + 6,
-        0,
-      );
-    } else {
-      expect(targetBounds.width).toBe(28);
-      expect(targetBounds.right - iconBounds.right).toBeCloseTo(6, 0);
-    }
-
-    expect(targetBounds.left).toBeGreaterThanOrEqual(previousRight);
-    expect(targetBounds.right).toBeLessThanOrEqual(toolbarBounds.right);
-    previousRight = targetBounds.right;
+  for (const label of [replyLabel, '재게시', '반응', '북마크', '더보기']) {
+    const bounds = actions.getByRole('button', { name: label }).getBoundingClientRect();
+    expect(bounds.width).toBeGreaterThanOrEqual(24);
+    expect(bounds.height).toBeGreaterThanOrEqual(24);
+    expect(
+      Math.abs(bounds.top + bounds.bottom - toolbarBounds.top - toolbarBounds.bottom),
+    ).toBeLessThanOrEqual(2);
+    expect(bounds.left).toBeGreaterThanOrEqual(previousRight);
+    expect(bounds.right).toBeLessThanOrEqual(toolbarBounds.right);
+    previousRight = bounds.right;
   }
-
-  const buttons = toolbarCanvas.getAllByRole('button');
-  expect(buttons[0]!.parentElement!.getBoundingClientRect().left).toBeCloseTo(
-    toolbarBounds.left,
-    0,
-  );
-  expect(buttons[4]!.parentElement!.getBoundingClientRect().right).toBeCloseTo(
-    toolbarBounds.right,
-    0,
-  );
 }

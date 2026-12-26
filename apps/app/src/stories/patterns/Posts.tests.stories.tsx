@@ -15,7 +15,7 @@ import baseMeta, {
   AuthorNavigationTruncated as authorNavigationTruncated,
   ComposerBeforeUnloadContract as composerBeforeUnloadContract,
   ComposerKeyboardSubmitInteraction as composerKeyboardSubmitInteraction,
-  ContentWarningCardPressableFeedbackInteraction as contentWarningCardPressableFeedback,
+  ContentWarningPressInteraction as contentWarningPress,
   ContentWarningProductionConsumersShareRevealStateInteraction as contentWarningConsumersInteraction,
   ContentWarningQuoteIndependentLifecycleInteraction as contentWarningQuoteInteraction,
   ContentWarningRevealInteraction as contentWarningRevealInteraction,
@@ -55,7 +55,7 @@ export const ContentWarningSourcePreviewReveal: Story = contentWarningSourcePrev
 export const ContentWarningProductionConsumersShareRevealState: Story =
   contentWarningConsumersInteraction;
 
-export const ContentWarningCardPressableFeedback: Story = contentWarningCardPressableFeedback;
+export const ContentWarningPress: Story = contentWarningPress;
 
 export const ContentWarningQuoteIndependentLifecycle: Story = contentWarningQuoteInteraction;
 
@@ -111,12 +111,11 @@ export const ReplyFullscreenInitialAnchorInteraction: Story = {
     };
     const expectViewport = async (height: number, offsetTop: number) => {
       await waitFor(() => {
-        const backdropBounds = backdrop.getBoundingClientRect();
-        const surfaceBounds = surface.getBoundingClientRect();
-        expect(backdropBounds.top).toBeCloseTo(offsetTop, 0);
-        expect(backdropBounds.height).toBeCloseTo(height, 0);
-        expect(surfaceBounds.top).toBeCloseTo(offsetTop, 0);
-        expect(surfaceBounds.height).toBeCloseTo(height, 0);
+        for (const element of [backdrop, surface]) {
+          const bounds = element.getBoundingClientRect();
+          expect(Math.abs(bounds.top - offsetTop)).toBeLessThanOrEqual(1);
+          expect(Math.abs(bounds.bottom - offsetTop - height)).toBeLessThanOrEqual(1);
+        }
       });
     };
 

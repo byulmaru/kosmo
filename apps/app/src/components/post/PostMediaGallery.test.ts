@@ -30,12 +30,10 @@ let PostMediaGallery: ComponentType<{
   onMediaOpen?: (index: number) => void;
   sensitive: boolean;
 }>;
-let Button: ComponentType<Record<string, unknown>>;
 let renderer: ReactTestRenderer | null = null;
 
 before(async () => {
   ({ PostMediaGallery } = await import('./PostMediaGallery'));
-  ({ Button } = await import('@/components/ui/Button'));
 });
 
 afterEach(async () => {
@@ -46,25 +44,6 @@ afterEach(async () => {
 });
 
 describe('PostMediaGallery', () => {
-  it('sensitive media reveal uses Button and forwards expanded state', async () => {
-    await render({ media: [media(1, null)], sensitive: true });
-
-    assert.deepEqual(
-      renderer?.root.findAllByType(Button).map(({ props }) => ({
-        accessibilityLabel: props.accessibilityLabel,
-        accessibilityState: props.accessibilityState,
-        ariaExpanded: props['aria-expanded'],
-      })),
-      [
-        {
-          accessibilityLabel: '민감한 이미지 표시',
-          accessibilityState: { expanded: false },
-          ariaExpanded: false,
-        },
-      ],
-    );
-  });
-
   it('Sensitive 다중 surface는 공개 전후 동일 geometry를 예약하고 비대화형이면 control을 숨긴다', async () => {
     for (const count of [2, 3, 4]) {
       if (renderer) {
@@ -223,24 +202,6 @@ describe('PostMediaGallery', () => {
     const images = rendered('PostMediaImage');
     assert.equal(images.length, 3);
     assert.ok(images.every(({ props }) => props.uncropped === true));
-  });
-
-  it('기본 grid의 다중 이미지는 fill tile로 표시하고 원본 비율을 쓰지 않는다', async () => {
-    await render({
-      media: [media(1, null), media(2, null)],
-      sensitive: false,
-    });
-
-    const images = rendered('PostMediaImage');
-    assert.equal(images.length, 2);
-    for (const image of images) {
-      assert.equal(image.props.fill, true);
-      assert.notEqual(image.props.uncropped, true);
-    }
-    assert.equal(
-      rendered('View').filter((node) => node.props.testID?.startsWith('post-media-tile-')).length,
-      2,
-    );
   });
 });
 

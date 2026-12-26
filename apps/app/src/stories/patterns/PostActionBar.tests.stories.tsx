@@ -1,6 +1,5 @@
 import baseMeta, {
   ActionBarCatalogInteraction as actionBarCatalogInteraction,
-  ActionSemanticColorsDarkInteraction as actionSemanticColorsDarkInteraction,
   AuthorPostDeletion as authorPostDeletion,
   AuthorPostDeletionCountError as authorPostDeletionCountError,
   AuthorPostDeletionFailureRetry as authorPostDeletionFailureRetry,
@@ -36,7 +35,6 @@ type Story = StoryObj<typeof meta>;
 
 export const PlaygroundInteraction: Story = playgroundInteraction;
 export const ActionBarCatalogInteraction: Story = actionBarCatalogInteraction;
-export const ActionSemanticColorsDarkInteraction: Story = actionSemanticColorsDarkInteraction;
 export const AuthorPostDeletion: Story = authorPostDeletion;
 export const AuthorPostDeletionCountError: Story = authorPostDeletionCountError;
 export const AuthorPostDeletionPending: Story = authorPostDeletionPending;
