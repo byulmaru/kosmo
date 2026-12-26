@@ -48,7 +48,6 @@ Post 목록과 상세는 Media가 본문 안에 놓인 순서를 그대로 따�
 
 ## 검증 경계
 
-- 자동 검증은 1·2·3·4장의 구조·순서·surface·tile geometry, 단일 이미지 비율, 필터 적용이 확인된 이미지의 badge 표시와 미적용·확인 불가 이미지의 badge 생략, 기존 viewer 열기 동작, Sensitive 이미지의 미표시와 공개 전후 surface, error·retry 격리와 비대화형 예외를 확인한다. 상세 기준 게시물의 세로 배치와 load 뒤 비율 보정도 같은 방식으로 확인한다.
 - Storybook은 일반 Post 폭과 compact viewport에서 1·2·3·4장, 필터 적용·미적용·unknown Media, Sensitive, 부분 로딩 실패와 Reply 부모 preview를 확인한다. 현재 a11y 실행은 `color-contrast`를 제외하므로 전체 WCAG 적합성 증거가 아니다.
 - Web runtime의 keyboard·focus·pointer 관찰은 iOS VoiceOver·touch와 Android TalkBack·touch 결과를 대체하지 않는다. 자동화와 플랫폼별 runtime 증거를 PR에 구분해 기록한다.
 

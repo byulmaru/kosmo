@@ -143,17 +143,6 @@ Viewer open 시 modal임을 전달하고 배경 Post surface를 focus와 interac
 
 Close, 이전·다음, Error `다시 시도`, 더 보기·접기는 keyboard·touch·Screen Reader에서 같은 기능을 제공하고 role, accessible name, disabled·expanded 상태를 전달한다. 현재 위치 변경은 이미지의 accessible name과 별도로 인지 가능하게 알린다.
 
-## PROD-853 공용 UI·Storybook 검증
-
-아래 정적 component·Storybook 검증은 canonical Target의 disconnected shared surface만 증명한다.
-black 70% overlay, canonical Media frame, 48×48 interaction target, 30px icon, 2.5 stroke,
-Compact Post detail, Wide 346px full-height rail, 상태별 visibility와 비순환 boundary를 확인하지만 Gallery·permission·
-Production 화면·데이터·route 연결이나 runtime 완료를 증명하지 않는다.
-DSN-50·DSN-51의 Figma·문서 완료도 Production runtime이나 component 반영 증거로 사용하지 않는다.
-
-- Component test는 Compact·Wide와 Ready·Loading·Error·Unavailable 상태, canonical frame·control geometry, 적용이 확인된 Media의 badge와 미적용·확인 불가에서의 생략, 상태별 navigation·counter·detail·rail visibility, Loading 단일 announcement·reduced-motion 정적 표시·Error retry, 1장·다중 위치와 비순환 경계를 확인한다.
-- Storybook은 실제 `PostLayout` detail과 thread 맥락 표본, Controls/Actions, 390 Compact·1024/1440 Wide와 theme 상태, 적용·미적용·확인 불가 Media, 1장·다중 이미지, 첫·중간·마지막 위치와 Error 재시도를 확인한다. Sensitive 공개는 Gallery 진입 경계가 소유하며 Viewer 상태나 story로 복제하지 않는다. Media 저장·공유처럼 계약에 없는 action은 넣지 않는다.
-
 ## PROD-849 Production 후속 검증 경계
 
 아래 자동화·runtime 항목은 PROD-849가 DSN-63 Target을 Production 화면에 이관하는 완료 기준이다.

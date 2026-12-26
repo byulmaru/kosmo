@@ -154,7 +154,7 @@ Reaction/Repost notification links use compact Web-sized geometry on iOS and And
   Web 목록·Web Profile Hero·Mobile 소비처는 모두 Default `96×40`을 사용한다. 이 기준을 Profile Hero와
   Profile 목록·Post Activity·Reaction People의 consumer에 적용할 때 iOS·Android의 실제 target은 visual 높이 `40`과
   별개로 모든 플랫폼에서 Web과 같은 target을 사용하며 인접 action과 겹치지 않아야 한다.
-- Reaction Quick Picker와 Reaction 요약 token은 [reactions.md](./reactions.md)의 Web 32×32 CSS px geometry를 사용한다. 이 값은 SC 2.5.8의 24×24 CSS px minimum을 자체 크기로 충족하며, Web 자동 검증의 exact-size 확인도 32×32로 맞춘다.
+- Reaction Quick Picker와 Reaction 요약 token은 [reactions.md](./reactions.md)의 Web 32×32 CSS px geometry를 사용한다. 이 값은 SC 2.5.8의 24×24 CSS px minimum을 자체 크기로 충족한다.
 - Reaction summary token과 Profile reaction filter는 Native에서도 Web과 같은 32 logical unit을 사용한다. Native 출시 전 selector, summary token과 Profile tab을 포함한 모든 target의 touch/focus boundary와 assistive technology 동작을 실제 기기에서 검증한다. Web 검증은 이 출시 gate를 대체하지 않는다.
 - 순수 Repost의 `{displayName}님이 재게시함` Profile link는 독립 icon button이 아니라 attribution 문장 전체에 적용된 text link다. Web에서는 SC 2.5.8의 inline target 예외를 사용해 14/20 line box를 유지하며 role, accessible name, keyboard focus와 navigation을 보존한다. Native 출시 전에는 이 링크의 target, focus boundary와 바로 아래 Source Author link 비중첩을 runtime에서 다시 검증한다.
 - 기존 컴포넌트별 강화 계약은 이 전역 문서만으로 축소하거나 폐기하지 않는다. exact contract를 바꾸려면 해당 컴포넌트의 canonical 디자인 문서와 Linear·OpenSpec·검증을 먼저 정렬한다.

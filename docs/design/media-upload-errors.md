@@ -104,17 +104,6 @@ Storage Service는 같은 upload URL로 이미 원본을 저장했으면 이후 
 
 ## 검증 경계
 
-- 공통 분류는 정상 PUT, 각 허용 status/code 조합, 네트워크 실패, `5xx`, malformed/unknown 응답과 단계별
-  fallback을 단위 테스트로 고정한다.
-- 이미 저장된 원본은 `complete`가 이어지는 흐름에서만 `complete`로 진행하고, `complete`가 없는 흐름과 다른
-  `409` 조합은 실패로 남는지 검증한다.
-- 공통 업로드 경계가 처리된 실패를 한 번만 보고하고 성공·no-op은 보고하지 않으며, 허용된 `stage`·`reason`과
-  원래 오류 결과를 보존하는지 검증한다. 수집용 오류에 `cause`와 private URI가 없고, 호출자 오류의 표준 `cause` chain에는 원본 Error의 객체 identity·message·stack·cause가 보존되며 관측 context에
-  민감한 입력·URL·토큰·응답 본문이 추가되지 않는지를 실행 결과로 검증한다. 관측 실패가 업로드 결과를 바꾸지
-  않는지도 확인한다.
-- Post Composer와 Profile 편집은 같은 분류 결과를 각 UI 상태에 연결하고 실패 보존·항목별 재시도·accessible
-  name을 유지하는지 component test로 검증한다. Post Composer는 상세 문구가 Toast에만 표시되고 실패 항목의
-  상태와 복구 action이 남는지도 확인한다.
 - 현재 Web 출시 gate에서는 실제 browser 흐름을 검증한다. 공용 React Native 자동화는 유지하지만 Web 결과를
   Android·iOS 실제 기기 업로드와 보조 기술 검증의 완료 증거로 사용하지 않는다.
 

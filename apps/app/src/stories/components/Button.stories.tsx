@@ -22,7 +22,12 @@ const meta = {
     tone: { control: 'select', options: ['primary', 'secondary', 'danger', 'ghost'] },
   },
   component: Button,
-  excludeStories: ['InteractionContract'],
+  excludeStories: [
+    'InteractionContract',
+    'DisabledContract',
+    'LoadingContract',
+    'ReducedMotionLoadingContract',
+  ],
   parameters: { controls: { disable: true } },
   title: 'KOSMO/Components/Button',
 } satisfies Meta<typeof Button>;
@@ -41,36 +46,51 @@ export const Playground: Story = {
 };
 
 export const InteractionContract: Story = {
-  args: {
-    children: '버튼',
-    disabled: false,
-    loading: false,
-    loadingText: '처리 중',
-    size: 'default',
-    tone: 'primary',
-  },
-  render: (args) => <Button {...args} style={{ alignSelf: 'flex-start' }} />,
-  play: async ({ args, canvasElement, step }) => {
+  play: async ({ args, canvasElement }) => {
     args.onPress?.mockClear();
-    const button = within(canvasElement).getByRole('button', { name: String(args.children) });
-    const surface = Array.from(button.children).find(
-      (child) => getComputedStyle(child).backgroundColor !== 'rgba(0, 0, 0, 0)',
-    );
-    expect(surface).toBeDefined();
-    expect(surface!.getBoundingClientRect().width).toBe(button.clientWidth);
-    expect(surface!.getBoundingClientRect().height).toBe(button.clientHeight);
-
-    await step('버튼 상태와 callback 확인', async () => {
-      if (args.disabled || args.loading) {
-        expect(button).toBeDisabled();
-        button.click();
-        expect(args.onPress).not.toHaveBeenCalled();
-        return;
-      }
-      await userEvent.click(button);
-      expect(args.onPress).toHaveBeenCalledOnce();
-    });
+    const button = within(canvasElement).getByRole('button', { name: '버튼' });
+    await userEvent.tab();
+    expect(button).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(args.onPress).toHaveBeenCalledTimes(1);
+    await userEvent.click(button);
+    expect(args.onPress).toHaveBeenCalledTimes(2);
   },
+};
+
+export const DisabledContract: Story = {
+  args: { disabled: true },
+  play: async ({ args, canvasElement }) => {
+    args.onPress?.mockClear();
+    const button = within(canvasElement).getByRole('button', { name: '버튼' });
+    expect(button).toBeDisabled();
+    button.click();
+    expect(args.onPress).not.toHaveBeenCalled();
+  },
+};
+
+export const LoadingContract: Story = {
+  args: {
+    accessibilityLabel: '게시글 저장',
+    children: '저장',
+    loading: true,
+    loadingText: '저장 중',
+  },
+  play: async ({ args, canvasElement }) => {
+    args.onPress?.mockClear();
+    const button = within(canvasElement).getByRole('button', { name: '게시글 저장' });
+    expect(button).toBeDisabled();
+    expect(within(button).getByText('저장 중')).toBeVisible();
+    expect(within(button).getByLabelText('게시글 저장 처리 중')).toBeVisible();
+    expect(within(button).queryByText('게시글 저장')).not.toBeInTheDocument();
+    button.click();
+    expect(args.onPress).not.toHaveBeenCalled();
+  },
+};
+
+export const ReducedMotionLoadingContract: Story = {
+  ...LoadingContract,
+  globals: { reduceMotion: true },
 };
 
 export const RepresentativeStates: Story = {

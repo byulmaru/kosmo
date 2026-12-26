@@ -66,8 +66,6 @@ Read this entire file when adding or reviewing `apps/app` Storybook stories, Rel
 
 - Tests story의 `play`는 menu 열기·선택·dismiss, keyboard 이동, focus 복원, form validation·recovery처럼 component가 직접 소유하는 핵심 interaction을 검증한다.
 - Playground의 `play`는 수동 Controls·Actions와 겹치지 않는 read-only assertion이나 setup에만 사용한다.
-- 접근 가능한 role, name과 state로 요소를 찾고 `userEvent`를 우선 사용한다.
-- 사용자가 관찰하는 결과와 callback을 검증한다. 내부 state, private 함수 호출 횟수나 DOM 구현 세부사항을 계약으로 고정하지 않는다.
 - `meta.args`나 module scope의 `fn()` spy를 여러 story와 재실행에서 공유하면 각 `play` 시작 시 관련 spy를 초기화하고, 과거 기록이 아니라 현재 실행의 호출 횟수와 인자를 검증한다.
 - route navigation, network, mutation, cache와 권한 정책의 전체 동작은 대응 Product 테스트가 소유한다. Storybook에서는 component 경계의 callback과 표시 상태까지만 확인한다.
 
