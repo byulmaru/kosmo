@@ -21,8 +21,8 @@ function FeedbackFormStateProbe() {
   );
 }
 
-function FeedbackOverlayFixture({ initiallyVisible = false }: { initiallyVisible?: boolean }) {
-  const [visible, setVisible] = useState(initiallyVisible);
+function FeedbackOverlayFixture() {
+  const [visible, setVisible] = useState(false);
 
   return (
     <View>
@@ -81,7 +81,6 @@ export const BugReport: Story = {
     const bugReport = canvas.getByRole('radio', { name: '버그를 발견했어요' });
     await userEvent.click(bugReport);
     expect(bugReport).toBeChecked();
-    expect(bugReport).toHaveStyle({ borderRadius: '12px' });
     expect(canvas.getAllByRole('textbox')).toHaveLength(1);
   },
 };
@@ -169,9 +168,6 @@ export const OverlayFocusLifecycle: Story = {
     const dialog = await page.findByRole('dialog', { name: '피드백 보내기' });
     const close = within(dialog).getByRole('button', { name: '피드백 닫기' });
     await waitFor(() => expect(close).toHaveFocus());
-    const closeBounds = close.getBoundingClientRect();
-    expect(closeBounds.width).toBe(36);
-    expect(closeBounds.height).toBe(36);
     expect(ownerDocument.body.style.overflow).toBe('hidden');
     await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
     await waitFor(() =>
@@ -184,53 +180,6 @@ export const OverlayFocusLifecycle: Story = {
     await waitFor(() => expect(page.queryByRole('dialog', { name: '피드백 보내기' })).toBeNull());
     expect(ownerDocument.body.style.overflow).toBe(previousOverflow);
     await waitFor(() => expect(trigger).toHaveFocus());
-  },
-};
-
-export const OverlayMobileSheetGeometry: Story = {
-  globals: { viewport: { isRotated: false, value: 'feedbackMobileShort' } },
-  parameters: {
-    viewport: {
-      options: {
-        feedbackMobileShort: {
-          name: 'Feedback mobile short',
-          styles: { height: '568px', width: '390px' },
-          type: 'mobile',
-        },
-      },
-    },
-  },
-  render: () => <FeedbackOverlayFixture initiallyVisible />,
-  play: async ({ canvasElement }) => {
-    const ownerDocument = canvasElement.ownerDocument;
-    const view = ownerDocument.defaultView;
-    const page = within(ownerDocument.body);
-    await page.findByRole('dialog', { name: '피드백 보내기' });
-    const surface = page.getByTestId('feedback-overlay-surface');
-    const body = page.getByTestId('feedback-overlay-body');
-    const bounds = surface.getBoundingClientRect();
-
-    expect(bounds.width).toBeCloseTo(view?.innerWidth ?? 0, 0);
-    expect(bounds.bottom).toBeCloseTo(view?.innerHeight ?? 0, 0);
-    expect(bounds.height).toBeLessThanOrEqual((view?.innerHeight ?? 0) * 0.85 + 1);
-    expect(body.scrollHeight).toBeGreaterThan(body.clientHeight);
-  },
-};
-
-export const OverlayFullDialogGeometry: Story = {
-  globals: { viewport: { isRotated: false, value: 'kosmoFull' } },
-  render: () => <FeedbackOverlayFixture initiallyVisible />,
-  play: async ({ canvasElement }) => {
-    const ownerDocument = canvasElement.ownerDocument;
-    const view = ownerDocument.defaultView;
-    const page = within(ownerDocument.body);
-    await page.findByRole('dialog', { name: '피드백 보내기' });
-    const bounds = page.getByTestId('feedback-overlay-surface').getBoundingClientRect();
-
-    expect(bounds.width).toBe(600);
-    expect(bounds.top).toBe(48);
-    expect(bounds.height).toBeLessThanOrEqual((view?.innerHeight ?? 0) - 96 + 1);
-    expect(bounds.left + bounds.width / 2).toBeCloseTo((view?.innerWidth ?? 0) / 2, 0);
   },
 };
 

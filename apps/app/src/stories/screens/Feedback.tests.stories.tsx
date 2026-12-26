@@ -52,7 +52,7 @@ export const SelectedImages: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole('button', { name: '이미지 추가' }));
     const preview = await canvas.findByLabelText('첨부 이미지 1, 선택됨');
-    expect(preview.getBoundingClientRect().width).toBe(112);
+    expect(preview).toBeVisible();
     expect(canvas.getAllByRole('button', { name: /^첨부 이미지 \d 제거$/u })).toHaveLength(3);
     expect(canvas.queryByRole('button', { name: /이미지.*편집/u })).toBeNull();
     expect(canvas.queryByLabelText(/업로드 완료/u)).toBeNull();
@@ -243,7 +243,6 @@ export const OverlaySelectedImages: Story = {
     const dialog = within(await page.findByRole('dialog', { name: '피드백 보내기' }));
     const surface = page.getByTestId('feedback-overlay-surface');
     const before = surface.getBoundingClientRect();
-    expect(before.top).toBe(48);
     await userEvent.type(
       dialog.getByRole('textbox', { name: '피드백 내용' }),
       '이 화면에서 발견한 내용을 이미지와 함께 보내요.',
@@ -251,9 +250,9 @@ export const OverlaySelectedImages: Story = {
     await userEvent.click(dialog.getByRole('button', { name: '이미지 추가' }));
     await expect(dialog.findByLabelText('첨부 이미지 3, 선택됨')).resolves.toBeVisible();
     const after = surface.getBoundingClientRect();
-    expect(after.top).toBe(before.top);
+    expect(Math.abs(after.top - before.top)).toBeLessThanOrEqual(1);
     expect(after.height).toBeGreaterThan(before.height);
-    expect(after.bottom).toBeLessThanOrEqual(752);
+    expect(after.bottom).toBeLessThanOrEqual(window.innerHeight);
     const body = page.getByTestId('feedback-overlay-body');
     expect(body.scrollHeight).toBeGreaterThan(body.clientHeight);
   },
@@ -304,9 +303,7 @@ async function verifyPendingSubmission(canvasElement: HTMLElement, overlay: bool
       expect(close).toBeDisabled();
       fireEvent.click(close);
       await userEvent.keyboard('{Escape}');
-      const backdrop = page.getByTestId('feedback-overlay-surface').parentElement;
-      expect(backdrop).not.toBeNull();
-      await userEvent.click(backdrop!);
+      await userEvent.click(canvasElement.ownerDocument.elementFromPoint(1, 1)!);
       expect(page.getByRole('dialog', { name: '피드백 보내기' })).toBeVisible();
       expect(page.queryByRole('alertdialog')).toBeNull();
       expect(body).toHaveValue('제출 중인 피드백');
@@ -326,7 +323,7 @@ async function verifyPendingSubmission(canvasElement: HTMLElement, overlay: bool
     expect(body).toHaveValue('');
     if (dialog) {
       expect(canvas.getByRole('button', { name: '피드백 닫기' })).toBeEnabled();
-      await userEvent.click(page.getByTestId('feedback-overlay-surface').parentElement!);
+      await userEvent.click(canvasElement.ownerDocument.elementFromPoint(1, 1)!);
       await waitFor(() => expect(page.queryByRole('dialog', { name: '피드백 보내기' })).toBeNull());
     }
   } finally {

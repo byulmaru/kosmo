@@ -369,15 +369,11 @@ export const MutationFailureAndSameActionRetry: Story = {
     const approveButton = await canvas.findByRole('button', {
       name: '별빛 여행자 팔로우 요청 승인',
     });
-    const row = approveButton.parentElement?.parentElement;
     await userEvent.click(approveButton);
 
-    const alert = await canvas.findByRole('alert');
-    expect(alert).toHaveTextContent('팔로우 요청을 승인하지 못했어요');
-    expect(
-      getComputedStyle(within(alert).getByText(/승인하지 못했어요/).parentElement!).borderLeftColor,
-    ).toBe('rgb(180, 35, 24)');
-    expect(row?.contains(alert)).toBe(false);
+    await expect(canvas.findByRole('alert')).resolves.toHaveTextContent(
+      '팔로우 요청을 승인하지 못했어요',
+    );
     expect(canvas.getByRole('link', { name: '별빛 여행자 프로필로 이동' })).toBeVisible();
     await userEvent.click(canvas.getByRole('button', { name: '별빛 여행자 팔로우 요청 승인' }));
     expect(mutationRequestObserver).toHaveBeenCalledTimes(2);

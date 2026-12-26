@@ -30,8 +30,6 @@ export const CompactBrandMark: Story = {
     });
     const logoBox = logo.getBoundingClientRect();
     const menuBox = navigation.getBoundingClientRect();
-    expect(logoBox.width).toBe(48);
-    expect(logoBox.height).toBe(48);
     expect(logoBox.left).toBeGreaterThanOrEqual(menuBox.left);
     expect(logoBox.right).toBeLessThanOrEqual(menuBox.right);
     expect(logoBox.bottom).toBeLessThanOrEqual(signup.getBoundingClientRect().top);

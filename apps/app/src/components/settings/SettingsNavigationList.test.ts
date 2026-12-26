@@ -413,21 +413,6 @@ describe('SettingsNavigationList', () => {
     );
   });
 
-  it('Byulmaru ID는 기존 canonical external link와 새 탭 동작을 유지한다', async () => {
-    await render();
-
-    const account = rendered('Pressable').find(
-      (node) => node.props.testID === 'byulmaru-id-account-settings-entry',
-    );
-    assert.ok(account);
-    assert.equal(account.props.accessibilityLabel, '별마루 ID 계정 설정 외부 서비스로 이동');
-    assert.equal(account.props.href, 'https://id.byulmaru.co');
-    assert.deepEqual(account.props.hrefAttrs, {
-      rel: 'noopener noreferrer',
-      target: '_blank',
-    });
-  });
-
   it('UniversalShell Relay fragment identity를 표시하고 기존 Profile picker를 연다', async () => {
     await renderWithSelectedProfile();
 

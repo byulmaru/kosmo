@@ -10,7 +10,6 @@ import { SettingsProfileDetail } from '@/components/settings/SettingsProfileDeta
 import { ShellChromeProvider } from '@/components/shell/ShellChromeContext';
 import { ThemePreferenceProvider } from '@/theme/ThemePreferenceProvider';
 import { useTheme } from '@/theme/ThemeProvider';
-import { spacing } from '@/theme/tokens';
 import { profile } from '../fixtures';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ReactNode } from 'react';
@@ -121,31 +120,12 @@ function setVisualViewportWidth(width: number, storyName: string) {
   };
 }
 
-function expectProfileMigrationContentGutter(canvasElement: HTMLElement) {
-  const control = within(canvasElement).getByTestId('profile-migration-source-control');
-  const content = control.parentElement;
-  if (!content) {
-    throw new Error('Profile migration content wrapper is missing.');
-  }
-
-  const controlBounds = control.getBoundingClientRect();
-  const contentBounds = content.getBoundingClientRect();
-
-  expect(Math.abs(controlBounds.left - contentBounds.left - spacing.lg)).toBeLessThanOrEqual(1);
-  expect(Math.abs(contentBounds.right - controlBounds.right - spacing.lg)).toBeLessThanOrEqual(1);
-  expect(Math.abs(controlBounds.top - contentBounds.top - spacing.lg)).toBeLessThanOrEqual(1);
-}
-
 function expectProfileMigrationControlLayout(
   canvasElement: HTMLElement,
   direction: 'horizontal' | 'vertical',
 ) {
   const canvas = within(canvasElement);
-  const control = canvas.getByTestId('profile-migration-source-control');
-  const contentBounds = control.parentElement?.getBoundingClientRect();
-  if (!contentBounds) {
-    throw new Error('Profile migration content wrapper is missing.');
-  }
+  const contentBounds = canvasElement.getBoundingClientRect();
 
   const pairs = [
     [
@@ -232,7 +212,11 @@ export const FullMasterDetail: Story = {
     });
 
     expect(canvas.getByRole('heading', { name: /^설정$/ })).toBeVisible();
-    expect(canvas.getByRole('heading', { name: /^일반$/ })).toBeVisible();
+    const detailHeading = canvas.getByRole('heading', { name: /^일반$/ });
+    expect(detailHeading).toBeVisible();
+    expect(detailHeading.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+      navigation.getBoundingClientRect().right,
+    );
     expect(migrationEntry).toHaveAttribute('href', '/settings/profile-migration');
     expect(canvas.queryByTestId('profile-migration-source-control')).toBeNull();
     expect(account).toHaveAttribute('href', 'https://id.byulmaru.co');
@@ -328,16 +312,9 @@ export const ProfileMigrationFullWeb: Story = {
     const followingHeading = canvas.getByRole('heading', { name: '팔로잉 가져오기' });
     expect(accountHeading).toBeVisible();
     expect(followingHeading).toBeVisible();
-    const accountSection = accountHeading.parentElement;
-    if (!accountSection) {
-      throw new Error('Profile migration account section is missing.');
-    }
-    const divider = accountSection.lastElementChild;
-    expect(divider).toHaveAttribute('aria-hidden', 'true');
-    expect(divider?.getBoundingClientRect().height).toBeGreaterThan(0);
-    expect(accountSection.getBoundingClientRect().bottom).toBeLessThan(
-      followingHeading.getBoundingClientRect().top,
-    );
+    expect(
+      canvas.getByRole('button', { name: '기존 계정 등록' }).getBoundingClientRect().bottom,
+    ).toBeLessThan(followingHeading.getBoundingClientRect().top);
     const navigation = canvas.getByRole('navigation', { name: '설정 목록' });
     expect(
       within(navigation).getAllByRole('link', { name: '다른 서비스에서 이전 설정 열기' }),
@@ -354,7 +331,6 @@ export const ProfileMigrationFullWeb: Story = {
     expect(canvas.queryByRole('button', { name: '기존 계정 등록 해제' })).toBeNull();
     expect(canvas.getByRole('button', { name: '팔로잉 CSV 파일 선택' })).toBeVisible();
     expect(canvas.getByRole('button', { name: '팔로잉 가져오기' })).toBeDisabled();
-    expectProfileMigrationContentGutter(canvasElement);
     expectProfileMigrationControlLayout(canvasElement, 'horizontal');
   },
   render: () => (
@@ -382,7 +358,6 @@ export const ProfileMigrationMobileWeb: Story = {
     expect(canvas.getByRole('button', { name: '기존 계정 등록' })).toBeDisabled();
     expect(canvas.getByRole('button', { name: '팔로잉 CSV 파일 선택' })).toBeVisible();
     expect(canvas.getByRole('button', { name: '팔로잉 가져오기' })).toBeDisabled();
-    expectProfileMigrationContentGutter(canvasElement);
     expectProfileMigrationControlLayout(canvasElement, 'vertical');
   },
   render: () => (

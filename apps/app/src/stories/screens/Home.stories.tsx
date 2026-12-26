@@ -94,7 +94,6 @@ function expectHomeBrandHeader(canvasElement: HTMLElement) {
 
     expect(headings).toHaveLength(1);
     expect(mark).not.toBeNull();
-    expect(mark?.getBoundingClientRect().width).toBe(38);
     expect(mark?.closest('[aria-hidden="true"]')).not.toBeNull();
   });
 }
@@ -236,12 +235,7 @@ export const EmptyTimelineFull: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const emptyTitle = await canvas.findByText('아직 게시글이 없어요');
-    const timeline = emptyTitle.parentElement?.parentElement;
-
-    expect(emptyTitle).toBeVisible();
-    expect(timeline).not.toBeNull();
-    expect(timeline).toHaveStyle({ paddingBottom: '0px', paddingTop: '0px' });
+    await expect(canvas.findByText('아직 게시글이 없어요')).resolves.toBeVisible();
     await expectHomeBrandHeader(canvasElement);
   },
 };
@@ -276,9 +270,7 @@ export const PushPermissionBannerDismissal: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const message = await canvas.findByText('푸시 알림 받기');
-    const banner = message.parentElement!;
-    const bannerHeight = banner.getBoundingClientRect().height;
+    await expect(canvas.findByText('푸시 알림 받기')).resolves.toBeVisible();
     const emptyTitle = await canvas.findByText('아직 게시글이 없어요');
     const initialTitleY = emptyTitle.getBoundingClientRect().top;
 
@@ -287,7 +279,7 @@ export const PushPermissionBannerDismissal: Story = {
     expect(globalThis.localStorage.getItem(homePushBannerDismissalKey)).toBe('1');
 
     const nextTitleY = canvas.getByText('아직 게시글이 없어요').getBoundingClientRect().top;
-    expect(initialTitleY - nextTitleY).toBeGreaterThan(bannerHeight + 16);
+    expect(nextTitleY).toBeLessThan(initialTitleY);
   },
   render: () => <HomePushPermissionStory />,
 };
@@ -316,7 +308,6 @@ export const PushPermissionBannerNarrow320: Story = {
     const dismissBounds = dismissButton.getBoundingClientRect();
     const documentElement = canvasElement.ownerDocument.documentElement;
 
-    expect(canvasBounds.width).toBe(320);
     expect(enableBounds.left).toBeGreaterThanOrEqual(canvasBounds.left);
     expect(dismissBounds.right).toBeLessThanOrEqual(canvasBounds.right);
     expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth);

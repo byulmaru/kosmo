@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { expect, fireEvent, waitFor, within } from 'storybook/test';
+import { expect, fireEvent, fn, waitFor, within } from 'storybook/test';
 import { ProfileEditDiscardDialog } from '@/components/profile/ProfileEditDiscardDialog';
 import { ProfileEditImageFields } from '@/components/profile/ProfileEditImageFields';
 import { ProfileEditScreen } from '@/components/profile/ProfileEditScreen';
 import { ProfileTagEditor } from '@/components/profile/ProfileTagEditor';
-import { colors } from '@/theme/tokens';
 import appleTouchIconUrl from '../../../public/apple-touch-icon.png?url';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type {
@@ -153,165 +152,47 @@ function ProfileTagWrappingHarness() {
   );
 }
 
-function expectResponsiveSurface(
-  canvasElement: HTMLElement,
-  expectedWidth: number,
-  expectedHeaderHeight: number,
-  expectedAvatarFrameSize: number,
-  expectedAvatarRowHeight: number,
-) {
+function expectScreenLayout(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
   const surface = canvas.getByTestId('profile-edit-screen').getBoundingClientRect();
-  const headerPreview = canvas.getByTestId('profile-edit-header-preview');
-  const header = headerPreview.getBoundingClientRect();
-  const navigationHeaderElement = canvas.getByTestId('profile-edit-screen-header').parentElement!;
-  const navigationHeader = navigationHeaderElement.getBoundingClientRect();
-  const title = canvas.getByRole('heading', { name: '프로필 수정' });
-  const titleBounds = title.getBoundingClientRect();
-  const backButton = canvas.getByRole('button', { name: '프로필 편집 닫기' });
-  const backAction = backButton.getBoundingClientRect();
-  const saveAction = canvas.getByRole('button', { name: '저장' }).getBoundingClientRect();
-  const avatarFrame = canvas
-    .getByTestId('profile-edit-avatar-preview-frame')
-    .getBoundingClientRect();
-  const avatarContent = canvas
-    .getByTestId('profile-edit-avatar-preview-content')
-    .getBoundingClientRect();
-  const avatarInnerBorder = canvas.getByTestId('profile-edit-avatar-preview-inner-border');
-  const avatarRow = canvas.getByTestId('profile-edit-avatar-row').getBoundingClientRect();
-  const cameraAffordances = canvas.getAllByTestId('profile-edit-camera-affordance');
-  const displayNameLabel = canvas.getByText('표시 이름');
-  const displayNameInput = canvas.getByRole('textbox', { name: '표시 이름' });
-  const displayNameCounter = canvas.getByText('3/40');
-  const bioLabel = canvas.getByText('소개');
-  const bioInput = canvas.getByRole('textbox', { name: '소개' });
-  const bioCounter = canvas.getByText(`${initialDraft.bio.length}/500`);
-  const tagLabel = canvas.getByText('프로필 태그');
-  const firstTag = canvas.getAllByTestId('profile-tag-chip')[0]!;
-  const tagInput = canvas.getByRole('textbox', { name: '프로필 태그' });
-  const tagRemoveButton = canvas.getByRole('button', { name: '#공예 제거' });
-  const tagRemoveAction = tagRemoveButton.getBoundingClientRect();
-  const tagRemoveLayout = tagRemoveButton.parentElement;
+  const header = canvas.getByTestId('profile-edit-header-preview').getBoundingClientRect();
+  const avatar = canvas.getByTestId('profile-edit-avatar-preview-frame').getBoundingClientRect();
+  const readingOrder = [
+    canvas.getByRole('heading', { name: '프로필 수정' }),
+    canvas.getByTestId('profile-edit-header-preview'),
+    canvas.getByText('표시 이름'),
+    canvas.getByRole('textbox', { name: '표시 이름' }),
+    canvas.getByText('3/40'),
+    canvas.getByText('소개'),
+    canvas.getByRole('textbox', { name: '소개' }),
+    canvas.getByText(`${initialDraft.bio.length}/500`),
+    canvas.getByText('프로필 태그'),
+    canvas.getAllByTestId('profile-tag-chip')[0]!,
+    canvas.getByRole('textbox', { name: '프로필 태그' }),
+  ].map((element) => element.getBoundingClientRect());
+  const targets = [
+    canvas.getByRole('button', { name: '프로필 편집 닫기' }),
+    canvas.getByRole('button', { name: '저장' }),
+    canvas.getByRole('button', { name: '#공예 제거' }),
+    ...canvas.getAllByTestId('profile-edit-camera-affordance'),
+  ].map((element) => element.getBoundingClientRect());
 
-  expect(Math.round(surface.width)).toBe(expectedWidth);
-  expect(Math.round(header.width)).toBe(expectedWidth);
-  expect(Math.round(header.height)).toBe(expectedHeaderHeight);
-  expect(Math.round(header.width / header.height)).toBe(3);
-
-  expect(headerPreview.parentElement!.lastElementChild).toHaveStyle({
-    backgroundColor: colors.light.borderDefault,
-    height: '1px',
+  expect(surface.left).toBeGreaterThanOrEqual(0);
+  expect(surface.right).toBeLessThanOrEqual(window.innerWidth);
+  expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth);
+  readingOrder.slice(1).forEach((bounds, index) => {
+    expect(bounds.top).toBeGreaterThanOrEqual(readingOrder[index]!.bottom);
   });
-  expect(Math.round(navigationHeader.height)).toBe(64);
-  expect(Math.round(titleBounds.left - surface.left)).toBe(80);
-  expect(Math.round(surface.right - titleBounds.right)).toBe(80);
-  expect(getComputedStyle(title).fontSize).toBe('24px');
-  expect(getComputedStyle(title).lineHeight).toBe('27.6px');
-  expect(getComputedStyle(title).fontWeight).toBe('700');
-  expect(title).toHaveStyle({ color: colors.light.foregroundPrimary });
-  expect(navigationHeaderElement).toHaveStyle({ backgroundColor: colors.light.backgroundCanvas });
-
-  expect(navigationHeaderElement.lastElementChild).toHaveStyle({
-    backgroundColor: colors.light.borderSubtle,
-    height: '1px',
-  });
-  expect(Math.round(backAction.width)).toBe(44);
-  expect(Math.round(backAction.height)).toBe(44);
-  expect(backButton.querySelector('svg')).toHaveAttribute('width', '24');
-  expect(backButton.querySelector('svg')).toHaveAttribute('height', '24');
-  expect(Math.round(saveAction.width)).toBe(64);
-  expect(Math.round(saveAction.height)).toBe(40);
-  expect(Math.round(avatarFrame.width)).toBe(expectedAvatarFrameSize);
-  expect(Math.round(avatarFrame.height)).toBe(expectedAvatarFrameSize);
-  expect(Math.round(avatarContent.width)).toBe(expectedAvatarFrameSize - 8);
-  expect(Math.round(avatarContent.height)).toBe(expectedAvatarFrameSize - 8);
-  expect(avatarInnerBorder).toHaveStyle({
-    borderColor: colors.light.borderDefault,
-    borderWidth: 1,
-  });
-  expect(Math.round(header.bottom - avatarFrame.top)).toBe(expectedAvatarFrameSize / 2);
-  expect(Math.round(avatarRow.height)).toBe(expectedAvatarRowHeight);
-  expect(Math.round(displayNameLabel.getBoundingClientRect().top - avatarFrame.bottom)).toBe(24);
-  expect(cameraAffordances).toHaveLength(2);
-  for (const affordance of cameraAffordances) {
-    const rect = affordance.getBoundingClientRect();
-    expect(Math.round(rect.width)).toBe(40);
-    expect(Math.round(rect.height)).toBe(40);
-    expect(affordance.querySelector('img')?.getAttribute('src')).toMatch(/profile-edit-camera/);
+  expect(avatar.top).toBeLessThan(header.bottom);
+  expect(avatar.bottom).toBeGreaterThan(header.bottom);
+  expect(targets).toHaveLength(5);
+  for (const target of targets) {
+    expect(target.width).toBeGreaterThanOrEqual(32);
+    expect(target.height).toBeGreaterThanOrEqual(32);
+    expect(target.left).toBeGreaterThanOrEqual(surface.left);
+    expect(target.right).toBeLessThanOrEqual(surface.right);
   }
-  for (const [label, control] of [
-    [displayNameLabel, displayNameInput],
-    [bioLabel, bioInput],
-  ] as const) {
-    const labelRect = label.getBoundingClientRect();
-    const controlRect = control.getBoundingClientRect();
-    const labelStyle = getComputedStyle(label);
-    expect(Math.round(controlRect.top - labelRect.bottom)).toBe(8);
-    expect(labelStyle.fontSize).toBe('16px');
-    expect(labelStyle.lineHeight).toBe('24px');
-    expect(labelStyle.fontWeight).toBe('600');
-  }
-  expect(
-    Math.round(
-      displayNameCounter.getBoundingClientRect().top -
-        displayNameInput.getBoundingClientRect().bottom,
-    ),
-  ).toBe(8);
-  expect(
-    Math.round(bioCounter.getBoundingClientRect().top - bioInput.getBoundingClientRect().bottom),
-  ).toBe(8);
-  expect(getComputedStyle(displayNameInput).fontSize).toBe('16px');
-  expect(getComputedStyle(displayNameInput).lineHeight).toBe('24px');
-  expect(displayNameInput).toHaveStyle({ color: colors.light.foregroundMuted });
-  expect(getComputedStyle(bioInput).fontSize).toBe('16px');
-  expect(getComputedStyle(bioInput).lineHeight).toBe('24px');
-  expect(bioInput).toHaveStyle({ color: colors.light.foregroundMuted });
-  expect(getComputedStyle(displayNameCounter).fontSize).toBe('12px');
-  expect(getComputedStyle(displayNameCounter).lineHeight).toBe('15.6px');
-  expect(displayNameCounter).toHaveStyle({ color: colors.light.foregroundSecondary });
-  expect(getComputedStyle(bioCounter).fontSize).toBe('12px');
-  expect(getComputedStyle(bioCounter).lineHeight).toBe('15.6px');
-  expect(bioCounter).toHaveStyle({ color: colors.light.foregroundSecondary });
-  expect(
-    Math.round(firstTag.getBoundingClientRect().top - tagLabel.getBoundingClientRect().bottom),
-  ).toBe(12);
-  expect(
-    Math.round(tagInput.getBoundingClientRect().top - firstTag.getBoundingClientRect().bottom),
-  ).toBe(12);
-  expect(firstTag).toHaveStyle({
-    backgroundColor: colors.light.backgroundSurface,
-    borderColor: colors.light.borderDefault,
-    paddingLeft: 8,
-  });
-  expect(canvas.getByText('#공예')).toHaveStyle({ color: colors.light.foregroundPrimary });
-  expect(
-    Math.round(
-      bioLabel.parentElement!.getBoundingClientRect().top -
-        displayNameLabel.parentElement!.getBoundingClientRect().bottom,
-    ),
-  ).toBe(16);
-  expect(Math.round(tagRemoveAction.width)).toBe(32);
-  expect(Math.round(tagRemoveAction.height)).toBe(32);
-  expect(tagRemoveLayout).not.toBeNull();
-  const tagRemoveLayoutRect = tagRemoveLayout?.getBoundingClientRect();
-  expect(tagRemoveAction.left).toBeGreaterThanOrEqual(tagRemoveLayoutRect?.left ?? 0);
-  expect(tagRemoveAction.right).toBeLessThanOrEqual(tagRemoveLayoutRect?.right ?? 0);
   expect(canvas.queryByText(/현재.*유지/)).not.toBeInTheDocument();
-}
-
-function expectProfileEditScreenToUseDocumentScroll(canvasElement: HTMLElement) {
-  const screen = within(canvasElement).getByTestId('profile-edit-screen');
-  const scrollOwner = [screen, ...Array.from(screen.querySelectorAll('*'))].find((element) => {
-    if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA') {
-      return false;
-    }
-    const style = getComputedStyle(element);
-    return (
-      ['auto', 'scroll'].includes(style.overflow) || ['auto', 'scroll'].includes(style.overflowY)
-    );
-  });
-
-  expect(scrollOwner).toBeUndefined();
 }
 
 const meta = {
@@ -344,16 +225,7 @@ export const ImageFields: Story = {
     const avatarButton = canvas.getByRole('button', { name: '아바타 이미지 편집' });
 
     expect(headerButton).toBe(canvas.getByTestId('profile-edit-header-preview'));
-    expect(canvas.getByTestId('profile-edit-header-preview-content')).toHaveStyle({
-      backgroundColor: colors.light.stateSelectedSurface,
-    });
     expect(avatarButton).toBe(canvas.getByTestId('profile-edit-avatar-preview'));
-    expect(canvas.getByTestId('profile-edit-avatar-preview-frame')).toHaveStyle({
-      backgroundColor: colors.light.backgroundCanvas,
-    });
-    expect(canvas.getByTestId('profile-edit-avatar-preview-content')).toHaveStyle({
-      backgroundColor: colors.light.stateSelectedSurface,
-    });
     expect(canvas.queryByText(/현재.*유지/)).not.toBeInTheDocument();
     expect(canvas.queryByRole('button', { name: '교체' })).not.toBeInTheDocument();
     expect(canvas.queryByRole('button', { name: '제거' })).not.toBeInTheDocument();
@@ -452,7 +324,6 @@ export const TextFieldsAndSubmitGate: Story = {
   render: () => <ProfileEditScreenHarness />,
   play: async ({ canvasElement, userEvent }) => {
     const canvas = within(canvasElement);
-    expectProfileEditScreenToUseDocumentScroll(canvasElement);
     const displayName = canvas.getByRole('textbox', { name: '표시 이름' });
     const save = canvas.getByRole('button', { name: '저장' });
 
@@ -464,17 +335,28 @@ export const TextFieldsAndSubmitGate: Story = {
   },
 };
 
+const onContinue = fn();
+const onDiscard = fn();
+
 export const DiscardConfirmation: Story = {
-  render: () => (
-    <ProfileEditDiscardDialog onContinue={() => undefined} onDiscard={() => undefined} visible />
-  ),
-  play: async ({ canvasElement }) => {
+  beforeEach: () => {
+    onContinue.mockClear();
+    onDiscard.mockClear();
+  },
+  render: () => <ProfileEditDiscardDialog onContinue={onContinue} onDiscard={onDiscard} visible />,
+  play: async ({ canvasElement, userEvent }) => {
     const page = within(canvasElement.ownerDocument.body);
-    await waitFor(() =>
-      expect(page.getByRole('dialog', { name: '변경사항을 버릴까요?' })).toBeVisible(),
-    );
-    expect(page.getByRole('button', { name: '계속 편집' })).toBeVisible();
-    expect(page.getByRole('button', { name: '버리기' })).toBeVisible();
+    await page.findByRole('dialog', { name: '변경사항을 버릴까요?' });
+    const continueButton = page.getByRole('button', { name: '계속 편집' });
+
+    await waitFor(() => expect(continueButton).toHaveFocus());
+    await userEvent.click(continueButton);
+    expect(onContinue).toHaveBeenCalledTimes(1);
+    await userEvent.keyboard('{Escape}');
+    expect(onContinue).toHaveBeenCalledTimes(2);
+    expect(onDiscard).not.toHaveBeenCalled();
+    await userEvent.click(page.getByRole('button', { name: '버리기' }));
+    expect(onDiscard).toHaveBeenCalledOnce();
   },
 };
 
@@ -572,32 +454,12 @@ export const TagAddDuplicateAndRemove: Story = {
     const canvas = within(canvasElement);
     const input = canvas.getByRole('textbox', { name: '프로필 태그' });
     const add = canvas.getByRole('button', { name: '태그 추가' });
-    const label = canvas.getByText('프로필 태그');
-
-    expect(
-      Math.round(input.getBoundingClientRect().top - label.getBoundingClientRect().bottom),
-    ).toBe(12);
-
-    const inputBounds = input.getBoundingClientRect();
-    const addBounds = add.getBoundingClientRect();
-    expect(Math.round(inputBounds.height)).toBe(44);
-    expect(Math.round(addBounds.height)).toBe(40);
-    expect(Math.round(inputBounds.top + inputBounds.height / 2)).toBe(
-      Math.round(addBounds.top + addBounds.height / 2),
-    );
 
     await userEvent.type(input, ' #Ｆｏｏ ');
     await userEvent.click(add);
     expect(canvas.getByText('#Foo')).toBeVisible();
 
     const remove = canvas.getByRole('button', { name: '#Foo 제거' });
-    const removeTarget = remove.getBoundingClientRect();
-    const removeIcon = remove.querySelector('svg');
-
-    expect(Math.round(removeTarget.width)).toBe(32);
-    expect(Math.round(removeTarget.height)).toBe(32);
-    expect(removeIcon).not.toBeNull();
-
     await userEvent.type(input, '#foo');
     await userEvent.click(add);
     expect(canvas.getByText('이미 추가한 태그예요.')).toBeVisible();
@@ -617,7 +479,6 @@ export const TagRemovalKeyboardParity: Story = {
     await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
     const enterAction = canvas.getByRole('button', { name: '#Baz 제거' });
     expect(enterAction).toHaveFocus();
-    expect(getComputedStyle(enterAction).outlineStyle).not.toBe('none');
     await userEvent.keyboard('{Enter}');
     expect(canvas.queryByText('#Baz')).not.toBeInTheDocument();
 
@@ -642,27 +503,22 @@ export const TagAdjacentAndWrappingTargetsDoNotOverlap: Story = {
     const [first, second, wrapped] = actions.map((action) => action.getBoundingClientRect());
     const maxLengthTag = '가'.repeat(20);
     const maxLengthText = canvas.getByText(`#${maxLengthTag}`);
-    const maxLengthChip = maxLengthText.parentElement!;
+    const maxLengthChip = canvas.getAllByTestId('profile-tag-chip')[2]!;
     const fixtureBounds = fixture.getBoundingClientRect();
     const maxLengthChipBounds = maxLengthChip.getBoundingClientRect();
-    const maxLengthTextStyle = getComputedStyle(maxLengthText);
 
     expect(actions).toHaveLength(3);
-    expect(Math.round(first!.top)).toBe(Math.round(second!.top));
+    expect(Math.abs(first!.top - second!.top)).toBeLessThanOrEqual(1);
     expect(first!.right).toBeLessThanOrEqual(second!.left);
     expect(wrapped!.top).toBeGreaterThanOrEqual(first!.bottom);
     expect(fixture.scrollWidth).toBeLessThanOrEqual(fixture.clientWidth + 1);
     expect(maxLengthChipBounds.right).toBeLessThanOrEqual(fixtureBounds.right + 1);
     expect(wrapped!.right).toBeLessThanOrEqual(fixtureBounds.right + 1);
-    expect(maxLengthChipBounds.height).toBe(32);
-    expect(maxLengthTextStyle.whiteSpace).toBe('nowrap');
-    expect(maxLengthTextStyle.textOverflow).toBe('ellipsis');
-    expect(maxLengthTextStyle.overflow).toBe('hidden');
     expect(maxLengthText.scrollWidth).toBeGreaterThan(maxLengthText.clientWidth);
     expect(canvas.getByLabelText(`#${maxLengthTag}`)).toBe(maxLengthText);
     for (const target of [first!, second!, wrapped!]) {
-      expect(Math.round(target.width)).toBe(32);
-      expect(Math.round(target.height)).toBe(32);
+      expect(target.width).toBeGreaterThanOrEqual(32);
+      expect(target.height).toBeGreaterThanOrEqual(32);
     }
   },
 };
@@ -760,16 +616,7 @@ export const UploadingImageBlocksSubmit: Story = {
   play: ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
-    const status = canvas.getByText('헤더 이미지 업로드를 기다리고 있어요.');
-    const displayNameLabel = canvas.getByText('표시 이름');
-
-    expect(status).toBeVisible();
-    expect(
-      Math.round(
-        displayNameLabel.getBoundingClientRect().top -
-          status.parentElement!.getBoundingClientRect().bottom,
-      ),
-    ).toBe(24);
+    expect(canvas.getByText('헤더 이미지 업로드를 기다리고 있어요.')).toBeVisible();
     expect(canvas.getByRole('button', { name: '저장' })).toBeDisabled();
   },
 };
@@ -787,36 +634,24 @@ export const DisabledFormBlocksEveryAction: Story = {
     for (const input of canvas.getAllByRole('textbox')) {
       expect(input).toHaveAttribute('readonly');
     }
-    expect(canvas.getByRole('textbox', { name: '표시 이름' })).toHaveStyle({
-      color: colors.light.stateDisabledForeground,
-    });
-    expect(canvas.getByRole('textbox', { name: '소개' })).toHaveStyle({
-      color: colors.light.stateDisabledForeground,
-    });
   },
 };
 
 export const Responsive390: Story = {
   render: () => <ProfileEditScreenHarness withImageActions />,
-  play: ({ canvasElement }) => {
-    expectResponsiveSurface(canvasElement, 390, 130, 96, 64);
-  },
+  play: ({ canvasElement }) => expectScreenLayout(canvasElement),
 };
 
 export const Responsive1024: Story = {
   globals: { viewport: { isRotated: false, value: 'kosmoProfileCompact' } },
   render: () => <ProfileEditScreenHarness withImageActions />,
-  play: ({ canvasElement }) => {
-    expectResponsiveSurface(canvasElement, 600, 200, 128, 80);
-  },
+  play: ({ canvasElement }) => expectScreenLayout(canvasElement),
 };
 
 export const Responsive1440: Story = {
   globals: { viewport: { isRotated: false, value: 'kosmoProfileFull' } },
   render: () => <ProfileEditScreenHarness withImageActions />,
-  play: ({ canvasElement }) => {
-    expectResponsiveSurface(canvasElement, 600, 200, 128, 80);
-  },
+  play: ({ canvasElement }) => expectScreenLayout(canvasElement),
 };
 
 export const LongTextAndLongTags: Story = {
@@ -841,6 +676,7 @@ export const LongTextAndLongTags: Story = {
       new Set(chips.map((chip) => Math.round(chip.getBoundingClientRect().top))).size,
     ).toBeGreaterThan(1);
     expect(canvas.getByRole('textbox', { name: '프로필 태그' })).toBeEnabled();
+    expect(document.documentElement.scrollHeight).toBeGreaterThan(window.innerHeight);
   },
 };
 

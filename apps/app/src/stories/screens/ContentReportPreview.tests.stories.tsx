@@ -402,8 +402,7 @@ export const OverlaySubmittingSuppressesDuplicateAndClose: Story = {
     expect(page.getByRole('dialog', { name: '게시물 신고' })).toBeVisible();
     expect(page.queryByRole('alertdialog', { name: '작성 중인 신고를 버릴까요?' })).toBeNull();
 
-    const surface = page.getByTestId('content-report-overlay-surface');
-    fireEvent.click(surface.parentElement!);
+    await userEvent.click(canvasElement.ownerDocument.elementFromPoint(1, 1)!);
     expect(page.getByRole('dialog', { name: '게시물 신고' })).toBeVisible();
   },
 };
