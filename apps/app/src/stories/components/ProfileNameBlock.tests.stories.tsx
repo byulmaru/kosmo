@@ -12,6 +12,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+function lineCount(text: HTMLElement) {
+  const range = text.ownerDocument.createRange();
+  range.selectNodeContents(text);
+  return new Set(Array.from(range.getClientRects(), ({ top }) => top)).size;
+}
+
 export const LongTextLayout: Story = {
   args: {
     containerWidth: 120,
@@ -25,14 +31,24 @@ export const LongTextLayout: Story = {
     const handle = canvas.getByText(/very-long-instance/);
 
     expect(canvas.queryByRole('link')).not.toBeInTheDocument();
+    expect(canvas.queryByRole('heading')).not.toBeInTheDocument();
     for (const text of [displayName, handle]) {
-      expect(getComputedStyle(text).whiteSpace).toBe('nowrap');
-      expect(getComputedStyle(text).textOverflow).toBe('ellipsis');
-      expect(getComputedStyle(text).overflow).toBe('hidden');
+      expect(lineCount(text)).toBe(1);
     }
+    expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth);
     expect(displayName.getBoundingClientRect().width).toBeLessThanOrEqual(120);
     expect(handle.getBoundingClientRect().width).toBeLessThanOrEqual(120);
   },
+};
+
+export const DefaultLongTextLayout: Story = {
+  ...LongTextLayout,
+  args: { ...LongTextLayout.args, variant: 'default' },
+};
+
+export const InlineLongTextLayout: Story = {
+  ...LongTextLayout,
+  args: { ...LongTextLayout.args, variant: 'inline' },
 };
 
 export const LinkedHrefKeyboardNavigation: Story = {
@@ -69,9 +85,7 @@ export const HeroWrapsWithoutLink: Story = {
     expect(heading).toBeVisible();
     expect(canvas.queryByRole('link')).not.toBeInTheDocument();
     for (const text of [heading, handle]) {
-      expect(text.getBoundingClientRect().height).toBeGreaterThan(
-        Number.parseFloat(getComputedStyle(text).lineHeight),
-      );
+      expect(lineCount(text)).toBeGreaterThan(1);
       expect(text.getBoundingClientRect().width).toBeLessThanOrEqual(120);
     }
   },

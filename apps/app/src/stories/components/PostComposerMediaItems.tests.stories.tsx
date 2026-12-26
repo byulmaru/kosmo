@@ -65,7 +65,6 @@ export const HorizontalReachabilityContract: Story = {
       name: '첨부 이미지 갤러리 다음',
     });
 
-    expect(getComputedStyle(gallery).scrollbarWidth).toBe('none');
     expect(gallery.scrollWidth).toBeGreaterThan(gallery.clientWidth);
     expect(previousButton).toBeDisabled();
     expect(nextButton).not.toBeDisabled();

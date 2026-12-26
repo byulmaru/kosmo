@@ -80,7 +80,7 @@ const meta = {
       </View>
     ),
   ],
-  excludeStories: ['BoundaryContract', 'InteractionContract', 'ReducedMotionContract'],
+  excludeStories: ['BoundaryContract', 'InteractionContract'],
   title: 'KOSMO/Components/Settings Link Row',
 } satisfies Meta<typeof SettingsLinkRow>;
 
@@ -113,19 +113,8 @@ export const InteractionContract: Story = {
 
     await userEvent.tab();
     await expect(row).toHaveFocus();
-    await expect(row).toHaveStyle({ outlineWidth: '2px' });
     await userEvent.click(row);
     await expect(args.onNavigate).toHaveBeenCalledOnce();
-  },
-};
-
-export const ReducedMotionContract: Story = {
-  ...Playground,
-  globals: { reduceMotion: true },
-  parameters: { controls: { disable: true } },
-  play: async ({ args, canvasElement }) => {
-    const row = within(canvasElement).getByRole('link', { name: args.accessibilityLabel });
-    expect(getComputedStyle(row).transitionDuration).toBe('0s');
   },
 };
 

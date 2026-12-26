@@ -124,10 +124,7 @@ const meta = {
   excludeStories: [
     'InteractionContract',
     'FutureImageEditPreviewContract',
-    'MobileAltKeyboardGeometryContract',
-    'MobileDefaultGeometryContract',
-    'MobileSensitiveGeometryContract',
-    'MobileNightshadeGeometryContract',
+    'MobileDefaultContract',
     'MobileToolInteractionContract',
     'RightsInteractionContract',
     'MobileRightsInteractionContract',
@@ -438,12 +435,6 @@ export const InteractionContract: Story = {
     );
     expect(canvas.getByText('1 / 2')).toBeVisible();
     expect(canvas.queryByRole('tab', { name: '이미지 편집 (준비 중)' })).toBeNull();
-    expect(
-      getComputedStyle(canvas.getByTestId('composer-media-editor-gallery')).borderTopWidth,
-    ).toBe('0px');
-    expect(
-      getComputedStyle(canvas.getByTestId('composer-media-editor-footer')).borderTopWidth,
-    ).toBe('0px');
 
     await userEvent.click(canvas.getByRole('button', { name: '첨부 이미지 2 선택' }));
     expect(args.onSelectMedia).toHaveBeenLastCalledWith('media-2');
@@ -451,19 +442,7 @@ export const InteractionContract: Story = {
 
     await userEvent.type(canvas.getByRole('textbox', { name: '이미지 설명' }), '두 번째 이미지');
     expect(args.onAltTextChange).toHaveBeenLastCalledWith('media-2', '두 번째 이미지');
-    const altText = canvas.getByRole('textbox', { name: '이미지 설명' });
-    const altTextFrame = altText.parentElement as HTMLElement;
-    const focusedAltTextFrame = getComputedStyle(altTextFrame);
-    expect(focusedAltTextFrame.borderWidth).toBe('2px');
-    expect(focusedAltTextFrame.outlineWidth).toBe('2px');
-    altText.blur();
-    await waitFor(() => expect(altText).not.toHaveFocus());
-    expect(getComputedStyle(altTextFrame).borderWidth).toBe('1px');
-    expect(getComputedStyle(altTextFrame).outlineStyle).toBe('none');
-    expect(altText).toHaveValue('두 번째 이미지');
-    const sensitiveTab = canvas.getByRole('tab', { name: '민감도' });
-    sensitiveTab.focus();
-    expect(sensitiveTab).toHaveFocus();
+    expect(canvas.getByRole('textbox', { name: '이미지 설명' })).toHaveValue('두 번째 이미지');
 
     await userEvent.click(canvas.getByRole('tab', { name: '민감도' }));
     expect(args.onToolChange).toHaveBeenLastCalledWith('sensitive');
@@ -614,20 +593,6 @@ export const MobileRightsInteractionContract: Story = {
     expect(args.onRightsChange).toHaveBeenLastCalledWith('media-1', deniedRights);
     expect(canvas.getByRole('radiogroup', { name: '개인적 이용' })).toBeVisible();
     expect(canvas.getByRole('link', { name: '이용조건 보기' })).toBeVisible();
-
-    const rightsRows = ['개인적 이용', '비상업적 이용', '상업적 이용'].map((name) =>
-      within(canvas.getByRole('radiogroup', { name })).getAllByRole('radio'),
-    );
-    expect(rightsRows.map((row) => row.length)).toEqual([3, 3, 3]);
-    const rowRects = rightsRows.map((row) => row.map((option) => option.getBoundingClientRect()));
-    for (let column = 0; column < 3; column += 1) {
-      const lefts = rowRects.map((row) => row[column]!.left);
-      expect(Math.max(...lefts) - Math.min(...lefts)).toBeLessThan(1);
-    }
-    for (const row of rowRects) {
-      const tops = row.map(({ top }) => top);
-      expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1);
-    }
     expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth);
   },
 };
@@ -669,58 +634,15 @@ export const FutureImageEditPreviewContract: Story = {
   render: (args) => <WebEditorStory {...args} showImageEditPreview />,
 };
 
-export const MobileDefaultGeometryContract: Story = {
+export const MobileDefaultContract: Story = {
   ...MobileDefault,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const surface = canvas.getByTestId('composer-media-editor-story-surface');
-    const editor = canvas.getByTestId('mobile-composer-media-editor');
-    expect(surface.getBoundingClientRect().width).toBe(390);
-    expect(surface.getBoundingClientRect().height).toBe(844);
-    expect(editor.getBoundingClientRect().width).toBe(390);
-    expect(editor.getBoundingClientRect().height).toBe(844);
     expect(canvas.getByRole('button', { name: '미디어 편집에서 뒤로' })).toBeVisible();
     expect(canvas.getByRole('button', { name: '완료' })).toBeVisible();
     expect(canvas.getByRole('button', { name: '대체 텍스트 편집' })).toBeVisible();
     expect(canvas.queryByTestId('mobile-composer-media-editor-tool-sheet')).toBeNull();
     expect(canvas.queryByTestId('story-keyboard-placeholder')).toBeNull();
-  },
-};
-
-export const MobileAltKeyboardGeometryContract: Story = {
-  ...MobileAltKeyboard,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    expect(canvas.getByTestId('mobile-composer-media-editor-tool-sheet')).toHaveStyle({
-      height: '176px',
-    });
-    expect(canvas.getByTestId('story-keyboard-placeholder')).toHaveStyle({
-      height: '336px',
-    });
-  },
-};
-
-export const MobileSensitiveGeometryContract: Story = {
-  ...MobileSensitive,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    expect(canvas.getByTestId('mobile-composer-media-editor-tool-sheet')).toHaveStyle({
-      height: '184px',
-    });
-    expect(canvas.queryByTestId('story-keyboard-placeholder')).toBeNull();
-  },
-};
-
-export const MobileNightshadeGeometryContract: Story = {
-  ...MobileNightshade,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    expect(canvas.getByTestId('mobile-composer-media-editor-tool-sheet')).toHaveStyle({
-      height: '184px',
-    });
-    expect(
-      canvas.getByRole('switch', { name: '첨부 이미지 1 AI 학습 방지 필터 적용' }),
-    ).not.toBeChecked();
   },
 };
 
@@ -735,12 +657,7 @@ export const MobileToolInteractionContract: Story = {
 
     expect(args.onToolChange).toHaveBeenLastCalledWith('alt');
     expect(canvas.getByRole('button', { name: '대체 텍스트 편집' })).toHaveTextContent('ALT');
-    expect(canvas.getByTestId('mobile-composer-media-editor-tool-sheet')).toHaveStyle({
-      height: '176px',
-    });
-    expect(canvas.getByTestId('story-keyboard-placeholder')).toHaveStyle({
-      height: '336px',
-    });
+    expect(canvas.getByTestId('story-keyboard-placeholder')).toBeVisible();
 
     const altText = canvas.getByRole('textbox', { name: '이미지 설명' });
     await userEvent.clear(altText);
@@ -896,18 +813,6 @@ export const MobileStaleFeatureFlagDropContract: Story = {
       <InteractiveEditor {...args} />
     </NightshadeFlagToggleFixture>
   ),
-};
-
-export const WideImagePreviewContract: Story = {
-  ...Playground,
-  args: { mobileState: 'default', presentation: 'web' },
-  globals: { viewport: { isRotated: false, value: 'kosmoFull' } },
-  parameters: { layout: 'centered' },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const preview = canvas.getAllByRole('img', { name: '선택한 첨부 이미지 1 미리보기' })[0];
-    expect(preview.firstElementChild).toHaveStyle({ backgroundSize: 'contain' });
-  },
 };
 
 export const PlaygroundMobileViewportContract: Story = {

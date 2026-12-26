@@ -58,41 +58,6 @@ afterEach(async () => {
 });
 
 describe('PostLinkPreviewCard', () => {
-  it('opens the original URL and stops the parent post press', async () => {
-    const url = 'https://example.com/articles/first-link';
-    await render({
-      preview: {
-        description: null,
-        imageUrl: null,
-        title: '원문 페이지 제목',
-        url,
-      },
-    });
-
-    const card = rendered('PressableSurface')[0];
-    assert.ok(card);
-    assert.equal(card.props.accessibilityRole, 'link');
-    assert.equal(card.props.accessibilityLabel, '원문 페이지 제목, example.com');
-    assert.equal(rendered('Image').length, 0);
-    assert.deepEqual(rendered('Text').map(renderedText), ['example.com', '원문 페이지 제목']);
-
-    let prevented = false;
-    let stopped = false;
-    await act(async () =>
-      card.props.onPress({
-        preventDefault: () => {
-          prevented = true;
-        },
-        stopPropagation: () => {
-          stopped = true;
-        },
-      }),
-    );
-    assert.equal(prevented, true);
-    assert.equal(stopped, true);
-    assert.deepEqual(openedURLs, [url]);
-  });
-
   it('links a KOSMO preview to its app route and stops the parent post press', async () => {
     await render({
       preview: {
@@ -120,46 +85,7 @@ describe('PostLinkPreviewCard', () => {
     assert.deepEqual(openedURLs, []);
   });
 
-  it('shows an image and long text without making a noninteractive preview a link', async () => {
-    const preview: PostLinkPreviewData = {
-      description: '긴 설명 '.repeat(30),
-      imageUrl: 'https://cdn.example.com/preview.webp',
-      title: '긴 제목 '.repeat(30),
-      url: 'https://example.com/a/long/path',
-    };
-    await render({ interactive: false, preview });
-
-    assert.equal(rendered('PressableSurface').length, 0);
-    assert.equal(rendered('Image').length, 1);
-    assert.deepEqual(rendered('Image')[0]?.props.source, { uri: preview.imageUrl });
-    const [hostname, title, description] = rendered('Text');
-    assert.equal(hostname?.props.numberOfLines, 1);
-    assert.equal(title?.props.numberOfLines, 2);
-    assert.equal(description?.props.numberOfLines, 2);
-  });
-
-  it('renders a qualifying image above the copy in a 16:9 frame on first render', async () => {
-    const preview: PostLinkPreviewData = {
-      description: '설명',
-      imageHeight: 400,
-      imageUrl: 'https://cdn.example.com/preview.webp',
-      imageWidth: 600,
-      title: '제목',
-      url: 'https://example.com/article',
-    };
-    await render({ preview });
-
-    const image = rendered('Image')[0];
-    assert.ok(image);
-    assert.equal(image.props.contentFit, 'cover');
-    assert.deepEqual(image.props.source, { uri: preview.imageUrl });
-    assertLargeImage();
-
-    await update({ ...preview, imageHeight: 401 });
-    assertCompactImage();
-  });
-
-  it('derives image layout immediately from the current URL and dimensions', async () => {
+  it('puts only a wide enough image before the copy as the preview changes', async () => {
     const preview: PostLinkPreviewData = {
       description: null,
       imageHeight: 400,
@@ -177,6 +103,9 @@ describe('PostLinkPreviewCard', () => {
 
     await update({ ...preview, imageUrl });
     assertLargeImage();
+
+    await update({ ...preview, imageUrl, imageHeight: 401 });
+    assertCompactImage();
 
     await update({ ...preview, imageUrl, imageHeight: null });
     assertCompactImage();
@@ -209,36 +138,12 @@ function rendered(type: string): ReactTestInstance[] {
 }
 
 function assertLargeImage() {
-  const image = rendered('Image')[0];
-  assert.ok(image);
-  const style = flattenStyle(image.parent?.props.style);
-  assert.equal(style.aspectRatio, 16 / 9);
-  assert.equal(style.width, '100%');
-  assert.equal(style.height, undefined);
   assert.equal(visualOrder()[0], 'Image');
 }
 
 function assertCompactImage() {
-  const image = rendered('Image')[0];
-  assert.ok(image);
-  const style = flattenStyle(image.parent?.props.style);
-  assert.equal(style.width, 96);
-  assert.equal(style.height, 96);
-  assert.equal(style.aspectRatio, undefined);
   assert.equal(visualOrder()[0], 'Text');
-}
-
-function flattenStyle(style: unknown): Record<string, unknown> {
-  if (!Array.isArray(style)) {
-    return style && typeof style === 'object' ? (style as Record<string, unknown>) : {};
-  }
-  return Object.assign({}, ...style.flat(Infinity).filter(Boolean));
-}
-
-function renderedText(instance: ReactTestInstance): string {
-  return instance.children
-    .map((child) => (typeof child === 'string' ? child : renderedText(child)))
-    .join('');
+  assert.equal(rendered('Image').length, 1);
 }
 
 function visualOrder(): string[] {

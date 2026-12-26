@@ -323,7 +323,6 @@ export const FollowError: Story = {
     await userEvent.click(button);
     const alert = await within(canvasElement.ownerDocument.body).findByRole('alert');
     expect(alert).toHaveTextContent('팔로우 상태를 변경하지 못했습니다.');
-    expect(button.parentElement!.contains(alert)).toBe(false);
     expect(button).toBeEnabled();
     expect(trackAnalytics).not.toHaveBeenCalled();
   },

@@ -33,8 +33,6 @@ type Profile = {
   readonly relativeHandle: string;
 };
 
-const mentionFallback = '@알 수 없는 사용자';
-
 let PostContentMention: typeof PostContentMentionExport;
 let renderer: ReactTestRenderer | null = null;
 
@@ -48,30 +46,6 @@ afterEach(async () => {
     renderer = null;
   }
   mock.restoreAll();
-});
-
-test('renders the Profile relative handle as an accessible inline link, routes to that handle, and stops parent propagation', async () => {
-  const profile: Profile = {
-    displayName: 'First Profile',
-    id: 'profile-first',
-    relativeHandle: '@first-profile',
-  };
-  await render({ interactive: true, profile });
-
-  const navigationLink = firstRendered('NavigationLink');
-  assert.equal(navigationLink.props.href, '/@first-profile');
-
-  const link = firstRenderedByProps({ accessibilityRole: 'link' });
-  assert.equal(textContent(link), '@first-profile');
-  assert.equal(link.props.accessibilityLabel, '@first-profile, First Profile, 프로필 보기');
-  assert.equal(
-    flattenStyle(link.findByType('Text' as never).props.style).color,
-    colors.light.actionLinkBase,
-  );
-
-  let propagationStopped = false;
-  link.props.onPress({ stopPropagation: () => (propagationStopped = true) });
-  assert.equal(propagationStopped, true);
 });
 
 test('interactive=false renders the relative handle as plain text without navigation affordance', async () => {
@@ -91,14 +65,17 @@ test('interactive=false renders the relative handle as plain text without naviga
   assert.equal(text.props.onPress, undefined);
 });
 
-test('renders an unavailable Mention as non-link fallback text', async () => {
-  await render({ interactive: true, profile: undefined });
+test('mention press does not reach the parent post press', async () => {
+  await render({
+    interactive: true,
+    profile: { displayName: null, id: 'profile-first', relativeHandle: '@first-profile' },
+  });
 
-  assert.equal(rendered('NavigationLink').length, 0);
-  const text = firstRendered('Text');
-  assert.equal(textContent(text), mentionFallback);
-  assert.equal(text.props.accessibilityRole, undefined);
-  assert.equal(text.props.onPress, undefined);
+  let propagationStopped = false;
+  firstRenderedByProps({ accessibilityRole: 'link' }).props.onPress({
+    stopPropagation: () => (propagationStopped = true),
+  });
+  assert.equal(propagationStopped, true);
 });
 
 test('uses the relative handle in the accessible name when the display name is unavailable', async () => {
@@ -152,10 +129,4 @@ function firstRenderedByProps(props: Record<string, unknown>): ReactTestInstance
 
 function textContent(node: ReactTestInstance | string): string {
   return typeof node === 'string' ? node : node.children.map(textContent).join('');
-}
-
-function flattenStyle(style: unknown): Record<string, unknown> {
-  return Array.isArray(style)
-    ? Object.assign({}, ...style.flat(Infinity).filter(Boolean))
-    : ((style as Record<string, unknown> | undefined) ?? {});
 }

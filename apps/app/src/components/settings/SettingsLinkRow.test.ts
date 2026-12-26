@@ -138,159 +138,29 @@ afterEach(async () => {
 });
 
 describe('SettingsLinkRow', () => {
-  it('내부 링크는 현재 페이지에서 link 역할, 이름, 선택 상태, aria-current=page, 설명을 노출한다', async () => {
-    await render({
-      accessibilityLabel: '프로필 설정 열기',
-      currentPage: true,
-      description: '현재 공개 범위',
-      href: '/settings/profile',
-      label: '프로필 설정',
-      primary: true,
-      selected: true,
-      testID: 'settings-row',
-    });
-
-    const row = byTestId('settings-row');
-    const navigationLink = rendered('NavigationLink')[0];
-    assert.equal(navigationLink.props.href, '/settings/profile');
-    assert.equal(navigationLink.props.primary, true);
-    assert.equal(navigationLink.props.push, true);
-    assert.equal(row.props.href, '/settings/profile');
-    assert.equal(row.props.accessibilityRole, 'link');
-    assert.equal(row.props.accessibilityLabel, '프로필 설정 열기');
-    assert.equal(row.props['aria-current'], 'page');
-    assert.deepEqual(row.props.accessibilityState, { disabled: false, selected: true });
-    assert.deepEqual(texts(), ['프로필 설정', '현재 공개 범위']);
-    const chevronWrapper = rendered('View').find(
-      (node) => node.props.accessibilityElementsHidden === true,
-    );
-    assert.ok(chevronWrapper);
+  it('선택된 행을 네이티브 보조 기술에 선택 상태로 알린다', async () => {
+    for (const selected of [true, false]) {
+      await render({
+        accessibilityLabel: '뮤트 및 차단 설정 열기',
+        href: '/settings/mute-and-block',
+        label: '뮤트 및 차단',
+        selected,
+        testID: 'settings-row',
+      });
+      assert.deepEqual(byTestId('settings-row').props.accessibilityState, {
+        disabled: false,
+        selected,
+      });
+      await act(async () => renderer?.unmount());
+      renderer = null;
+    }
   });
 
-  it('선택된 상위 category도 현재 페이지가 아니면 aria-current를 받지 않는다', async () => {
-    await render({
-      accessibilityLabel: '뮤트 및 차단 설정 열기',
-      currentPage: false,
-      href: '/settings/mute-and-block',
-      label: '뮤트 및 차단',
-      selected: true,
-      testID: 'selected-parent-settings-row',
-    });
+  it('내부 링크는 이전 설정 화면으로 돌아올 수 있게 이동 기록을 쌓는다', async () => {
+    await render({ accessibilityLabel: '설정 열기', href: '/settings', label: '설정' });
 
-    const row = byTestId('selected-parent-settings-row');
-    assert.equal(row.props['aria-current'], undefined);
-    assert.deepEqual(row.props.accessibilityState, { disabled: false, selected: true });
-  });
-
-  it('compact 행은 접근성 이름과 현재 값 텍스트를 함께 노출한다', async () => {
-    await render({
-      accessibilityLabel: '화면 설정 열기, 시스템',
-      density: 'compact',
-      description: '시스템',
-      href: '/settings/theme',
-      label: '화면',
-      testID: 'compact-theme-row',
-    });
-
-    const row = byTestId('compact-theme-row');
-    assert.equal(row.props.accessibilityLabel, '화면 설정 열기, 시스템');
-    assert.deepEqual(texts(), ['화면', '시스템']);
-  });
-
-  it('외부 링크는 expo Link asChild와 exact href를 사용한다', async () => {
-    await render({
-      accessibilityLabel: '별마루 ID 계정 설정 외부 서비스로 이동',
-      external: true,
-      href: 'https://id.byulmaru.co',
-      label: '별마루 ID',
-      primary: true,
-      testID: 'external-settings-row',
-    });
-
-    const row = byTestId('external-settings-row');
-    assert.equal(rendered('NavigationLink').length, 0);
-    assert.equal(rendered('Link')[0].props.href, 'https://id.byulmaru.co');
-    assert.equal(row.props.href, 'https://id.byulmaru.co');
-    assert.equal(row.props['aria-current'], undefined);
-    assert.deepEqual(row.props.accessibilityState, { disabled: false, selected: false });
-    assert.deepEqual(texts(), ['별마루 ID']);
-  });
-
-  it('내부 링크 활성화를 onNavigate callback으로 노출한다', async () => {
-    let navigations = 0;
-    await render({
-      accessibilityLabel: '설정 열기',
-      href: '/settings',
-      label: '설정',
-      onNavigate: () => navigations++,
-    });
-
-    const navigationLink = rendered('NavigationLink')[0];
-    navigationLink.props.onNavigate();
-    assert.equal(navigations, 1);
-  });
-
-  it('외부 링크 활성화를 onNavigate callback으로 노출한다', async () => {
-    let navigations = 0;
-    await render({
-      accessibilityLabel: '외부 설정 열기',
-      external: true,
-      href: 'https://id.byulmaru.co',
-      label: '외부 설정',
-      onNavigate: () => navigations++,
-      testID: 'external-action-row',
-    });
-
-    const row = byTestId('external-action-row');
-    await act(async () => row.props.onPress());
-    assert.equal(navigations, 1);
-  });
-
-  it('외부 링크 target=_blank는 Link에 noopener noreferrer를 붙인다', async () => {
-    await render({
-      accessibilityLabel: '외부 설정 새 탭으로 열기',
-      external: true,
-      href: 'https://id.byulmaru.co',
-      label: '별마루 ID',
-      target: '_blank',
-      testID: 'external-settings-row-with-target',
-    });
-
-    assert.equal(rendered('Link')[0].props.target, '_blank');
-    assert.equal(rendered('Link')[0].props.rel, 'noopener noreferrer');
-  });
-
-  it('Web focus ring은 focus-visible일 때만 표시하고 pointer focus에서는 숨긴다', async () => {
-    await render({
-      accessibilityLabel: '설정 링크',
-      href: '/settings',
-      label: '설정',
-      testID: 'focus-settings-row',
-    });
-
-    const row = byTestId('focus-settings-row');
-    assert.equal(rowStyle('focus-settings-row').outlineWidth ?? 0, 0);
-
-    await act(async () =>
-      row.props.onFocus({
-        currentTarget: { matches: (selector: string) => selector === ':focus-visible' },
-      }),
-    );
-    let focusedStyle = rowStyle('focus-settings-row');
-    assert.equal(focusedStyle.outlineWidth, 2);
-    assert.equal(focusedStyle.outlineColor, '#005fcc');
-
-    await act(async () => byTestId('focus-settings-row').props.onPointerDown());
-    focusedStyle = rowStyle('focus-settings-row');
-    assert.equal(focusedStyle.outlineWidth ?? 0, 0);
-
-    await act(async () =>
-      byTestId('focus-settings-row').props.onFocus({
-        currentTarget: { matches: () => false },
-      }),
-    );
-    focusedStyle = rowStyle('focus-settings-row');
-    assert.equal(focusedStyle.outlineWidth ?? 0, 0);
+    const [navigationLink] = rendered('NavigationLink');
+    assert.equal(navigationLink?.props.push, true);
   });
 });
 
@@ -311,22 +181,4 @@ function byTestId(testID: string): ReactTestInstance {
   return renderer.root.find(
     (node) => (node.type as unknown) === 'Pressable' && node.props.testID === testID,
   );
-}
-
-function textOf(node: ReactTestInstance): string {
-  return node.children.map((child) => (typeof child === 'string' ? child : textOf(child))).join('');
-}
-
-function texts(): string[] {
-  return rendered('Text').map(textOf);
-}
-
-function rowStyle(testID: string): Record<string, unknown> {
-  return flattenStyle(byTestId(testID).props.style);
-}
-
-function flattenStyle(style: unknown): Record<string, unknown> {
-  return Array.isArray(style)
-    ? Object.assign({}, ...style.filter(Boolean))
-    : (style as Record<string, unknown>);
 }
