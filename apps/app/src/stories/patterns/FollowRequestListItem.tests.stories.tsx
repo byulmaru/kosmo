@@ -153,7 +153,7 @@ export const RejectFailureAndRetry: Story = {
 };
 
 export const ActionPressCancelled: Story = {
-  parameters: { relay: { mutationLoading: true } },
+  parameters: { relay: { mutationLoading: true, mutationRequestObserver } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const pointerUser = userEvent.setup();
@@ -166,5 +166,6 @@ export const ActionPressCancelled: Story = {
       await pointerUser.pointer({ keys: '[/MouseLeft]', target: canvasElement });
       expect(button).toBeEnabled();
     }
+    expect(mutationRequestObserver).not.toHaveBeenCalled();
   },
 };

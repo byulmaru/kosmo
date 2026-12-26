@@ -2253,6 +2253,7 @@ export const UniversalMobileSettingsDetailHeaderReflow: Story = {
     expect(headingBounds.right).toBeLessThanOrEqual(
       canvasElement.ownerDocument.defaultView!.innerWidth,
     );
+    expect(heading.scrollWidth).toBeLessThanOrEqual(heading.clientWidth);
     expect(heading.scrollHeight).toBeLessThanOrEqual(heading.clientHeight);
     expect(content.getBoundingClientRect().top).toBeGreaterThanOrEqual(headingBounds.bottom);
   },
@@ -2507,12 +2508,15 @@ export const UniversalCompactComposerMediaEditorViewportFocusRace: Story = {
       intersectionObserver.observe(altTextInput);
       await waitFor(() => expect(intersectionRatio).toBeGreaterThan(0));
 
-      const scrollView = [...editor.querySelectorAll<HTMLElement>('*')].find(
-        (element) => element.contains(altTextInput) && element.scrollTop > 0,
-      );
-      if (!scrollView) {
-        throw new Error('Media editor did not render a scrollable viewport.');
-      }
+      const scrollView = await waitFor(() => {
+        const scrolled = [...editor.querySelectorAll<HTMLElement>('*')].find(
+          (element) => element.contains(altTextInput) && element.scrollTop > 0,
+        );
+        if (!scrolled) {
+          throw new Error('Media editor did not render a scrollable viewport.');
+        }
+        return scrolled;
+      });
 
       scrollView.scrollTop = 0;
       scrollView.dispatchEvent(new storyWindow.Event('scroll'));
@@ -2903,6 +2907,33 @@ export const UniversalFull: Story = {
       <UniversalShellStory />
     </View>
   ),
+};
+
+export const UniversalFullShortRailScroll: Story = {
+  ...UniversalFull,
+  globals: { viewport: { isRotated: false, value: 'shortFull' } },
+  parameters: {
+    ...universalParameters,
+    viewport: {
+      options: {
+        shortFull: {
+          name: 'Short full',
+          styles: { height: '420px', width: '1400px' },
+          type: 'desktop',
+        },
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const view = canvasElement.ownerDocument.defaultView!;
+    const lastRailText = within(canvasElement).getByText(/이 성과는 2026년도/);
+    await waitFor(() =>
+      expect(lastRailText.getBoundingClientRect().bottom).toBeGreaterThan(view.innerHeight),
+    );
+    lastRailText.scrollIntoView({ behavior: 'instant', block: 'nearest' });
+    expect(lastRailText.getBoundingClientRect().bottom).toBeLessThanOrEqual(view.innerHeight + 1);
+    expect(view.scrollY).toBe(0);
+  },
 };
 
 export const UniversalFullComposerLifecycle: Story = {

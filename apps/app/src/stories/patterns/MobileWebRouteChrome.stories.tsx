@@ -48,14 +48,16 @@ export const ScrollToTopContract: Story = {
 
     const view = canvasElement.ownerDocument.defaultView!;
     view.scrollTo(0, 300);
-    await waitFor(() => expect(view.scrollY).toBeGreaterThan(0));
-    expect(canvas.getByRole('heading', { name: '홈' })).toBeVisible();
+    await waitFor(() => {
+      const bounds = canvas.getByRole('button', { name: '맨 위로 이동' }).getBoundingClientRect();
+      expect(view.scrollY).toBeGreaterThan(0);
+      expect(bounds.top).toBeGreaterThanOrEqual(0);
+      expect(bounds.bottom).toBeLessThanOrEqual(view.innerHeight);
+    });
     const region = canvas.getByRole('button', { name: '맨 위로 이동' });
-    expect(region.getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
-    expect(region.getBoundingClientRect().bottom).toBeLessThanOrEqual(view.innerHeight);
 
     expect(canvas.queryByRole('link')).toBeNull();
-    expect(canvas.getByRole('heading', { name: '홈' })).toBeInTheDocument();
+    expect(canvas.getByRole('heading', { name: '홈' })).toBeVisible();
     await userEvent.click(region);
     expect(scrollToTop).toHaveBeenCalledTimes(1);
     view.scrollTo(0, 0);
