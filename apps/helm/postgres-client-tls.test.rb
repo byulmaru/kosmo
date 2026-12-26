@@ -23,7 +23,6 @@ FCM_SET = [
   '--set', 'worker.fcm.workloadIdentityProvider=projects/1/locations/global/workloadIdentityPools/p/providers/x',
   '--set', 'worker.fcm.serviceAccountEmail=sa@demo-project.iam.gserviceaccount.com',
 ].freeze
-CLIENT_TLS_DEV = ['--set', 'postgres.clientTls.dev=true'].freeze
 CLIENT_TLS_PROD = ['--set', 'postgres.clientTls.prod=true'].freeze
 
 def assert(condition, message)
@@ -105,46 +104,50 @@ def assert_client_identity(pod, container, env_key, expected_user, database_role
   assert_equal([{ 'key' => 'ca.crt', 'path' => 'ca.crt' }], ca_source&.dig('secret', 'items'), "#{label} CA items")
 end
 
-defaults_dev = render(DEV_SET)
-defaults_prod = render(PROD_SET)
-[['dev', defaults_dev], ['prod', defaults_prod]].each do |environment, docs|
-  assert_equal(WORKLOAD_NAMES.sort, workloads(docs).map { |doc| doc['metadata']['name'] }.sort, "#{environment} default workloads")
+def assert_client_tls(environment, docs)
+  cluster = docs_of_kind(docs, 'Cluster').first
+  assert(!cluster.nil?, "#{environment} render has no Cluster")
+  cluster_ca_secret = "#{cluster.dig('metadata', 'name')}-ca"
+  database_roles = docs_of_kind(docs, 'DatabaseRole')
+
+  assert_equal(
+    WORKLOAD_NAMES.sort,
+    workloads(docs).map { |workload| workload['metadata']['name'] }.sort,
+    "#{environment} workloads",
+  )
+
   workloads(docs).each do |workload|
     name = workload['metadata']['name']
     pod = pod_spec(workload)
+    assert_equal(10001, pod.dig('securityContext', 'fsGroup'), "#{environment} #{name} fsGroup")
+
     pod.fetch('containers').each do |container|
-      assert_equal([], tls_env_keys(container), "#{environment} default #{name} TLS env")
+      label = "#{environment} #{name} #{container['name']}"
+      expectations = tls_expectations(container)
+      assert_equal(expectations.keys.sort, tls_env_keys(container).sort, "#{label} TLS_DIR env keys")
+      expectations.each do |env_key, expected_user|
+        assert_client_identity(pod, container, env_key, expected_user, database_roles, cluster_ca_secret, label)
+      end
     end
-    assert_equal([], tls_volumes(pod).map { |volume| volume['name'] }, "#{environment} default #{name} TLS volumes")
   end
 end
 
-switch_on_prod = render(PROD_SET + CLIENT_TLS_PROD + FCM_SET)
-cluster = docs_of_kind(switch_on_prod, 'Cluster').first
-assert(!cluster.nil?, 'switch-on prod render has no Cluster')
-cluster_ca_secret = "#{cluster.dig('metadata', 'name')}-ca"
-database_roles = docs_of_kind(switch_on_prod, 'DatabaseRole')
-
-assert_equal(
-  WORKLOAD_NAMES.sort,
-  workloads(switch_on_prod).map { |workload| workload['metadata']['name'] }.sort,
-  'switch-on prod workloads',
-)
-
-workloads(switch_on_prod).each do |workload|
+defaults_dev = render(DEV_SET)
+defaults_prod = render(PROD_SET)
+assert_equal(WORKLOAD_NAMES.sort, workloads(defaults_prod).map { |doc| doc['metadata']['name'] }.sort, 'prod default workloads')
+workloads(defaults_prod).each do |workload|
   name = workload['metadata']['name']
   pod = pod_spec(workload)
-  assert_equal(10001, pod.dig('securityContext', 'fsGroup'), "#{name} fsGroup")
-
   pod.fetch('containers').each do |container|
-    label = "#{name} #{container['name']}"
-    expectations = tls_expectations(container)
-    assert_equal(expectations.keys.sort, tls_env_keys(container).sort, "#{label} TLS_DIR env keys")
-    expectations.each do |env_key, expected_user|
-      assert_client_identity(pod, container, env_key, expected_user, database_roles, cluster_ca_secret, label)
-    end
+    assert_equal([], tls_env_keys(container), "prod default #{name} TLS env")
   end
+  assert_equal([], tls_volumes(pod).map { |volume| volume['name'] }, "prod default #{name} TLS volumes")
 end
+
+assert_client_tls('dev default', defaults_dev)
+
+switch_on_prod = render(PROD_SET + CLIENT_TLS_PROD + FCM_SET)
+assert_client_tls('switch-on prod', switch_on_prod)
 
 [defaults_dev, defaults_prod, switch_on_prod].each do |docs|
   pooler_hosts = workloads(docs).flat_map do |workload|
@@ -161,13 +164,14 @@ end
   end
 end
 
+database_roles = docs_of_kind(switch_on_prod, 'DatabaseRole')
 owner = database_roles.find { |role| role.dig('metadata', 'name').end_with?('-postgres-owner') }
 assert(!owner.nil?, 'owner DatabaseRole is not rendered')
 %w[passwordSecret password disablePassword].each do |key|
   assert(!owner.fetch('spec').key?(key), "owner DatabaseRole must not set #{key}")
 end
 
-switch_on_dev_fcm = render(DEV_SET + CLIENT_TLS_DEV + FCM_SET)
+dev_fcm = render(DEV_SET + FCM_SET)
 
 %w[-postgres-owner -postgres-runtime].each do |suffix|
   role = database_roles.find { |candidate| candidate.dig('metadata', 'name').end_with?(suffix) }
@@ -175,7 +179,7 @@ switch_on_dev_fcm = render(DEV_SET + CLIENT_TLS_DEV + FCM_SET)
   assert_no_zero_fields(role)
 end
 
-[switch_on_prod, switch_on_dev_fcm].each do |docs|
+[switch_on_prod, dev_fcm].each do |docs|
   docs_of_kind(docs, 'DatabaseRole').each do |role|
     certificate = role.dig('spec', 'clientCertificate')
     next if certificate.nil?
@@ -187,7 +191,7 @@ end
     end
   end
 end
-worker = workloads(switch_on_dev_fcm).find { |doc| doc['metadata']['name'] == 'kosmo-worker' }
+worker = workloads(dev_fcm).find { |doc| doc['metadata']['name'] == 'kosmo-worker' }
 assert(!worker.nil?, 'worker is not rendered with fcm')
 volume_names = Array(pod_spec(worker)['volumes']).map { |volume| volume['name'] }
 %w[fcm-service-account-token fcm-credentials postgres-runtime-tls postgres-fedify-queue-tls].each do |volume_name|

@@ -65,7 +65,7 @@ temporal:
 postgres:
   existingCluster: ''
   clientTls:
-    dev: false
+    dev: true
     prod: false
   backup:
     destinationPath: s3://byulmaru-cnpg-backup/kosmo-prod/
