@@ -197,6 +197,12 @@ test('ColorPickerPanel maps native accessibility actions to saturation and brigh
   const renderer = renderPanel({ onChange: (value) => changes.push(value) });
   const surface = pressables(renderer)[0];
   assert.ok(surface);
+  assert.deepEqual(surface.props.accessibilityValue, {
+    max: 100,
+    min: 0,
+    now: 25,
+    text: '채도 25, 밝기 75',
+  });
   for (const { name: actionName } of surface.props.accessibilityActions) {
     act(() => surface.props.onAccessibilityAction({ nativeEvent: { actionName } }));
   }

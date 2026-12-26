@@ -57,3 +57,24 @@ test('native adds no hit slop beyond what the caller passes', () => {
     }
   }
 });
+
+test('native keeps the caller accessibility state alongside disabled', () => {
+  let renderer!: ReactTestRenderer;
+  act(() => {
+    renderer = create(
+      createElement(iconButtonModule.IconButton, {
+        accessibilityLabel: '더보기',
+        accessibilityState: { busy: true, expanded: true },
+        children: '+',
+        disabled: true,
+        size: 40,
+      }),
+    );
+  });
+  assert.deepEqual(renderer.root.findByType(PressableHost).props.accessibilityState, {
+    busy: true,
+    disabled: true,
+    expanded: true,
+  });
+  act(() => renderer.unmount());
+});

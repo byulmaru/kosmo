@@ -15,14 +15,17 @@ type Story = StoryObj<typeof meta>;
 export const NarrowContainer: Story = {
   render: (args) => (
     <View accessibilityLabel="좁은 영역" role="group" style={{ width: 96 }}>
+      <TimestampText>방금</TimestampText>
       <TimestampText {...args} />
     </View>
   ),
   play: async ({ canvasElement }) => {
     const container = within(canvasElement).getByRole('group', { name: '좁은 영역' });
-    const text = within(container).getByText('2026년 12월 26일 오후 4시 30분');
-    expect(text.getBoundingClientRect().right).toBeLessThanOrEqual(
-      container.getBoundingClientRect().right,
+    const short = within(container).getByText('방금');
+    const long = within(container).getByText('2026년 12월 26일 오후 4시 30분');
+    expect(long.getBoundingClientRect().height).toBeLessThanOrEqual(
+      short.getBoundingClientRect().height,
     );
+    expect(container.scrollWidth).toBeLessThanOrEqual(container.clientWidth);
   },
 };

@@ -330,6 +330,16 @@ export const PointerCancelContract: Story = {
         keys: '[/MouseLeft]',
         target: canvasElement,
       });
+
+      args.onChange.mockClear();
+      const press = { ...at(0.3), button: 0, pointerId: 1 };
+      fireEvent.pointerDown(slider, { ...press, isPrimary: false });
+      expect(args.onChange).not.toHaveBeenCalled();
+      fireEvent.pointerDown(slider, { ...press, isPrimary: true });
+      expect(args.onChange).toHaveBeenCalledOnce();
+      fireEvent.lostPointerCapture(slider, { pointerId: 1 });
+      fireEvent.pointerMove(slider, { ...at(0.9), pointerId: 1 });
+      expect(args.onChange).toHaveBeenCalledOnce();
       args.onChange.mockClear();
     }
   },
