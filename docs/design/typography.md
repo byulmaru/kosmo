@@ -7,7 +7,6 @@
 
 - 공식 브랜드 폰트로 지정된 것은 아니며 실사용 컨벤션이다.
 - 새 컴포넌트/화면을 디자인하거나 구현할 때 텍스트 용도에 따라 위 규칙대로 폰트를 선택한다.
-- `KOSMO Typography` 컬렉션의 `Production` mode는 SUIT/Pretendard, `MCP Preview` mode는 IBM Plex Sans KR/Noto Sans KR 대응을 사용한다.
 - 역할별 size, weight, line-height와 12px 사용 경계는 [foundations.md](./foundations.md)를 따른다.
 
 ## Profile identity
@@ -34,31 +33,12 @@
 - 모든 규격은 이름에 `foregroundPrimary`, 핸들에 `foregroundSecondary`를 사용한다. 게시물·작성기 등
   `default` 소비처와 FollowRequest도 legacy text 색상에서 semantic 색상으로 함께 전환한다.
 - Avatar, bio, Follow action, 목록 전체의 링크 영역과 배치는 소비처가 계속 소유한다.
-- 이 세 규격의 코드 공용화는 소비처별 Figma typography를 유지하기 위한 계약이다. Figma의 NameBlock source는
-  `default`에 대응하며, ListItem·FollowRequest·Hero의 identity는 별도 프레임·텍스트다. Figma에 세 variant가
-  구성되었거나 해당 소비처가 NameBlock 인스턴스로 교체되었다는 뜻은 아니다.
 
 ### 게시글 목록의 작성 시각
 
 - 일반 글·인용 글과 원문 미리보기의 작성 시각은 작성자 이름 첫 줄의 위쪽에 맞춘다. 이름과 핸들 전체의 세로 중앙에 두지 않는다.
 - 순수 재게시 카드의 작성 시각과 공개 범위는 맨 위 재게시 표시 오른쪽에 둔다. 원문의 작성 시각·공개 범위와 상세 링크를 유지한다.
 - 기본 헤더와 원문 미리보기의 작성 시각은 같은 `UI/Copy/M` 규격을 사용하고 기존 최소 `44×44` 링크 영역을 유지한다. 기본 헤더의 공개 범위 아이콘은 작성 시각과 세로 중심을 맞추고, 보이는 텍스트와 아이콘 사이에 `4px` 간격을 둔다.
-
-## Figma MCP 작업 환경에서의 폰트 대치
-
-**SUIT**(UI)와 **Pretendard Variable**(본문)은 현재 MCP 자동 편집 환경에서 직접 로드할 수 없다. MCP로 텍스트를 생성·수정하거나 스크린샷을 확인할 때는 한글 글리프와 폭을 우선해 다음 Preview 폰트로 대치한다.
-
-| 용도 | Production 폰트     | MCP Preview 폰트     |
-| ---- | ------------------- | -------------------- |
-| UI   | SUIT                | **IBM Plex Sans KR** |
-| 본문 | Pretendard Variable | **Noto Sans KR**     |
-
-- MCP가 만든 새 화면/컴포넌트와 MCP 편집 중인 텍스트는 위 Preview 폰트를 사용한다.
-- UI의 IBM Plex Sans KR은 100~600을 가능한 동일 weight로 대응하고, SUIT 700 이상은 IBM Plex Sans KR Bold로 축소한다.
-- 본문의 Noto Sans KR은 Thin, Light, DemiLight, Regular, Medium, Bold, Black 중 가장 가까운 weight로 대응한다.
-- 대치 과정에서는 font size, line-height, letter spacing token을 바꾸지 않는다.
-- 이는 **MCP 작업 환경 한정 대치**다. 코드·실서비스와 Production 검수는 플랫폼별 runtime 로딩 규칙에 따라 SUIT·Pretendard family를 사용한다(아래 Expo/React Native 구현 참조).
-- 로고처럼 SUIT로 지정하려던 임시 text node도 MCP에서는 IBM Plex Sans KR로 표기한다(로고 에셋 확정 전까지는 대문자 "K").
 
 ## Expo/React Native 구현 (`apps/app`)
 
