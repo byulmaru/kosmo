@@ -125,7 +125,9 @@ function expectProfileMigrationControlLayout(
   direction: 'horizontal' | 'vertical',
 ) {
   const canvas = within(canvasElement);
-  const contentBounds = canvasElement.getBoundingClientRect();
+  const contentBounds = (
+    canvas.queryByTestId('settings-detail-pane') ?? canvasElement
+  ).getBoundingClientRect();
 
   const pairs = [
     [
@@ -251,7 +253,8 @@ export const CompactRootFirst: Story = {
     const canvas = within(canvasElement);
     expect(canvas.getByRole('heading', { name: /^설정$/ })).toBeVisible();
     expect(canvas.getByRole('navigation', { name: '설정 목록' })).toBeVisible();
-    expect(canvas.queryByRole('radiogroup')).toBeNull();
+    expect(canvas.queryByRole('heading', { name: /^일반$/ })).toBeNull();
+    expect(canvas.queryByRole('button', { name: /^게시물 기본 공개 범위: / })).toBeNull();
     expect(canvas.getByRole('link', { name: '일반 설정 열기' })).not.toHaveAttribute(
       'aria-current',
     );
