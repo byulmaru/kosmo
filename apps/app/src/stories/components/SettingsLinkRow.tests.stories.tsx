@@ -18,11 +18,12 @@ type Story = StoryObj<typeof meta>;
 export const InteractionContract: Story = interactionContract;
 export const CurrentPageContract: Story = {
   args: { currentPage: true, selected: true },
-  play: ({ canvasElement }) => {
+  play: ({ args, canvasElement }) => {
     const row = within(canvasElement).getByRole('link', {
       name: '게시물 기본 공개 범위 설정 열기',
     });
     expect(row).toHaveAttribute('aria-current', 'page');
+    expect(within(row).getByText(args.description!)).toBeVisible();
   },
 };
 
@@ -46,7 +47,9 @@ export const BoundaryContract: Story = {
   ...boundaryContract,
   parameters: { controls: { disable: true } },
   play: ({ canvasElement }) => {
-    for (const row of within(canvasElement).getAllByRole('link')) {
+    const canvas = within(canvasElement);
+    expect(canvas.getByText('시스템')).toBeVisible();
+    for (const row of canvas.getAllByRole('link')) {
       const { bottom, height, left, right, top } = row.getBoundingClientRect();
       expect(height).toBeGreaterThanOrEqual(40);
       for (const [x, y] of [

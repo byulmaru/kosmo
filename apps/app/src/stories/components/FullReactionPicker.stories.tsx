@@ -443,7 +443,10 @@ export const WebMobileFitsViewportContract: Story = {
     const bounds = dialog.getBoundingClientRect();
     expect(bounds.left).toBeGreaterThanOrEqual(0);
     expect(bounds.right).toBeLessThanOrEqual(window.innerWidth);
-    expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth);
+    for (const button of within(dialog).getAllByRole('button')) {
+      expect(button.getBoundingClientRect().left).toBeGreaterThanOrEqual(bounds.left);
+      expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(bounds.right);
+    }
   },
 };
 
@@ -770,9 +773,13 @@ export const MobileHandleContract: Story = {
     const sheetHeight = () =>
       canvas.getByTestId('full-reaction-picker-sheet').getBoundingClientRect().height;
     const collapsedHeight = sheetHeight();
+    const sheetWidth = canvas
+      .getByTestId('full-reaction-picker-sheet')
+      .getBoundingClientRect().width;
     const handle = canvas.getByTestId('full-reaction-picker-drag-handle');
     const handleBounds = handle.getBoundingClientRect();
     expect(handleBounds.height).toBeGreaterThanOrEqual(48);
+    expect(sheetWidth - handleBounds.width).toBeLessThanOrEqual(2);
     for (const fraction of [0.05, 0.5, 0.95]) {
       const target = handle.ownerDocument.elementFromPoint(
         handleBounds.left + handleBounds.width * fraction,

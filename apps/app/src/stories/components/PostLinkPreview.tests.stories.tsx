@@ -1,5 +1,8 @@
 import { expect, within } from 'storybook/test';
-import baseMeta, { InteractionContract as interactionContract } from './PostLinkPreview.stories';
+import baseMeta, {
+  InteractionContract as interactionContract,
+  LongContent,
+} from './PostLinkPreview.stories';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { PostLinkPreviewData } from '@/components/post/PostLinkPreview';
 
@@ -23,5 +26,15 @@ export const NonInteractive: Story = {
     const canvas = within(canvasElement);
     expect(canvas.getByText(args.preview.title)).toBeVisible();
     expect(canvas.queryByRole('link')).not.toBeInTheDocument();
+  },
+};
+
+export const LongContentStaysShort: Story = {
+  ...LongContent,
+  play: ({ args, canvasElement }) => {
+    const description = within(canvasElement).getByText(args.preview.description!);
+    expect(description).toBeVisible();
+    expect(description.scrollHeight).toBeGreaterThan(description.clientHeight);
+    expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth);
   },
 };

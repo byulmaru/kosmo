@@ -31,6 +31,7 @@ export const LongTextLayout: Story = {
     const handle = canvas.getByText(/very-long-instance/);
 
     expect(canvas.queryByRole('link')).not.toBeInTheDocument();
+    expect(canvas.queryByRole('heading')).not.toBeInTheDocument();
     for (const text of [displayName, handle]) {
       expect(lineCount(text)).toBe(1);
     }
@@ -38,6 +39,11 @@ export const LongTextLayout: Story = {
     expect(displayName.getBoundingClientRect().width).toBeLessThanOrEqual(120);
     expect(handle.getBoundingClientRect().width).toBeLessThanOrEqual(120);
   },
+};
+
+export const DefaultLongTextLayout: Story = {
+  ...LongTextLayout,
+  args: { ...LongTextLayout.args, variant: 'default' },
 };
 
 export const InlineLongTextLayout: Story = {
