@@ -9,6 +9,7 @@ import ts from 'typescript-eslint';
 import documentedContracts, {
   drizzleRelationRestrictions,
 } from './scripts/eslint-documented-contracts.mjs';
+import noFixedWaitPlugin from './scripts/eslint-no-fixed-wait.mjs';
 import uiContract from './scripts/eslint-ui-contract.mjs';
 import workflowEffects from './scripts/eslint-workflow-effects.mjs';
 
@@ -352,6 +353,11 @@ const config = ts.config(
   ...documentedContracts,
   ...repoRules,
   ...workflowEffects,
+  {
+    files: [...repoTestOrFixtureFiles, '**/tests/**/*.{js,ts,tsx,mjs}'],
+    plugins: { test: noFixedWaitPlugin },
+    rules: { 'test/no-fixed-wait': 'error' },
+  },
   {
     files: ['apps/web/e2e/**/*.{js,mjs,ts}'],
     linterOptions: { noInlineConfig: true },
