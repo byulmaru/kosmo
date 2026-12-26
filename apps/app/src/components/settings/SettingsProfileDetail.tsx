@@ -1,12 +1,14 @@
 import { PostVisibility } from '@kosmo/core/enums';
 import { useState } from 'react';
 import { graphql, useLazyLoadQuery, useMutation } from 'react-relay';
+import { trackAnalytics } from '@/analytics/client';
 import { deleteSelectedProfile, writeSelectedProfile } from '@/auth/selectedProfileStorage';
 import { RouteBoundary, useRouteBoundary } from '@/components/RouteBoundary';
 import { useShellChrome } from '@/components/shell/ShellChromeContext';
 import { StateView } from '@/components/ui/StateView';
 import { Text } from '@/components/ui/Text';
 import { useRelayActor } from '@/relay/RelayActorProvider';
+import { useRelayEnvironmentGeneration } from '@/relay/RelayEnvironmentBoundary';
 import { resolveProfileDefaultVisibility } from '../profile/profileDefaultPostVisibilityState';
 import { ProfilePostingSettings } from './ProfilePostingSettings';
 import { ProfileSettingsScreen } from './ProfileSettingsScreen';
@@ -175,6 +177,7 @@ function SettingsProfileEditor({ profile }: { profile: SettingsProfileEditorProf
   const [saveState, setSaveState] = useState<'idle' | 'error'>('idle');
   const [deletionPhase, setDeletionPhase] = useState<'entry' | 'idle' | 'error'>('entry');
   const { resetCurrentActor } = useRelayActor();
+  const environmentGenerationRef = useRelayEnvironmentGeneration();
   const [commit, isInFlight] =
     useMutation<SettingsProfileDetailUpdateProfileMutation>(updateProfileMutation);
   const [commitDeleteProfile, isDeleteInFlight] =
@@ -192,13 +195,20 @@ function SettingsProfileEditor({ profile }: { profile: SettingsProfileEditorProf
     }
     setPendingValue(nextValue);
     setSaveState('idle');
+    const requestGeneration = environmentGenerationRef?.current;
     commit({
       variables: { input },
-      onCompleted: (_response, errors) => {
+      onCompleted: (response, errors) => {
         if (errors?.length) {
           setPendingValue(null);
           setSaveState('error');
           return;
+        }
+        if (
+          response.updateProfile?.profile?.id === profile.id &&
+          environmentGenerationRef?.current === requestGeneration
+        ) {
+          trackAnalytics('profile_updated', {});
         }
         setPendingValue(null);
         setSaveState('idle');
@@ -215,12 +225,17 @@ function SettingsProfileEditor({ profile }: { profile: SettingsProfileEditorProf
       return;
     }
 
+    const requestGeneration = environmentGenerationRef?.current;
     commitDeleteProfile({
       onCompleted: (response) => {
         const result = response?.deleteProfile;
         if (result?.success !== true || result.profileId !== profile.id) {
           setDeletionPhase('error');
           return;
+        }
+
+        if (environmentGenerationRef?.current === requestGeneration) {
+          trackAnalytics('profile_deleted', {});
         }
 
         const [selectedProfileId, ...remainingFallbackProfileIds] = result.account.profiles.map(

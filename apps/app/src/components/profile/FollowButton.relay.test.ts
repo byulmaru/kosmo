@@ -362,6 +362,7 @@ test('follow/unfollow 성공은 loaded Home을 stale로 만들고 즉시 재요�
   assert.equal(environment.check(homeOperation).status, 'stale');
   assert.equal(environment.check(localOperation).status, 'available');
   assert.equal(requests.length, 3, 'unfollow must not query Home immediately');
+  assert.deepEqual(analyticsEvents.at(-1), ['follow_removed', { result: 'unfollow' }]);
 });
 
 test('실제 follow request 생성과 취소는 loaded Home을 stale로 만들지 않는다', async () => {
@@ -387,6 +388,7 @@ test('실제 follow request 생성과 취소는 loaded Home을 stale로 만들�
   assert.equal(button().props.children, '팔로우');
   assert.equal(environment.check(homeOperation).status, 'available');
   assert.equal(environment.check(localOperation).status, 'available');
+  assert.deepEqual(analyticsEvents.at(-1), ['follow_removed', { result: 'request_cancelled' }]);
 });
 
 test('승인제 follow 낙관 상태는 id 있는 request를 쓰고 취소 요청을 보내지 않는다', async () => {
@@ -532,6 +534,7 @@ test('unfollow 성공 no-op의 null removal ID도 loaded Home을 stale로 만든
   assert.equal(environment.check(homeOperation).status, 'stale');
   assert.equal(environment.check(localOperation).status, 'available');
   assert.equal(toasts.length, 0);
+  assert.equal(analyticsEvents.length, 0);
 });
 
 test('partial unfollow projection error without removal ID keeps Home fresh', async () => {

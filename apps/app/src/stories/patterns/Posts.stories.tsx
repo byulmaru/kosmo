@@ -5067,6 +5067,7 @@ export const QuoteComposerListIntegration: Story = {
     expect(trackAnalytics).toHaveBeenCalledTimes(1);
     expect(trackAnalytics).toHaveBeenCalledWith('post_created', {
       ai_prohibit_image_count: 0,
+      post_type: 'quote',
       selected_profile_id: composerProfile.id,
       visibility: 'UNLISTED',
     });
@@ -6739,6 +6740,7 @@ export const PostDetailReplyTargetedRefetch: Story = {
     expect(trackAnalytics).toHaveBeenCalledTimes(1);
     expect(trackAnalytics).toHaveBeenCalledWith('post_created', {
       ai_prohibit_image_count: 0,
+      post_type: 'reply',
       selected_profile_id: composerProfile.id,
       visibility: 'UNLISTED',
     });
@@ -8502,6 +8504,7 @@ export const ComposerVisibilityAndSubmitInteraction: Story = {
     expect(trackAnalytics).toHaveBeenCalledTimes(1);
     expect(trackAnalytics).toHaveBeenCalledWith('post_created', {
       ai_prohibit_image_count: 0,
+      post_type: 'post',
       selected_profile_id: composerProfile.id,
       visibility: 'PUBLIC',
     });
@@ -8761,6 +8764,7 @@ export const ComposerPartialGraphQLErrorCompletesCommittedPost: Story = {
     expect(trackAnalytics).toHaveBeenCalledTimes(1);
     expect(trackAnalytics).toHaveBeenCalledWith('post_created', {
       ai_prohibit_image_count: 0,
+      post_type: 'post',
       selected_profile_id: composerProfile.id,
       visibility: 'UNLISTED',
     });
@@ -10054,6 +10058,7 @@ export const ReplyListSurfaceSuccessLifecycle: Story = {
     expect(trackAnalytics).toHaveBeenCalledTimes(1);
     expect(trackAnalytics).toHaveBeenCalledWith('post_created', {
       ai_prohibit_image_count: 0,
+      post_type: 'reply',
       selected_profile_id: composerProfile.id,
       visibility: 'UNLISTED',
     });

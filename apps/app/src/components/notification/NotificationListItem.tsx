@@ -1,13 +1,16 @@
 import { readPostContentDocumentV1 } from '@kosmo/core/post-content';
 import { useCallback } from 'react';
 import { graphql, useFragment, useMutation } from 'react-relay';
+import { trackAnalytics } from '@/analytics/client';
 import { resolveAppLink } from '@/lib/appLink';
 import { formatTimelineTimestamp } from '@/lib/date';
+import { useRelayEnvironmentGeneration } from '@/relay/RelayEnvironmentBoundary';
 import { MentionNotificationPost } from './MentionNotificationPost';
 import { NotificationListItemView } from './NotificationListItemView';
 import { PostEditedNotificationPost } from './PostEditedNotificationPost';
 import { QuoteNotificationPost } from './QuoteNotificationPost';
 import { ReplyNotificationPost } from './ReplyNotificationPost';
+import type { AnalyticsEventProperties } from '@/analytics/events';
 import type { PostMediaItem } from '@/components/post/PostMediaImage';
 import type { FollowRequestNotificationListItem_notification$key } from './__generated__/FollowRequestNotificationListItem_notification.graphql';
 import type { MentionNotificationListItem_notification$key } from './__generated__/MentionNotificationListItem_notification.graphql';
@@ -20,6 +23,8 @@ import type { ReactionNotificationListItem_notification$key } from './__generate
 import type { ReplyNotificationListItem_notification$key } from './__generated__/ReplyNotificationListItem_notification.graphql';
 import type { RepostNotificationListItem_notification$key } from './__generated__/RepostNotificationListItem_notification.graphql';
 import type { SourceUnavailableNotificationKind } from './NotificationListItemView';
+
+type NotificationKind = AnalyticsEventProperties['notification_opened']['kind'];
 
 type NotificationListItemProps = {
   notification: NotificationListItem_notification$key;
@@ -58,17 +63,31 @@ const notificationListItemMarkReadMutation = graphql`
 `;
 
 function useNotificationRead() {
+  const environmentGenerationRef = useRelayEnvironmentGeneration();
   const [commitMarkRead] = useMutation<NotificationListItemMarkReadMutation>(
     notificationListItemMarkReadMutation,
   );
   return useCallback(
-    (id: string) => {
+    (id: string, readAt: string | null | undefined, kind: NotificationKind) => {
+      const requestGeneration = environmentGenerationRef?.current;
+      trackAnalytics('notification_opened', { kind });
       commitMarkRead({
+        onCompleted: (response) => {
+          if (
+            readAt === null &&
+            environmentGenerationRef?.current === requestGeneration &&
+            response.markNotificationRead?.notifications?.some(
+              (notification) => notification.id === id && notification.readAt != null,
+            )
+          ) {
+            trackAnalytics('notifications_read', { scope: 'single' });
+          }
+        },
         onError: () => undefined,
         variables: { ids: [id] },
       });
     },
-    [commitMarkRead],
+    [commitMarkRead, environmentGenerationRef],
   );
 }
 
@@ -101,7 +120,7 @@ export function OperationalNotificationListItem({
       body={data.body ?? null}
       href={href}
       kind="operational"
-      onNavigate={() => markRead(data.id)}
+      onNavigate={() => markRead(data.id, data.readAt, 'operational')}
       timestamp={formatTimelineTimestamp(data.createdAt)}
       title={data.title}
       unread={data.readAt === null}
@@ -143,7 +162,10 @@ export function MentionNotificationListItem({
 
   return (
     <NotificationListItemView kind="mention" unread={data.readAt === null}>
-      <MentionNotificationPost onActivate={() => markRead(data.id)} post={data.post} />
+      <MentionNotificationPost
+        onActivate={() => markRead(data.id, data.readAt, 'mention')}
+        post={data.post}
+      />
     </NotificationListItemView>
   );
 }
@@ -181,7 +203,7 @@ export function NotificationListItem({ notification }: NotificationListItemProps
       actors={[actor(data.profile)]}
       href={`/${data.profile.relativeHandle}`}
       kind="follow"
-      onNavigate={() => markRead(data.id)}
+      onNavigate={() => markRead(data.id, data.readAt, 'follow')}
       timestamp={formatTimelineTimestamp(data.createdAt)}
       unread={data.readAt === null}
     />
@@ -231,7 +253,7 @@ export function FollowRequestNotificationListItem({
       actors={[actor(data.profile)]}
       href="/follow-requests"
       kind="followRequest"
-      onNavigate={() => markRead(data.id)}
+      onNavigate={() => markRead(data.id, data.readAt, 'followRequest')}
       timestamp={formatTimelineTimestamp(data.createdAt)}
       unread={data.readAt === null}
     />
@@ -296,7 +318,7 @@ export function ReactionNotificationListItem({
       actors={[actor(data.profile)]}
       href={`/${post.profile.relativeHandle}/${post.id}`}
       kind="reaction"
-      onNavigate={() => markRead(data.id)}
+      onNavigate={() => markRead(data.id, data.readAt, 'reaction')}
       preview={toPreview(post)}
       timestamp={formatTimelineTimestamp(data.createdAt)}
       unread={data.readAt === null}
@@ -338,7 +360,10 @@ export function ReplyNotificationListItem({
 
   return (
     <NotificationListItemView kind="reply" unread={data.readAt === null}>
-      <ReplyNotificationPost onActivate={() => markRead(data.id)} post={data.post} />
+      <ReplyNotificationPost
+        onActivate={() => markRead(data.id, data.readAt, 'reply')}
+        post={data.post}
+      />
     </NotificationListItemView>
   );
 }
@@ -377,7 +402,10 @@ export function QuoteNotificationListItem({
 
   return (
     <NotificationListItemView kind="quote" unread={data.readAt === null}>
-      <QuoteNotificationPost onActivate={() => markRead(data.id)} post={data.post} />
+      <QuoteNotificationPost
+        onActivate={() => markRead(data.id, data.readAt, 'quote')}
+        post={data.post}
+      />
     </NotificationListItemView>
   );
 }
@@ -416,7 +444,10 @@ export function PostEditedNotificationListItem({
 
   return (
     <NotificationListItemView kind="postEdited" unread={data.readAt === null}>
-      <PostEditedNotificationPost onActivate={() => markRead(data.id)} post={data.post} />
+      <PostEditedNotificationPost
+        onActivate={() => markRead(data.id, data.readAt, 'postEdited')}
+        post={data.post}
+      />
     </NotificationListItemView>
   );
 }
@@ -479,7 +510,7 @@ export function RepostNotificationListItem({
       actors={[actor(data.profile)]}
       href={`/${post.profile.relativeHandle}/${post.id}`}
       kind="repost"
-      onNavigate={() => markRead(data.id)}
+      onNavigate={() => markRead(data.id, data.readAt, 'repost')}
       preview={toPreview(post)}
       timestamp={formatTimelineTimestamp(data.createdAt)}
       unread={data.readAt === null}

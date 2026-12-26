@@ -33,6 +33,7 @@ const requests: Array<{
   variables: Variables;
 }> = [];
 const toasts: string[] = [];
+const analyticsCalls: unknown[][] = [];
 const mockModule = (specifier: string | URL, exports: object) =>
   mock.module(specifier, { exports } as unknown as Parameters<typeof mock.module>[1]);
 const artifacts = [pinFragment, pinMutation, unpinMutation];
@@ -52,6 +53,9 @@ mockModule('react-relay', {
   },
 });
 mockModule('react-native', { View: 'View' });
+mockModule('@/analytics/client', {
+  trackAnalytics: (...args: unknown[]) => analyticsCalls.push(args),
+});
 mockModule('lucide-react-native', { Pin: 'Pin' });
 mockModule(require.resolve('lucide-react-native'), { Pin: 'Pin' });
 mockModule('@/session/SessionProvider', { useSession: () => ({ selectedProfileId }) });
@@ -82,6 +86,7 @@ afterEach(async () => {
   renderer = null;
   requests.length = 0;
   toasts.length = 0;
+  analyticsCalls.length = 0;
   selectedProfileId = profileA;
 });
 
@@ -326,7 +331,48 @@ test('durable pin success with an unreadable projection hides only the pin actio
   assert.equal(actions()[0]!.props.item, undefined);
   assert.deepEqual(toasts, []);
   assert.equal(requests.length, 1);
+  assert.deepEqual(analyticsCalls, [['post_pinned', {}]]);
 });
+
+for (const { event, field, isPinned, name, run } of [
+  { event: 'post_pinned', field: 'pinProfilePost', isPinned: false, name: '고정', run: pin },
+  {
+    event: 'post_unpinned',
+    field: 'unpinProfilePost',
+    isPinned: true,
+    name: '고정 해제',
+    run: unpin,
+  },
+] as const) {
+  test(`${name}는 부분 오류가 있어도 확정된 성공을 한 번 기록한다`, async () => {
+    const environment = createEnvironment();
+    seedPost(environment, 'post-partial', profileA, isPinned);
+    await render(environment, ['post-partial']);
+    await run();
+    await respond(0, mutationResponse(field, 'post-partial', profileA, null, []));
+
+    assert.deepEqual(analyticsCalls, [[event, {}]]);
+  });
+
+  for (const { label, profileId, changed } of [
+    { label: '변경이 없는 응답', profileId: profileA, changed: false },
+    { label: '다른 프로필의 응답', profileId: profileB, changed: true },
+  ]) {
+    test(`${name}는 ${label}을 기록하지 않는다`, async () => {
+      const environment = createEnvironment();
+      seedPost(environment, 'post-skip', profileA, isPinned);
+      await render(environment, ['post-skip']);
+      await run();
+      const response = mutationResponse(field, 'post-skip', profileId, !isPinned) as {
+        data: Record<string, { changed: boolean }>;
+      };
+      response.data[field]!.changed = changed;
+      await respond(0, response as unknown as GraphQLResponse);
+
+      assert.deepEqual(analyticsCalls, []);
+    });
+  }
+}
 
 test('null mutation data clears pending state and preserves the cached pin status', async () => {
   const environment = createEnvironment();

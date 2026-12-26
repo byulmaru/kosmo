@@ -48,6 +48,10 @@ let webFileReadCalls = 0;
 let nativeFileReadCalls = 0;
 const mutationCalls: MutationOptions[] = [];
 
+const analyticsCalls: unknown[][] = [];
+mock.module('@/analytics/client', {
+  exports: { trackAnalytics: (...args: unknown[]) => analyticsCalls.push(args) },
+} as unknown as Parameters<typeof mock.module>[1]);
 mock.module('react-native', {
   exports: {
     Platform: {
@@ -144,6 +148,7 @@ before(async () => {
 });
 
 afterEach(async () => {
+  analyticsCalls.length = 0;
   platform = 'web';
   queryCalls = 0;
   queryData = { currentSession: { selectedProfile: null } };
@@ -203,6 +208,8 @@ describe('SettingsFollowingImportDetail', () => {
     await act(async () => {
       mutationCalls[0]?.onCompleted?.({ importFollowingAccounts: { accepted: true } });
     });
+
+    assert.deepEqual(analyticsCalls, [['following_import_requested', {}]]);
 
     const acceptedStatus = rendered('View').find(
       (node) => node.props.accessibilityLiveRegion === 'polite',
@@ -351,6 +358,7 @@ describe('SettingsFollowingImportDetail', () => {
       mutationCalls[0]?.onError?.(new Error('backend internals'));
     });
 
+    assert.deepEqual(analyticsCalls, []);
     assert.match(textContent(), /가져오기를 시작하지 못했어요/);
     assert.equal(textContent().includes('backend internals'), false);
     assert.equal(
