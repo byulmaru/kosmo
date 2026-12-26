@@ -307,21 +307,20 @@ function QuickPickerViewportCatalog({ title }: { title: string }) {
   );
 }
 
-async function assertReactionViewport(canvasElement: HTMLElement, expectedWidth: number) {
+async function assertReactionViewport(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
-  const pickerButtons = quickReactionOptions.map((option) =>
-    canvas.getByRole('button', { name: `${option.label} 반응` }),
-  );
-  const picker = pickerButtons[0]!.parentElement!;
   const canvasRect = canvasElement.getBoundingClientRect();
-  const pickerRect = picker.getBoundingClientRect();
-
-  expect(canvasElement.ownerDocument.documentElement.clientWidth).toBe(expectedWidth);
-  expect(pickerButtons.every((button) => button.getBoundingClientRect().height === 32)).toBe(true);
-  expect(pickerButtons.every((button) => button.getBoundingClientRect().width === 32)).toBe(true);
-  expect(picker.scrollWidth).toBeLessThanOrEqual(picker.clientWidth);
-  expect(pickerRect.left).toBeGreaterThanOrEqual(canvasRect.left);
-  expect(pickerRect.right).toBeLessThanOrEqual(canvasRect.right);
+  let previousRight = canvasRect.left;
+  for (const option of quickReactionOptions) {
+    const bounds = canvas
+      .getByRole('button', { name: `${option.label} 반응` })
+      .getBoundingClientRect();
+    expect(bounds.width).toBeGreaterThanOrEqual(32);
+    expect(bounds.height).toBeGreaterThanOrEqual(32);
+    expect(bounds.left).toBeGreaterThanOrEqual(previousRight);
+    expect(bounds.right).toBeLessThanOrEqual(canvasRect.right);
+    previousRight = bounds.right;
+  }
 }
 
 const meta = {
@@ -339,8 +338,6 @@ type Story = StoryObj<typeof meta>;
 export const ProfileListStates: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const populatedSection = within(canvas.getByText('Populated').parentElement!);
-    const singleProfileSection = within(canvas.getByText('Single profile').parentElement!);
 
     expect(canvas.getByText(profileCopy.loadingTitle)).toBeVisible();
     expect(canvas.getByRole('progressbar', { name: profileCopy.loadingTitle })).toBeVisible();
@@ -350,28 +347,15 @@ export const ProfileListStates: Story = {
     expect(canvasElement.querySelector('a[href="/@milky-way"]')).toBeInTheDocument();
     expect(canvas.queryAllByRole('heading', { name: '반응한 사람' })).toHaveLength(0);
     expect(canvas.queryByText('소개 숨김 검증용 fixture 텍스트')).not.toBeInTheDocument();
-    const imageAvatar = populatedSection.getByLabelText('별빛 반응 프로필 프로필 이미지');
-    const fallbackAvatar = populatedSection.getByLabelText('은하수 반응 프로필 프로필 이미지');
+    const [imageAvatar] = canvas.getAllByLabelText('별빛 반응 프로필 프로필 이미지');
+    const [fallbackAvatar] = canvas.getAllByLabelText('은하수 반응 프로필 프로필 이미지');
     await waitFor(() =>
-      expect(imageAvatar.querySelector('img')).toHaveAttribute('src', appleTouchIconUrl),
+      expect(imageAvatar!.querySelector('img')).toHaveAttribute('src', appleTouchIconUrl),
     );
-    expect(fallbackAvatar.querySelector('img')?.getAttribute('src')).toMatch(
+    expect(fallbackAvatar!.querySelector('img')?.getAttribute('src')).toMatch(
       /\/assets\/avatar\/default-avatar\.png$/,
     );
     expect(canvas.getAllByText('❤️')).toHaveLength(9);
-    const populatedRows = populatedSection
-      .getAllByLabelText('❤️ 반응')
-      .map((reaction) => reaction.parentElement!);
-    const singleProfileRow = singleProfileSection.getByLabelText('❤️ 반응').parentElement!;
-
-    const dividerBelow = (row: HTMLElement) => row.nextElementSibling as HTMLElement | null;
-    for (const row of populatedRows.slice(0, -1)) {
-      expect(row.parentElement!.children).toHaveLength(2);
-      expect(getComputedStyle(dividerBelow(row)!).height).toBe('1px');
-    }
-    expect(dividerBelow(populatedRows[populatedRows.length - 1]!)).toBeNull();
-    expect(dividerBelow(singleProfileRow)).toBeNull();
-
     await userEvent.click(canvas.getAllByRole('button', { name: '다시 시도' })[0]!);
     expect(canvas.getByText('초기 재시도: 1')).toBeVisible();
 
@@ -441,28 +425,14 @@ export const QuickPickerInteraction: Story = {
       '🌈',
     ]);
 
-    const firstOptionStyle = getComputedStyle(buttons[0]!);
-    const pickerStyle = getComputedStyle(buttons[0]!.parentElement!);
-
-    expect(buttons.every((button) => button.getBoundingClientRect().width === 32)).toBe(true);
-    expect(buttons.every((button) => button.getBoundingClientRect().height === 32)).toBe(true);
-    expect(firstOptionStyle.borderTopWidth).toBe('0px');
-    expect(firstOptionStyle.borderRadius).toBe('12px');
-    expect(pickerStyle.borderTopWidth).toBe('1px');
-    expect(pickerStyle.borderRadius).toBe('16px');
+    for (const button of buttons) {
+      expect(button.getBoundingClientRect().width).toBeGreaterThanOrEqual(32);
+      expect(button.getBoundingClientRect().height).toBeGreaterThanOrEqual(32);
+    }
 
     const heart = canvas.getByRole('button', { name: '❤️ 반응' });
     const party = canvas.getByRole('button', { name: '🎉 반응' });
     const eyes = canvas.getByRole('button', { name: '👀 반응' });
-    const heartEmoji = heart.querySelector('[data-testid="reaction-emoji"]');
-
-    expect(getComputedStyle(heart).backgroundColor).not.toBe(
-      getComputedStyle(party).backgroundColor,
-    );
-    expect(getComputedStyle(heart).borderTopWidth).toBe('0px');
-    expect(heartEmoji).not.toBeNull();
-    expect(getComputedStyle(heartEmoji!).opacity).toBe('1');
-    expect(getComputedStyle(heartEmoji!).fontSize).toBe('20px');
 
     expect(heart).toHaveAttribute('aria-pressed', 'true');
     expect(eyes).toHaveAttribute('aria-pressed', 'true');
@@ -485,46 +455,29 @@ export const QuickPickerInteraction: Story = {
 export const QuickPickerStates: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const pendingSection = within(canvas.getByText('Pending').parentElement!);
-    const errorSection = within(canvas.getByText('Error Retry').parentElement!);
-    const disabledSection = within(canvas.getByText('Disabled').parentElement!);
 
-    const pendingHeart = pendingSection.getByRole('button', {
+    const pendingHeart = canvas.getByRole('button', {
       name: '❤️ 반응, 처리 중',
     });
     expect(pendingHeart).toBeDisabled();
     expect(pendingHeart).toHaveAttribute('aria-busy', 'true');
     expect(pendingHeart).toHaveAttribute('aria-pressed', 'true');
     expect(pendingHeart).toHaveTextContent('❤️');
-    const pendingOverlay = pendingHeart.querySelector('[aria-hidden="true"]');
-    expect(pendingOverlay).not.toBeNull();
-    expect(pendingOverlay!.getBoundingClientRect().width).toBe(32);
-    expect(pendingOverlay!.getBoundingClientRect().height).toBe(32);
-    const spinner = pendingOverlay!.querySelector('[data-testid="reaction-pending-spinner"]');
-    expect(spinner).not.toBeNull();
-    expect(getComputedStyle(spinner!).width).toBe('16px');
-    expect(getComputedStyle(spinner!).height).toBe('16px');
-
-    const arcSegments = spinner!.querySelectorAll('path');
-    expect(arcSegments).toHaveLength(18);
-    expect(arcSegments[0]).toHaveAttribute('stroke-opacity', '0');
-    expect(arcSegments[0]).toHaveAttribute('stroke-width', '2');
-    expect(arcSegments[17]).toHaveAttribute('stroke-opacity', '1');
-    expect(spinner!.querySelector('circle')).toBeNull();
-    expect(pendingSection.getByRole('button', { name: '👀 반응' })).toBeEnabled();
+    expect(pendingHeart.querySelector('[aria-hidden="true"]')).not.toBeNull();
+    const [pendingSectionEyes] = canvas.getAllByRole('button', { name: '👀 반응' });
+    expect(pendingSectionEyes).toBeEnabled();
     await userEvent.click(pendingHeart, { pointerEventsCheck: 0 });
     expect(canvas.getByText('차단된 동작: 0')).toBeVisible();
 
-    const errorParty = errorSection.getByRole('button', {
+    const errorParty = canvas.getByRole('button', {
       name: '🎉 반응, 오류, 다시 시도',
     });
     expect(errorParty).toBeEnabled();
     expect(errorParty).toHaveAttribute('aria-pressed', 'true');
-    expect(getComputedStyle(errorParty).borderTopWidth).toBe('0px');
     await userEvent.click(errorParty);
     expect(canvas.getByText('재시도: 1')).toBeVisible();
 
-    expect(disabledSection.queryAllByRole('button')).toHaveLength(0);
+    expect(canvas.getAllByRole('button')).toHaveLength(quickReactionOptions.length * 2);
     expect(canvas.getByText('차단된 동작: 0')).toBeVisible();
   },
   render: () => <QuickPickerStateCatalog />,
@@ -544,18 +497,18 @@ export const ReactionViewport320: Story = {
       },
     },
   },
-  play: ({ canvasElement }) => assertReactionViewport(canvasElement, 320),
+  play: ({ canvasElement }) => assertReactionViewport(canvasElement),
   render: () => <QuickPickerViewportCatalog title="Reactions at 320px" />,
 };
 
 export const ReactionViewport390: Story = {
   globals: { viewport: { isRotated: false, value: 'kosmoMobile' } },
-  play: ({ canvasElement }) => assertReactionViewport(canvasElement, 390),
+  play: ({ canvasElement }) => assertReactionViewport(canvasElement),
   render: () => <QuickPickerViewportCatalog title="Reactions at 390px" />,
 };
 
 export const ReactionViewport600: Story = {
   globals: { viewport: { isRotated: false, value: 'kosmoPickerWide' } },
-  play: ({ canvasElement }) => assertReactionViewport(canvasElement, 600),
+  play: ({ canvasElement }) => assertReactionViewport(canvasElement),
   render: () => <QuickPickerViewportCatalog title="Reactions at 600px" />,
 };

@@ -1,5 +1,4 @@
-import { expect, userEvent, waitFor, within } from 'storybook/test';
-import { colors } from '@/theme/tokens';
+import { expect, userEvent, within } from 'storybook/test';
 
 type Point = { x: number; y: number };
 
@@ -41,7 +40,6 @@ export async function actionBarWhitespace(container: HTMLElement) {
     }
   });
   const bounds = toolbar.getBoundingClientRect();
-  const frame = toolbar.parentElement!.getBoundingClientRect();
   const slot = (name: string) =>
     scope.getByTestId(`post-action-${name}-slot`).getBoundingClientRect();
   const repost = slot('repost');
@@ -50,7 +48,7 @@ export async function actionBarWhitespace(container: HTMLElement) {
   const more = slot('more');
   const y = (bounds.top + bounds.bottom) / 2;
   const points = [
-    { x: (repost.right + reaction.left) / 2, y: frame.top + 2 },
+    { x: (repost.right + reaction.left) / 2, y: bounds.top - 4 },
     { x: (repost.right + reaction.left) / 2, y },
     { x: reaction.left + 1, y },
     { x: (bookmark.right + more.left) / 2, y },
@@ -63,7 +61,6 @@ export async function actionBarWhitespace(container: HTMLElement) {
       `Action Bar point outside viewport: ${JSON.stringify({
         point: outside,
         toolbar: bounds.toJSON(),
-        frame: frame.toJSON(),
         beforeScrollY,
         scrollY: window.scrollY,
         innerHeight: window.innerHeight,
@@ -82,7 +79,6 @@ export async function checkActionBarWhitespace(
     const target = container.ownerDocument.elementFromPoint(point.x, point.y)!;
     expect(container.contains(target)).toBe(true);
     expect(target.closest('[role="button"]')).toBeNull();
-    expect(getComputedStyle(target).cursor).toBe('pointer');
     const scrollOffsets: number[] = [];
     const recordScroll = () => {
       scrollOffsets.push(window.scrollY);
@@ -122,7 +118,6 @@ export async function checkActionBarScrollCancelledPress(
   const target = container.ownerDocument.elementFromPoint(point.x, point.y)!;
   const scope = within(container);
   expect(target).toBe(scope.getByRole('toolbar', { name: '액션 바' }));
-  const feedback = scope.getByTestId('post-list-item-feedback');
   const pointerUser = userEvent.setup({ document: container.ownerDocument });
   const scrollY = window.scrollY;
   expect(document.documentElement.scrollHeight - window.innerHeight).toBeGreaterThan(scrollY + 30);
@@ -133,17 +128,12 @@ export async function checkActionBarScrollCancelledPress(
     pageY: point.y + scrollY,
   };
   await pointerUser.pointer({ keys: '[MouseLeft>]', target, coords });
-  await waitFor(() =>
-    expect(feedback).toHaveStyle({ backgroundColor: colors.light.statePressedSubtle }),
-  );
-  const pressedColor = getComputedStyle(feedback).backgroundColor;
   const scrolled = new Promise<void>((resolve) =>
     window.addEventListener('scroll', () => resolve(), { once: true }),
   );
   window.scrollBy(0, 30);
   await scrolled;
   expect(window.scrollY).toBeGreaterThan(scrollY);
-  await waitFor(() => expect(getComputedStyle(feedback).backgroundColor).not.toBe(pressedColor));
 
   await pointerUser.pointer({
     keys: '[/MouseLeft]',

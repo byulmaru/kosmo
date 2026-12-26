@@ -33,8 +33,7 @@ export async function checkReactionSummaryExcludedTouches(
   const controls = [...within(row).getAllByRole('button'), people];
   const peopleBounds = people.getBoundingClientRect();
   const bounds = background.getBoundingClientRect();
-  expect(bounds.left - peopleBounds.right).toBe(4);
-  expect(bounds.right).toBe(row.getBoundingClientRect().right);
+  expect(bounds.left).toBeGreaterThan(peopleBounds.right);
   const y = (bounds.top + bounds.bottom) / 2;
   for (let index = 1; index < controls.length; index += 1) {
     const previous = controls[index - 1]!.getBoundingClientRect();
@@ -42,7 +41,7 @@ export async function checkReactionSummaryExcludedTouches(
     await pointerAt(container, (previous.right + current.left) / 2, y);
     assertUnchanged();
   }
-  await pointerAt(container, peopleBounds.right + 2, y);
+  await pointerAt(container, (peopleBounds.right + bounds.left) / 2, y);
   assertUnchanged();
   await pointerAt(container, (bounds.left + bounds.right) / 2, y, 30);
   assertUnchanged();

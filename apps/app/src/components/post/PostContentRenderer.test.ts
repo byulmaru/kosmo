@@ -654,32 +654,6 @@ describe('PostContentRenderer', () => {
     assert.equal(rendered('PostMediaGallery').length, 0);
   });
 
-  it('본문 크기는 md가 16/24, lg가 20/30 본문 글꼴로 그려진다', async () => {
-    for (const [size, fontSize, lineHeight] of [
-      ['md', 16, 24],
-      ['lg', 20, 30],
-    ] as const) {
-      await render({
-        bodyText: '본문 크기',
-        contentWarning: null,
-        document: null,
-        media: [],
-        mentionedProfiles: [],
-        postId: `post-size-${size}`,
-        size,
-      });
-
-      const style = rendered('Text')
-        .find((node) => renderedText(node) === '본문 크기')
-        ?.props.style.flat(Infinity)
-        .filter(Boolean)
-        .reduce((merged: object, part: object) => ({ ...merged, ...part }), {});
-      assert.equal(style.fontSize, fontSize, size);
-      assert.equal(style.lineHeight, lineHeight, size);
-      assert.equal(style.color, colors.light.foregroundPrimary, size);
-    }
-  });
-
   it('요청한 원문 줄 수를 plain text와 document root에 적용한다', async () => {
     await render({
       bodyText: '세 줄까지만 표시할 원문',

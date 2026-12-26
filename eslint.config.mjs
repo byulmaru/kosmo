@@ -331,11 +331,8 @@ const config = ts.config(
     },
   },
   {
-    files: ['apps/app/src/stories/**/*.stories.tsx'],
-    ignores: [
-      '**/*{.motion,Motion}.tests.stories.tsx',
-      'apps/app/src/stories/patterns/{PostActionBar,PostMute,Posts,Reaction,Repost}*.stories.tsx',
-    ],
+    files: ['apps/app/src/stories/**/*.stories.tsx', 'apps/app/src/stories/*HitTest.ts'],
+    ignores: ['**/*{.motion,Motion}.tests.stories.tsx'],
     rules: {
       'no-restricted-syntax': ['error', ...appTestSyntax, ...storyImplementationSyntax],
     },

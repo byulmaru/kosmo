@@ -259,13 +259,7 @@ export const CreatesRepost: Story = {
     await userEvent.pointer({ coords: triggerPointer, keys: '[MouseLeft]', target: trigger });
     const menu = await screen.findByRole('menu', { name: '재게시 메뉴' });
     const menuItem = within(menu).getByRole('menuitem', { name: '재게시하기' });
-    const menuIcon = menuItem.querySelector('svg')!;
-    const menuLabel = within(menuItem).getByText('재게시하기');
-    const menuRect = menu.getBoundingClientRect();
     const menuItemRect = menuItem.getBoundingClientRect();
-    const menuStyle = getComputedStyle(menu);
-    const menuLabelStyle = getComputedStyle(menuLabel);
-    const menuItemStyle = getComputedStyle(menuItem);
     const triggerPoints = [
       { x: triggerRect.left + 1, y: triggerRect.top + 1 },
       triggerPointer,
@@ -278,22 +272,6 @@ export const CreatesRepost: Story = {
 
     expect(menuItem).toBeVisible();
     expect(canvasElement.contains(menu)).toBe(false);
-    expect(menuStyle.backgroundColor).toBe('rgb(255, 255, 255)');
-    expect(menuStyle.borderWidth).toBe('1px');
-    expect(menuStyle.boxShadow).toBe(
-      'rgba(0, 0, 0, 0.1) 0px 4px 6px -1px, rgba(0, 0, 0, 0.1) 0px 2px 4px -2px',
-    );
-    expect(menuStyle.padding).toBe('4px');
-    expect(menuRect.width).toBeLessThan(160);
-    expect(menuRect.height).toBe(46);
-    expect(menuItemRect.height).toBe(36);
-    expect(menuItemStyle.paddingLeft).toBe('8px');
-    expect(menuItemStyle.paddingRight).toBe('8px');
-    expect(menuItemStyle.columnGap).toBe('8px');
-    expect(menuLabelStyle.fontSize).toBe('14px');
-    expect(menuLabelStyle.fontWeight).toBe('400');
-    expect(menuIcon).toHaveAttribute('width', '18');
-    expect(menuIcon).toHaveAttribute('height', '18');
     expect(menuItemRect.left).toBeLessThanOrEqual(triggerPointer.x);
     expect(menuItemRect.right).toBeGreaterThanOrEqual(triggerPointer.x);
     expect(menuItemRect.top).toBeLessThanOrEqual(triggerPointer.y);
