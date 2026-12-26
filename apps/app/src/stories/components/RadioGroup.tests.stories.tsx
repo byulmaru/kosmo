@@ -1,4 +1,5 @@
 import baseMeta, {
+  DisabledContract as disabledContract,
   FallbackTabStop as fallbackTabStop,
   InteractionContract as interactionContract,
 } from './RadioGroup.stories';
@@ -15,3 +16,4 @@ type Story = StoryObj<typeof meta>;
 
 export const InteractionContract: Story = interactionContract;
 export const FallbackTabStop: Story = fallbackTabStop;
+export const DisabledContract: Story = disabledContract;

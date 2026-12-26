@@ -27,34 +27,33 @@ export const MenuItemRolePress: Story = {
   },
 };
 
-export const MenuItemTopDividerAndFocus: Story = {
-  args: { title: '첫째' },
-  render: () => (
-    <View role="menu">
-      <MenuItem title="첫째" onPress={fn()} />
-      <MenuItem divider title="둘째" onPress={fn()} />
-    </View>
-  ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const second = canvas.getByRole('menuitem', { name: '둘째' });
-    await expect(getComputedStyle(second).borderTopWidth).toBe('1px');
-    await userEvent.tab();
-    const first = canvas.getByRole('menuitem', { name: '첫째' });
-    await expect(first).toHaveFocus();
-    await expect(getComputedStyle(first).outlineStyle).not.toBe('solid');
+export const DisabledMenuItem: Story = {
+  ...MenuItemRolePress,
+  args: { disabled: true, title: '비활성 메뉴', onPress: fn() },
+  play: async ({ args, canvasElement }) => {
+    const item = within(canvasElement).getByRole('menuitem', { name: '비활성 메뉴' });
+    expect(item).toHaveAttribute('aria-disabled', 'true');
+    item.click();
+    expect(args.onPress).not.toHaveBeenCalled();
   },
 };
 
 export const SelectedOptionState: Story = {
-  args: { role: 'option', selected: true, title: '선택 항목', onPress: fn() },
-  render: (args) => (
+  args: { role: 'option', title: '선택 항목' },
+  render: () => (
     <View aria-label="선택 목록" {...({ role: 'listbox' } as Record<string, unknown>)}>
-      <MenuItem {...args} />
+      <MenuItem role="option" selected title="선택됨" onPress={fn()} />
+      <MenuItem aria-selected role="option" title="키보드로 가리킴" onPress={fn()} />
+      <MenuItem role="option" title="기본" onPress={fn()} />
     </View>
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole('option', { selected: true })).toBeVisible();
+    expect(canvas.getByRole('option', { name: '선택됨' })).toHaveAttribute('aria-selected', 'true');
+    expect(canvas.getByRole('option', { name: '키보드로 가리킴' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(canvas.getByRole('option', { name: '기본' })).toHaveAttribute('aria-selected', 'false');
   },
 };

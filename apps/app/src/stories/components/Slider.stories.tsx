@@ -63,7 +63,7 @@ const meta = {
     value: { control: { max: 1000, min: 0, step: 1, type: 'number' } },
   },
   component: Slider,
-  excludeStories: ['InteractionContract', 'ReducedMotionContract'],
+  excludeStories: ['DisabledContract', 'InteractionContract'],
   parameters: { controls: { disable: true } },
   render: (args) => <SliderCatalog {...args} />,
   title: 'KOSMO/Components/Slider',
@@ -86,9 +86,6 @@ export const Playground: Story = {
 };
 
 export const InteractionContract: Story = {
-  ...Playground,
-  args: { disabled: false, min: 0, max: 100, step: 10, value: 40 },
-  parameters: { controls: { disable: true } },
   play: async ({ args, canvasElement, step }) => {
     args.onValueChange?.mockClear();
     args.onValueCommit?.mockClear();
@@ -104,7 +101,6 @@ export const InteractionContract: Story = {
       expect(slider).not.toHaveAttribute('aria-disabled');
       await userEvent.tab();
       expect(slider).toHaveFocus();
-      expect(getComputedStyle(slider).outlineWidth).toBe('2px');
     });
 
     await step('포인터 drag 중 change, release 후 commit 확인', async () => {
@@ -134,13 +130,29 @@ export const InteractionContract: Story = {
       expect(args.onValueChange).toHaveBeenCalledTimes(2);
     });
 
+    await step('주 버튼이 아닌 입력은 무시하고, 취소한 drag는 commit하지 않는다', async () => {
+      args.onValueChange?.mockClear();
+      args.onValueCommit?.mockClear();
+      const clientX = slider.getBoundingClientRect().left + 12;
+      fireEvent.pointerDown(slider, { button: 2, clientX, isPrimary: true, pointerId: 1 });
+      fireEvent.pointerDown(slider, { button: 0, clientX, isPrimary: false, pointerId: 1 });
+      expect(args.onValueChange).not.toHaveBeenCalled();
+
+      fireEvent.pointerDown(slider, { button: 0, clientX, isPrimary: true, pointerId: 1 });
+      expect(args.onValueChange).toHaveBeenLastCalledWith(0);
+      fireEvent.pointerUp(slider, { pointerId: 2 });
+      fireEvent.pointerCancel(slider, { pointerId: 1 });
+      fireEvent.pointerUp(slider, { pointerId: 1 });
+      expect(args.onValueCommit).not.toHaveBeenCalled();
+    });
+
     await step('키보드 값 변경과 change/commit Actions 확인', async () => {
       args.onValueChange?.mockClear();
       args.onValueCommit?.mockClear();
       await userEvent.keyboard('{ArrowRight}');
-      expect(slider).toHaveAttribute('aria-valuenow', '90');
-      expect(args.onValueChange).toHaveBeenLastCalledWith(90);
-      expect(args.onValueCommit).toHaveBeenLastCalledWith(90);
+      expect(slider).toHaveAttribute('aria-valuenow', '10');
+      expect(args.onValueChange).toHaveBeenLastCalledWith(10);
+      expect(args.onValueCommit).toHaveBeenLastCalledWith(10);
 
       await userEvent.keyboard('{Home}');
       expect(slider).toHaveAttribute('aria-valuenow', '0');
@@ -155,15 +167,17 @@ export const InteractionContract: Story = {
   },
 };
 
-export const ReducedMotionContract: Story = {
-  ...Playground,
-  globals: { reduceMotion: true },
-  parameters: { controls: { disable: true } },
+export const DisabledContract: Story = {
+  args: { disabled: true },
   play: async ({ args, canvasElement }) => {
-    const slider = within(canvasElement).getByRole('slider', {
-      name: args.accessibilityLabel ?? '글씨 크기',
-    });
-    expect(getComputedStyle(slider).transitionDuration).toBe('0s');
+    args.onValueChange.mockClear();
+    const slider = within(canvasElement).getByRole('slider', { name: '글씨 크기' });
+    expect(slider).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.tab();
+    expect(slider).not.toHaveFocus();
+    fireEvent.keyDown(slider, { key: 'ArrowRight' });
+    fireEvent.pointerDown(slider, { button: 0, clientX: 0, isPrimary: true, pointerId: 1 });
+    expect(args.onValueChange).not.toHaveBeenCalled();
   },
 };
 

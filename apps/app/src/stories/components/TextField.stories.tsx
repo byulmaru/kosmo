@@ -65,12 +65,14 @@ export const TypingAndFocus: Story = {
     args.onFocus?.mockClear();
     const input = within(canvasElement).getByRole('textbox', { name: args.label ?? '이름' });
 
-    if (args.editable === false) {
-      await step('비활성 입력 계약 확인', async () => {
-        expect(input).toHaveAttribute('readonly');
-      });
-      return;
-    }
+    await step('오류 문구를 입력과 연결하고 알린다', async () => {
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+      expect(input).toHaveAccessibleDescription('입력값을 확인해 주세요.');
+      expect(within(canvasElement).getByText('입력값을 확인해 주세요.')).toHaveAttribute(
+        'aria-live',
+        'polite',
+      );
+    });
 
     await step('입력 포커스와 값 변경', async () => {
       await userEvent.click(input);

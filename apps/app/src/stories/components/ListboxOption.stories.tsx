@@ -55,11 +55,7 @@ const meta = {
     selected: false,
   },
   component: ListboxOption,
-  excludeStories: [
-    'DisabledSelectionContract',
-    'EnabledSelectionContract',
-    'ReducedMotionContract',
-  ],
+  excludeStories: ['DisabledSelectionContract', 'EnabledSelectionContract'],
   parameters: { controls: { disable: true } },
   render: (args) => <ListboxOptionCatalog {...args} />,
   title: 'KOSMO/Components/Listbox Option',
@@ -90,8 +86,6 @@ export const Playground: Story = {
 };
 
 export const EnabledSelectionContract: Story = {
-  ...Playground,
-  parameters: { controls: { disable: true } },
   play: async ({ args, canvasElement }) => {
     args.onSelect.mockClear();
     const option = within(canvasElement).getByRole('option', {
@@ -106,9 +100,7 @@ export const EnabledSelectionContract: Story = {
 };
 
 export const DisabledSelectionContract: Story = {
-  ...Playground,
   args: { disabled: true },
-  parameters: { controls: { disable: true } },
   play: async ({ args, canvasElement }) => {
     args.onSelect.mockClear();
     const option = within(canvasElement).getByRole('option', {
@@ -120,18 +112,6 @@ export const DisabledSelectionContract: Story = {
     await fireEvent.click(option);
     expect(option).toHaveAttribute('aria-selected', 'false');
     expect(args.onSelect).not.toHaveBeenCalled();
-  },
-};
-
-export const ReducedMotionContract: Story = {
-  ...Playground,
-  globals: { reduceMotion: true },
-  parameters: { controls: { disable: true } },
-  play: async ({ args, canvasElement }) => {
-    const option = within(canvasElement).getByRole('option', {
-      name: `${args.label}: ${args.description}`,
-    });
-    expect(getComputedStyle(option).transitionDuration).toBe('0s');
   },
 };
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useArgs } from 'storybook/preview-api';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fireEvent, fn, userEvent, within } from 'storybook/test';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { useTheme } from '@/theme/ThemeProvider';
 import { space, textStyles } from '@/theme/tokens';
@@ -99,6 +99,14 @@ export const InteractionContract: Story = {
       await userEvent.keyboard(' ');
       expect(checkbox).toHaveAttribute('aria-checked', 'true');
       expect(args.onCheckedChange).toHaveBeenLastCalledWith(true);
+      fireEvent.keyDown(checkbox, { key: ' ', repeat: true });
+      expect(args.onCheckedChange).toHaveBeenCalledTimes(1);
+    });
+
+    await step('클릭으로 선택 해제', async () => {
+      await userEvent.click(checkbox);
+      expect(checkbox).toHaveAttribute('aria-checked', 'false');
+      expect(args.onCheckedChange).toHaveBeenLastCalledWith(false);
     });
   },
 };

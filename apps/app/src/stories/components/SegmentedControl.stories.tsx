@@ -118,12 +118,16 @@ export const InteractionContract: Story = {
       expect(radios[1]).toHaveFocus();
       expect(radios[1]).toBeChecked();
       expect(args.onValueChange).toHaveBeenLastCalledWith('option-2');
+      await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+      expect(radios[2]).toHaveFocus();
+      expect(radios[2]).toBeChecked();
+      expect(args.onValueChange).toHaveBeenLastCalledWith('option-3');
     });
 
     await step('포인터로 선택 변경', async () => {
-      await userEvent.click(radios[2]);
-      expect(radios[2]).toBeChecked();
-      expect(args.onValueChange).toHaveBeenLastCalledWith('option-3');
+      await userEvent.click(radios[0]);
+      expect(radios[0]).toBeChecked();
+      expect(args.onValueChange).toHaveBeenLastCalledWith('option-1');
     });
   },
 };

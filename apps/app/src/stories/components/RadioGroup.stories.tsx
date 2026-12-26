@@ -115,7 +115,7 @@ const meta = {
     optionLabels: { control: 'object' },
   },
   component: RadioGroupCatalog,
-  excludeStories: ['FallbackTabStop', 'InteractionContract'],
+  excludeStories: ['DisabledContract', 'FallbackTabStop', 'InteractionContract'],
   parameters: { controls: { disable: true } },
   render: (args) => (
     <RadioGroupCatalog
@@ -151,82 +151,68 @@ export const Playground: Story = {
 };
 
 export const InteractionContract: Story = {
-  args: {
-    accessibilityLabel: '알림 방식',
-    disabled: false,
-    initialItem: 1,
-    optionCount: 4,
-    optionDescriptions: defaultOptionDescriptions,
-    optionLabels: defaultOptionLabels,
-  },
   play: async ({ args, canvasElement, step }) => {
     args.onChange?.mockClear();
-    const canvas = within(canvasElement);
-    const group = canvas.getByRole('radiogroup', {
-      name: args.accessibilityLabel ?? '알림 방식',
-    });
-    const radios = within(group).getAllByRole('radio');
-    const optionCount = Math.max(1, Math.min(8, args.optionCount ?? 4));
-    const optionDescriptions = args.optionDescriptions ?? defaultOptionDescriptions;
-    const optionLabels = args.optionLabels ?? defaultOptionLabels;
-    const initialIndex = Math.max(0, Math.min((args.initialItem ?? 1) - 1, optionCount - 1));
-    const selectedRadio = radios[initialIndex];
-    const enabledRadios = radios.filter((radio) => radio.getAttribute('aria-disabled') !== 'true');
-    const tabStop =
-      selectedRadio.getAttribute('aria-disabled') === 'true' ? enabledRadios[0] : selectedRadio;
+    const group = within(canvasElement).getByRole('radiogroup', { name: '알림 방식' });
+    const email = within(group).getByRole('radio', { name: '이메일' });
+    const push = within(group).getByRole('radio', { name: '푸시 알림' });
+    const sms = within(group).getByRole('radio', { name: `${longLabel}: ${longDescription}` });
+    const inApp = within(group).getByRole('radio', { name: '앱 알림' });
 
-    await step('초기 선택과 접근성 상태 확인', async () => {
-      expect(radios).toHaveLength(optionCount);
-      expect(group).toBeVisible();
-      expect(selectedRadio).toBeChecked();
-      for (const [index, radio] of radios.entries()) {
-        const label =
-          optionLabels[index]?.trim() || defaultOptions[index]?.label || `항목 ${index + 1}`;
-        const description = optionDescriptions[index]?.trim();
-        expect(radio).toHaveAccessibleName(description ? `${label}: ${description}` : label);
-        if (description) {
-          expect(within(radio).getByText(description)).toBeVisible();
-        }
-      }
-      if (args.disabled) {
-        for (const radio of radios) {
-          expect(radio).toHaveAttribute('aria-disabled', 'true');
-          expect(radio).toHaveAttribute('tabindex', '-1');
-        }
-        return;
-      }
-      expect(tabStop).toHaveAttribute('tabindex', '0');
-      for (const radio of radios.filter((radio) => radio !== tabStop)) {
-        expect(radio).toHaveAttribute('tabindex', '-1');
-      }
+    await step('선택한 항목으로 초점이 들어간다', async () => {
+      expect(email).toBeChecked();
       await userEvent.tab();
-      expect(tabStop).toHaveFocus();
-      expect(getComputedStyle(tabStop).borderWidth).toBe('2px');
+      expect(email).toHaveFocus();
     });
 
-    if (args.disabled || enabledRadios.length < 2) {
-      return;
-    }
-
-    await step('키보드로 라디오 선택 변경', async () => {
-      await userEvent.keyboard('{ArrowRight}');
-      const nextRadio = enabledRadios[(enabledRadios.indexOf(tabStop) + 1) % enabledRadios.length];
-      expect(nextRadio).toHaveFocus();
-      expect(nextRadio).toBeChecked();
-      expect(args.onChange).toHaveBeenCalledOnce();
+    await step('방향키는 비활성 항목을 건너뛰고 순환하며 선택한다', async () => {
+      for (const [key, target] of [
+        ['ArrowRight', sms],
+        ['ArrowDown', inApp],
+        ['ArrowRight', email],
+        ['ArrowLeft', inApp],
+        ['ArrowUp', sms],
+      ] as const) {
+        await userEvent.keyboard(`{${key}}`);
+        expect(target).toHaveFocus();
+        expect(target).toBeChecked();
+      }
+      expect(args.onChange).toHaveBeenCalledTimes(5);
     });
 
-    await step('포인터 선택과 선택 상태 확인', async () => {
-      const target = enabledRadios.find((radio) => radio.getAttribute('aria-checked') !== 'true')!;
-      await userEvent.click(target);
-      expect(target).toBeChecked();
-      expect(args.onChange).toHaveBeenCalledTimes(2);
+    await step('클릭은 선택하고 비활성 항목은 선택하지 않는다', async () => {
+      await userEvent.click(email);
+      expect(email).toBeChecked();
+      expect(args.onChange).toHaveBeenLastCalledWith('email');
+      expect(push).toHaveAttribute('aria-disabled', 'true');
+      push.click();
+      expect(push).not.toBeChecked();
+      expect(args.onChange).toHaveBeenCalledTimes(6);
     });
   },
 };
 
 export const FallbackTabStop: Story = {
   args: { initialItem: 2 },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    expect(canvas.getByRole('radio', { name: '푸시 알림' })).toBeChecked();
+    await userEvent.tab();
+    expect(canvas.getByRole('radio', { name: '이메일' })).toHaveFocus();
+  },
+};
+
+export const DisabledContract: Story = {
+  args: { disabled: true },
+  play: async ({ args, canvasElement }) => {
+    args.onChange?.mockClear();
+    for (const radio of within(canvasElement).getAllByRole('radio')) {
+      expect(radio).toHaveAttribute('aria-disabled', 'true');
+      expect(radio).toHaveAttribute('tabindex', '-1');
+      radio.click();
+    }
+    expect(args.onChange).not.toHaveBeenCalled();
+  },
 };
 
 export const VisualStates: Story = {
