@@ -692,6 +692,41 @@ describe('Post Media Viewer Host production wiring', () => {
     );
     assert.deepEqual(pressable('원문 더 보기').props.accessibilityState, { expanded: false });
   });
+
+  it('Native 원문 토글은 누르기 쉬운 높이를 유지한다', async () => {
+    const post = storyPost('compact-toggle-target', 'compact-toggle-target-content');
+    post.content!.bodyText = Array.from({ length: 4 }, (_, index) => `${index + 1}번째 줄`).join(
+      '\n',
+    );
+
+    for (const os of ['ios', 'android'] as const) {
+      platform.OS = os;
+      await renderHost(
+        createElement(PostLayout, {
+          post: asLayoutKey(post),
+          presentation: 'compact',
+        }),
+      );
+      await act(async () =>
+        byTestId('post-layout-body-measure').props.onLayout({
+          nativeEvent: { layout: { height: 96 } },
+        }),
+      );
+
+      for (const label of ['원문 더 보기', '원문 접기']) {
+        const toggle = pressable(label);
+        const style = Object.assign(
+          {},
+          ...(Array.isArray(toggle.props.style) ? toggle.props.style : [toggle.props.style]),
+        );
+        assert.ok(style.minHeight >= 44);
+        await act(async () => toggle.props.onPress());
+      }
+
+      await act(async () => renderer?.unmount());
+      renderer = null;
+    }
+  });
 });
 
 async function renderHost(child: ReactElement) {

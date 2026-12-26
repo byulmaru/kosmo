@@ -249,25 +249,26 @@ export const MobileFullscreenVisibleViewportContract: Story = {
     const body = page.getByRole('textbox', { name: '게시글 본문' }) as HTMLTextAreaElement;
     const scroll = page.getByTestId('mobile-fullscreen-composer-scroll');
     const footer = page.getByTestId('mobile-composer-footer');
+    const expectVisibleViewport = (height: number, offsetTop: number) =>
+      waitFor(() => {
+        const bounds = composerSurface.getBoundingClientRect();
+        expect(Math.abs(bounds.top - offsetTop)).toBeLessThanOrEqual(1);
+        expect(Math.abs(bounds.bottom - offsetTop - height)).toBeLessThanOrEqual(1);
+        expect(footer.getBoundingClientRect().bottom).toBeLessThanOrEqual(offsetTop + height + 1);
+      });
 
     try {
       expect(dialog).toBeVisible();
       await waitFor(() => expect(body).toHaveFocus());
       Object.defineProperty(viewport, 'height', { configurable: true, value: 360 });
       viewport.dispatchEvent(new storyWindow.Event('resize'));
-      await waitFor(() =>
-        expect(composerSurface.getBoundingClientRect().bottom).toBeLessThanOrEqual(361),
-      );
+      await expectVisibleViewport(360, originalOffsetTop);
 
       const shortScrollHeight = scroll.clientHeight;
       Object.defineProperty(viewport, 'offsetTop', { configurable: true, value: 40 });
       viewport.dispatchEvent(new storyWindow.Event('scroll'));
-      await waitFor(() =>
-        expect(composerSurface.getBoundingClientRect().top).toBeGreaterThanOrEqual(39),
-      );
-      expect(composerSurface.getBoundingClientRect().bottom).toBeLessThanOrEqual(401);
+      await expectVisibleViewport(360, 40);
       const footerBottom = footer.getBoundingClientRect().bottom;
-      expect(footerBottom).toBeLessThanOrEqual(401);
 
       await userEvent.paste(
         Array.from({ length: 16 }, (_, index) => `작성 줄 ${index + 1}\n`).join(''),
@@ -279,8 +280,7 @@ export const MobileFullscreenVisibleViewportContract: Story = {
         expect(body.scrollHeight).toBeLessThanOrEqual(body.clientHeight + 1);
       });
       expect(scroll).toContainElement(body);
-      expect(composerSurface.getBoundingClientRect().top).toBeGreaterThanOrEqual(39);
-      expect(composerSurface.getBoundingClientRect().bottom).toBeLessThanOrEqual(401);
+      await expectVisibleViewport(360, 40);
       expect(Math.abs(footer.getBoundingClientRect().bottom - footerBottom)).toBeLessThanOrEqual(1);
 
       Object.defineProperty(viewport, 'height', {
@@ -293,9 +293,7 @@ export const MobileFullscreenVisibleViewportContract: Story = {
       });
       viewport.dispatchEvent(new storyWindow.Event('resize'));
       await waitFor(() => expect(scroll.clientHeight).toBeGreaterThan(shortScrollHeight));
-      expect(footer.getBoundingClientRect().bottom).toBeLessThanOrEqual(
-        originalOffsetTop + originalHeight + 1,
-      );
+      await expectVisibleViewport(originalHeight, originalOffsetTop);
     } finally {
       if (originalHeightDescriptor) {
         Object.defineProperty(viewport, 'height', originalHeightDescriptor);

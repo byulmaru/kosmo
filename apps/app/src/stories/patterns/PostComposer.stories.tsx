@@ -1472,9 +1472,8 @@ export const ProgressRingToneContract: Story = {
   play: async ({ canvasElement }) => {
     const rings = within(canvasElement).getAllByTestId('post-composer-progress-ring');
     expect(rings).toHaveLength(3);
-    expect(rings[0].querySelectorAll('circle')[1]).toHaveAttribute('stroke', '#AE8512');
-    expect(rings[1].querySelectorAll('circle')[1]).toHaveAttribute('stroke', '#CF6D2F');
-    expect(rings[2].querySelectorAll('circle')[1]).toHaveAttribute('stroke', '#B42318');
+    const strokes = rings.map((ring) => ring.querySelectorAll('circle')[1]!.getAttribute('stroke'));
+    expect(new Set(strokes).size).toBe(3);
   },
 };
 

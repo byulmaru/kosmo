@@ -28,7 +28,7 @@ const MockScrollView = forwardRef<
   return createElement('ScrollView', props, props.children as ReactNode);
 });
 type PressableMockState = { focused?: boolean; pressed: boolean };
-let pressState: PressableMockState = { pressed: false };
+const pressState: PressableMockState = { pressed: false };
 type PressableMockProps = Record<string, unknown> & {
   children?: ReactNode | ((state: PressableMockState) => ReactNode);
   style?: unknown | ((state: PressableMockState) => unknown);
@@ -268,7 +268,6 @@ afterEach(async () => {
     renderer = null;
   }
   platform.OS = 'web';
-  pressState = { pressed: false };
   viewport.height = 800;
   viewport.width = 767;
   keydownListener = null;

@@ -480,6 +480,7 @@ export const CompactLongBodyContract: Story = {
     const detail = await canvas.findByTestId('post-media-viewer-compact-detail');
     const mediaPane = canvas.getByTestId('post-media-viewer-media-pane');
     const actionBar = within(detail).getByRole('toolbar', { name: '액션 바' });
+    expect(canvas.queryByTestId('post-media-viewer-context-rail')).toBeNull();
 
     await step('낮은 viewport에서도 Compact detail 상한과 고정 영역을 보존한다', async () => {
       await waitFor(() => expect(detail.getBoundingClientRect().height).toBeLessThanOrEqual(192));
