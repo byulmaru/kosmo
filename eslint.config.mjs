@@ -48,6 +48,46 @@ const mappedTestId = [
   `${mapCallback} > BlockStatement.body > ReturnStatement.body > ${testIdRead}`,
 ].join(', ');
 
+const appTestSyntax = [
+  {
+    selector: reactChildProps,
+    message:
+      'Interact with the rendered control or check the observable boundary instead of reading props through React children.',
+  },
+  {
+    selector: mappedTestId,
+    message: 'Use test IDs to locate elements. Verify their content, state, or rendered order.',
+  },
+];
+
+const contractStoryFiles = ['apps/app/src/stories/components/{Button,Tabs}{,.tests}.stories.tsx'];
+const storyImplementationSyntax = [
+  {
+    selector: [
+      'MemberExpression[property.name=/^(first|last)(Element)?Child$|^parent(Element|Node)$|^(next|previous)(Element)?Sibling$|^childNodes$/]',
+      "MemberExpression[property.name='children'][object.name!=/^(args|props)$/][object.property.name!=/^(args|props)$/]",
+    ].join(', '),
+    message: 'Find elements by role and accessible name instead of their position in the DOM.',
+  },
+  {
+    selector: [
+      "CallExpression[callee.name='getComputedStyle']",
+      'MemberExpression[property.name=/^(getComputedStyle|toHaveStyle|toHaveClass)$/]',
+    ].join(', '),
+    message: 'Check state, callbacks, or reachability instead of style values.',
+  },
+  {
+    selector: ['', 'ChainExpression > ']
+      .map(
+        (chain) =>
+          `CallExpression[callee.property.name=/^(toBe|toEqual|toStrictEqual|toBeCloseTo)$/][callee.object.callee.name='expect'] > MemberExpression.callee > CallExpression.object > ${chain}MemberExpression[property.name=/^(width|height|top|right|bottom|left|x|y|(client|offset)(Width|Height))$/]`,
+      )
+      .join(', '),
+    message:
+      'Exact geometry pins the implementation. Check a minimum target size or that content stays reachable.',
+  },
+];
+
 const svgOwnerFiles = [
   'apps/app/src/components/ui/StateView.tsx',
   'apps/app/src/components/ui/BottomTabBarIcon.tsx',
@@ -283,19 +323,13 @@ const config = ts.config(
     files: appTestFiles,
     linterOptions: { noInlineConfig: true },
     rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: reactChildProps,
-          message:
-            'Interact with the rendered control or check the observable boundary instead of reading props through React children.',
-        },
-        {
-          selector: mappedTestId,
-          message:
-            'Use test IDs to locate elements. Verify their content, state, or rendered order.',
-        },
-      ],
+      'no-restricted-syntax': ['error', ...appTestSyntax],
+    },
+  },
+  {
+    files: contractStoryFiles,
+    rules: {
+      'no-restricted-syntax': ['error', ...appTestSyntax, ...storyImplementationSyntax],
     },
   },
   {

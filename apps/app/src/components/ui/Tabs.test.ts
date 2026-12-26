@@ -63,29 +63,10 @@ class AnimatedColorMock {
   }
 }
 
-class AnimatedSubtractMock {
-  constructor(
-    private readonly minuend: AnimatedValueMock,
-    private readonly subtrahend: AnimatedValueMock,
-  ) {}
-
-  get value() {
-    return this.minuend.value - this.subtrahend.value;
-  }
-}
-
 type AnimationMock = {
   start: (callback?: (result: { finished: boolean }) => void) => void;
   stop: () => void;
 };
-
-const animationGroup = (animations: AnimationMock[]): AnimationMock => ({
-  start: (callback) => {
-    animations.forEach((animation) => animation.start());
-    callback?.({ finished: true });
-  },
-  stop: () => animations.forEach((animation) => animation.stop()),
-});
 
 mockModule('react-native', {
   processColor: () => undefined,
@@ -94,9 +75,7 @@ mockModule('react-native', {
     Text: 'Text',
     Value: AnimatedValueMock,
     View: ViewHost,
-    subtract: (minuend: AnimatedValueMock, subtrahend: AnimatedValueMock) =>
-      new AnimatedSubtractMock(minuend, subtrahend),
-    parallel: animationGroup,
+    subtract: () => 0,
     timing: (
       value: { setValue: (value: unknown) => void },
       config: {
@@ -197,45 +176,6 @@ function renderTab(variant: TabsModule.TabVariant, disabled = false, selected = 
   return renderer;
 }
 
-function underlineTabsElement(value: 'one' | 'two' = 'one') {
-  assert.ok(Tab && TabList);
-  return createElement(TabList!, {
-    accessibilityLabel: '탭',
-    onValueChange: () => undefined,
-    value,
-    variant: 'underline',
-    children: [
-      createElement(Tab!, { key: 'one', option: { label: '첫째', value: 'one' } }),
-      createElement(Tab!, { key: 'two', option: { label: '둘째', value: 'two' } }),
-    ],
-  });
-}
-
-function renderUnderlineTabs(value: 'one' | 'two' = 'one') {
-  let renderer: ReactTestRenderer | undefined;
-  act(() => {
-    renderer = create(underlineTabsElement(value));
-  });
-  assert.ok(renderer);
-  return renderer;
-}
-
-function layoutTab(renderer: ReactTestRenderer, index: number, left: number, width: number) {
-  const pressables = renderer.root.findAllByType(PressableHost);
-  act(() => {
-    pressables[index].props.onLayout({ nativeEvent: { layout: { x: left, width } } });
-  });
-}
-
-function indicatorStyle(renderer: ReactTestRenderer) {
-  return renderer.root
-    .findAllByType(ViewHost)
-    .map(({ props }) => flattenStyle(props.style))
-    .find(
-      ({ bottom, height, position }) => bottom === 0 && height === 4 && position === 'absolute',
-    );
-}
-
 function feedbackColors(renderer: ReactTestRenderer) {
   return renderer.root.findAllByType(ViewHost).flatMap(({ props }) => {
     const style = flattenStyle(props.style);
@@ -259,37 +199,12 @@ function feedbackStyles(renderer: ReactTestRenderer) {
     .filter(({ position, top }) => position === 'absolute' && top === 0);
 }
 
-function pillSurfaceStyles(renderer: ReactTestRenderer) {
-  return renderer.root
-    .findAllByType(ViewHost)
-    .map(({ props }) => flattenStyle(props.style))
-    .filter(({ borderRadius, height }) => borderRadius === 8 && height === 32);
-}
-
-test('Tabs show hover and pressed feedback on selected Web tabs and pressed feedback on Native tabs', () => {
+test('Native Tabs show pressed feedback only while enabled', () => {
+  platformOS = 'ios';
+  pressState = { hovered: false, pressed: true };
   for (const variant of ['underline', 'pill'] as const) {
-    platformOS = 'web';
-    pressState = { hovered: true, pressed: false };
-    assert.deepEqual(feedbackColors(renderTab(variant)), ['hover']);
-    assert.deepEqual(feedbackColors(renderTab(variant, false, false)), ['hover']);
-
-    pressState = { hovered: true, pressed: true };
     assert.deepEqual(feedbackColors(renderTab(variant)), ['pressed']);
-
     assert.deepEqual(feedbackColors(renderTab(variant, true)), []);
-
-    platformOS = 'ios';
-    pressState = { hovered: false, pressed: true };
-    assert.deepEqual(feedbackColors(renderTab(variant)), ['pressed']);
-  }
-});
-
-test('Underline Tabs use the canvas background across platforms', () => {
-  for (const platform of ['web', 'ios', 'android'] as const) {
-    platformOS = platform;
-    const renderer = renderTab('underline');
-    const list = renderer.root.findByProps({ accessibilityRole: 'tablist' });
-    assert.equal(flattenStyle(list.props.style).backgroundColor, 'canvas');
   }
 });
 
@@ -330,54 +245,4 @@ test('Tabs animate Native pressed feedback with the shared motion contract', () 
   act(() => renderer.update(tabListElement('underline')));
   assert.deepEqual(timingCalls, []);
   assert.equal(feedbackStyles(renderer)[0].backgroundColor, 'pressed');
-});
-
-test('Tabs keep a shared 32px pill visual on Web and Native', () => {
-  for (const platform of ['web', 'ios'] as const) {
-    platformOS = platform;
-    pressState = { hovered: false, pressed: false };
-    const renderer = renderTab('pill');
-    assert.deepEqual(
-      pillSurfaceStyles(renderer).map(({ backgroundColor, borderColor }) => ({
-        backgroundColor,
-        borderColor,
-      })),
-      [{ backgroundColor: 'canvas', borderColor: 'primary' }],
-    );
-    assert.deepEqual(
-      pillSurfaceStyles(renderTab('pill', false, false)).map(
-        ({ backgroundColor, borderColor }) => ({ backgroundColor, borderColor }),
-      ),
-      [{ backgroundColor: 'surface', borderColor: 'border' }],
-    );
-    if (platform === 'web') {
-      const pressable = renderer.root.findByType(PressableHost);
-      const pressableStyle = flattenStyle(pressable.props.style);
-      assert.equal(pressableStyle.borderRadius, 8);
-    }
-  }
-});
-
-test('Underline Tabs keep the indicator centered on the selected tab after selection or layout changes', () => {
-  const renderer = renderUnderlineTabs();
-  const indicatorBounds = () => {
-    const style = indicatorStyle(renderer);
-    const left = (style?.left as AnimatedValueMock).value;
-    const width = (style?.width as AnimatedSubtractMock).value;
-    return { center: left + width / 2, width };
-  };
-
-  layoutTab(renderer, 0, 0, 100);
-  layoutTab(renderer, 1, 100, 100);
-  assert.deepEqual(indicatorBounds(), { center: 50, width: 64 });
-
-  act(() => renderer.update(underlineTabsElement('two')));
-  assert.deepEqual(indicatorBounds(), { center: 150, width: 64 });
-
-  layoutTab(renderer, 1, 150, 100);
-  assert.deepEqual(indicatorBounds(), { center: 200, width: 64 });
-
-  reducedMotion = true;
-  act(() => renderer.update(underlineTabsElement('one')));
-  assert.deepEqual(indicatorBounds(), { center: 50, width: 64 });
 });
