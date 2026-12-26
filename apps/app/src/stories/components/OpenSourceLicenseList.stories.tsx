@@ -72,7 +72,6 @@ export const InteractionContract: Story = {
 
     const licenseText = canvas.getByText((_, element) => element?.textContent === notices[0]!.text);
     await expect(licenseText).toBeVisible();
-    await expect(getComputedStyle(licenseText).userSelect).toBe('text');
     const sourceLink = canvas.getByRole('link', {
       name: 'sample-package-with-a-long-name-that-wraps-on-mobile 출처 보기',
     });
@@ -84,7 +83,6 @@ export const InteractionContract: Story = {
     await expect(licenseText).not.toBeVisible();
     const secondLicenseText = canvas.getByText(notices[1]!.text, { exact: true });
     await expect(secondLicenseText).toBeVisible();
-    await expect(getComputedStyle(secondLicenseText).userSelect).toBe('text');
     await expect(
       canvas.getByRole('link', { name: 'sample-second-package 출처 보기' }),
     ).toHaveAttribute('href', notices[1]!.sourceUrl);

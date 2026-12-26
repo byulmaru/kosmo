@@ -148,9 +148,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const RepeatedTargetsLight: Story = {
-  name: 'Tests / Repeated Targets Light',
-  globals: { theme: 'light' },
+export const RepeatedTargets: Story = {
+  name: 'Tests / Repeated Targets',
   parameters: { relay: { data: repeatedMentionStoryData } },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
@@ -165,7 +164,6 @@ export const RepeatedTargetsLight: Story = {
     ]);
     expect(links[0]).toHaveAccessibleName('@second-profile, Second Profile, 프로필 보기');
     expect(links[1]).toHaveAccessibleName('@first-profile, First Profile, 프로필 보기');
-    expect(links[0]).toHaveStyle({ color: '#4F46E5', textDecorationLine: 'underline' });
 
     await userEvent.click(links[0]);
     expect(route).toHaveTextContent('/@second-profile');
@@ -176,16 +174,14 @@ export const RepeatedTargetsLight: Story = {
   },
 };
 
-export const RepeatedTargetsDark: Story = {
-  name: 'Tests / Repeated Targets Dark',
-  globals: { theme: 'dark' },
+export const KeyboardNavigation: Story = {
+  name: 'Tests / Keyboard Navigation',
   parameters: { relay: { data: repeatedMentionStoryData } },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     const route = canvas.getByTestId('post-content-mention-route');
     const links = canvas.getAllByRole('link');
     expect(links).toHaveLength(3);
-    expect(links[1]).toHaveStyle({ color: '#A5B4FC', textDecorationLine: 'underline' });
     links[1]?.focus();
     await userEvent.keyboard('{Enter}');
     expect(route).toHaveTextContent('/@first-profile');

@@ -39,11 +39,14 @@ export const SelectedRights: Story = {
       { scope: 'commercial', title: '상업적 이용', permission: MediaUsePermission.DENY },
     ] as const;
     for (const purpose of purposes) {
-      const heading = canvas.getByRole('heading', { name: purpose.title, level: 2 });
-      const card = within(heading.parentElement!);
-      expect(heading).toBeVisible();
-      expect(card.getByText(MEDIA_USE_SCOPE_DESCRIPTIONS[purpose.scope])).toBeVisible();
-      expect(card.getByText(MEDIA_USE_PERMISSION_LABELS[purpose.permission])).toBeVisible();
+      expect(canvas.getByRole('heading', { name: purpose.title, level: 2 })).toBeVisible();
+      expect(canvasElement).toHaveTextContent(
+        [
+          purpose.title,
+          MEDIA_USE_SCOPE_DESCRIPTIONS[purpose.scope],
+          MEDIA_USE_PERMISSION_LABELS[purpose.permission],
+        ].join(''),
+      );
     }
 
     for (const permission of [

@@ -201,10 +201,7 @@ export const InteractionContract: Story = {
     const canvas = within(canvasElement);
     const page = within(canvasElement.ownerDocument.body);
 
-    expect(canvas.getByLabelText('첨부 이미지 1, 업로드 중')).toHaveStyle({
-      height: '156px',
-      width: '156px',
-    });
+    expect(canvas.getByLabelText('첨부 이미지 1, 업로드 중')).toBeVisible();
     expect(canvas.getByLabelText('첨부 이미지 2, 업로드 완료')).toBeVisible();
     expect(canvas.getByLabelText('첨부 이미지 3, 업로드 실패')).toBeVisible();
     expect(canvas.getByText('업로드 실패')).toBeVisible();

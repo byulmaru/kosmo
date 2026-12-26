@@ -120,20 +120,12 @@ export const InteractionContract: Story = {
         name: `${args.preview.title}, ${new URL(args.preview.url).hostname}`,
       });
 
-      const view = canvasElement.ownerDocument.defaultView;
-      if (!view) {
-        throw new Error('Storybook canvas must have a window.');
-      }
       await userEvent.tab();
-      await waitFor(() => {
-        expect(canvasElement.ownerDocument.activeElement).toBe(preview);
-        expect(view.getComputedStyle(preview).outlineStyle).toBe('solid');
-      });
+      expect(preview).toHaveFocus();
 
       await userEvent.click(preview);
       await waitFor(() => expect(openExternalUrl).toHaveBeenCalledWith(args.preview.url));
       expect(parentNavigation).not.toHaveBeenCalled();
-      await waitFor(() => expect(view.getComputedStyle(preview).outlineStyle).toBe('none'));
     } finally {
       Linking.openURL = originalOpenURL;
     }

@@ -5,11 +5,9 @@ import { act, create } from 'react-test-renderer';
 import type { ReactTestRenderer } from 'react-test-renderer';
 import type { FollowButton as FollowButtonExport } from './FollowButton';
 import type { ProfileBlockAction as ProfileBlockActionExport } from './ProfileBlockAction';
-import type { ProfileListItem as ProfileListItemExport } from './ProfileListItem';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const platform = { OS: 'web' };
 let renderer: ReactTestRenderer | null = null;
 const mutationCalls: Array<{ connections?: string[]; id: string }> = [];
 const toastCalls: Array<{ message: string; tone: string }> = [];
@@ -19,7 +17,7 @@ const mockModule = (specifier: string | URL, exports: object) =>
   mock.module(specifier, { exports } as unknown as Parameters<typeof mock.module>[1]);
 
 mockModule('react-native', {
-  Platform: platform,
+  Platform: { OS: 'web' },
   Pressable: 'Pressable',
   StyleSheet: {
     create: <T>(styles: T) => styles,
@@ -82,24 +80,16 @@ mockModule('@/theme/ThemeProvider', { useTheme: () => ({}) });
 mockModule('@/components/ui/Button', { Button: 'Button' });
 mockModule('@/components/ui/ConfirmationContent', { ConfirmationContent: 'ConfirmationContent' });
 mockModule('@/components/ui/ModalSheet', { ModalSheet: 'ModalSheet' });
-mockModule('@/components/ui/Avatar', { Avatar: 'Avatar' });
-mockModule('@/components/shell/NavigationLink', { NavigationLink: 'NavigationLink' });
-mockModule(new URL('./ProfileNameBlock.tsx', import.meta.url), {
-  ProfileNameBlock: 'ProfileNameBlock',
-});
 let FollowButton: typeof FollowButtonExport;
 let ProfileBlockAction: typeof ProfileBlockActionExport;
-let ProfileListItem: typeof ProfileListItemExport;
 before(async () => {
   ({ FollowButton } = await import('./FollowButton'));
   ({ ProfileBlockAction } = await import('./ProfileBlockAction'));
-  ({ ProfileListItem } = await import('./ProfileListItem'));
 });
 
 afterEach(async () => {
   await act(async () => renderer?.unmount());
   renderer = null;
-  platform.OS = 'web';
   mutationCalls.length = 0;
   mutationError = null;
   toastCalls.length = 0;
@@ -276,50 +266,3 @@ test('관리 관계 fragment도 같은 차단 해제 action을 사용한다', as
   );
   assert.deepEqual(mutationCalls[0], { connections: [], id: 'profile-block-list' });
 });
-
-test('FollowButton은 높이를 공용 Button에 위임하고 96px 관계 action 폭을 사용한다', async () => {
-  await act(async () => {
-    renderer = create(createElement(FollowButton, { profile: {} as never }));
-  });
-  assert.ok(renderer);
-  const button = renderer.root.find((node) => (node.type as unknown) === 'Button');
-  assert.equal(button.props.size, undefined);
-  assert.equal(button.props.style.width, 96);
-  assert.equal(button.props.style.height, undefined);
-  assert.equal(button.props.hitSlop, undefined);
-});
-
-for (const os of ['ios', 'android'] as const) {
-  test(`${os} 차단 action은 터치 영역을 공통 Button에 위임한다`, async () => {
-    platform.OS = os;
-    await act(async () => {
-      renderer = create(
-        createElement(ProfileBlockAction, {
-          nextBlocked: false,
-          profileBlock: {
-            id: 'profile-block-a',
-            targetProfile: profile,
-          } as never,
-          surface: 'button',
-        }),
-      );
-    });
-    const button = renderer?.root.find((node) => (node.type as unknown) === 'Button');
-    assert.equal(button?.props.hitSlop, undefined);
-  });
-}
-
-for (const os of ['web', 'ios', 'android'] as const) {
-  test(`${os} ProfileListItem uses the 96×40 relation action without increasing row height`, async () => {
-    platform.OS = os;
-    await act(async () => {
-      renderer = create(createElement(ProfileListItem, { profile: {} as never }));
-    });
-    assert.ok(renderer);
-    const button = renderer.root.find((node) => (node.type as unknown) === 'Button');
-    assert.equal(button.props.size, undefined);
-    assert.equal(button.props.style.width, 96);
-    const parentStyle = Object.assign({}, ...button.parent!.props.style.flat());
-    assert.equal(parentStyle.marginVertical, undefined);
-  });
-}

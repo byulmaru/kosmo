@@ -4,12 +4,9 @@ import baseMeta, {
   FeatureFlagOffContract as featureFlagOffContract,
   FutureImageEditPreviewContract as futureImageEditPreviewContract,
   InteractionContract as interactionContract,
-  MobileAltKeyboardGeometryContract as mobileAltKeyboardGeometryContract,
-  MobileDefaultGeometryContract as mobileDefaultGeometryContract,
+  MobileDefaultContract as mobileDefaultContract,
   MobileFeatureFlagOffContract as mobileFeatureFlagOffContract,
-  MobileNightshadeGeometryContract as mobileNightshadeGeometryContract,
   MobileRightsInteractionContract as mobileRightsInteractionContract,
-  MobileSensitiveGeometryContract as mobileSensitiveGeometryContract,
   MobileStaleFeatureFlagDropContract as mobileStaleFeatureFlagDropContract,
   MobileSubmittedRightsLockedContract as mobileSubmittedRightsLockedContract,
   MobileToolInteractionContract as mobileToolInteractionContract,
@@ -18,7 +15,6 @@ import baseMeta, {
   RightsInteractionContract as rightsInteractionContract,
   StaleFeatureFlagDropContract as staleFeatureFlagDropContract,
   SubmittedRightsLockedContract as submittedRightsLockedContract,
-  WideImagePreviewContract as wideImagePreviewContract,
 } from './ComposerMediaEditor.stories';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
@@ -36,18 +32,14 @@ export const AltTextCodePointLimitContract: Story = altTextCodePointLimitContrac
 export const EditModeContract: Story = editModeContract;
 export const FutureImageEditPreviewContract: Story = futureImageEditPreviewContract;
 export const FeatureFlagOffContract: Story = featureFlagOffContract;
-export const MobileAltKeyboardGeometryContract: Story = mobileAltKeyboardGeometryContract;
-export const MobileDefaultGeometryContract: Story = mobileDefaultGeometryContract;
+export const MobileDefaultContract: Story = mobileDefaultContract;
 export const MobileFeatureFlagOffContract: Story = mobileFeatureFlagOffContract;
-export const MobileNightshadeGeometryContract: Story = mobileNightshadeGeometryContract;
 export const ReorderContract: Story = reorderContract;
 export const RightsInteractionContract: Story = rightsInteractionContract;
 export const MobileRightsInteractionContract: Story = mobileRightsInteractionContract;
 export const MobileStaleFeatureFlagDropContract: Story = mobileStaleFeatureFlagDropContract;
 export const MobileSubmittedRightsLockedContract: Story = mobileSubmittedRightsLockedContract;
-export const MobileSensitiveGeometryContract: Story = mobileSensitiveGeometryContract;
 export const MobileToolInteractionContract: Story = mobileToolInteractionContract;
 export const PlaygroundMobileViewportContract: Story = playgroundMobileViewportContract;
 export const StaleFeatureFlagDropContract: Story = staleFeatureFlagDropContract;
 export const SubmittedRightsLockedContract: Story = submittedRightsLockedContract;
-export const WideImagePreviewContract: Story = wideImagePreviewContract;

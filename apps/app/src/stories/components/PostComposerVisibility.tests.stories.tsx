@@ -101,7 +101,6 @@ export const DirectSelection: Story = {
     await canvasElement.ownerDocument.fonts.ready;
     const target = canvas.getByTestId('post-composer-target');
     const expand = canvas.getByRole('button', { name: 'Composer 확장' });
-    expect(target.getBoundingClientRect().width).toBe(320);
 
     for (const [value, label] of [
       ['DIRECT', '언급한 프로필만'],

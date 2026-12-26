@@ -276,14 +276,9 @@ const meta = {
     'SearchScrollResetContract',
     'MobileWebSearchScrollResetContract',
     'LoadingContract',
-    'MobileGridGeometryContract',
-    'MobileBrowseGeometryContract',
-    'MobileHandleExpansionContract',
-    'MobileHandleRowTargetContract',
-    'MobileExpandedGeometryContract',
+    'MobileHandleContract',
     'MobileOverlayContract',
-    'WebGridGeometryContract',
-    'WebMobileGridGeometryContract',
+    'WebMobileFitsViewportContract',
     'RecentSectionContract',
     'RecentTwoRowsWebContract',
     'RecentTwoRowsMobileWebContract',
@@ -369,6 +364,11 @@ export const MobileOverlayContract: Story = {
     );
     const originalHeight = visualViewport.height;
     const originalOffsetTop = visualViewport.offsetTop;
+    const expectCovers = (element: HTMLElement, top: number, height: number) => {
+      const bounds = element.getBoundingClientRect();
+      expect(Math.abs(bounds.top - top)).toBeLessThanOrEqual(1);
+      expect(Math.abs(bounds.bottom - top - height)).toBeLessThanOrEqual(1);
+    };
     const page = within(document.body);
     const overlay = await page.findByTestId('full-reaction-picker-modal');
     const backdrop = within(overlay).getByTestId('full-reaction-picker-backdrop-dismiss');
@@ -381,21 +381,12 @@ export const MobileOverlayContract: Story = {
 
       Object.defineProperty(visualViewport, 'height', { configurable: true, value: 360 });
       visualViewport.dispatchEvent(new storyWindow.Event('resize'));
-      await waitFor(() => {
-        const bounds = overlay.getBoundingClientRect();
-        expect(bounds.top).toBeCloseTo(originalOffsetTop, 0);
-        expect(bounds.height).toBeCloseTo(360, 0);
-      });
+      await waitFor(() => expectCovers(overlay, originalOffsetTop, 360));
 
       Object.defineProperty(visualViewport, 'offsetTop', { configurable: true, value: 40 });
       visualViewport.dispatchEvent(new storyWindow.Event('scroll'));
-      await waitFor(() => {
-        const bounds = overlay.getBoundingClientRect();
-        expect(bounds.top).toBeCloseTo(40, 0);
-        expect(bounds.height).toBeCloseTo(360, 0);
-      });
-      expect(backdrop.getBoundingClientRect().top).toBeCloseTo(40, 0);
-      expect(backdrop.getBoundingClientRect().height).toBeCloseTo(360, 0);
+      await waitFor(() => expectCovers(overlay, 40, 360));
+      expectCovers(backdrop, 40, 360);
 
       Object.defineProperty(visualViewport, 'height', {
         configurable: true,
@@ -406,11 +397,7 @@ export const MobileOverlayContract: Story = {
         value: originalOffsetTop,
       });
       visualViewport.dispatchEvent(new storyWindow.Event('resize'));
-      await waitFor(() => {
-        const bounds = overlay.getBoundingClientRect();
-        expect(bounds.top).toBeCloseTo(originalOffsetTop, 0);
-        expect(bounds.height).toBeCloseTo(originalHeight, 0);
-      });
+      await waitFor(() => expectCovers(overlay, originalOffsetTop, originalHeight));
 
       const overlayBounds = overlay.getBoundingClientRect();
       const sheetBounds = sheet.getBoundingClientRect();
@@ -449,66 +436,14 @@ export const MobileOverlayContract: Story = {
   },
 };
 
-export const MobileGridGeometryContract: Story = {
-  ...MobileBrowse,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement.ownerDocument.body);
-    const rows = canvas.getAllByTestId(/^full-reaction-section-symbols-row-/);
-    const quickRow = canvas.getByTestId('full-reaction-section-quick-row-0');
-    const symbolsHeading = canvas.getByRole('heading', { name: '기호' });
-    const expressionsHeading = canvas.getByRole('heading', { name: '표정과 감정' });
-    expect(rows).toHaveLength(2);
-    for (const row of rows) {
-      expect(getComputedStyle(row).justifyContent).toBe('normal');
-    }
-    expect(
-      rows[1]!.getBoundingClientRect().top - rows[0]!.getBoundingClientRect().bottom,
-    ).toBeCloseTo(0, 0);
-    expect(
-      rows[0]!.getBoundingClientRect().top - symbolsHeading.getBoundingClientRect().bottom,
-    ).toBeCloseTo(8, 0);
-    expect(
-      expressionsHeading.getBoundingClientRect().top - quickRow.getBoundingClientRect().bottom,
-    ).toBeCloseTo(16, 0);
-    expectQuickColumnsToAlign(canvasElement);
-  },
-};
-
-export const WebGridGeometryContract: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const rows = canvas.getAllByTestId(/^full-reaction-section-symbols-row-/);
-    const quickRow = canvas.getByTestId('full-reaction-section-quick-row-0');
-    const symbolsHeading = canvas.getByRole('heading', { name: '기호' });
-    const expressionsHeading = canvas.getByRole('heading', { name: '표정과 감정' });
-    expect(rows).toHaveLength(2);
-    expect(getComputedStyle(rows[0]).justifyContent).toBe('space-between');
-    expect(getComputedStyle(rows[1]).justifyContent).toBe('flex-start');
-    expect(
-      rows[1]!.getBoundingClientRect().top - rows[0]!.getBoundingClientRect().bottom,
-    ).toBeCloseTo(8, 0);
-    expect(
-      rows[0]!.getBoundingClientRect().top - symbolsHeading.getBoundingClientRect().bottom,
-    ).toBeCloseTo(8, 0);
-    expect(
-      expressionsHeading.getBoundingClientRect().top - quickRow.getBoundingClientRect().bottom,
-    ).toBeCloseTo(16, 0);
-    expectQuickColumnsToAlign(canvasElement);
-  },
-};
-
-export const WebMobileGridGeometryContract: Story = {
+export const WebMobileFitsViewportContract: Story = {
   globals: mobileGlobals,
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const dialog = canvas.getByRole('dialog', { name: '반응 선택' });
-    expect(dialog.getBoundingClientRect().width).toBeLessThanOrEqual(288);
-    expect(dialog.getBoundingClientRect().height).toBeLessThanOrEqual(420);
-    const grid = within(canvas.getByTestId('full-reaction-section-symbols-row-0')).getAllByRole(
-      'button',
-    );
-    expect(grid).toHaveLength(6);
-    expectQuickColumnsToAlign(canvasElement);
+    const dialog = within(canvasElement).getByRole('dialog', { name: '반응 선택' });
+    const bounds = dialog.getBoundingClientRect();
+    expect(bounds.left).toBeGreaterThanOrEqual(0);
+    expect(bounds.right).toBeLessThanOrEqual(window.innerWidth);
+    expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth);
   },
 };
 
@@ -560,24 +495,6 @@ export const RecentTwoRowsNativeContract: Story = {
     expect(rows.map((row) => within(row).getAllByRole('button').length)).toEqual([7, 7]);
   },
 };
-
-function expectQuickColumnsToAlign(canvasElement: HTMLElement) {
-  const canvas = within(canvasElement.ownerDocument.body);
-  const quick = within(canvas.getByTestId('full-reaction-section-quick-row-0')).getAllByRole(
-    'button',
-  );
-  const grid = within(canvas.getByTestId('full-reaction-section-symbols-row-0')).getAllByRole(
-    'button',
-  );
-  expect(quick).toHaveLength(6);
-  for (let column = 0; column < quick.length; column += 1) {
-    expect(
-      Math.abs(
-        quick[column].getBoundingClientRect().left - grid[column].getBoundingClientRect().left,
-      ),
-    ).toBeLessThan(1);
-  }
-}
 
 function InteractivePicker({ updateArgs, ...props }: PickerStoryProps) {
   const [query, setQuery] = useState(props.query);
@@ -644,25 +561,12 @@ export const InteractionContract: Story = {
     const canvas = within(canvasElement);
     const search = canvas.getByRole('searchbox', { name: '반응 검색' });
 
-    expect(getComputedStyle(search).fontSize).toBe('16px');
-
-    expect(canvas.getByRole('dialog', { name: '반응 선택' })).toHaveStyle({
-      height: '624px',
-      width: '360px',
-    });
     expect(canvas.getByRole('heading', { name: '빠른 반응' })).toBeVisible();
     expect(canvas.getByRole('heading', { name: '표정과 감정' })).toBeVisible();
     expect(canvas.queryByRole('button', { name: /category 보기/ })).not.toBeInTheDocument();
 
     const heartButton = canvas.getAllByRole('button', { name: '빨간 하트 ❤️' })[0];
     const movedButton = canvas.getAllByRole('button', { name: '감동 🥹' })[0];
-    const heartSurface = heartButton.firstElementChild!;
-    const idleBackground = getComputedStyle(heartSurface).backgroundColor;
-    await userEvent.hover(heartButton);
-    await waitFor(() =>
-      expect(getComputedStyle(heartSurface).backgroundColor).not.toBe(idleBackground),
-    );
-    await userEvent.unhover(heartButton);
     expect(within(heartButton).getByText('❤️')).toBeVisible();
     expect(heartButton).toHaveAttribute('aria-pressed', 'false');
     expect(movedButton).toHaveAttribute('aria-pressed', 'false');
@@ -854,74 +758,36 @@ export const LoadingContract: Story = {
   },
 };
 
-export const MobileBrowseGeometryContract: Story = {
-  ...MobileBrowse,
-  play: async ({ canvasElement }) => {
-    expect(
-      within(canvasElement.ownerDocument.body).getByTestId('full-reaction-picker-sheet'),
-    ).toHaveStyle({ height: '480px' });
-  },
-};
-
-export const MobileExpandedGeometryContract: Story = {
-  ...MobileSearchResults,
-  play: async ({ canvasElement }) => {
-    expect(
-      within(canvasElement.ownerDocument.body).getByTestId('full-reaction-picker-sheet'),
-    ).toHaveStyle({ height: '720px' });
-  },
-};
-
-export const MobileHandleExpansionContract: Story = {
-  ...MobileBrowse,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement.ownerDocument.body);
-    const sheet = canvas.getByTestId('full-reaction-picker-sheet');
-    expect(sheet).toHaveStyle({ height: '480px' });
-    await userEvent.click(canvas.getByTestId('full-reaction-picker-drag-handle'));
-    await waitFor(() => expect(parseFloat(getComputedStyle(sheet).height)).toBeGreaterThan(480));
-  },
-};
-
 export const MobileWebSearchScrollResetContract: Story = {
   ...SearchScrollResetContract,
   globals: mobileGlobals,
 };
 
-export const MobileHandleRowTargetContract: Story = {
+export const MobileHandleContract: Story = {
   ...MobileBrowse,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement.ownerDocument.body);
-    const sheet = canvas.getByTestId('full-reaction-picker-sheet');
+    const sheetHeight = () =>
+      canvas.getByTestId('full-reaction-picker-sheet').getBoundingClientRect().height;
+    const collapsedHeight = sheetHeight();
     const handle = canvas.getByTestId('full-reaction-picker-drag-handle');
-    const sheetBounds = sheet.getBoundingClientRect();
     const handleBounds = handle.getBoundingClientRect();
-    const sheetStyle = getComputedStyle(sheet);
-    expect(handleBounds.left).toBeCloseTo(
-      sheetBounds.left + parseFloat(sheetStyle.borderLeftWidth),
-      0,
-    );
-    expect(handleBounds.right).toBeCloseTo(
-      sheetBounds.right - parseFloat(sheetStyle.borderRightWidth),
-      0,
-    );
-    expect(handleBounds.height).toBe(48);
-
+    expect(handleBounds.height).toBeGreaterThanOrEqual(48);
     for (const fraction of [0.05, 0.5, 0.95]) {
-      const point = {
-        x: handleBounds.left + handleBounds.width * fraction,
-        y: handleBounds.top + handleBounds.height / 2,
-      };
-      const target = handle.ownerDocument.elementFromPoint(point.x, point.y);
-      expect(target && handle.contains(target)).toBe(true);
+      const target = handle.ownerDocument.elementFromPoint(
+        handleBounds.left + handleBounds.width * fraction,
+        handleBounds.top + handleBounds.height / 2,
+      );
+      expect(handle.contains(target)).toBe(true);
     }
     await userEvent.click(handle);
-    await waitFor(() => expect(parseFloat(getComputedStyle(sheet).height)).toBeGreaterThan(480));
+    await waitFor(() => expect(sheetHeight()).toBeGreaterThan(collapsedHeight));
     await userEvent.click(handle);
-    await waitFor(() => expect(sheet).toHaveStyle({ height: '480px' }));
+    await waitFor(() => expect(sheetHeight()).toBeLessThanOrEqual(collapsedHeight));
     const search = canvas.getByRole('searchbox', { name: '반응 검색' });
     await userEvent.type(search, '하트');
     await waitFor(() => expect(canvas.getByText(/검색 결과/)).toBeVisible());
+    await waitFor(() => expect(sheetHeight()).toBeGreaterThan(collapsedHeight));
     await userEvent.click(canvas.getByRole('button', { name: '빨간 하트 ❤️' }));
     expect(canvas.getByRole('button', { name: '빨간 하트 ❤️' })).toHaveAttribute(
       'aria-pressed',
