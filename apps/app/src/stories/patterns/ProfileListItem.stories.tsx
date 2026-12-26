@@ -9,7 +9,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ProfileListItemStoriesQuery as ProfileListItemStoriesQueryType } from './__generated__/ProfileListItemStoriesQuery.graphql';
 
 export const longBio =
-  '우주와 사람을 잇는 코스모 프로필입니다. 서로 다른 행성과 인스턴스의 이야기를 천천히 나눠요.';
+  '우주와 사람을 잇는 코스모 프로필입니다. 서로 다른 행성과 인스턴스의 이야기를 천천히 나눠요. 관측소에서 찍은 사진과 여행 기록, 좋아하는 음악 이야기도 자주 올리니 편하게 말을 걸어 주세요. 답장은 조금 늦을 수 있어요.';
 const withBio = profile({
   avatar: { id: 'profile-list-item-avatar', url: appleTouchIconUrl },
   bio: longBio,
@@ -144,7 +144,7 @@ const meta = {
     showBio: { control: 'boolean' },
   },
   component: ProfileListItemFixture,
-  excludeStories: ['LayoutContract', 'ListMobileGeometryContract', 'longBio'],
+  excludeStories: ['LayoutContract', 'MobileActionStaysInViewport', 'longBio'],
   parameters: {
     layout: 'padded',
     relay: {
@@ -189,9 +189,8 @@ export const LayoutContract: Story = {
   play: ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const followButton = canvas.getAllByRole('button', { name: '팔로우' })[0]!;
-    expect(followButton.getBoundingClientRect().height).toBe(40);
-    expect(followButton.getBoundingClientRect().width).toBe(96);
-    expect(getComputedStyle(canvas.getByText(longBio)).webkitLineClamp).toBe('3');
+    expect(canvas.getByText(longBio)).toBeVisible();
+    expect(followButton).toBeVisible();
     const withBioAvatar = canvas.getByLabelText('긴 소개 프로필 프로필 이미지');
     expect(withBioAvatar).toBeVisible();
     expect(withBioAvatar.querySelector('img')).toHaveAttribute('src', appleTouchIconUrl);
@@ -203,7 +202,7 @@ export const LayoutContract: Story = {
   },
 };
 
-export const ListMobileGeometryContract: Story = {
+export const MobileActionStaysInViewport: Story = {
   globals: { viewport: { isRotated: false, value: 'kosmoMobile' } },
   render: () => (
     <SessionProvider>
@@ -212,11 +211,15 @@ export const ListMobileGeometryContract: Story = {
   ),
   play: ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    const link = canvas.getAllByRole('link')[0]!;
     const followButton = canvas.getAllByRole('button', { name: '팔로우' })[0]!;
-    expect(followButton.getBoundingClientRect().height).toBe(40);
-    expect(followButton.getBoundingClientRect().width).toBe(96);
-    const noBioAvatar = canvas.getByLabelText('소개 없는 프로필 프로필 이미지');
-    const noBioRow = noBioAvatar.parentElement?.parentElement;
-    expect(noBioRow?.getBoundingClientRect().height).toBe(64);
+    expect(link.getBoundingClientRect().right).toBeLessThanOrEqual(
+      followButton.getBoundingClientRect().left,
+    );
+    expect(followButton.getBoundingClientRect().right).toBeLessThanOrEqual(
+      canvasElement.ownerDocument.defaultView!.innerWidth,
+    );
+    const bio = canvas.getByText(longBio);
+    expect(bio.scrollHeight).toBeGreaterThan(bio.clientHeight);
   },
 };

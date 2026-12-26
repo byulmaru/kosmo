@@ -1,5 +1,4 @@
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
-import { borderWidths, colors } from '@/theme/tokens';
+import { expect, fn, userEvent, within } from 'storybook/test';
 import appleTouchIconUrl from '../../../public/apple-touch-icon.png?url';
 import baseMeta, {
   RepresentativeStates as representativeStates,
@@ -48,25 +47,20 @@ export const LayoutContract: Story = {
     });
     expect(approveButton).toBeEnabled();
     expect(rejectButton).toBeEnabled();
-    expect(approveButton.getBoundingClientRect().height).toBe(32);
-    expect(approveButton.getBoundingClientRect().width).toBe(32);
-    expect(approveButton.querySelector('svg')).toBeInTheDocument();
-    expect(rejectButton.getBoundingClientRect().height).toBe(32);
-    expect(rejectButton.getBoundingClientRect().width).toBe(32);
-    expect(rejectButton.querySelector('svg')).toBeInTheDocument();
-    const requesterLink = canvas.getByRole('link', { name: '별빛 여행자 프로필로 이동' });
-    const row = requesterLink.parentElement;
-    const actionArea = approveButton.parentElement;
-    if (!row || !actionArea) {
-      throw new Error('FollowRequestListItem LayoutContract requires row and action parents.');
+    for (const button of [approveButton, rejectButton]) {
+      expect(button.getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
+      expect(button.getBoundingClientRect().width).toBeGreaterThanOrEqual(24);
     }
-    const rowBounds = row.getBoundingClientRect();
-    const requesterLinkBounds = requesterLink.getBoundingClientRect();
-    expect(rowBounds.height).toBe(64);
-    expect(requesterLinkBounds.left).toBeCloseTo(rowBounds.left);
-    expect(requesterLinkBounds.top).toBeCloseTo(rowBounds.top);
-    expect(requesterLinkBounds.bottom).toBeCloseTo(rowBounds.bottom - borderWidths[1]);
-    expect(requesterLinkBounds.right).toBeLessThanOrEqual(actionArea.getBoundingClientRect().left);
+    const requesterLinkBounds = canvas
+      .getByRole('link', { name: '별빛 여행자 프로필로 이동' })
+      .getBoundingClientRect();
+    expect(requesterLinkBounds.height).toBeGreaterThanOrEqual(44);
+    expect(requesterLinkBounds.right).toBeLessThanOrEqual(
+      Math.min(
+        approveButton.getBoundingClientRect().left,
+        rejectButton.getBoundingClientRect().left,
+      ),
+    );
     expect(canvas.getByLabelText('별빛 여행자 프로필 이미지').querySelector('img')).toHaveAttribute(
       'src',
       appleTouchIconUrl,
@@ -117,14 +111,9 @@ export const ApproveFailureAndRetry: Story = {
     const approveButton = canvas.getByRole('button', {
       name: '별빛 여행자 팔로우 요청 승인',
     });
-    const row = approveButton.parentElement?.parentElement;
     await userEvent.click(approveButton);
     const alert = await canvas.findByRole('alert');
     expect(alert).toHaveTextContent('팔로우 요청을 승인하지 못했어요');
-    expect(
-      getComputedStyle(within(alert).getByText(/승인하지 못했어요/).parentElement!).borderLeftColor,
-    ).toBe('rgb(180, 35, 24)');
-    expect(row?.contains(alert)).toBe(false);
     expect(canvas.getByRole('link', { name: '별빛 여행자 프로필로 이동' })).toBeVisible();
     expect(canvas.getByRole('button', { name: '별빛 여행자 팔로우 요청 승인' })).toBeEnabled();
     await userEvent.click(canvas.getByRole('button', { name: '별빛 여행자 팔로우 요청 승인' }));
@@ -151,14 +140,9 @@ export const RejectFailureAndRetry: Story = {
     const rejectButton = canvas.getByRole('button', {
       name: '별빛 여행자 팔로우 요청 거절',
     });
-    const row = rejectButton.parentElement?.parentElement;
     await userEvent.click(rejectButton);
     const alert = await canvas.findByRole('alert');
     expect(alert).toHaveTextContent('팔로우 요청을 거절하지 못했어요');
-    expect(
-      getComputedStyle(within(alert).getByText(/거절하지 못했어요/).parentElement!).borderLeftColor,
-    ).toBe('rgb(180, 35, 24)');
-    expect(row?.contains(alert)).toBe(false);
     expect(canvas.getByRole('link', { name: '별빛 여행자 프로필로 이동' })).toBeVisible();
     await userEvent.click(canvas.getByRole('button', { name: '별빛 여행자 팔로우 요청 거절' }));
     expect(mutationRequestObserver).toHaveBeenCalledTimes(2);
@@ -168,31 +152,20 @@ export const RejectFailureAndRetry: Story = {
   },
 };
 
-export const ActionPressedFeedback: Story = {
-  parameters: { relay: { mutationLoading: true } },
+export const ActionPressCancelled: Story = {
+  parameters: { relay: { mutationLoading: true, mutationRequestObserver } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const pointerUser = userEvent.setup();
-    const pressedColor = colors.light.statePressed;
-
     for (const label of ['승인', '거절']) {
       const button = canvas.getByRole('button', {
         name: `별빛 여행자 팔로우 요청 ${label}`,
       });
-
-      const feedback = button.firstElementChild?.firstElementChild;
-      expect(feedback).toBeInstanceOf(HTMLElement);
       await pointerUser.pointer({ keys: '[MouseLeft>]', target: button });
-      await waitFor(() =>
-        expect(getComputedStyle(feedback as HTMLElement).backgroundColor).toBe(pressedColor),
-      );
       await pointerUser.pointer({ target: canvasElement });
       await pointerUser.pointer({ keys: '[/MouseLeft]', target: canvasElement });
-
       expect(button).toBeEnabled();
-      await waitFor(() =>
-        expect(getComputedStyle(feedback as HTMLElement).backgroundColor).toBe('rgba(0, 0, 0, 0)'),
-      );
     }
+    expect(mutationRequestObserver).not.toHaveBeenCalled();
   },
 };

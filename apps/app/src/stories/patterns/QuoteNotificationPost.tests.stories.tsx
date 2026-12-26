@@ -108,14 +108,8 @@ export const PresentationContract: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByTestId('quote-notification-post')).toBeVisible();
     await expect(canvas.getByTestId('quote-notification-kind')).toBeVisible();
-    await expect(canvas.getByTestId('notification-post-avatar')).toHaveStyle({
-      height: '24px',
-      width: '24px',
-    });
+    await expect(canvas.getByTestId('notification-post-avatar')).toBeVisible();
     await expect(canvas.getByText('읽지 않은 알림')).toBeInTheDocument();
-    await expect(
-      getComputedStyle(canvas.getByTestId('notification-item-surface')).backgroundColor,
-    ).not.toBe('rgba(0, 0, 0, 0)');
     await expect(canvas.getByTestId('notification-reason')).toHaveTextContent(
       '회원님의 게시글을 인용했습니다',
     );
@@ -125,7 +119,7 @@ export const PresentationContract: Story = {
     await expect(canvas.getByRole('toolbar', { name: '액션 바' })).toBeVisible();
     const author = canvas.getByTestId('notification-post-author');
     await expect(author).toHaveAttribute('href', '/@quote-author');
-    const timestampLink = author.parentElement?.querySelector(
+    const timestampLink = canvasElement.querySelector(
       'a[href="/@quote-author/notification-quote-post"]',
     );
     await expect(timestampLink).not.toBeNull();

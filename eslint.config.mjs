@@ -60,10 +60,6 @@ const appTestSyntax = [
   },
 ];
 
-const contractStoryFiles = [
-  'apps/app/src/stories/{components,screens}/**/*.stories.tsx',
-  'apps/app/src/stories/patterns/Coachmark{,.tests}.stories.tsx',
-];
 const storyImplementationSyntax = [
   {
     selector: [
@@ -80,10 +76,15 @@ const storyImplementationSyntax = [
     message: 'Check state, callbacks, or reachability instead of style values.',
   },
   {
-    selector: ['', 'ChainExpression > ']
+    selector: [
+      '',
+      'ChainExpression > ',
+      "CallExpression[callee.object.name='Math'] ",
+      'BinaryExpression[operator=/^[-+*/]$/] ',
+    ]
       .map(
-        (chain) =>
-          `CallExpression[callee.property.name=/^(toBe|toEqual|toStrictEqual|toBeCloseTo)$/][callee.object.callee.name='expect'] > MemberExpression.callee > CallExpression.object > ${chain}MemberExpression[property.name=/^(width|height|top|right|bottom|left|x|y|(client|offset)(Width|Height))$/]`,
+        (path) =>
+          `CallExpression[callee.property.name=/^(toBe|toEqual|toStrictEqual|toBeCloseTo)$/][callee.object.callee.name='expect'] > MemberExpression.callee > CallExpression.object > ${path}MemberExpression[property.name=/^(width|height|top|right|bottom|left|x|y|(client|offset)(Width|Height))$/]`,
       )
       .join(', '),
     message:
@@ -330,8 +331,11 @@ const config = ts.config(
     },
   },
   {
-    files: contractStoryFiles,
-    ignores: ['**/*{.motion,Motion}.tests.stories.tsx'],
+    files: ['apps/app/src/stories/**/*.stories.tsx'],
+    ignores: [
+      '**/*{.motion,Motion}.tests.stories.tsx',
+      'apps/app/src/stories/patterns/{Post,Reaction,Repost}*.stories.tsx',
+    ],
     rules: {
       'no-restricted-syntax': ['error', ...appTestSyntax, ...storyImplementationSyntax],
     },

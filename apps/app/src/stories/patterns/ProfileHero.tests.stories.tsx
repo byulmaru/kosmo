@@ -1,5 +1,6 @@
 import { expect, userEvent, waitFor, within } from 'storybook/test';
-import { semanticColors } from '@/theme/tokens';
+import appleTouchIconUrl from '../../../public/apple-touch-icon.png?url';
+import ogDefaultUrl from '../../../public/og-default.png?url';
 import baseMeta from './ProfileHero.stories';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
@@ -11,12 +12,6 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-function getTriggerVisual(trigger: HTMLElement) {
-  const visual = trigger.firstElementChild;
-  expect(visual).toBeInstanceOf(HTMLElement);
-  return visual as HTMLElement;
-}
 
 export const MobileFollowError: Story = {
   args: { containerWidth: 390 },
@@ -39,8 +34,11 @@ export const BioPrivacyContract: Story = {
   play: ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const boundary = canvas.getByTestId('profile-bio-privacy');
-    expect(boundary).toHaveClass('ph-mask', 'ph-no-capture');
-    expect(boundary).toHaveStyle({ display: 'contents' });
+    expect(
+      canvas
+        .getByText('Synthetic bio for Web Replay masking: river comet 47.')
+        .closest('.ph-mask.ph-no-capture'),
+    ).not.toBeNull();
     expect(
       within(boundary).getByText('Synthetic bio for Web Replay masking: river comet 47.'),
     ).toBeVisible();
@@ -56,20 +54,15 @@ export const BioPrivacyContract: Story = {
 
 const maxLengthTag = '가'.repeat(20);
 
-export const CenterGeometryContract: Story = {
+export const CenterActionsAndCounts: Story = {
   globals: { viewport: { isRotated: false, value: 'kosmoFull' } },
   play: ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const moreButton = canvas.getByRole('button', { name: '더보기' });
-    const moreRect = getTriggerVisual(moreButton).getBoundingClientRect();
+    const moreRect = moreButton.getBoundingClientRect();
     const followButton = canvas.getByRole('button', { name: '팔로우' });
     const followRect = followButton.getBoundingClientRect();
-    expect(moreRect.height).toBe(40);
-    expect(moreRect.width).toBe(40);
-    expect(followRect.height).toBe(40);
-    expect(followRect.width).toBe(96);
-    expect(followRect.left - moreRect.right).toBeCloseTo(16, 0);
-    expect(followRect.top).toBeCloseTo(moreRect.top, 0);
+    expect(moreRect.right).toBeLessThanOrEqual(followRect.left);
     expect(canvas.getByRole('heading', { name: '프로필 히어로' })).toBeVisible();
     expect(canvas.getByRole('link', { name: /팔로잉/ })).toHaveAttribute(
       'href',
@@ -82,30 +75,24 @@ export const CenterGeometryContract: Story = {
   },
 };
 
-export const MobileGeometryContract: Story = {
+export const MobileActionsFit: Story = {
   args: { containerWidth: 390, profileId: 'profile-hero-no-bio' },
   globals: { viewport: { isRotated: false, value: 'kosmoMobile' } },
   play: ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const moreButton = canvas.getByRole('button', { name: '더보기' });
-    const moreRect = getTriggerVisual(moreButton).getBoundingClientRect();
+    const moreRect = moreButton.getBoundingClientRect();
     const followButton = canvas.getByRole('button', { name: '팔로우' });
     const followRect = followButton.getBoundingClientRect();
-    expect(moreRect.height).toBe(40);
-    expect(moreRect.width).toBe(40);
-    expect(followRect.height).toBe(40);
-    expect(followRect.width).toBe(96);
-    expect(followRect.left - moreRect.right).toBeCloseTo(16, 0);
-    expect(followRect.top).toBeCloseTo(moreRect.top, 0);
-    expect(canvas.getByTestId('profile-hero-surface').getBoundingClientRect().width).toBe(390);
+    expect(moreRect.right).toBeLessThanOrEqual(followRect.left);
+    expect(followRect.right).toBeLessThanOrEqual(
+      canvas.getByTestId('profile-hero-surface').getBoundingClientRect().right,
+    );
     expect(canvas.getByLabelText('소개 없는 히어로 프로필 이미지')).toBeVisible();
     const handle = canvas.getByText('@no-bio');
-    const identity = handle.parentElement;
-    expect(identity).toBeInstanceOf(HTMLElement);
-    expect(getComputedStyle(identity as HTMLElement).flexBasis).toBe('auto');
     const handleRect = handle.getBoundingClientRect();
     const countsRect = canvas.getByRole('link', { name: /팔로잉/ }).getBoundingClientRect();
-    expect(countsRect.top - handleRect.bottom).toBeCloseTo(12, 0);
+    expect(countsRect.top).toBeGreaterThanOrEqual(handleRect.bottom);
   },
 };
 
@@ -116,22 +103,18 @@ export const MobileEditActionDoesNotOverlapMore: Story = {
     const canvas = within(canvasElement);
     const moreButton = canvas.getByRole('button', { name: '더보기' });
     const editButton = canvas.getByRole('button', { name: '편집' });
-    expect(editButton.getBoundingClientRect().width).toBe(96);
-    expect(editButton.getBoundingClientRect().height).toBe(40);
-    expect(
-      editButton.getBoundingClientRect().left - moreButton.getBoundingClientRect().right,
-    ).toBeCloseTo(16, 0);
+    expect(moreButton.getBoundingClientRect().right).toBeLessThanOrEqual(
+      editButton.getBoundingClientRect().left,
+    );
   },
 };
 
-export const LoadingGeometryContract: Story = {
+export const LoadingKeepsAction: Story = {
   args: { loading: true, showAction: true },
   globals: { viewport: { isRotated: false, value: 'kosmoFull' } },
   play: ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const followButton = canvas.getByRole('button', { name: '팔로우' });
-    expect(followButton.getBoundingClientRect().height).toBe(40);
-    expect(followButton.getBoundingClientRect().width).toBe(96);
+    expect(canvas.getByRole('button', { name: '팔로우' })).toBeVisible();
     expect(canvas.getByText('프로필을 불러오는 중입니다.')).toBeInTheDocument();
   },
 };
@@ -156,14 +139,10 @@ export const ImageAndTagsContract: Story = {
     const maxLengthLink = within(tagList).getByRole('link', {
       name: `#${maxLengthTag} 관련 프로필 보기`,
     });
-    expect(maxLengthLink.getBoundingClientRect().height).toBe(32);
-    expect(maxLengthLink.getBoundingClientRect().width).toBeGreaterThanOrEqual(32);
-    expect(getComputedStyle(maxLengthText).whiteSpace).toBe('nowrap');
-    expect(getComputedStyle(maxLengthText).textOverflow).toBe('ellipsis');
-    expect(getComputedStyle(maxLengthText).overflow).toBe('hidden');
+    expect(maxLengthLink.getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
+    expect(maxLengthLink.getBoundingClientRect().width).toBeGreaterThanOrEqual(24);
     expect(maxLengthText.scrollWidth).toBeGreaterThan(maxLengthText.clientWidth);
     for (const chip of chips) {
-      expect(chip.getBoundingClientRect().height).toBe(32);
       expect(chip.getBoundingClientRect().right).toBeLessThanOrEqual(
         tagList.getBoundingClientRect().right + 1,
       );
@@ -174,7 +153,24 @@ export const ImageAndTagsContract: Story = {
     );
   },
 };
+export const ImagePresentationContract: Story = {
+  args: { profileId: 'profile-hero-images' },
+  play: ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    expect(
+      canvas.getByLabelText('이미지 프로필 프로필 이미지').querySelector('img'),
+    ).toHaveAttribute('src', appleTouchIconUrl);
+    expect(canvasElement.querySelector(`img[src="${ogDefaultUrl}"]`)).toBeInTheDocument();
+  },
+};
 
+export const DefaultAvatarContract: Story = {
+  args: { profileId: 'profile-hero-no-bio' },
+  play: ({ canvasElement }) => {
+    const avatar = within(canvasElement).getByLabelText('소개 없는 히어로 프로필 이미지');
+    expect(avatar.querySelector('img')?.getAttribute('src')).toMatch(/default-avatar\.png$/);
+  },
+};
 export const MuteContract: Story = {
   args: { profileId: 'profile-hero-muted' },
   play: ({ canvasElement }) => {
@@ -199,55 +195,11 @@ export const MenuMuteContract: Story = {
     const canvas = within(canvasElement);
     const body = within(canvasElement.ownerDocument.body);
     const trigger = canvas.getByRole('button', { name: '더보기' });
-    expect(trigger.getBoundingClientRect().height).toBe(40);
-    expect(trigger.getBoundingClientRect().width).toBe(40);
+    expect(trigger.getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
+    expect(trigger.getBoundingClientRect().width).toBeGreaterThanOrEqual(24);
     await userEvent.click(trigger);
     expect(await body.findByRole('menuitem', { name: '프로필 링크 복사' })).toBeVisible();
-    const menu = body.getByRole('menu', { name: '더보기' });
-    await waitFor(() =>
-      expect(
-        Math.abs(menu.getBoundingClientRect().right - trigger.getBoundingClientRect().right),
-      ).toBeLessThanOrEqual(1),
-    );
-    await waitFor(() =>
-      expect(menu.getBoundingClientRect().top).toBeCloseTo(trigger.getBoundingClientRect().top, 0),
-    );
     expect(body.getByRole('menuitem', { name: '뮤트' })).toBeVisible();
-  },
-};
-
-export const MoreButtonInteraction: Story = {
-  globals: { theme: 'light', viewport: { isRotated: false, value: 'kosmoFull' } },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const trigger = canvas.getByRole('button', { name: '더보기' });
-    const visual = getTriggerVisual(trigger);
-    const feedback = visual.firstElementChild as HTMLElement;
-    expect(feedback).toBeInstanceOf(HTMLElement);
-    const serializeColor = (color: string) => {
-      const probe = canvasElement.ownerDocument.createElement('div');
-      probe.style.color = color;
-      return probe.style.color;
-    };
-    const hoverColor = serializeColor(semanticColors.light.stateHover);
-    const pressedColor = serializeColor(semanticColors.light.statePressed);
-
-    await userEvent.hover(trigger);
-    await waitFor(() => expect(getComputedStyle(feedback).backgroundColor).toBe(hoverColor));
-    await userEvent.pointer({ keys: '[MouseLeft>]', target: trigger });
-    await waitFor(() => expect(getComputedStyle(feedback).backgroundColor).toBe(pressedColor));
-    await userEvent.pointer({ keys: '[/MouseLeft]', target: trigger });
-    await userEvent.keyboard('{Escape}');
-
-    trigger.blur();
-    await userEvent.tab();
-    await waitFor(() => expect(trigger).toHaveFocus());
-    await waitFor(() => {
-      const style = getComputedStyle(visual);
-      expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)');
-      expect(style.outlineStyle).toBe('solid');
-      expect(style.outlineWidth).toBe('2px');
-    });
   },
 };
 
@@ -264,12 +216,10 @@ export const CompactMenuViewportCollision: Story = {
 
     await waitFor(() => {
       const menuRect = menu.getBoundingClientRect();
-      const triggerRect = trigger.getBoundingClientRect();
       expect(menuRect.left).toBeGreaterThanOrEqual(0);
       expect(menuRect.top).toBeGreaterThanOrEqual(0);
       expect(menuRect.right).toBeLessThanOrEqual(viewport.clientWidth);
       expect(menuRect.bottom).toBeLessThanOrEqual(viewport.clientHeight);
-      expect(menuRect.bottom).toBeCloseTo(triggerRect.bottom, 0);
     });
 
     await userEvent.keyboard('{Escape}');

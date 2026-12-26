@@ -40,29 +40,27 @@ export const FullPassThrough: Story = {
 
 const scrollToTop = fn();
 
-function hasStickyAncestor(element: HTMLElement) {
-  for (let node = element.parentElement; node; node = node.parentElement) {
-    if (getComputedStyle(node).position === 'sticky') {
-      return true;
-    }
-  }
-  return false;
-}
-
 export const ScrollToTopContract: Story = {
   globals: { viewport: { isRotated: false, value: 'kosmoMobile' } },
   play: async ({ canvasElement }) => {
+    scrollToTop.mockClear();
     const canvas = within(canvasElement);
 
-    await waitFor(() =>
-      expect(hasStickyAncestor(canvas.getByRole('heading', { name: '홈' }))).toBe(true),
-    );
+    const view = canvasElement.ownerDocument.defaultView!;
+    view.scrollTo(0, 300);
+    await waitFor(() => {
+      const bounds = canvas.getByRole('button', { name: '맨 위로 이동' }).getBoundingClientRect();
+      expect(view.scrollY).toBeGreaterThan(0);
+      expect(bounds.top).toBeGreaterThanOrEqual(0);
+      expect(bounds.bottom).toBeLessThanOrEqual(view.innerHeight);
+    });
     const region = canvas.getByRole('button', { name: '맨 위로 이동' });
 
     expect(canvas.queryByRole('link')).toBeNull();
-    expect(canvas.getByRole('heading', { name: '홈' })).toBeInTheDocument();
+    expect(canvas.getByRole('heading', { name: '홈' })).toBeVisible();
     await userEvent.click(region);
     expect(scrollToTop).toHaveBeenCalledTimes(1);
+    view.scrollTo(0, 0);
   },
   render: () => <ChromeStory onScrollToTop={scrollToTop} />,
 };
