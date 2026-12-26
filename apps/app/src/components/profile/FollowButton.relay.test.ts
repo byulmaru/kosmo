@@ -661,60 +661,77 @@ test('FollowButton은 identity만 있는 비활성 Profile에서 관계 action�
   assert.equal(renderer!.root.findAll((node) => (node.type as unknown) === 'Button').length, 0);
 });
 
-test('Block 성공 결과로 실제 FollowButton과 차단 action을 전환한다', async () => {
-  const environment = createEnvironment();
-  clearProfileBlock(environment);
-  await render(environment, true, {
-    buttonLabel: '차단하기',
-  });
-  const action = () =>
-    renderer!.root.findAllByType(ProfileBlockAction).find((node) => node.props.nextBlocked)!;
-  const actionControl = (type: string) => action().find((node) => (node.type as unknown) === type);
-  const labels = () =>
-    renderer!.root
-      .findAll((node) => (node.type as unknown) === 'Button')
-      .map((node) => node.props.children);
-  const startBlock = async () => {
-    assert.equal(actionControl('Button').props.children, '차단하기');
-    await act(async () => actionControl('Button').props.onPress());
-    assert.equal(actionControl('ConfirmationContent').props.confirmLabel, '차단하기');
-    await act(async () => actionControl('ConfirmationContent').props.onConfirm());
-  };
-  const payload = {
-    blockProfile: {
-      success: true,
-      profileBlock: {
-        id: blockId,
-        targetProfile: {
-          displayName: '대상',
-          followPolicy: 'OPEN',
-          followersCount: 0,
-          handle: 'target',
-          id: targetId,
-          relativeHandle: '@target',
-          viewerState: {
-            follow: null,
-            followRequest: null,
-            isSelf: false,
-            profileBlock: {
-              id: blockId,
-              targetProfile: {
-                displayName: '대상',
-                id: targetId,
-                relativeHandle: '@target',
+for (const [label, errors] of [
+  ['성공', undefined],
+  ['부분 오류가 있는 성공', [{ message: 'projection warning' }]],
+] as const) {
+  test(`Block ${label} 결과로 실제 FollowButton과 차단 action을 전환하고 한 번 기록한다`, async () => {
+    const environment = createEnvironment();
+    clearProfileBlock(environment);
+    await render(environment, true, {
+      buttonLabel: '차단하기',
+    });
+    const action = () =>
+      renderer!.root.findAllByType(ProfileBlockAction).find((node) => node.props.nextBlocked)!;
+    const actionControl = (type: string) =>
+      action().find((node) => (node.type as unknown) === type);
+    const labels = () =>
+      renderer!.root
+        .findAll((node) => (node.type as unknown) === 'Button')
+        .map((node) => node.props.children);
+    const startBlock = async () => {
+      assert.equal(actionControl('Button').props.children, '차단하기');
+      await act(async () => actionControl('Button').props.onPress());
+      assert.equal(actionControl('ConfirmationContent').props.confirmLabel, '차단하기');
+      await act(async () => actionControl('ConfirmationContent').props.onConfirm());
+    };
+    const payload = {
+      blockProfile: {
+        success: true,
+        profileBlock: {
+          id: blockId,
+          targetProfile: {
+            displayName: '대상',
+            followPolicy: 'OPEN',
+            followersCount: 0,
+            handle: 'target',
+            id: targetId,
+            relativeHandle: '@target',
+            viewerState: {
+              follow: null,
+              followRequest: null,
+              isSelf: false,
+              profileBlock: {
+                id: blockId,
+                targetProfile: {
+                  displayName: '대상',
+                  id: targetId,
+                  relativeHandle: '@target',
+                },
               },
             },
           },
         },
       },
-    },
-  };
-  await startBlock();
-  await respond(0, { data: payload });
-  assert.deepEqual(labels(), ['차단 해제', '차단하기']);
-  assert.equal(environment.getStore().getSource().get(stateId)?.profileBlock?.__ref, blockId);
-  assert.deepEqual(toasts, ['프로필을 차단했어요']);
-  await act(async () => actionControl('ModalSheet').props.onDismiss());
+    };
+    await startBlock();
+    await respond(0, { data: payload, ...(errors ? { errors: [...errors] } : {}) });
+    assert.deepEqual(labels(), ['차단 해제', '차단하기']);
+    assert.equal(environment.getStore().getSource().get(stateId)?.profileBlock?.__ref, blockId);
+    assert.deepEqual(toasts, ['프로필을 차단했어요']);
+    assert.deepEqual(analyticsEvents, [['profile_blocked', {}]]);
+    await act(async () => actionControl('ModalSheet').props.onDismiss());
+  });
+}
+
+test('차단 해제 성공은 profile_unblocked를 한 번 기록한다', async () => {
+  const environment = createEnvironment();
+  await render(environment);
+
+  await confirm();
+  await respond(0, { data: unblockPayload(blockId) });
+
+  assert.deepEqual(analyticsEvents, [['profile_unblocked', {}]]);
 });
 
 for (const [name, response] of [
@@ -740,6 +757,7 @@ for (const [name, response] of [
     assert.deepEqual(relationshipState(environment), before);
     assert.equal(control('ModalSheet').props.visible, false);
     assert.deepEqual(toasts, ['프로필을 차단하지 못했어요. 다시 시도해 주세요.']);
+    assert.deepEqual(analyticsEvents, []);
     await act(async () => control('ModalSheet').props.onDismiss());
   });
 }
@@ -775,6 +793,7 @@ for (const [name, response] of [
     assert.equal(button().props.children, '차단 해제');
     assert.equal(modal().props.visible, false);
     assert.deepEqual(toasts, ['차단을 해제하지 못했어요. 다시 시도해 주세요.']);
+    assert.deepEqual(analyticsEvents, []);
     await act(async () => modal().props.onDismiss());
   });
 }

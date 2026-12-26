@@ -78,7 +78,6 @@ mockModule('@/components/ui/IconButton', {
   IconButton: ({ children, ...props }: { children?: unknown }) =>
     createElement('IconButton', props, children as never),
 });
-mockModule('@/components/ui/interactionTarget', { getInteractionTargetSize: () => 32 });
 mockModule('@/components/ui/ToastProvider', {
   useToast: () => ({
     showToast: (...args: unknown[]) => toastCalls.push(args),

@@ -38,7 +38,6 @@ const mockModule = (specifier: string | URL, exports: object) =>
     exports,
   } as unknown as Parameters<typeof mock.module>[1]);
 
-mockModule('react-native', { Platform: { OS: 'web' } });
 mockModule('react-relay', {
   graphql: () => ({}),
   useMutation: () => [
