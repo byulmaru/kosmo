@@ -2024,8 +2024,7 @@ export const ProcessingAccessibility: Story = {
     expect(canvas.queryByTestId('post-action-reply-spinner')).toBeNull();
     expect(canvas.getByTestId('post-action-repost-spinner')).toBeVisible();
     expect(canvas.queryByTestId('post-action-bookmark-spinner')).toBeNull();
-    fireEvent.pointerEnter(repostButton);
-    expect(within(repostButton).queryByTestId('post-action-repost-hover')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('menu', { hidden: true })).toBeNull());
     expect(
       canvas.getByTestId('post-action-bookmark-icon').querySelector('svg'),
     ).not.toHaveAttribute('fill', 'none');

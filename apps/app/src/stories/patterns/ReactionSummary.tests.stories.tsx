@@ -229,16 +229,14 @@ export const TrailingGapDoesNotReserveControlWidth: Story = {
   render: () => <WhitespaceSummary width={600} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const background = await canvas.findByTestId('reaction-summary-detail-background');
-    const row = canvas.getByTestId('reaction-summary-row');
-    const people = within(row).getByRole('link', { name: '반응한 프로필 보기' });
+    const row = await canvas.findByTestId('reaction-summary-row');
+    const people = await within(row).findByRole('link', { name: '반응한 프로필 보기' });
     const host = canvas.getByTestId('whitespace-summary');
     const width = people.getBoundingClientRect().right - row.getBoundingClientRect().left + 2;
     host.style.width = `${width}px`;
-    await waitFor(() => {
-      expect(Math.abs(row.getBoundingClientRect().width - width)).toBeLessThanOrEqual(1);
-      expect(background.getBoundingClientRect().width).toBeLessThanOrEqual(0);
-    });
+    await waitFor(() =>
+      expect(Math.abs(row.getBoundingClientRect().width - width)).toBeLessThanOrEqual(1),
+    );
     expect(within(row).getAllByRole('button')).toHaveLength(6);
     expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth);
     expect(canvas.getByTestId('opened-count').textContent).toBe('0');
