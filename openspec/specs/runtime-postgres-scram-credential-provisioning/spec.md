@@ -22,7 +22,7 @@ API와 Worker legacy role 및 새 `kosmo_runtime` 비소유 PostgreSQL LOGIN과 
 
 - **WHEN** DatabaseRole이 reconcile될 수 있는 manifest를 검토한다
 - **THEN** 각 DatabaseRole의 passwordSecret은 같은 release의 role별 VSO destination Secret을 참조해야 한다
-- **AND** `disablePassword`나 clientCertificate 설정, owner·migration·queue membership 선언은 나타나지 않아야 한다
+- **AND** `disablePassword` 설정과 owner·migration·queue membership 선언은 나타나지 않아야 하고, `clientCertificate`는 `kosmo_runtime`에만 나타나야 한다
 
 ### Requirement: role별 VaultStaticSecret이 legacy와 runtime password source를 소유한다
 

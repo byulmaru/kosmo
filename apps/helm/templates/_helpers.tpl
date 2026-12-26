@@ -39,6 +39,69 @@
 {{- printf "%s-postgres-runtime" (.Release.Name | trunc 46 | trimSuffix "-") -}}
 {{- end -}}
 
+{{- define "kosmo.ownerDatabaseRoleName" -}}
+{{- printf "%s-postgres-owner" (.Release.Name | trunc 48 | trimSuffix "-") -}}
+{{- end -}}
+
+{{- define "kosmo.postgresPoolerServerNames" -}}
+- {{ include "kosmo.postgresPoolerName" . | quote }}
+{{- if eq .Values.env "prod" }}
+- {{ include "kosmo.postgresReadPoolerName" . | quote }}
+{{- end }}
+{{- end -}}
+
+{{- define "kosmo.postgresClientTls" -}}
+{{- if and (eq (get .Values.postgres.clientTls .Values.env | toString) "true") (empty .Values.postgres.replicaSource) -}}
+true
+{{- end -}}
+{{- end -}}
+
+{{- define "kosmo.postgresTlsEnv" -}}
+{{- range $i, $role := .roles -}}
+{{- if $i -}}
+{{ "\n" }}
+{{- end -}}
+- name: {{ if eq $role "fedify-queue" }}FEDIFY_QUEUE_DATABASE_TLS_DIR{{ else }}PG_TLS_DIR{{ end }}
+  value: /etc/kosmo/postgres-{{ $role }}
+{{- end -}}
+{{- end -}}
+
+{{- define "kosmo.postgresTlsMounts" -}}
+{{- range $i, $role := .roles -}}
+{{- if $i -}}
+{{ "\n" }}
+{{- end -}}
+- name: postgres-{{ $role }}-tls
+  mountPath: /etc/kosmo/postgres-{{ $role }}
+  readOnly: true
+{{- end -}}
+{{- end -}}
+
+{{- define "kosmo.postgresTlsVolumes" -}}
+{{- $names := dict "runtime" (include "kosmo.runtimeDatabasePasswordSecretName" .root) "fedify-queue" (include "kosmo.fedifyQueueResourceName" .root) "owner" (include "kosmo.ownerDatabaseRoleName" .root) -}}
+{{- range $i, $role := .roles -}}
+{{- if $i -}}
+{{ "\n" }}
+{{- end -}}
+- name: postgres-{{ $role }}-tls
+  projected:
+    defaultMode: 0440
+    sources:
+      - secret:
+          name: {{ printf "%s-client-cert" (get $names $role) }}
+          items:
+            - key: tls.crt
+              path: tls.crt
+            - key: tls.key
+              path: tls.key
+      - secret:
+          name: {{ printf "%s-ca" (include "kosmo.postgresName" $.root) }}
+          items:
+            - key: ca.crt
+              path: ca.crt
+{{- end -}}
+{{- end -}}
+
 {{- define "kosmo.imageRef" -}}
 {{- if eq .Values.env "prod" -}}
 {{- if not (regexMatch "^sha256:[0-9a-f]{64}$" .Values.imageDigest) -}}

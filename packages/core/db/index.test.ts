@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 
-const runDatabaseScript = (script: string, readHost?: string) => {
+const runDatabaseScript = (script: string, readHost?: string, tlsDirectory?: string) => {
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     DATABASE_URL: 'postgres://owner@legacy.example:5432/legacy',
@@ -17,6 +20,10 @@ const runDatabaseScript = (script: string, readHost?: string) => {
     env.PGREADHOST = readHost;
   } else {
     delete env.PGREADHOST;
+  }
+  delete env.PG_TLS_DIR;
+  if (tlsDirectory) {
+    env.PG_TLS_DIR = tlsDirectory;
   }
 
   return spawnSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', script], {
@@ -124,4 +131,32 @@ test('reuses the primary client when PGREADHOST is absent', () => {
   `);
 
   assert.equal(result.status, 0, result.stderr);
+});
+
+test('passes PG_TLS_DIR certificate files to the primary and replica clients', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'kosmo-pg-tls-'));
+  try {
+    writeFileSync(join(directory, 'ca.crt'), 'ca-pem');
+    writeFileSync(join(directory, 'tls.crt'), 'cert-pem');
+    writeFileSync(join(directory, 'tls.key'), 'key-pem');
+
+    const result = runDatabaseScript(
+      `
+        const { pg, pgRead } = await import('./db/index.ts');
+        for (const client of [pg, pgRead]) {
+          const ssl = client.options.ssl;
+          if (ssl.ca !== 'ca-pem' || ssl.cert !== 'cert-pem' || ssl.key !== 'key-pem') {
+            throw new Error('TLS files were not read from PG_TLS_DIR');
+          }
+        }
+        await Promise.all([pg.end({ timeout: 0 }), pgRead.end({ timeout: 0 })]);
+      `,
+      'read.example',
+      directory,
+    );
+
+    assert.equal(result.status, 0, result.stderr);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
