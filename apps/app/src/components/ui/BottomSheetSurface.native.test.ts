@@ -6,7 +6,11 @@ import type { ComponentType } from 'react';
 import type { BottomSheetSurface as SheetComponent } from './BottomSheetSurface';
 
 type Point = { x: number; y: number };
-type HostProps = { style: unknown; onAccessibilityEscape?: () => void };
+type HostProps = {
+  accessibilityState?: { expanded?: boolean };
+  style: unknown;
+  onAccessibilityEscape?: () => void;
+};
 const harness = createRequire(import.meta.url)('../post/PostListItem.native.harness.cjs') as {
   nativeExports: Record<string, unknown> & { Pressable: ComponentType<Record<string, unknown>> };
   PanResponder: unknown;
@@ -57,6 +61,7 @@ const sheetStyle = () => {
       : ((style ?? {}) as Record<string, unknown>);
   return flatten(harness.viewProps(tag('sheet')).style);
 };
+const handleExpanded = () => harness.viewProps(tag('handle')).accessibilityState?.expanded;
 async function mount(initialHeight: number | undefined = 480, closeDisabled = false) {
   await act(async () => {
     harness.render(
@@ -92,7 +97,9 @@ for (const [position, x] of [
 ] as const) {
   test(`${position}: native handle expands, collapses, cancels and dismisses`, async () => {
     await mount();
+    assert.equal(handleExpanded(), false);
     await drag(x, -120);
+    assert.equal(handleExpanded(), true);
     assert.equal(sheetStyle().height, 844);
     assert.equal(closes, 0);
     await drag(x, 120, true);

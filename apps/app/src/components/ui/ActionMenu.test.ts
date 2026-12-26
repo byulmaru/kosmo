@@ -302,6 +302,7 @@ test('Native ActionMenu keeps a non-dismissible busy action and its error visibl
         label: '로그아웃',
         onSelect: () => selected.push('logout'),
       },
+      { busy: true, disabled: true, key: 'switch', label: '전환 중', onSelect: () => undefined },
     ],
     renderTrigger: ({ onPress }: { onPress: () => void }) =>
       createElement(PressableHost, { onPress, testID: 'trigger' }),
@@ -318,6 +319,10 @@ test('Native ActionMenu keeps a non-dismissible busy action and its error visibl
   await act(async () => item?.props.onPress());
 
   assert.deepEqual(selected, ['logout']);
+  const busy = renderer?.root
+    .findAllByType(PressableHost)
+    .find((node) => node.props.accessibilityLabel === '전환 중');
+  assert.deepEqual(busy?.props.accessibilityState, { busy: true, disabled: true, selected: false });
   assert.equal(renderer?.root.findByType('Modal' as unknown as ElementType).props.visible, true);
   assert.equal(
     renderer?.root.findByProps({ accessibilityRole: 'alert' }).props.children,
