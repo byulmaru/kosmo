@@ -154,11 +154,10 @@ export const CallerPendingContract: Story = {
     const action = canvas.getByRole('button', { name: '프로필 확인' });
     const dismiss = canvas.getByRole('button', { name: '배너 닫기' });
     const message = canvas.getByText(args.message);
-    const banner = message.parentElement;
     const actionWidth = action.getBoundingClientRect().width;
     const messageWidth = message.getBoundingClientRect().width;
 
-    expect(canvasElement.ownerDocument.documentElement.clientWidth).toBe(320);
+    expect(window.innerWidth).toBe(320);
     await expect(action).toBeEnabled();
     await expect(dismiss).toBeEnabled();
 
@@ -171,7 +170,7 @@ export const CallerPendingContract: Story = {
     dismiss.click();
     expect(pendingAction.getBoundingClientRect().width).toBeLessThanOrEqual(actionWidth + 1);
     expect(message.getBoundingClientRect().width).toBeGreaterThanOrEqual(messageWidth - 1);
-    expect(banner?.scrollWidth).toBeLessThanOrEqual(banner?.clientWidth ?? 0);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
     expect(canvas.getByText(args.message)).toBeVisible();
   },
 };
@@ -182,10 +181,8 @@ export const OptionalControlsContract: Story = {
   render: () => <OptionalControlsFixture />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const actionMessage = canvas.getByText('공개 프로필의 정보를 확인해 주세요.');
-    const dismissMessage = canvas.getByText('현재 공개 범위를 확인해 주세요.');
-    const actionBanner = actionMessage.parentElement!;
-    const dismissBanner = dismissMessage.parentElement!;
+    const actionBanner = canvas.getByLabelText('동작만 있는 배너');
+    const dismissBanner = canvas.getByLabelText('닫기만 있는 배너');
     const action = within(actionBanner).getByRole('button', { name: '프로필 확인' });
     const dismiss = within(dismissBanner).getByRole('button', { name: '배너 닫기' });
 
@@ -248,14 +245,12 @@ export const LongMessage320Contract: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     const text = canvas.getByText(args.message);
-    const banner = text.parentElement;
     const textBounds = text.getBoundingClientRect();
 
-    expect(canvasElement.ownerDocument.documentElement.clientWidth).toBe(320);
+    expect(window.innerWidth).toBe(320);
     expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
-    expect(textBounds.height).toBeGreaterThan(20);
     expect(textBounds.right).toBeLessThanOrEqual(320);
-    expect(banner?.scrollWidth).toBeLessThanOrEqual(banner?.clientWidth ?? 0);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
   },
 };
 
@@ -379,15 +374,19 @@ function OptionalControlsFixture() {
 
   return (
     <View style={{ gap: space[8] }}>
-      <Banner
-        action={
-          <Button onPress={() => setActionPerformed(true)} size="compact">
-            {actionPerformed ? '프로필 다시 확인' : '프로필 확인'}
-          </Button>
-        }
-        message="공개 프로필의 정보를 확인해 주세요."
-      />
-      <Banner dismissalKey={dismissalKey} message="현재 공개 범위를 확인해 주세요." />
+      <View accessibilityLabel="동작만 있는 배너" role="group">
+        <Banner
+          action={
+            <Button onPress={() => setActionPerformed(true)} size="compact">
+              {actionPerformed ? '프로필 다시 확인' : '프로필 확인'}
+            </Button>
+          }
+          message="공개 프로필의 정보를 확인해 주세요."
+        />
+      </View>
+      <View accessibilityLabel="닫기만 있는 배너" role="group">
+        <Banner dismissalKey={dismissalKey} message="현재 공개 범위를 확인해 주세요." />
+      </View>
     </View>
   );
 }

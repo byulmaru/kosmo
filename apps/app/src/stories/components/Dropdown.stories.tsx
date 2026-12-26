@@ -81,3 +81,30 @@ export const LongProfileList: Story = {
     expect(page.queryByTestId('dropdown-long-list')).not.toBeInTheDocument();
   },
 };
+
+export const DismissContract: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    const trigger = canvas.getByRole('button', { name: '프로필 목록 열기' });
+    const expectClosed = () =>
+      expect(page.queryByTestId('dropdown-long-list')).not.toBeInTheDocument();
+
+    await userEvent.click(trigger);
+    const list = await page.findByRole('group', { name: '전환할 프로필 목록' });
+    await userEvent.click(list);
+    expect(list).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    expectClosed();
+
+    await userEvent.click(trigger);
+    await page.findByTestId('dropdown-long-list');
+    await userEvent.click(canvas.getByText('선택: dropdown-profile-0'));
+    expectClosed();
+
+    await userEvent.click(trigger);
+    await page.findByTestId('dropdown-long-list');
+    await userEvent.click(trigger);
+    expectClosed();
+  },
+};

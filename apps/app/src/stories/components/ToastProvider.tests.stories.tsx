@@ -1,4 +1,5 @@
 import baseMeta, {
+  InitialMountContract as initialMountContract,
   InteractionContract as interactionContract,
   RepeatedMessageRestartsAutoDismiss as repeatedMessageRestartsAutoDismiss,
   ReplacementAndAutoDismiss as replacementAndAutoDismiss,
@@ -15,6 +16,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+export const InitialMountContract: Story = initialMountContract;
 export const InteractionContract: Story = interactionContract;
 export const ReplacementAndAutoDismiss: Story = replacementAndAutoDismiss;
 export const RepeatedMessageRestartsAutoDismiss: Story = repeatedMessageRestartsAutoDismiss;

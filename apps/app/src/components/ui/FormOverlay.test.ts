@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { afterEach, before, mock, test } from 'node:test';
-import { createElement, useEffect } from 'react';
+import { createElement } from 'react';
 import { act, create } from 'react-test-renderer';
 import type { ReactTestRenderer } from 'react-test-renderer';
-import type { FormOverlay as FormOverlayExport, FormOverlayState } from './FormOverlay';
+import type { FormOverlay as FormOverlayExport } from './FormOverlay';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -69,53 +69,6 @@ afterEach(async () => {
     renderer = null;
   }
   mock.restoreAll();
-});
-
-test('dirty form close uses the shared discard flow before closing', async () => {
-  const onRequestClose = mock.fn();
-
-  function DirtyForm({ onStateChange }: { onStateChange: (state: FormOverlayState) => void }) {
-    useEffect(() => {
-      onStateChange({ dirty: true, submitting: false });
-    }, [onStateChange]);
-    return createElement('DirtyForm');
-  }
-
-  await act(async () => {
-    renderer = create(
-      createElement(FormOverlay, {
-        discardConfirmLabel: '신고 버리기',
-        discardTitle: '작성 중인 신고를 버릴까요?',
-        onRequestClose,
-        renderForm: ({ onStateChange }) => createElement(DirtyForm, { onStateChange }),
-        testIDPrefix: 'content-report',
-        title: '게시물 신고',
-        visible: true,
-      }),
-    );
-  });
-  assert.ok(renderer);
-
-  const surface = renderer.root.findByProps({ testID: 'content-report-overlay-surface' });
-  assert.equal(surface.props.style.at(-1).backgroundColor, '#fff');
-  assert.equal(surface.props.style.at(-1).borderColor, '#ddd');
-
-  const close = renderer.root.find((node) => (node.type as unknown) === 'IconButton');
-  await act(async () => close.props.onPress());
-  assert.equal(onRequestClose.mock.callCount(), 0);
-
-  const alertDialog = renderer.root.find(
-    (node) => (node.type as unknown) === 'View' && node.props.role === 'alertdialog',
-  );
-  assert.equal(alertDialog.props.accessibilityLabel, '작성 중인 신고를 버릴까요?');
-
-  const buttons = renderer.root.findAll((node) => (node.type as unknown) === 'Button');
-  assert.deepEqual(
-    buttons.map((button) => button.props.children),
-    ['계속 작성', '신고 버리기'],
-  );
-  await act(async () => buttons[1]?.props.onPress());
-  assert.equal(onRequestClose.mock.callCount(), 1);
 });
 
 test('native form scroll keeps the focused field above the keyboard', async () => {

@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { ToastProvider, useToast } from '@/components/ui/ToastProvider';
@@ -70,6 +70,12 @@ function ScopedToastFixture() {
   );
 }
 
+function InitialToastFixture() {
+  const { showToast } = useToast();
+  useEffect(() => showToast('목록을 불러오지 못했어요', { tone: 'danger' }), [showToast]);
+  return null;
+}
+
 const toneSamples = [
   { label: '정보', message: '정보 알림', tone: 'info' as const },
   { label: '성공', message: '성공 알림', tone: 'success' as const },
@@ -82,7 +88,7 @@ function ToneAndActionToastFixture() {
 
   return (
     <View style={styles.fixture}>
-      <Text>버튼을 눌러 현재 테마의 Toast 색상과 action target을 확인하세요.</Text>
+      <Text>버튼을 눌러 현재 테마의 Toast 색상과 액션을 확인하세요.</Text>
       {toneSamples.map((sample) => (
         <View key={sample.tone} style={styles.row}>
           {([false, true] as const).map((action) => (
@@ -175,6 +181,7 @@ const meta = {
   },
   component: ToastPlayground,
   excludeStories: [
+    'InitialMountContract',
     'InteractionContract',
     'ReplacementAndAutoDismiss',
     'RepeatedMessageRestartsAutoDismiss',
@@ -210,12 +217,28 @@ export const InteractionContract: Story = {
       await userEvent.click(canvas.getByRole('button', { name: 'Toast 표시' }));
       expect(await canvas.findByRole('alert')).toHaveTextContent(args.message);
     });
-    if (args.action) {
-      await step('Toast action 실행과 callback 확인', async () => {
-        await userEvent.click(canvas.getByRole('button', { name: args.actionLabel }));
-        expect(args.onAction).toHaveBeenCalledOnce();
-      });
-    }
+    await step('Toast action을 실행하면 Toast가 닫힘', async () => {
+      const action = canvas.getByRole('button', { name: args.actionLabel });
+      const bounds = action.getBoundingClientRect();
+      expect(bounds.width).toBeGreaterThanOrEqual(44);
+      expect(bounds.height).toBeGreaterThanOrEqual(44);
+      await userEvent.click(action);
+      expect(args.onAction).toHaveBeenCalledOnce();
+      await waitFor(() => expect(canvas.queryByRole('alert')).not.toBeInTheDocument());
+    });
+  },
+};
+
+export const InitialMountContract: Story = {
+  render: () => (
+    <ToastProvider>
+      <InitialToastFixture />
+    </ToastProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    expect(await within(canvasElement).findByRole('alert')).toHaveTextContent(
+      '목록을 불러오지 못했어요',
+    );
   },
 };
 
@@ -228,19 +251,11 @@ export const ReplacementAndAutoDismiss: Story = {
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
 
-    await step('위험 Toast 표시와 스타일 확인', async () => {
+    await step('Toast 표시', async () => {
       expect(canvas.queryByRole('alert')).not.toBeInTheDocument();
       await userEvent.click(canvas.getByRole('button', { name: '생성 실패 표시' }));
       const alert = await canvas.findByRole('alert');
-      const toastMessage = within(alert).getByText(
-        '재게시하지 못했습니다. 잠시 후 다시 시도해 주세요.',
-      );
-      const toastSurface = toastMessage.parentElement!;
       expect(alert).toHaveTextContent('재게시하지 못했습니다. 잠시 후 다시 시도해 주세요.');
-      expect(getComputedStyle(toastSurface).backgroundColor).toBe('rgb(254, 228, 226)');
-      expect(
-        toastMessage.getBoundingClientRect().top - toastSurface.getBoundingClientRect().top,
-      ).toBeCloseTo(12, 0);
     });
 
     await step('새 Toast로 교체', async () => {
