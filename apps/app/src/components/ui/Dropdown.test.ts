@@ -99,51 +99,6 @@ test('dropdown bounds content to the visible viewport and repositions on keyboar
   assert.equal(style().left, 122);
 });
 
-test('inside presses stay open; outside and Escape request distinct close reasons and unsubscribe on close', async () => {
-  const data = fixture();
-  const reasons: string[] = [];
-  const props = {
-    accessibilityLabel: 'profiles',
-    open: true,
-    triggerRef: { current: data.trigger } as never,
-    onRequestClose: (reason: string) => reasons.push(reason),
-    children: () => null,
-  };
-  await act(async () => {
-    renderer = create(createElement(Dropdown, props), { createNodeMock: () => data.content });
-  });
-  const pointer = (target: unknown) =>
-    data.documentListeners.get('pointerdown')?.({ target } as never);
-  pointer(data.triggerTarget);
-  pointer(data.contentTarget);
-  assert.deepEqual(reasons, []);
-  pointer({});
-  assert.deepEqual(reasons, ['outside']);
-  let prevented = false;
-  data.documentListeners.get('keydown')?.({
-    key: 'Escape',
-    preventDefault: () => {
-      prevented = true;
-    },
-  } as never);
-  assert.equal(prevented, true);
-  assert.deepEqual(reasons, ['outside']);
-  let stopped = false;
-  data.documentListeners.get('keyup')?.({
-    key: 'Escape',
-    preventDefault() {},
-    stopPropagation: () => {
-      stopped = true;
-    },
-  } as never);
-  assert.equal(stopped, true);
-  assert.deepEqual(reasons, ['outside', 'escape']);
-  await act(async () => renderer?.update(createElement(Dropdown, { ...props, open: false })));
-  assert.equal(renderer?.toJSON(), null);
-  assert.equal(data.documentListeners.size, 0);
-  assert.equal(data.viewportListeners.size, 0);
-});
-
 test('exiting content stays rendered without accepting dismissal events', async () => {
   const data = fixture();
   const reasons: string[] = [];

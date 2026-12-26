@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { ProfilePicker } from '@/components/profile/ProfilePicker';
 import { Dropdown } from '@/components/ui/Dropdown';
+import { ModalOverlay } from '@/components/ui/ModalOverlay';
 import { spacing } from '@/theme/tokens';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
@@ -79,5 +80,58 @@ export const LongProfileList: Story = {
     await userEvent.click(last);
     expect(canvas.getByText('선택: dropdown-profile-15')).toBeVisible();
     expect(page.queryByTestId('dropdown-long-list')).not.toBeInTheDocument();
+  },
+};
+
+export const DismissContract: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    const trigger = canvas.getByRole('button', { name: '프로필 목록 열기' });
+    const expectClosed = () =>
+      expect(page.queryByTestId('dropdown-long-list')).not.toBeInTheDocument();
+
+    await userEvent.click(trigger);
+    const list = await page.findByRole('group', { name: '전환할 프로필 목록' });
+    await userEvent.click(list);
+    expect(list).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    expectClosed();
+
+    await userEvent.click(trigger);
+    await page.findByTestId('dropdown-long-list');
+    await userEvent.click(canvas.getByText('선택: dropdown-profile-0'));
+    expectClosed();
+
+    await userEvent.click(trigger);
+    await page.findByTestId('dropdown-long-list');
+    await userEvent.click(trigger);
+    expectClosed();
+  },
+};
+
+export const EscapeInModalContract: Story = {
+  render: () => {
+    const [visible, setVisible] = useState(true);
+    return (
+      <ModalOverlay
+        accessibilityLabel="글쓰기"
+        onRequestClose={() => setVisible(false)}
+        visible={visible}
+      >
+        <DropdownFixture />
+      </ModalOverlay>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    const dialog = await page.findByRole('dialog', { name: '글쓰기' });
+    await userEvent.click(within(dialog).getByRole('button', { name: '프로필 목록 열기' }));
+    await page.findByTestId('dropdown-long-list');
+    await userEvent.keyboard('{Escape}');
+    expect(page.queryByTestId('dropdown-long-list')).not.toBeInTheDocument();
+    expect(dialog).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
   },
 };

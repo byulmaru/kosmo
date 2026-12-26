@@ -7,6 +7,7 @@ import baseMeta, {
   Mobile390Contract as mobile390Contract,
   PlacementContract as placementContract,
   SharedAnchorContract as sharedAnchorContract,
+  SingleStepContract as singleStepContract,
   StepsInteraction as stepsInteraction,
   Tests as tests,
   TextScaleContract as textScaleContract,
@@ -39,3 +40,4 @@ export const Mobile390Contract: Story = mobile390Contract;
 export const TextScaleContract: Story = textScaleContract;
 
 export const SharedAnchorContract: Story = sharedAnchorContract;
+export const SingleStepContract: Story = singleStepContract;

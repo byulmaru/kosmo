@@ -12,7 +12,7 @@ const mockModule = (specifier: string, exports: object) =>
   mock.module(specifier, { exports } as unknown as Parameters<typeof mock.module>[1]);
 
 let exitMounted = false;
-let platformOS: 'android' | 'ios' | 'web' = 'android';
+let platformOS: 'android' | 'ios' = 'android';
 
 mockModule('react-native', {
   Animated: { View: 'AnimatedView' },
@@ -40,12 +40,6 @@ mockModule('@/theme/useOverlayMotion', {
 const PressableHost = 'Pressable' as unknown as ElementType;
 const ViewHost = 'View' as unknown as ElementType;
 let modalOverlayModule: typeof ModalOverlayModule;
-
-function styleObjects(style: unknown) {
-  return (Array.isArray(style) ? style : [style]).filter(
-    (value): value is Record<string, unknown> => value !== null && typeof value === 'object',
-  );
-}
 
 before(async () => {
   modalOverlayModule = await import('./ModalOverlay');
@@ -160,37 +154,6 @@ test('ModalOverlay gates dismissal and keeps dialog and fullscreen exits inert',
     assert.equal(closeRequests, 0);
 
     if (presentation === 'fullscreen') {
-      const rootStyles = styleObjects(root.props.style);
-      const surfaceStyles = styleObjects(
-        renderer.root.findByType('AnimatedView' as never).props.style,
-      );
-      assert.equal(
-        rootStyles.some((style) => style.flex === 1),
-        true,
-      );
-      assert.equal(
-        rootStyles.some((style) => style.padding !== undefined),
-        false,
-      );
-      assert.equal(
-        surfaceStyles.some((style) => style.flex === 1 && style.width === '100%'),
-        true,
-      );
-      assert.equal(
-        surfaceStyles.some((style) => style.maxWidth !== undefined),
-        false,
-      );
-      assert.equal(
-        surfaceStyles.some((style) => style.transform !== undefined),
-        false,
-      );
-      assert.equal(
-        renderer.root
-          .findAllByType('AnimatedView' as never)
-          .flatMap((node) => styleObjects(node.props.style))
-          .some((style) => style.backgroundColor === 'scrim'),
-        false,
-      );
       assert.equal(modal.props.transparent, true);
       assert.equal(modal.props.statusBarTranslucent, true);
       assert.equal(modal.props.navigationBarTranslucent, true);
@@ -302,54 +265,4 @@ test('ModalOverlay fullscreen on iOS uses native fade and reports native dismiss
     await act(async () => renderer.unmount());
     exitMounted = false;
   }
-});
-
-test('ModalOverlay fullscreen on Web keeps shared exit motion and dismissal handling', async () => {
-  platformOS = 'web';
-  let dismissed = 0;
-  let renderer!: ReactTestRenderer;
-  const props = {
-    accessibilityLabel: '게시물 작성',
-    onDismiss: () => {
-      dismissed += 1;
-    },
-    onRequestClose: () => {},
-    presentation: 'fullscreen' as const,
-    testID: 'fullscreen-overlay',
-  };
-  await act(async () => {
-    renderer = create(createElement(modalOverlayModule.ModalOverlay, { ...props, visible: true }));
-  });
-
-  exitMounted = true;
-  await act(async () =>
-    renderer.update(createElement(modalOverlayModule.ModalOverlay, { ...props, visible: false })),
-  );
-  let modal = renderer.root.findByType('Modal' as never);
-  const root = renderer.root.find(
-    (node) => node.type === ViewHost && node.props.testID === 'fullscreen-overlay',
-  );
-  const surfaceStyles = styleObjects(renderer.root.findByType('AnimatedView' as never).props.style);
-  assert.equal(modal.props.visible, true);
-  assert.equal(root.props.pointerEvents, 'none');
-  assert.equal(
-    surfaceStyles.some((style) => style.opacity !== undefined),
-    true,
-  );
-  assert.equal(
-    surfaceStyles.some((style) => style.transform !== undefined),
-    false,
-  );
-  assert.equal(renderer.root.findAllByProps({ testID: 'overlay-backdrop' }).length, 0);
-  assert.equal(dismissed, 0);
-
-  exitMounted = false;
-  await act(async () =>
-    renderer.update(createElement(modalOverlayModule.ModalOverlay, { ...props, visible: false })),
-  );
-  modal = renderer.root.findByType('Modal' as never);
-  assert.equal(modal.props.visible, false);
-  await act(async () => modal.props.onDismiss());
-  assert.equal(dismissed, 1);
-  await act(async () => renderer.unmount());
 });

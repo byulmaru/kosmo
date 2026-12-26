@@ -61,20 +61,33 @@ const appTestSyntax = [
 ];
 
 const contractStoryFiles = [
-  'Button',
-  'Checkbox',
-  'Field',
-  'ListboxOption',
-  'MenuItem',
-  'MultiSelectCombobox',
-  'RadioGroup',
-  'SegmentedControl',
-  'SelectTrigger',
-  'Slider',
-  'Switch',
-  'Tabs',
-  'TextField',
-].map((name) => `apps/app/src/stories/components/${name}{,.tests}.stories.tsx`);
+  ...[
+    'ActionMenu',
+    'Banner',
+    'Button',
+    'Checkbox',
+    'ConfirmationContent',
+    'Dropdown',
+    'Field',
+    'Form',
+    'FormOverlay',
+    'ListboxOption',
+    'MenuItem',
+    'ModalOverlay',
+    'ModalSheet',
+    'MultiSelectCombobox',
+    'RadioGroup',
+    'SegmentedControl',
+    'SelectTrigger',
+    'Slider',
+    'Switch',
+    'Tabs',
+    'TextField',
+    'ToastProvider',
+    'Tooltip',
+  ].map((name) => `apps/app/src/stories/components/${name}{,.tests}.stories.tsx`),
+  'apps/app/src/stories/patterns/Coachmark{,.tests}.stories.tsx',
+];
 const storyImplementationSyntax = [
   {
     selector: [

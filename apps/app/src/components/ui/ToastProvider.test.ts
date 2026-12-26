@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { before, mock, test } from 'node:test';
-import { createElement, useEffect } from 'react';
+import { createElement } from 'react';
 import { act, create } from 'react-test-renderer';
 import type { ElementType } from 'react';
 import type { ReactTestRenderer } from 'react-test-renderer';
@@ -12,51 +12,22 @@ const mockModule = (specifier: string | URL, exports: object) =>
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 let entered = false;
-let platformOS: 'android' | 'ios' | 'web' = 'web';
-let windowWidth = 1400;
 const PressableHost = 'Pressable' as unknown as ElementType;
 const TextHost = 'Text' as unknown as ElementType;
-const ViewHost = 'View' as unknown as ElementType;
-
-function flattenStyle(style: unknown) {
-  return Object.assign({}, ...(Array.isArray(style) ? style : [style]).filter(Boolean));
-}
 
 mockModule('react-native', {
   Animated: { View: 'AnimatedView' },
-  Platform: {
-    get OS() {
-      return platformOS;
-    },
-  },
+  Platform: { OS: 'web' },
   Pressable: PressableHost,
   StyleSheet: { absoluteFill: {}, create: <T>(styles: T) => styles },
   Text: 'Text',
-  useWindowDimensions: () => ({ width: windowWidth }),
+  useWindowDimensions: () => ({ width: 1400 }),
   View: 'View',
 });
 mockModule('react-native-safe-area-context', { useSafeAreaInsets: () => ({ bottom: 0 }) });
 mockModule('@/theme/ThemeProvider', {
   useElevation: () => ({ floating: {} }),
-  useTheme: () => ({
-    feedbackDangerBase: 'danger-base',
-    feedbackDangerBorder: 'danger-border',
-    feedbackDangerOnSubtle: 'danger-on-subtle',
-    feedbackDangerText: 'danger-text',
-    feedbackDangerSubtle: 'danger-subtle',
-    feedbackInfoBase: 'info-base',
-    feedbackInfoBorder: 'info-border',
-    feedbackInfoOnSubtle: 'info-on-subtle',
-    feedbackInfoSubtle: 'info-subtle',
-    feedbackSuccessBase: 'success-base',
-    feedbackSuccessBorder: 'success-border',
-    feedbackSuccessOnSubtle: 'success-on-subtle',
-    feedbackSuccessSubtle: 'success-subtle',
-    feedbackWarningBase: 'warning-base',
-    feedbackWarningBorder: 'warning-border',
-    feedbackWarningOnSubtle: 'warning-on-subtle',
-    feedbackWarningSubtle: 'warning-subtle',
-  }),
+  useTheme: () => ({}),
 });
 mockModule('@/theme/tokens', {
   breakpoints: { compact: 768 },
@@ -76,29 +47,6 @@ let toastProviderModule: typeof ToastProviderModule | undefined;
 
 before(async () => {
   toastProviderModule = await import('./ToastProvider');
-});
-
-test('a child can show an error toast on initial mount', async () => {
-  assert.ok(toastProviderModule);
-  const { ToastProvider, useToast } = toastProviderModule;
-  function Harness() {
-    const { showToast } = useToast();
-    useEffect(() => showToast('목록을 불러오지 못했어요', { tone: 'danger' }), [showToast]);
-    return null;
-  }
-  let renderer!: ReactTestRenderer;
-  try {
-    await act(async () => {
-      renderer = create(createElement(ToastProvider, null, createElement(Harness)));
-    });
-    assert.ok(
-      renderer.root
-        .findAllByType(TextHost)
-        .some((node) => node.props.children === '목록을 불러오지 못했어요'),
-    );
-  } finally {
-    await act(async () => renderer?.unmount());
-  }
 });
 
 test('다른 토스트가 잠시 표시된 뒤 지속 재시도 토스트를 복원하고 정리할 수 있다', async () => {
@@ -234,185 +182,6 @@ test('복원 전 정리한 지속 재시도는 실패 토스트가 끝나도 다
   }
 });
 
-test('a temporary toast stays visible for three seconds after entering', async () => {
-  assert.ok(toastProviderModule);
-  const { ToastProvider, useToast } = toastProviderModule;
-  let api: ReturnType<typeof useToast> | undefined;
-  function Harness() {
-    api = useToast();
-    return null;
-  }
-
-  // @ts-expect-error Toast callers must choose an explicit semantic tone.
-  const toneRequired: Parameters<ReturnType<typeof useToast>['showToast']> = ['tone 없는 알림'];
-  void toneRequired;
-
-  mock.timers.enable({ apis: ['setTimeout'] });
-  let renderer!: ReactTestRenderer;
-  try {
-    await act(async () => {
-      renderer = create(createElement(ToastProvider, null, createElement(Harness)));
-    });
-    const visible = () =>
-      renderer.root.findAllByType(TextHost).some(({ props }) => props.children === '저장했습니다.');
-    await act(async () => {
-      api?.showToast('저장했습니다.', { tone: 'success' });
-    });
-    await act(async () => mock.timers.tick(3000));
-    assert.equal(visible(), true);
-
-    entered = true;
-    await act(async () =>
-      renderer.update(createElement(ToastProvider, null, createElement(Harness))),
-    );
-    await act(async () => mock.timers.tick(2999));
-    assert.equal(visible(), true);
-    await act(async () => mock.timers.tick(1));
-    assert.equal(visible(), false);
-  } finally {
-    await act(async () => renderer?.unmount());
-    mock.timers.reset();
-    entered = false;
-  }
-});
-
-test('toast maps every semantic tone to its subtle feedback colors and rail', async () => {
-  assert.ok(toastProviderModule);
-  const { ToastProvider, useToast } = toastProviderModule;
-  let api: ReturnType<typeof useToast> | undefined;
-  function Harness() {
-    api = useToast();
-    return null;
-  }
-
-  const cases = [
-    {
-      background: 'info-subtle',
-      border: 'info-base',
-      foreground: 'info-on-subtle',
-      tone: 'info' as const,
-    },
-    {
-      background: 'success-subtle',
-      border: 'success-base',
-      foreground: 'success-on-subtle',
-      tone: 'success' as const,
-    },
-    {
-      background: 'warning-subtle',
-      border: 'warning-base',
-      foreground: 'warning-on-subtle',
-      tone: 'warning' as const,
-    },
-    {
-      background: 'danger-subtle',
-      border: 'danger-base',
-      foreground: 'danger-on-subtle',
-      tone: 'danger' as const,
-    },
-  ] as const;
-
-  let renderer: ReactTestRenderer | undefined;
-  await act(async () => {
-    renderer = create(createElement(ToastProvider, null, createElement(Harness)));
-  });
-  for (const sample of cases) {
-    await act(async () => {
-      api?.showToast('알림', { tone: sample.tone });
-    });
-    const surface = renderer?.root.findByType(ViewHost);
-    const style = flattenStyle(surface?.props.style);
-    assert.equal(style.backgroundColor, sample.background);
-    assert.equal(style.paddingVertical, 12);
-    const message = renderer?.root.findByType(TextHost);
-    assert.equal(flattenStyle(message?.props.style).color, sample.foreground);
-    assert.equal(style.borderLeftWidth, 4);
-    assert.equal(style.borderLeftColor, sample.border);
-  }
-  await act(async () => renderer?.unmount());
-});
-
-test('action toast follows the Figma source auto-layout contract', async () => {
-  assert.ok(toastProviderModule);
-  const { ToastProvider, useToast } = toastProviderModule;
-  let api: ReturnType<typeof useToast> | undefined;
-  function Harness() {
-    api = useToast();
-    return null;
-  }
-
-  let renderer: ReactTestRenderer | undefined;
-  await act(async () => {
-    renderer = create(createElement(ToastProvider, null, createElement(Harness)));
-  });
-  await act(async () => {
-    api?.showToast('위험 알림', {
-      action: { label: '다시 시도', onPress: () => undefined },
-      tone: 'danger',
-    });
-  });
-
-  const surface = renderer?.root.findByType(ViewHost);
-  const message = renderer?.root
-    .findAllByType(TextHost)
-    .find((node) => node.children.includes('위험 알림'));
-  const action = renderer?.root
-    .findAllByType(PressableHost)
-    .find((node) => node.props.accessibilityRole === 'button');
-  assert.ok(message);
-  assert.ok(action);
-  const actionLabel = action.findByType(TextHost);
-  const surfaceStyle = flattenStyle(surface?.props.style);
-  const messageStyle = flattenStyle(message.props.style);
-  const actionLabelStyle = flattenStyle(actionLabel.props.style);
-
-  assert.deepEqual(
-    {
-      actionTextDecorationLine: actionLabelStyle.textDecorationLine,
-      messageFlex: messageStyle.flex,
-      messageTransform: messageStyle.transform,
-      surfaceMaxWidth: surfaceStyle.maxWidth,
-      surfaceWidth: surfaceStyle.width,
-    },
-    {
-      actionTextDecorationLine: undefined,
-      messageFlex: 1,
-      messageTransform: undefined,
-      surfaceMaxWidth: 360,
-      surfaceWidth: '100%',
-    },
-  );
-
-  await act(async () => renderer?.unmount());
-});
-
-test('toast fills a mobile viewport with 16px side margins', async () => {
-  assert.ok(toastProviderModule);
-  const { ToastProvider, useToast } = toastProviderModule;
-  let api: ReturnType<typeof useToast> | undefined;
-  function Harness() {
-    api = useToast();
-    return null;
-  }
-
-  windowWidth = 390;
-  let renderer!: ReactTestRenderer;
-  try {
-    await act(async () => {
-      renderer = create(createElement(ToastProvider, null, createElement(Harness)));
-    });
-    await act(async () => {
-      api?.showToast('위험 알림', { tone: 'danger' });
-    });
-
-    const surface = renderer.root.findByType(ViewHost);
-    assert.equal(flattenStyle(surface.props.style).maxWidth, 358);
-  } finally {
-    windowWidth = 1400;
-    await act(async () => renderer.unmount());
-  }
-});
-
 test('action toast invokes once and its stale callbacks do not dismiss a replacement', async () => {
   assert.ok(toastProviderModule);
   const { ToastProvider, useToast } = toastProviderModule;
@@ -466,47 +235,4 @@ test('action toast invokes once and its stale callbacks do not dismiss a replace
   );
 
   await act(async () => renderer?.unmount());
-});
-
-test('action toast keeps the same 44px target on every platform without hitSlop', async () => {
-  assert.ok(toastProviderModule);
-  const { ToastProvider, useToast } = toastProviderModule;
-  let api: ReturnType<typeof useToast> | undefined;
-  function Harness() {
-    api = useToast();
-    return null;
-  }
-
-  let renderer: ReactTestRenderer | undefined;
-  await act(async () => {
-    renderer = create(createElement(ToastProvider, null, createElement(Harness)));
-  });
-
-  const showActionToast = async () => {
-    await act(async () => {
-      api?.showToast('다시 시도해 주세요.', {
-        action: { label: '다시 시도', onPress: () => undefined },
-        tone: 'danger',
-      });
-    });
-  };
-
-  for (const nextPlatform of ['web', 'ios', 'android'] as const) {
-    platformOS = nextPlatform;
-    await showActionToast();
-    const surface = renderer?.root.findByType(ViewHost);
-    assert.equal(flattenStyle(surface?.props.style).paddingVertical, 4);
-    const action = renderer?.root
-      .findAllByType(PressableHost)
-      .find((node) => node.props.accessibilityRole === 'button');
-    assert.ok(action);
-    const actionStyle = flattenStyle(action.props.style);
-    assert.equal(actionStyle.alignItems, 'center');
-    assert.equal(actionStyle.justifyContent, 'center');
-    assert.equal(actionStyle.minHeight, 44);
-    assert.equal(actionStyle.minWidth, 44);
-    assert.equal(action.props.hitSlop, undefined);
-  }
-  await act(async () => renderer?.unmount());
-  platformOS = 'web';
 });

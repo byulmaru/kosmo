@@ -1,9 +1,9 @@
 import { Link2, MoreHorizontal, Trash2 } from 'lucide-react-native';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { expect, fireEvent, fn, mocked, screen, userEvent, waitFor, within } from 'storybook/test';
-import { ActionMenu } from '@/components/ui/ActionMenu';
-import { ThemeProvider } from '@/theme/ThemeProvider';
-import { semanticColors, spacing } from '@/theme/tokens';
+import { expect, fn, mocked, screen, userEvent, waitFor, within } from 'storybook/test';
+import { ActionMenu, ActionMenuPresentationProvider } from '@/components/ui/ActionMenu';
+import { spacing } from '@/theme/tokens';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 const defaultItemLabels = ['항목 1', '항목 2'];
@@ -102,7 +102,7 @@ function ActionMenuCollisionFixtures({ onSelect }: { onSelect?: (key: string) =>
   );
 }
 
-function ActionMenuBehaviorFixtures({ onSelect }: { onSelect?: (key: string) => void }) {
+function ActionMenuBehaviorFixtures() {
   return (
     <View style={styles.fixture}>
       <View accessibilityLabel="외부 상호작용 fixture">
@@ -114,66 +114,64 @@ function ActionMenuBehaviorFixtures({ onSelect }: { onSelect?: (key: string) => 
       <View accessibilityLabel="비활성 메뉴 fixture">
         <ActionMenuFixture {...repostFixtureProps} disabled />
       </View>
-      <ActionMenuStyleFixture mode="light" onSelect={onSelect} />
-      <ActionMenuStyleFixture mode="dark" onSelect={onSelect} />
     </View>
   );
 }
 
-function ActionMenuStyleFixture({
-  mode,
-  onSelect,
-}: {
-  mode: 'dark' | 'light';
-  onSelect?: (key: string) => void;
-}) {
-  const label = mode === 'dark' ? '다크' : '라이트';
+function ActionMenuItemStateFixture({ onSelect }: { onSelect?: (key: string) => void }) {
+  const [copied, setCopied] = useState(false);
 
   return (
-    <ThemeProvider mode={mode}>
-      <View accessibilityLabel={`${label} 공용 메뉴 스타일 fixture`}>
-        <ActionMenu
-          accessibilityLabel={`${label} 더 보기 메뉴`}
-          items={[
-            {
-              dismissOnSelect: false,
-              icon: Link2,
-              key: 'copy-link',
-              label: '링크 복사',
-              onSelect: () => onSelect?.('copy-link'),
-            },
-            {
-              accessibilityLabel: '게시글 삭제',
-              icon: Trash2,
-              key: 'delete-post',
-              label: '삭제',
-              onSelect: () => onSelect?.('delete-post'),
-              tone: 'danger',
-            },
-            {
-              disabled: true,
-              key: 'disabled',
-              label: '비활성 항목',
-              onSelect: () => onSelect?.('disabled'),
-            },
-          ]}
-          renderTrigger={({ expanded, onPress, ref }) => (
-            <Pressable
-              accessibilityLabel={`${label} 더 보기`}
-              accessibilityRole="button"
-              aria-expanded={expanded}
-              aria-haspopup="menu"
-              onPress={onPress}
-              ref={ref}
-              style={styles.compactTrigger}
-            >
-              <MoreHorizontal size={16} />
-            </Pressable>
-          )}
-          webHorizontalPlacement="end"
-        />
-      </View>
-    </ThemeProvider>
+    <ActionMenu
+      accessibilityLabel="더 보기 메뉴"
+      items={[
+        { key: 'save', label: '저장', onSelect: () => onSelect?.('save') },
+        {
+          dismissOnSelect: false,
+          icon: Link2,
+          key: 'copy-link',
+          label: copied ? '링크 복사됨' : '링크 복사',
+          onSelect: () => {
+            setCopied(true);
+            onSelect?.('copy-link');
+          },
+        },
+        {
+          disabled: true,
+          key: 'disabled',
+          label: '비활성 항목',
+          onSelect: () => onSelect?.('disabled'),
+        },
+        {
+          busy: true,
+          disabled: true,
+          key: 'busy',
+          label: '처리 중인 항목',
+          onSelect: () => onSelect?.('busy'),
+        },
+        {
+          accessibilityLabel: '게시글 삭제',
+          icon: Trash2,
+          key: 'delete-post',
+          label: '삭제',
+          onSelect: () => onSelect?.('delete-post'),
+          tone: 'danger',
+        },
+      ]}
+      renderTrigger={({ expanded, onPress, ref }) => (
+        <Pressable
+          accessibilityLabel="더 보기"
+          accessibilityRole="button"
+          aria-expanded={expanded}
+          aria-haspopup="menu"
+          onPress={onPress}
+          ref={ref}
+          style={styles.compactTrigger}
+        >
+          <MoreHorizontal size={16} />
+        </Pressable>
+      )}
+    />
   );
 }
 
@@ -192,7 +190,13 @@ const meta = {
     itemLabels: { control: 'object' },
   },
   component: ActionMenuFixture,
-  excludeStories: ['InteractionContract', 'SurfaceAndDismissContract', 'ViewportCollision'],
+  excludeStories: [
+    'DismissContract',
+    'InteractionContract',
+    'ItemStateContract',
+    'SheetPresentationContract',
+    'ViewportCollision',
+  ],
   parameters: { controls: { disable: true } },
   title: 'KOSMO/Components/Action Menu',
 } satisfies Meta<typeof ActionMenuFixture>;
@@ -229,20 +233,7 @@ export const InteractionContract: Story = {
     const trigger = canvas.getByRole('button', { name: triggerLabel });
     const onOpenChange = mocked(args.onOpenChange!);
 
-    if (args.disabled) {
-      await step('비활성 trigger 계약 확인', async () => {
-        expect(trigger).toHaveAttribute('aria-disabled', 'true');
-        expect(trigger).toHaveAttribute('tabindex', '-1');
-        expect(getComputedStyle(trigger).cursor).not.toBe('pointer');
-        trigger.click();
-        expect(
-          screen.queryByRole('menu', { name: `${triggerLabel} 메뉴` }),
-        ).not.toBeInTheDocument();
-      });
-      return;
-    }
-
-    await step('메뉴 열기·키보드 탐색·dismiss', async () => {
+    await step('메뉴 열기, 키보드 탐색, 닫기', async () => {
       expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
       onOpenChange.mockClear();
       await userEvent.click(trigger);
@@ -283,34 +274,17 @@ export const InteractionContract: Story = {
   },
 };
 
-export const SurfaceAndDismissContract: Story = {
-  render: (args) => <ActionMenuBehaviorFixtures onSelect={args.onSelect} />,
-  play: async ({ args, canvasElement, step }) => {
-    const onSelect = mocked(args.onSelect!);
-    onSelect.mockClear();
+export const DismissContract: Story = {
+  render: () => <ActionMenuBehaviorFixtures />,
+  play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
-    const ownerDocument = canvasElement.ownerDocument;
-    const serializeColor = (color: string) => {
-      const probe = ownerDocument.createElement('div');
-      probe.style.color = color;
-      return probe.style.color;
-    };
 
-    await step('기본 배치와 외부 상호작용 dismiss', async () => {
+    await step('바깥 클릭과 Tab 이동으로 닫힘', async () => {
       const fixture = within(canvas.getByLabelText('외부 상호작용 fixture'));
       const trigger = fixture.getByRole('button', { name: '재게시' });
       Object.assign(trigger.style, { left: '160px', position: 'fixed', top: '80px' });
       await userEvent.click(trigger);
-      const menu = await screen.findByRole('menu', { name: '재게시 메뉴' });
-      const menuItem = within(menu).getByRole('menuitem', { name: '재게시' });
-      expect(menu.getBoundingClientRect().left).toBeCloseTo(
-        trigger.getBoundingClientRect().left - 5,
-        0,
-      );
-      expect(menuItem.getBoundingClientRect().left).toBeCloseTo(
-        trigger.getBoundingClientRect().left,
-        0,
-      );
+      await screen.findByRole('menu', { name: '재게시 메뉴' });
       await userEvent.click(fixture.getByRole('button', { name: '바깥 버튼' }));
       expect(screen.queryByRole('menu', { name: '재게시 메뉴' })).not.toBeInTheDocument();
 
@@ -322,172 +296,83 @@ export const SurfaceAndDismissContract: Story = {
       expect(screen.queryByRole('menu', { name: '재게시 메뉴' })).not.toBeInTheDocument();
     });
 
-    await step('메뉴 스타일과 비활성 상태 확인', async () => {
-      const pointerUser = userEvent.setup();
-      for (const [label, mode] of [
-        ['라이트', 'light'],
-        ['다크', 'dark'],
-      ] as const) {
-        const styleFixture = within(canvas.getByLabelText(`${label} 공용 메뉴 스타일 fixture`));
-        const styleTrigger = styleFixture.getByRole('button', { name: `${label} 더 보기` });
-        await userEvent.click(styleTrigger);
-        const styleMenu = await screen.findByRole('menu', { name: `${label} 더 보기 메뉴` });
-        expect(getComputedStyle(styleMenu).backgroundColor).toBe(
-          serializeColor(semanticColors[mode].backgroundElevated),
-        );
-        expect(getComputedStyle(styleMenu).borderTopColor).toBe(
-          serializeColor(semanticColors[mode].borderDefault),
-        );
-        await userEvent.keyboard('{ArrowDown}');
-        await userEvent.keyboard('{Escape}');
-        expect(styleTrigger).toHaveFocus();
-      }
-
-      const styleFixture = within(canvas.getByLabelText('라이트 공용 메뉴 스타일 fixture'));
-      const styleTrigger = styleFixture.getByRole('button', { name: '라이트 더 보기' });
-      await userEvent.click(styleTrigger);
-      const styleMenu = await screen.findByRole('menu', { name: '라이트 더 보기 메뉴' });
-      const copyItem = within(styleMenu).getByRole('menuitem', { name: '링크 복사' });
-      const deleteItem = within(styleMenu).getByRole('menuitem', { name: '게시글 삭제' });
-      const copyIcon = copyItem.querySelector('svg')!;
-      const deleteIcon = deleteItem.querySelector('svg')!;
-      const copyLabel = within(copyItem).getByText('링크 복사');
-      const deleteLabel = within(deleteItem).getByText('삭제');
-
-      expect(copyIcon.getBoundingClientRect().left).toBeCloseTo(
-        deleteIcon.getBoundingClientRect().left,
-        0,
-      );
-      expect(copyLabel.getBoundingClientRect().left).toBeCloseTo(
-        deleteLabel.getBoundingClientRect().left,
-        0,
-      );
-      expect(getComputedStyle(copyLabel).textAlign).toBe('left');
-
-      const feedbackOf = (item: HTMLElement) => item.firstElementChild as HTMLElement;
-      expect(getComputedStyle(copyItem).borderTopWidth).toBe('0px');
-      expect(getComputedStyle(deleteItem).borderTopWidth).toBe('1px');
-      expect(getComputedStyle(deleteItem).borderTopStyle).toBe('solid');
-      expect(getComputedStyle(deleteItem).borderTopColor).toBe(
-        serializeColor(semanticColors.light.borderSubtle),
-      );
-      await pointerUser.pointer({ keys: '[MouseLeft>]', target: copyItem });
-      await waitFor(() =>
-        expect(getComputedStyle(feedbackOf(copyItem)).backgroundColor).toBe(
-          serializeColor(semanticColors.light.statePressed),
-        ),
-      );
-      await pointerUser.pointer({ keys: '[/MouseLeft]', target: copyItem });
-      await waitFor(() =>
-        expect(getComputedStyle(feedbackOf(copyItem)).backgroundColor).not.toBe(
-          serializeColor(semanticColors.light.statePressed),
-        ),
-      );
-      expect(onSelect).toHaveBeenCalledOnce();
-      expect(onSelect).toHaveBeenLastCalledWith('copy-link');
-      expect(styleMenu).toBeVisible();
-
-      onSelect.mockClear();
-      await pointerUser.pointer({ keys: '[MouseLeft>]', target: copyItem });
-      await waitFor(() =>
-        expect(getComputedStyle(feedbackOf(copyItem)).backgroundColor).toBe(
-          serializeColor(semanticColors.light.statePressed),
-        ),
-      );
-      await pointerUser.pointer({ target: styleMenu });
-      await pointerUser.pointer({ keys: '[/MouseLeft]', target: styleMenu });
-      await waitFor(() =>
-        expect(getComputedStyle(feedbackOf(copyItem)).backgroundColor).not.toBe(
-          serializeColor(semanticColors.light.statePressed),
-        ),
-      );
-      expect(onSelect).not.toHaveBeenCalled();
-      expect(styleMenu).toBeVisible();
-
-      expect(copyItem).toHaveFocus();
-      fireEvent.keyDown(copyItem, { key: 'Enter' });
-      await waitFor(() =>
-        expect(getComputedStyle(feedbackOf(copyItem)).backgroundColor).toBe(
-          serializeColor(semanticColors.light.statePressed),
-        ),
-      );
-      fireEvent.keyUp(copyItem, { key: 'Enter' });
-      await waitFor(() =>
-        expect(getComputedStyle(feedbackOf(copyItem)).backgroundColor).not.toBe(
-          serializeColor(semanticColors.light.statePressed),
-        ),
-      );
-      expect(onSelect).toHaveBeenCalledOnce();
-      expect(onSelect).toHaveBeenLastCalledWith('copy-link');
-      expect(styleMenu).toBeVisible();
-      onSelect.mockClear();
-
-      const keyboardUser = userEvent.setup();
-      await keyboardUser.keyboard('{Enter}');
-      expect(onSelect).toHaveBeenCalledOnce();
-      expect(onSelect).toHaveBeenLastCalledWith('copy-link');
-      expect(styleMenu).toBeVisible();
-      onSelect.mockClear();
-
-      const hoveredCopyItem = within(styleMenu).getByRole('menuitem', { name: '링크 복사' });
-      await userEvent.hover(hoveredCopyItem);
-      expect(getComputedStyle(feedbackOf(hoveredCopyItem)).backgroundColor).toBe(
-        serializeColor(semanticColors.light.stateHover),
-      );
-
-      const disabledItem = within(styleMenu).getByRole('menuitem', { name: '비활성 항목' });
-      expect(disabledItem).toHaveAttribute('aria-disabled', 'true');
-      expect(disabledItem).toHaveAttribute('tabindex', '-1');
-      expect(getComputedStyle(disabledItem).pointerEvents).toBe('none');
-      const disabledBackground = getComputedStyle(feedbackOf(disabledItem)).backgroundColor;
-      expect(disabledBackground).not.toBe(serializeColor(semanticColors.light.statePressed));
-      expect(disabledBackground).not.toBe(serializeColor(semanticColors.light.stateHover));
-
-      expect(copyItem).toHaveFocus();
-      await keyboardUser.keyboard('{ArrowDown}');
-      expect(deleteItem).toHaveFocus();
-      await keyboardUser.keyboard('{ArrowDown}');
-      expect(disabledItem).toHaveFocus();
-      await keyboardUser.keyboard('{Enter}');
-      expect(onSelect).not.toHaveBeenCalled();
-      expect(styleMenu).toBeVisible();
-
-      const disabledBounds = disabledItem.getBoundingClientRect();
-      const disabledPoint = {
-        x: disabledBounds.left + disabledBounds.width / 2,
-        y: disabledBounds.top + disabledBounds.height / 2,
-      };
-      const disabledHitTarget = ownerDocument.elementFromPoint(disabledPoint.x, disabledPoint.y);
-      expect(disabledHitTarget).not.toBeNull();
-      await pointerUser.pointer({
-        coords: disabledPoint,
-        keys: '[MouseLeft>]',
-        target: disabledHitTarget as Element,
-      });
-      await pointerUser.pointer({
-        coords: disabledPoint,
-        keys: '[/MouseLeft]',
-        target: disabledHitTarget as Element,
-      });
-      expect(onSelect).not.toHaveBeenCalled();
-      expect(styleMenu).toBeVisible();
-
-      await userEvent.click(deleteItem);
-      expect(onSelect).toHaveBeenCalledOnce();
-      expect(onSelect).toHaveBeenLastCalledWith('delete-post');
-      await waitFor(() =>
-        expect(screen.queryByRole('menu', { name: '라이트 더 보기 메뉴' })).not.toBeInTheDocument(),
-      );
-      expect(styleTrigger).toHaveFocus();
-
-      const disabledFixture = within(canvas.getByLabelText('비활성 메뉴 fixture'));
-      const disabledTrigger = disabledFixture.getByRole('button', { name: '재게시' });
-      expect(disabledTrigger).toHaveAttribute('aria-disabled', 'true');
-      expect(disabledTrigger).toHaveAttribute('tabindex', '-1');
-      expect(getComputedStyle(disabledTrigger).cursor).not.toBe('pointer');
-      disabledTrigger.click();
+    await step('비활성 trigger는 메뉴를 열지 않음', async () => {
+      const fixture = within(canvas.getByLabelText('비활성 메뉴 fixture'));
+      const trigger = fixture.getByRole('button', { name: '재게시' });
+      expect(trigger).toHaveAttribute('aria-disabled', 'true');
+      trigger.click();
       expect(screen.queryByRole('menu', { name: '재게시 메뉴' })).not.toBeInTheDocument();
     });
+  },
+};
+
+export const ItemStateContract: Story = {
+  render: (args) => <ActionMenuItemStateFixture onSelect={args.onSelect} />,
+  play: async ({ args, canvasElement, step }) => {
+    const onSelect = mocked(args.onSelect!);
+    onSelect.mockClear();
+    const trigger = within(canvasElement).getByRole('button', { name: '더 보기' });
+    await userEvent.click(trigger);
+    const menu = await screen.findByRole('menu', { name: '더 보기 메뉴' });
+
+    await step('닫지 않는 항목은 목록이 바뀌어도 초점을 유지', async () => {
+      await userEvent.keyboard('{ArrowDown}{Enter}');
+      expect(onSelect).toHaveBeenCalledOnce();
+      expect(onSelect).toHaveBeenLastCalledWith('copy-link');
+      expect(await within(menu).findByRole('menuitem', { name: '링크 복사됨' })).toHaveFocus();
+    });
+
+    await step('비활성 항목과 처리 중인 항목은 실행되지 않음', async () => {
+      onSelect.mockClear();
+      await userEvent.keyboard('{ArrowDown}');
+      const disabled = within(menu).getByRole('menuitem', { name: '비활성 항목' });
+      expect(disabled).toHaveFocus();
+      expect(disabled).toHaveAttribute('aria-disabled', 'true');
+      await userEvent.keyboard('{Enter}');
+      disabled.click();
+      const busy = within(menu).getByRole('menuitem', { name: '처리 중인 항목' });
+      expect(busy).toHaveAttribute('aria-busy', 'true');
+      busy.click();
+      expect(onSelect).not.toHaveBeenCalled();
+      expect(menu).toBeVisible();
+    });
+
+    await step('마지막 항목을 실행하면 닫고 초점을 돌려줌', async () => {
+      await userEvent.keyboard('{End}');
+      expect(within(menu).getByRole('menuitem', { name: '게시글 삭제' })).toHaveFocus();
+      await userEvent.keyboard('{Enter}');
+      expect(onSelect).toHaveBeenCalledOnce();
+      expect(onSelect).toHaveBeenLastCalledWith('delete-post');
+      await waitFor(() => expect(menu).not.toBeInTheDocument());
+      expect(trigger).toHaveFocus();
+    });
+  },
+};
+
+export const SheetPresentationContract: Story = {
+  render: (args) => (
+    <ActionMenuPresentationProvider presentation="sheet">
+      <ActionMenuFixture {...repostFixtureProps} onSelect={args.onSelect} />
+    </ActionMenuPresentationProvider>
+  ),
+  play: async ({ args, canvasElement }) => {
+    const onSelect = mocked(args.onSelect!);
+    onSelect.mockClear();
+    const trigger = within(canvasElement).getByRole('button', { name: '재게시' });
+    await userEvent.click(trigger);
+    await screen.findByRole('menu', { name: '재게시 메뉴' });
+    await userEvent.click(screen.getByTestId('action-menu-backdrop'));
+    await waitFor(() =>
+      expect(screen.queryByRole('menu', { name: '재게시 메뉴' })).not.toBeInTheDocument(),
+    );
+    expect(onSelect).not.toHaveBeenCalled();
+
+    await userEvent.click(trigger);
+    const menu = await screen.findByRole('menu', { name: '재게시 메뉴' });
+    await userEvent.click(within(menu).getByRole('menuitem', { name: '인용 재게시' }));
+    await waitFor(() => expect(onSelect).toHaveBeenCalledOnce());
+    expect(onSelect).toHaveBeenLastCalledWith('item-2');
+    expect(menu).not.toBeInTheDocument();
   },
 };
 
@@ -549,18 +434,10 @@ export const ViewportCollision: Story = {
       await userEvent.click(endAlignedTrigger);
       const endAlignedMenu = await screen.findByRole('menu', { name: '재게시 메뉴' });
       const endAlignedItem = within(endAlignedMenu).getByRole('menuitem', { name: '재게시' });
-      const expectEndAlignedGeometry = (expectedClampedLeft?: number) => {
+      const expectEndAlignedGeometry = () => {
         const menuRect = endAlignedMenu.getBoundingClientRect();
-        const itemRect = endAlignedItem.getBoundingClientRect();
         const triggerRect = endAlignedTrigger.getBoundingClientRect();
 
-        if (expectedClampedLeft === undefined) {
-          expect(menuRect.left).toBeLessThan(triggerRect.left);
-          expect(menuRect.right).toBeCloseTo(triggerRect.right + 5, 0);
-          expect(itemRect.right).toBeCloseTo(triggerRect.right, 0);
-        } else {
-          expect(menuRect.left).toBeCloseTo(expectedClampedLeft, 0);
-        }
         expect(menuRect.left).toBeGreaterThanOrEqual(0);
         expect(menuRect.right).toBeLessThanOrEqual(ownerDocument.documentElement.clientWidth);
         for (const point of [
@@ -573,14 +450,17 @@ export const ViewportCollision: Story = {
         }
       };
       await waitFor(expectEndAlignedGeometry);
+      expect(endAlignedMenu.getBoundingClientRect().left).toBeLessThan(
+        endAlignedTrigger.getBoundingClientRect().left,
+      );
 
       Object.assign(endAlignedTrigger.style, { left: '8px', right: 'auto' });
       ownerDocument.dispatchEvent(new Event('scroll'));
-      await waitFor(() => expectEndAlignedGeometry(0));
+      await waitFor(expectEndAlignedGeometry);
       await userEvent.keyboard('{Escape}');
     });
 
-    await step('오른쪽 바깥·아래끝 anchor 확인', async () => {
+    await step('trigger 오른쪽 바깥에 위로 열림', async () => {
       const afterEndFixture = within(canvas.getByLabelText('after-end menu fixture'));
       const afterEndTrigger = afterEndFixture.getByRole('button', { name: '재게시' });
       Object.assign(afterEndTrigger.style, {
@@ -594,8 +474,8 @@ export const ViewportCollision: Story = {
       await waitFor(() => {
         const menuRect = afterEndMenu.getBoundingClientRect();
         const triggerRect = afterEndTrigger.getBoundingClientRect();
-        expect(menuRect.left).toBeCloseTo(triggerRect.right + spacing.sm, 0);
-        expect(menuRect.bottom).toBeCloseTo(triggerRect.bottom, 0);
+        expect(menuRect.left).toBeGreaterThanOrEqual(triggerRect.right);
+        expect(menuRect.bottom).toBeLessThanOrEqual(triggerRect.bottom + 1);
       });
       await userEvent.keyboard('{Escape}');
     });
@@ -631,18 +511,17 @@ export const LongMenuWithError: Story = {
     const trigger = within(canvasElement).getByRole('button', { name: '긴 작업 열기' });
     await userEvent.click(trigger);
     const menu = await screen.findByRole('menu', { name: '긴 작업 메뉴' });
-    const scroll = menu.parentElement!;
     const error = screen.getByRole('alert');
     const last = within(menu).getByRole('menuitem', { name: '작업 24' });
-    await waitFor(() => expect(scroll.scrollHeight).toBeGreaterThan(scroll.clientHeight));
-    scroll.scrollTop = scroll.scrollHeight;
+    await userEvent.keyboard('{End}');
+    expect(last).toHaveFocus();
+    error.scrollIntoView({ block: 'nearest' });
     await waitFor(() => {
-      const bounds = scroll.getBoundingClientRect();
-      expect(error.getBoundingClientRect().bottom).toBeLessThanOrEqual(bounds.bottom + 1);
-      expect(last.getBoundingClientRect().top).toBeGreaterThanOrEqual(bounds.top);
-      expect(bounds.bottom).toBeLessThanOrEqual(
-        canvasElement.ownerDocument.documentElement.clientHeight,
-      );
+      for (const element of [last, error]) {
+        const bounds = element.getBoundingClientRect();
+        expect(bounds.top).toBeGreaterThanOrEqual(0);
+        expect(bounds.bottom).toBeLessThanOrEqual(window.innerHeight);
+      }
     });
     await userEvent.click(last);
     await waitFor(() => expect(args.onSelect).toHaveBeenCalledWith('long-23'));

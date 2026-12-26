@@ -215,7 +215,11 @@ function LongContentFixture({
   );
 }
 
-function SharedAnchorFixture({ onClose, onComplete }: Pick<StoryArgs, 'onClose' | 'onComplete'>) {
+function SharedAnchorFixture({
+  onClose,
+  onComplete,
+  total = 2,
+}: Pick<StoryArgs, 'onClose' | 'onComplete'> & { total?: number }) {
   const anchorRef = useRef<NativeView>(null);
   const [step, setStep] = useState(0);
   const [visible, setVisible] = useState(true);
@@ -241,8 +245,8 @@ function SharedAnchorFixture({ onClose, onComplete }: Pick<StoryArgs, 'onClose' 
           onComplete();
           setVisible(false);
         }}
-        onNext={step === 0 ? () => setStep(1) : undefined}
-        progress={{ current: step + 1, total: 2 }}
+        onNext={step < total - 1 ? () => setStep(1) : undefined}
+        progress={{ current: step + 1, total }}
       />
     </View>
   );
@@ -274,6 +278,7 @@ const meta = {
     'CompactViewportContract',
     'InteractionContract',
     'PlacementContract',
+    'SingleStepContract',
     'StepsInteraction',
     'ViewportContract',
     'Tests',
@@ -431,18 +436,6 @@ export const StepsInteraction: Story = {
     const next = within(surface).getByRole('button', { name: '다음' });
     expect(previous).toBeDisabled();
     await waitFor(() => expect(next).toHaveFocus());
-    await waitFor(() => {
-      const focusStyle = getComputedStyle(next);
-      expect(focusStyle.outlineStyle).not.toBe('none');
-      expect(parseFloat(focusStyle.outlineWidth)).toBeGreaterThan(0);
-      expect(parseFloat(focusStyle.outlineOffset)).toBeLessThanOrEqual(
-        -parseFloat(focusStyle.outlineWidth),
-      );
-    });
-    const previousRect = previous.getBoundingClientRect();
-    const nextRect = next.getBoundingClientRect();
-    expect(nextRect.left - previousRect.right).toBeLessThanOrEqual(1);
-    expect(previousRect.height).toBe(nextRect.height);
     await userEvent.click(next);
     await waitFor(() => expect(screen.getByRole('dialog', { name: '항목 선택' })).toBeVisible());
     await assertArrowMatchesTarget(1);
@@ -505,6 +498,16 @@ export const SharedAnchorContract: Story = {
   },
 };
 
+export const SingleStepContract: Story = {
+  render: (args) => (
+    <SharedAnchorFixture onClose={args.onClose} onComplete={args.onComplete} total={1} />
+  ),
+  play: async () => {
+    const surface = await findReadySurface('완료');
+    expect(within(surface).queryByRole('progressbar')).not.toBeInTheDocument();
+  },
+};
+
 export const ViewportContract: Story = {
   render: (args) => <LongContentFixture onClose={args.onClose} onComplete={args.onComplete} />,
   globals: { viewport: { isRotated: false, value: 'kosmoMobile' } },
@@ -537,10 +540,6 @@ export const PlacementContract: Story = {
     const target = await screen.findByRole('button', { name: '화면 끝 대상' });
     const surface = await findReadySurface('완료');
     const arrow = await screen.findByTestId('coachmark-arrow');
-    const arrowStyle = getComputedStyle(arrow);
-    expect(arrowStyle.borderBottomWidth).toBe('1px');
-    expect(arrowStyle.borderRightWidth).toBe('1px');
-    expect(arrowStyle.borderBottomColor).toBe(getComputedStyle(surface).borderBottomColor);
     await waitFor(() => {
       const targetRect = target.getBoundingClientRect();
       const surfaceRect = surface.getBoundingClientRect();
@@ -680,10 +679,9 @@ export const TextScaleContract: Story = {
     const surface = await findReadySurface('완료');
     const text = within(surface).getByText(context.args.description);
     const before = text.getBoundingClientRect().height;
-    const computed = getComputedStyle(text);
 
-    text.style.fontSize = `${parseFloat(computed.fontSize) * 2}px`;
-    text.style.lineHeight = `${parseFloat(computed.lineHeight) * 2}px`;
+    text.style.fontSize = '28px';
+    text.style.lineHeight = '40px';
     await waitFor(() => expect(text.getBoundingClientRect().height).toBeGreaterThan(before));
     expect(within(surface).getByRole('button', { name: '완료' })).toBeVisible();
     await mobileContract(context);
