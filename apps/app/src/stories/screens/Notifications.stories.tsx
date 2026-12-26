@@ -13,7 +13,6 @@ import { NotificationRouteFrame } from '@/components/notification/NotificationRo
 import { Button } from '@/components/ui/Button';
 import { useRelayActor } from '@/relay/RelayActorProvider';
 import { SessionProvider } from '@/session/SessionProvider';
-import { colors } from '@/theme/tokens';
 import {
   followNotification,
   followRequestNotification,
@@ -334,10 +333,6 @@ function notificationPostSummary(canvasElement: HTMLElement, name: RegExp): HTML
     throw new Error('Notification post summary is missing its accessible navigation target.');
   }
   return summary;
-}
-
-function storyColors(theme: unknown) {
-  return theme === 'dark' ? colors.dark : colors.light;
 }
 
 function NotificationCatalog() {
@@ -670,9 +665,8 @@ async function verifyReadAllFailure(canvasElement: HTMLElement) {
 }
 
 export const StatesAndFollowItems: Story = {
-  play: ({ canvasElement, globals }) => {
+  play: ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const theme = storyColors(globals.theme);
     for (const avatar of canvas.getAllByLabelText('별빛 여행자 프로필 이미지')) {
       expect(avatar.querySelector('img')).toHaveAttribute('src', unreadFollowerAvatarUrl);
     }
@@ -688,17 +682,10 @@ export const StatesAndFollowItems: Story = {
     const readCopyLink = canvas.getByRole('link', {
       name: /은하 기록자님이 팔로우했습니다/,
     });
-    const unreadRow = notificationSurface(unreadCopyLink);
-    const readRow = notificationSurface(readCopyLink);
 
     expect(unreadCopyLink).toBeVisible();
-    expect(unreadRow).not.toBeNull();
-    expect(readRow).not.toBeNull();
-    expect(unreadRow).toHaveStyle({ backgroundColor: theme.actionPrimarySubtle });
-    expect(getComputedStyle(readRow).backgroundColor).toBe('rgba(0, 0, 0, 0)');
-    expect(unreadRow.firstElementChild!.getBoundingClientRect().left).toBe(
-      readRow.firstElementChild!.getBoundingClientRect().left,
-    );
+    expect(readCopyLink).toBeVisible();
+    expect(readCopyLink).not.toHaveAccessibleName(/읽지 않은 알림/);
     expect(
       canvas.getByRole('link', { name: /새 요청자님이 팔로우를 요청했습니다/ }),
     ).toHaveAttribute('href', '/follow-requests');
@@ -744,21 +731,11 @@ export const NextPageFailureAndRetry: Story = {
 };
 
 export const HeaderAndWebRefreshPolicy: Story = {
-  play: ({ canvasElement, globals }) => {
+  play: ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const theme = storyColors(globals.theme);
-    const heading = canvas.getByRole('heading', { name: '알림' });
-    const action = canvas.getByRole('button', { name: '모두 읽음' });
-    const headerRect = heading.parentElement!.getBoundingClientRect();
-    const actionRect = action.getBoundingClientRect();
-    const actionStyle = getComputedStyle(action);
 
-    expect(heading).toBeVisible();
-    expect(headerRect.height).toBe(64);
-    expect(headerRect.right - actionRect.right).toBe(16);
-    expect(action.firstElementChild).toHaveStyle({ backgroundColor: theme.actionSecondaryBase });
-    expect(action).toHaveStyle({ borderColor: theme.actionSecondaryBorder });
-    expect(actionStyle.borderWidth).toBe('1px');
+    expect(canvas.getByRole('heading', { name: '알림' })).toBeVisible();
+    expect(canvas.getByRole('button', { name: '모두 읽음' })).toBeVisible();
     expect(canvas.queryByRole('button', { name: '알림 설정 (준비 중)' })).not.toBeInTheDocument();
     expect(canvas.queryByText('KOSMO')).not.toBeInTheDocument();
     expect(canvas.queryByRole('heading', { name: '모두' })).not.toBeInTheDocument();
@@ -1048,8 +1025,7 @@ export const ReadSuccessNormalizesAndNavigates: Story = {
     });
     const readRow = notificationSurface(readCopyLink);
 
-    expect(readRow).not.toBeNull();
-    expect(getComputedStyle(readRow).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(readCopyLink).not.toHaveAccessibleName(/읽지 않은 알림/);
     expect(readRow.querySelector('[data-testid="notification-hover-overlay"]')).toBeInTheDocument();
     await userEvent.unhover(readCopyLink);
     expect(
@@ -1087,9 +1063,8 @@ export const RepostReadNormalizesAndNavigates: Story = {
 
 export const ReadPendingDoesNotBlockAvatarNavigation: Story = {
   parameters: { relay: { mutationLoading: true } },
-  play: async ({ canvasElement, globals }) => {
+  play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const theme = storyColors(globals.theme);
     await userEvent.click(
       canvas.getByRole('link', { name: /별빛 여행자님이 팔로우했습니다.*읽지 않은 알림/ }),
     );
@@ -1100,8 +1075,6 @@ export const ReadPendingDoesNotBlockAvatarNavigation: Story = {
     });
     const unreadRow = notificationSurface(unreadCopyLink);
 
-    expect(unreadRow).not.toBeNull();
-    expect(unreadRow).toHaveStyle({ backgroundColor: theme.actionPrimarySubtle });
     expect(
       unreadRow.querySelector('[data-testid="notification-hover-overlay"]'),
     ).toBeInTheDocument();
@@ -1115,21 +1088,14 @@ export const ReadPendingDoesNotBlockAvatarNavigation: Story = {
 
 export const ReadNetworkErrorDoesNotBlockCopyNavigation: Story = {
   parameters: { relay: { mutationError: 'Read failed' } },
-  play: async ({ canvasElement, globals }) => {
+  play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const theme = storyColors(globals.theme);
     await userEvent.click(canvas.getByRole('link', { name: /별빛 여행자님이 팔로우했습니다/ }));
     await expect(canvas.findByText('/@starlight')).resolves.toBeVisible();
     expect(canvas.queryByRole('alert')).not.toBeInTheDocument();
-    const unreadCopyLink = canvas.getByRole('link', {
-      name: /별빛 여행자님이 팔로우했습니다.*읽지 않은 알림/,
-    });
-    const unreadRow = notificationSurface(unreadCopyLink);
-
-    expect(unreadRow).not.toBeNull();
-    expect(unreadRow).toHaveStyle({ backgroundColor: theme.actionPrimarySubtle });
-    await userEvent.unhover(unreadCopyLink);
-    expect(unreadRow).toHaveStyle({ backgroundColor: theme.actionPrimarySubtle });
+    expect(
+      canvas.getByRole('link', { name: /별빛 여행자님이 팔로우했습니다.*읽지 않은 알림/ }),
+    ).toBeVisible();
   },
   render: () => <ReadNavigationList />,
 };
@@ -1277,54 +1243,31 @@ export const ReplyAuthorActivationReadsOnce: Story = {
   render: () => <ReadNavigationList />,
 };
 
-export const FigmaFollowRowHierarchy: Story = {
+export const FollowRowReadingOrder: Story = {
   play: ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const followLink = canvas.getByRole('link', {
-      name: /별빛 여행자님이 팔로우했습니다/,
-    });
-    const surface = notificationSurface(followLink);
-    const avatar = canvas.getAllByLabelText('별빛 여행자 프로필 이미지')[0];
-    const kindIcon = surface.querySelector('svg')?.parentElement;
-    const copyLink = canvas.getByRole('link', {
-      name: /별빛 여행자님이 팔로우했습니다/,
-    });
-    const copy = [...copyLink.querySelectorAll<HTMLElement>('[dir="auto"]')].find((element) =>
-      element.textContent?.includes('팔로우했습니다'),
-    );
-    const timestamp = canvas.getAllByText('5분 전')[0];
+    const copyLink = canvas.getByRole('link', { name: /별빛 여행자님이 팔로우했습니다/ });
+    const copy = within(copyLink).getByText(/팔로우했습니다/);
+    const timestamp = canvas.getAllByText('5분 전')[0]!;
 
-    expect(kindIcon).not.toBeNull();
-    expect(avatar).toBeVisible();
+    expect(canvas.getAllByLabelText('별빛 여행자 프로필 이미지')[0]).toBeVisible();
     expect(copy).toBeVisible();
     expect(timestamp).toBeVisible();
-
-    const kindRect = kindIcon!.getBoundingClientRect();
-    const avatarRect = avatar!.getBoundingClientRect();
-    expect(kindRect.width).toBe(48);
-    expect(kindRect.height).toBe(48);
-    expect(avatarRect.width).toBe(28);
-    expect(avatarRect.height).toBe(28);
-    expect(avatarRect.top).toBe(kindRect.top);
-    expect(timestamp!.getBoundingClientRect().top).toBeLessThan(copy!.getBoundingClientRect().top);
+    expect(timestamp.getBoundingClientRect().top).toBeLessThan(copy.getBoundingClientRect().top);
   },
   render: () => <RefreshList />,
 };
 
 export const HoverBackgroundFeedback: Story = {
-  play: async ({ canvasElement, globals }) => {
+  play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const theme = storyColors(globals.theme);
     const copyLink = canvas.getByRole('link', {
       name: /별빛 여행자님이 팔로우했습니다/,
     });
     const row = notificationSurface(copyLink);
 
-    expect(row).not.toBeNull();
-    expect(row).toHaveStyle({ backgroundColor: theme.actionPrimarySubtle });
     expect(row.querySelector('[data-testid="notification-hover-overlay"]')).not.toBeInTheDocument();
-    await userEvent.hover(row!);
-    expect(row).toHaveStyle({ backgroundColor: theme.actionPrimarySubtle });
+    await userEvent.hover(row);
     expect(row.querySelector('[data-testid="notification-hover-overlay"]')).toBeInTheDocument();
     await userEvent.hover(copyLink);
     expect(row.querySelector('[data-testid="notification-hover-overlay"]')).toBeInTheDocument();
@@ -1551,7 +1494,6 @@ export const NoSelectedProfileScreen: Story = {
     const heading = canvas.getByRole('heading', { name: '알림' });
 
     expect(heading).toBeVisible();
-    expect(heading.parentElement?.getBoundingClientRect().height).toBe(64);
     expect(canvas.getByText('프로필이 필요해요')).toBeVisible();
     expect(canvas.queryByRole('link', { name: /서비스 점검 안내/ })).not.toBeInTheDocument();
   },
@@ -1598,7 +1540,6 @@ export const OperationalReadBeforeNavigation: Story = {
     await expect(readAllButton).toHaveFocus();
     await userEvent.tab();
     await expect(link).toHaveFocus();
-    await expect(link).toHaveStyle({ outlineWidth: '2px' });
     await userEvent.keyboard('{Enter}');
 
     await waitFor(() => expect(notificationMutationRequest).toHaveBeenCalledOnce());

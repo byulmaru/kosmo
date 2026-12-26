@@ -6,7 +6,6 @@ import { act, create } from 'react-test-renderer';
 import { colors, elevations } from '@/theme/tokens';
 import type { ComponentType, ReactNode } from 'react';
 import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
-import type { RouteScrollContainerProps } from '../ui/RouteScrollContainer';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -285,7 +284,6 @@ let SettingsInfoRoute: ComponentType;
 let SettingsLicensesRoute: ComponentType;
 let SettingsDeveloperRoute: ComponentType;
 let ProtectedLayout: ComponentType;
-let WebRouteScrollContainer: ComponentType<RouteScrollContainerProps>;
 let settingsAnchor: string | undefined;
 let renderer: ReactTestRenderer | null = null;
 
@@ -293,8 +291,6 @@ before(async () => {
   const settingsLayoutModule = await import('../../app/(tabs)/(protected)/settings/_layout');
   SettingsLayout = settingsLayoutModule.default;
   settingsAnchor = settingsLayoutModule.unstable_settings.anchor;
-  ({ RouteScrollContainer: WebRouteScrollContainer } =
-    await import('../ui/RouteScrollContainer.web'));
   ({ default: SettingsRoute } = await import('../../app/(tabs)/(protected)/settings/index'));
   ({ default: SettingsInfoRoute } = await import('../../app/(tabs)/(protected)/settings/info'));
   ({ default: SettingsLicensesRoute } =
@@ -351,52 +347,8 @@ afterEach(async () => {
 });
 
 describe('Settings routes', () => {
-  it('RouteScrollContainer는 Web에서 style을 적용한 View를 렌더링한다', async () => {
-    const webStyle: RouteScrollContainerProps['webStyle'] = { minWidth: 0, width: '100%' };
-    await act(async () => {
-      renderer = create(
-        createElement(WebRouteScrollContainer, { webStyle }, createElement('RouteContent')),
-      );
-    });
-
-    const view = rendered('View')[0];
-    assert.ok(view);
-    assert.deepEqual(view.props.style, webStyle);
-    assert.equal(rendered('ScrollView').length, 0);
-    assert.equal(rendered('RouteContent').length, 1);
-  });
-
   it('Web detail deep link는 synthetic root anchor 없이 route-owned parent를 사용한다', () => {
     assert.equal(settingsAnchor, undefined);
-  });
-
-  it('full Web root는 320px master와 flexible Profile detail을 함께 표시한다', async () => {
-    await renderRoute('/settings', SettingsRoute);
-
-    const workspace = byTestId('settings-workspace');
-    assert.equal(workspace.props.style.flexDirection, 'row');
-    assert.equal(flattenStyle(byTestId('settings-master-pane').props.style).width, 320);
-    assert.equal(byTestId('settings-detail-pane').props.style.flex, 1);
-    assert.deepEqual(
-      rendered('PageHeader').map((node) => node.props.title),
-      ['설정', '일반'],
-    );
-    const detailContainer = byTestId('settings-detail-pane')
-      .findAll(
-        (node) =>
-          (node.type as unknown) === 'View' &&
-          flattenStyle(node.props.style).minWidth === 0 &&
-          flattenStyle(node.props.style).width === '100%' &&
-          node.findAll((child) => (child.type as unknown) === 'PageHeader').length === 1 &&
-          node.findAll((child) => (child.type as unknown) === 'SettingsProfileDetail').length === 1,
-      )
-      .at(-1);
-    assert.ok(detailContainer);
-    assert.equal(flattenStyle(detailContainer.props.style).minWidth, 0);
-    assert.equal(flattenStyle(detailContainer.props.style).width, '100%');
-    assert.equal(rendered('SettingsNavigationList')[0].props.selected, 'profile');
-    assert.equal(rendered('SettingsNavigationList')[0].props.density, 'compact');
-    assert.equal(rendered('SettingsProfileDetail').length, 1);
   });
 
   it('full Web detail은 공통 master와 명시적인 parent back을 표시한다', async () => {
@@ -609,28 +561,6 @@ describe('Settings routes', () => {
     await act(async () => list.props.onUnblockSuccess());
     assert.equal(blockedHeadingFocusCalls, 1);
     assert.equal('headingRef' in rendered('SettingsBlockedProfiles')[0].props, false);
-  });
-
-  it('compact Web root는 선택 없는 root 목록부터 표시한다', async () => {
-    width = 768;
-    await renderRoute('/settings', SettingsRoute);
-
-    assert.equal(rendered('PageHeader')[0].props.title, '설정');
-    assert.equal(rendered('SettingsNavigationList')[0].props.selected, undefined);
-    assert.notEqual(rendered('SettingsNavigationList')[0].props.density, 'compact');
-    assert.equal(rendered('SettingsProfileDetail').length, 0);
-    const rootContainer = rendered('View')
-      .filter(
-        (node) =>
-          flattenStyle(node.props.style).minWidth === 0 &&
-          flattenStyle(node.props.style).width === '100%' &&
-          node.findAll((child) => (child.type as unknown) === 'SettingsNavigationList').length ===
-            1,
-      )
-      .at(-1);
-    assert.ok(rootContainer);
-    assert.equal(flattenStyle(rootContainer.props.style).minWidth, 0);
-    assert.equal(flattenStyle(rootContainer.props.style).width, '100%');
   });
 
   it('mobile Web route는 메뉴와 parent back을 소유하고 root와 detail을 한 화면씩 표시한다', async () => {

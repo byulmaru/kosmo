@@ -61,7 +61,7 @@ const appTestSyntax = [
 ];
 
 const contractStoryFiles = [
-  'apps/app/src/stories/components/**/*.stories.tsx',
+  'apps/app/src/stories/{components,screens}/**/*.stories.tsx',
   'apps/app/src/stories/patterns/Coachmark{,.tests}.stories.tsx',
 ];
 const storyImplementationSyntax = [

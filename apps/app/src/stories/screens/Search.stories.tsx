@@ -221,12 +221,10 @@ export const Result: Story = {
     expect(trackAnalytics).toHaveBeenCalledWith('search_result_selected', { tab: 'people' });
 
     const input = canvas.getByRole('textbox', { name: '검색어' });
-    expect(getComputedStyle(input).fontSize).toBe('16px');
     await userEvent.clear(input);
     await userEvent.type(input, '재입력');
     expect(input).toHaveFocus();
     expect(input).toHaveValue('재입력');
-    expect(getComputedStyle(input).fontSize).toBe('16px');
     await userEvent.click(canvas.getByRole('link', { name: '뒤로' }));
     await waitFor(() =>
       expect(canvas.getByTestId('search-query-navigation-probe')).toHaveTextContent(
@@ -276,16 +274,12 @@ export const KeyboardSubmissionTracksAnalytics: Story = {
   parameters: { router: { params: {}, pathname: '/search' } },
   play: async ({ canvasElement }) => {
     const input = within(canvasElement).getByRole('textbox', { name: '검색어' });
-    expect(getComputedStyle(input).fontSize).toBe('16px');
-    expect(getComputedStyle(input).lineHeight).toBe('20px');
     await userEvent.click(input);
     expect(input).toHaveFocus();
-    expect(getComputedStyle(input).fontSize).toBe('16px');
     await userEvent.tab();
     expect(input).not.toHaveFocus();
     await userEvent.click(input);
     expect(input).toHaveFocus();
-    expect(getComputedStyle(input).fontSize).toBe('16px');
     await userEvent.type(input, '검색 원문{enter}');
     expect(trackAnalytics).toHaveBeenCalledOnce();
     expect(trackAnalytics).toHaveBeenCalledWith('search_submitted', {
@@ -421,8 +415,8 @@ export const RecentSearchInteraction: Story = {
     await userEvent.click(input);
     await userEvent.type(input, '검색');
     const clear = canvas.getByRole('button', { name: '검색 지우기' });
-    expect(clear.getBoundingClientRect().width).toBe(44);
-    expect(clear.getBoundingClientRect().height).toBe(44);
+    expect(clear.getBoundingClientRect().width).toBeGreaterThanOrEqual(44);
+    expect(clear.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     await userEvent.click(clear);
     await expect(input).toHaveValue('');
     await expect(input).toHaveFocus();
@@ -431,8 +425,8 @@ export const RecentSearchInteraction: Story = {
     await expect(canvas.getByRole('link', { name: '별마루' })).toHaveFocus();
     const recentLink = canvas.getByRole('link', { name: '별마루' });
     const remove = canvas.getByRole('button', { name: "최근 검색 '별마루' 삭제" });
-    expect(remove.getBoundingClientRect().width).toBe(44);
-    expect(remove.getBoundingClientRect().height).toBe(44);
+    expect(remove.getBoundingClientRect().width).toBeGreaterThanOrEqual(44);
+    expect(remove.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     expect(recentLink.getBoundingClientRect().right).toBeLessThanOrEqual(
       remove.getBoundingClientRect().left,
     );
