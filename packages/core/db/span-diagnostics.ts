@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import * as dc from 'node:diagnostics_channel';
 import { performance } from 'node:perf_hooks';
 import * as Sentry from '@sentry/node';
@@ -64,6 +65,19 @@ const addConnectionWatch = (database: string): ConnectionWatch => {
   return watch;
 };
 
+const queryIdentity = (query: string | undefined) => {
+  if (!query) {
+    return {};
+  }
+  const tables = new Set(
+    [...query.matchAll(/\b(?:from|join|into|update)\s+"(\w+)"/gi)].map((match) => match[1]),
+  );
+  return {
+    'db.query.summary': [query.trimStart().split(/\s+/, 1)[0]?.toUpperCase(), ...tables].join(' '),
+    'kosmo.db.query_hash': createHash('sha256').update(query).digest('hex').slice(0, 16),
+  };
+};
+
 export const trackDatabaseSpan = (span: Span, query?: string, context?: PoolContext): void => {
   const startedAt = performance.now();
   const key = poolKey(context);
@@ -104,6 +118,7 @@ export const trackDatabaseSpan = (span: Span, query?: string, context?: PoolCont
     if (firstEnd && durationMs >= slowQueryThresholdMs) {
       Sentry.logger.warn('Slow database query', {
         'db.query.text': query,
+        ...queryIdentity(query),
         'db.system.name': 'postgres',
         'kosmo.db.duration_ms': roundMs(durationMs),
         'kosmo.db.in_flight_at_start': inFlightAtStart,
