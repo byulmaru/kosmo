@@ -1,10 +1,12 @@
 import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { graphql, useFragment, useMutation, useRelayEnvironment } from 'react-relay';
+import { trackAnalytics } from '@/analytics/client';
 import { ActionMenu } from '@/components/ui/ActionMenu';
 import { ConfirmationContent } from '@/components/ui/ConfirmationContent';
 import { ModalSheet } from '@/components/ui/ModalSheet';
 import { useToast } from '@/components/ui/ToastProvider';
+import { useRelayEnvironmentGeneration } from '@/relay/RelayEnvironmentBoundary';
 import { useSession } from '@/session/SessionProvider';
 import { PostActionControl } from './PostActionControl';
 import { createPostOwnerMenuItems, isPostOwnerActionEligible } from './postOwnerMenu';
@@ -99,6 +101,7 @@ export function PostDeletionAction({
     setConfirmationOpen(false);
   }, [isDeleting, requesting]);
 
+  const environmentGenerationRef = useRelayEnvironmentGeneration();
   const eligible = isPostOwnerActionEligible(selectedProfileId, data);
 
   const fail = useCallback(
@@ -122,6 +125,7 @@ export function PostDeletionAction({
     inFlight.current = true;
     setRequesting(true);
     const requestEnvironment = environment;
+    const requestGeneration = environmentGenerationRef?.current;
     commitDelete({
       onCompleted: (
         response: PostDeletionActionDeletePostMutation['response'],
@@ -130,6 +134,12 @@ export function PostDeletionAction({
         if (!response?.deletePost?.postId) {
           fail(new Error(errors?.[0]?.message ?? failureMessage));
           return;
+        }
+        if (
+          response.deletePost.postId === data.id &&
+          environmentGenerationRef?.current === requestGeneration
+        ) {
+          trackAnalytics('post_deleted', {});
         }
         if (
           !mounted.current ||
@@ -154,6 +164,7 @@ export function PostDeletionAction({
     data.id,
     eligible,
     environment,
+    environmentGenerationRef,
     fail,
     isDeleting,
     onDeleted,

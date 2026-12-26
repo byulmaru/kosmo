@@ -194,6 +194,7 @@ describe('PostHog Web client', () => {
     assert.ok(instance);
     const properties = {
       ai_prohibit_image_count: 2,
+      post_type: 'post' as const,
       selected_profile_id: 'profile-id',
       visibility: 'DIRECT' as const,
     };

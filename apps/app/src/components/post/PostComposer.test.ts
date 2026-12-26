@@ -819,6 +819,7 @@ describe('PostComposer request acknowledgement cache projection', () => {
           event: 'post_created',
           properties: {
             ai_prohibit_image_count: 0,
+            post_type: 'post',
             selected_profile_id: profileA.id,
             visibility: 'UNLISTED',
           },
@@ -912,6 +913,7 @@ describe('PostComposer request acknowledgement cache projection', () => {
         assert.deepEqual(analyticsEvents[1], {
           event: 'post_created',
           properties: {
+            post_type: 'post',
             selected_profile_id: profileB.id,
             visibility: authorBCall.variables.input.visibility,
             ai_prohibit_image_count: 0,
@@ -980,6 +982,7 @@ describe('PostComposer request acknowledgement cache projection', () => {
         event: 'post_created',
         properties: {
           ai_prohibit_image_count: 0,
+          post_type: 'post',
           selected_profile_id: profileA.id,
           visibility: 'UNLISTED',
         },
@@ -1029,6 +1032,7 @@ describe('PostComposer request acknowledgement cache projection', () => {
         event: 'post_created',
         properties: {
           ai_prohibit_image_count: 2,
+          post_type: 'post',
           selected_profile_id: profileA.id,
           visibility: 'UNLISTED',
         },
@@ -2125,6 +2129,7 @@ describe('PostComposer local author', () => {
         event: 'post_created',
         properties: {
           ai_prohibit_image_count: 0,
+          post_type: 'post',
           selected_profile_id: profileA.id,
           visibility: 'DIRECT',
         },
@@ -2211,6 +2216,7 @@ describe('PostComposer local author', () => {
         event: 'post_created',
         properties: {
           ai_prohibit_image_count: 0,
+          post_type: 'post',
           selected_profile_id: profileA.id,
           visibility: 'FOLLOWERS',
         },

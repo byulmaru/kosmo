@@ -100,6 +100,10 @@ const mockModule = (specifier: string | URL, exports: object) =>
 
 const normalizedImageUri = 'file:///cache/profile-normalized.webp';
 
+const analyticsCalls: unknown[][] = [];
+mockModule('@/analytics/client', {
+  trackAnalytics: (...args: unknown[]) => analyticsCalls.push(args),
+});
 mockModule('expo-image-picker', {
   launchImageLibraryAsync: () => pickerLaunch(),
 });
@@ -239,6 +243,7 @@ before(async () => {
 });
 
 afterEach(async () => {
+  analyticsCalls.length = 0;
   if (renderer) {
     await act(async () => renderer?.unmount());
     renderer = null;
@@ -818,6 +823,7 @@ describe('ProfileEditRoute', () => {
       config.onCompleted({
         updateProfile: {
           profile: {
+            id: 'profile-owner',
             relativeHandle: '@updated',
             tags: [
               { id: 'hashtag-fediverse', name: 'Fediverse' },
@@ -833,6 +839,7 @@ describe('ProfileEditRoute', () => {
     assert.deepEqual(routerReplacements, ['/@updated']);
     assert.equal(requireBeforeRemoveEvent(lastReplaceEvent).preventDefault.mock.callCount(), 0);
     assert.equal(requireDiscardDialogProps().visible, false);
+    assert.deepEqual(analyticsCalls, [['profile_updated', {}]]);
   });
 
   it('비동기 Web navigation에서 clean baseline이 늦은 beforeRemove를 허용한다', async () => {

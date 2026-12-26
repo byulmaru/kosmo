@@ -2,12 +2,14 @@ import { RefreshCw, Volume2, VolumeOff } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { graphql, useMutation, useRefetchableFragment } from 'react-relay';
+import { trackAnalytics } from '@/analytics/client';
 import { ConfirmationContent } from '@/components/ui/ConfirmationContent';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { ModalSheet } from '@/components/ui/ModalSheet';
 import { useToast } from '@/components/ui/ToastProvider';
+import { useRelayEnvironmentGeneration } from '@/relay/RelayEnvironmentBoundary';
 import { useSession } from '@/session/SessionProvider';
 import { useTheme } from '@/theme/ThemeProvider';
 import type { View as NativeView } from 'react-native';
@@ -99,6 +101,7 @@ export function ProfileTagMuteAction({ hashtag }: Props) {
     ProfileTagMuteAction_tag$key
   >(hashtagFragment, hashtag);
   const { selectedProfileId } = useSession();
+  const environmentGenerationRef = useRelayEnvironmentGeneration();
   const { showToast } = useToast();
   const theme = useTheme();
   const [commitCreate, creating] = useMutation<ProfileTagMuteActionCreateMutation>(
@@ -178,6 +181,7 @@ export function ProfileTagMuteAction({ hashtag }: Props) {
       return;
     }
     const nextMuted = intent.muted;
+    const requestGeneration = environmentGenerationRef?.current;
     const finish = (status: 'success' | 'error') => {
       setCompletionToast({
         message:
@@ -190,6 +194,9 @@ export function ProfileTagMuteAction({ hashtag }: Props) {
         refreshRule();
       }
       setOpen(false);
+      if (status === 'success' && environmentGenerationRef?.current === requestGeneration) {
+        trackAnalytics(nextMuted ? 'profile_tag_muted' : 'profile_tag_unmuted', {});
+      }
     };
     const handleMutationError = () => finish('error');
     const validateMutationResult = (

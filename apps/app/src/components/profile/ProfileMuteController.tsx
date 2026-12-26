@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { graphql, useMutation, useRelayEnvironment } from 'react-relay';
 import { ConnectionHandler, ROOT_ID } from 'relay-runtime';
+import { trackAnalytics } from '@/analytics/client';
 import { useRelayEnvironmentGeneration } from '@/relay/RelayEnvironmentBoundary';
 import { useSession } from '@/session/SessionProvider';
 import type { ProfileMuteControllerMuteMutation } from './__generated__/ProfileMuteControllerMuteMutation.graphql';
@@ -137,6 +138,7 @@ export function useProfileMuteMutations() {
                   );
                   return;
                 }
+                trackAnalytics('profile_muted', {});
                 finish();
               },
               onError: (error) => {
@@ -168,6 +170,9 @@ export function useProfileMuteMutations() {
                       new Error('Profile unmute response did not confirm the relation.'),
                   );
                   return;
+                }
+                if (responseProfileMuteId === profileMuteId) {
+                  trackAnalytics('profile_unmuted', {});
                 }
                 finish();
               },
