@@ -107,7 +107,7 @@ Form은 draft 변경 여부와 제출 중 여부만 presentation에 알리고 ov
 - 로컬에서 모든 이미지 준비가 끝난 뒤 본문과 함께 한 번에 제출한다. 준비 실패 시 본문만 대신 제출하지 않는다.
 - Web은 서버 성공 응답을 확인하고 실패 시 사용자가 같은 draft로 다시 시도할 수 있다. 별도 자동 재전송 큐·다른 채널 fallback은 두지 않는다.
 - 서버 성공 응답은 Sentry의 스팸 분류나 알림 도착을 보장하지 않는다.
-- 운영자는 셀프호스트 Sentry의 Discord 연동으로 알림을 받는다. 자세한 내용은 [운영 문서](../operations/feedback-sentry.md#discord-알림과-보관-용량)를 따른다.
+- 운영자 알림은 [운영 문서](../operations/feedback-sentry.md#알림과-보관-용량)를 따른다.
 
 ## 검증
 

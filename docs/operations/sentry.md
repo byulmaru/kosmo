@@ -4,7 +4,7 @@ Sentry는 셀프호스트 `https://sentry.byulma.run`의 `byulmaru` organization
 
 Kosmo는 API, Web BFF, Fedify consumer, Web browser와 Android·iOS Native의 처리되지 않은 오류를 기본적으로 Sentry에 수집한다. Worker는 오류를 자동 수집하지 않고 스마트 필터 (Home Natural Language Mute) Decision provider의 오류만 명시적으로 보고한다. 앱은 승인된 처리된 실패도 공통 수집 진입점으로 명시적으로 보고할 수 있으며, 현재 적용 범위는 Post Composer와 Local Profile이 공유하는 이미지 업로드 경계와 Web Push 권한·Firebase 초기화·등록 경계다. BFF의 login/session 예외 보고 경로에서는 예상된 4xx 인증 거절을 제외하되 설정 누락·upstream 실패 같은 5xx 인증 경로 오류는 수집하고, Web에서는 외부 GraphQL 경계와 오류를 소비하는 내부 route·session 경계를 모두 수집한다. Web 자동 session tracking도 비활성화한다. Native Store build와 OTA export는 각 artifact의 full commit SHA를 Sentry release로 사용하고, 선택된 channel을 Sentry environment로 사용한다. Prometheus SLI/SLO, Session Replay와 사용자 행동 분석은 이 설정의 범위가 아니다. API와 Web BFF HTTP 요청 trace의 별도 범위와 운영 조건은 아래 Request tracing 정책을 따른다.
 
-피드백 본문·선택적 이미지도 기존 SDK를 통해 User Feedback으로 접수한다. 제출 결과와 Discord 알림의 운영 조건은 [피드백 Sentry 접수 운영](./feedback-sentry.md)을 따른다.
+피드백 본문·선택적 이미지도 기존 SDK를 통해 User Feedback으로 접수한다. 제출 결과와 알림의 운영 조건은 [피드백 Sentry 접수 운영](./feedback-sentry.md)을 따른다.
 
 ## Project와 자격 증명
 
@@ -153,13 +153,13 @@ Stack root가 바뀌지 않도록 `lint:policy`가 image `WORKDIR /app`을, sour
 4. 세 event의 environment, `kosmo.service` tag와 full commit SHA release가 일치하는지 확인한다. API event는 root field에서 난 오류일 때 `kosmo.graphql.root_field` tag가 붙는지도 확인한다.
 5. Web stack이 원본 TypeScript·React 파일과 행으로 symbolicate되는지 확인한다. 서버 원본 TypeScript symbolication은 PROD-516에서 확인한다.
 6. event JSON에서 SDK가 만든 exception, request와 context가 누락 없이 유지되고 breadcrumb는 없는지 확인한다.
-7. Sentry project의 새 issue 알림이 Discord 채널에 도착하는지 확인한다.
+7. Sentry project의 새 issue 알림이 Slack 채널에 도착하는지 확인한다.
 
 실제 event와 알림 증거가 없으면 PROD-477의 통합 검증은 완료하지 않는다.
 
 ## 알림
 
-알림은 셀프호스트 Sentry의 Discord 연동으로 받는다. 새 이슈·회귀 이슈와 User Feedback을 어떤 채널로 보낼지는 Sentry Alerts 화면에서 관리한다.
+알림은 셀프호스트 Sentry의 Slack 연동으로 받고, 대상과 채널은 Sentry Alerts 화면에서 관리한다.
 
 ## Triage
 
