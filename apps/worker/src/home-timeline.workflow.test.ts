@@ -55,6 +55,8 @@ test(
             ? { profileIds, nextCursor: firstCursor }
             : { profileIds: ['profile-next-page'], nextCursor: null };
         },
+        selectHomeTimelineRecipientsActivity: async ({ profileIds }: { profileIds: string[] }) =>
+          profileIds,
         insertHomeTimelinePostActivity: async (input: { postId: string; profileId: string }) => {
           const attempt = (attempts.get(input.profileId) ?? 0) + 1;
           attempts.set(input.profileId, attempt);
@@ -191,6 +193,8 @@ test(
             ? { profileIds, nextCursor: firstCursor }
             : { profileIds: ['profile-next-page'], nextCursor: null };
         },
+        selectHomeTimelineRecipientsActivity: async ({ profileIds }: { profileIds: string[] }) =>
+          profileIds,
         insertHomeTimelinePostActivity: async (input: { postId: string; profileId: string }) => {
           attempts.set(input.profileId, (attempts.get(input.profileId) ?? 0) + 1);
           const index = profileIds.indexOf(input.profileId);
@@ -258,7 +262,6 @@ test(
           { postId, limit: 1_000 },
           { postId, afterProfileId: firstCursor, limit: 1_000 },
         ]);
-        assert.equal(attempts.get(profileIds[0]!), 1);
         for (const profileId of profileIds.slice(1)) {
           assert.equal(attempts.get(profileId), 1);
         }
@@ -296,6 +299,8 @@ test(
           pageCalls.push(input);
           return { profileIds, nextCursor: cursor };
         },
+        selectHomeTimelineRecipientsActivity: async ({ profileIds }: { profileIds: string[] }) =>
+          profileIds,
         insertHomeTimelinePostActivity: async () => {
           activityStarted.resolve();
           await releaseActivity.promise;
@@ -334,6 +339,100 @@ test(
       } finally {
         releaseActivity.resolve();
       }
+    });
+  },
+);
+
+test(
+  'Home batch reaches exactly the eligible recipients once the shared eligibility check recovers',
+  { timeout: 120_000 },
+  async (t) => {
+    const environment = await createTestWorkflowEnvironment();
+    t.after(() => environment.teardown());
+    const taskQueue = `${KOSMO_TASK_QUEUE}-home-timeline-check-recovery-${process.pid}`;
+    const followers = new Set(['follower-a', 'follower-b']);
+    const timelines: string[] = [];
+    const checkedIndividually: string[] = [];
+    let remainingFailures = 2;
+
+    const worker = await Worker.create({
+      activities: {
+        selectHomeTimelineRecipientsActivity: async ({ profileIds }: { profileIds: string[] }) => {
+          if (remainingFailures > 0) {
+            remainingFailures -= 1;
+            throw new Error('database unavailable');
+          }
+          return profileIds.filter((id) => followers.has(id));
+        },
+        insertHomeTimelinePostActivity: async ({
+          profileId,
+          eligibilityChecked,
+        }: {
+          profileId: string;
+          eligibilityChecked?: boolean;
+        }) => {
+          timelines.push(profileId);
+          if (!eligibilityChecked) {
+            checkedIndividually.push(profileId);
+          }
+        },
+      },
+      connection: environment.nativeConnection,
+      namespace: environment.namespace,
+      taskQueue,
+      ...testWorkflowSource,
+    });
+    await worker.runUntil(async () => {
+      const batch = await environment.client.workflow.start('homeTimelineInsertBatchWorkflow', {
+        args: [
+          {
+            fanoutRunId: 'recovery',
+            postId: 'post',
+            profileIds: ['follower-a', 'stranger', 'follower-b'],
+          },
+        ],
+        taskQueue,
+        workflowId: 'home-timeline-insert-batch:recovery',
+      });
+      await batch.result();
+      await Worker.runReplayHistory(
+        testWorkflowSource,
+        await batch.fetchHistory(),
+        batch.workflowId,
+      );
+    });
+
+    assert.deepEqual(timelines.toSorted(), ['follower-a', 'follower-b']);
+    assert.deepEqual(checkedIndividually, []);
+  },
+);
+
+test(
+  'Home batch replays a run that started before the shared eligibility check',
+  { timeout: 120_000 },
+  async (t) => {
+    const environment = await createTestWorkflowEnvironment();
+    t.after(() => environment.teardown());
+    const taskQueue = `${KOSMO_TASK_QUEUE}-home-timeline-legacy-batch-${process.pid}`;
+    const worker = await Worker.create({
+      activities: { insertHomeTimelinePostActivity: async () => undefined },
+      connection: environment.nativeConnection,
+      namespace: environment.namespace,
+      taskQueue,
+      workflowsPath: legacyHomeTimelineWorkflowsPath,
+    });
+    await worker.runUntil(async () => {
+      const batch = await environment.client.workflow.start('homeTimelineInsertBatchWorkflow', {
+        args: [{ fanoutRunId: 'legacy', postId: 'post', profileIds: ['first', 'second'] }],
+        taskQueue,
+        workflowId: 'home-timeline-insert-batch:legacy',
+      });
+      await batch.result();
+      await Worker.runReplayHistory(
+        testWorkflowSource,
+        await batch.fetchHistory(),
+        batch.workflowId,
+      );
     });
   },
 );

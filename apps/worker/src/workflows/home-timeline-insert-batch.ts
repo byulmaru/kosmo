@@ -1,4 +1,4 @@
-import { ApplicationFailure, proxyActivities } from '@temporalio/workflow';
+import { ApplicationFailure, patched, proxyActivities } from '@temporalio/workflow';
 import { z } from 'zod';
 import { workflowActivityOptions } from './activity-options';
 import { settleEffects } from './settle-effects';
@@ -21,6 +21,10 @@ const inputSchema = z.object({
 
 const { insertHomeTimelinePostActivity } =
   proxyActivities<typeof activities>(workflowActivityOptions);
+const { selectHomeTimelineRecipientsActivity } = proxyActivities<typeof activities>({
+  scheduleToCloseTimeout: '1 hour',
+  startToCloseTimeout: workflowActivityOptions.startToCloseTimeout,
+});
 
 export async function homeTimelineInsertBatchWorkflow(
   input: HomeTimelineInsertBatchInput,
@@ -33,9 +37,18 @@ export async function homeTimelineInsertBatchWorkflow(
     );
   }
 
+  const { postId, profileIds } = parsed.data;
+  if (!patched('home-timeline-batch-eligibility-v1')) {
+    await settleEffects(
+      profileIds.map((profileId) => insertHomeTimelinePostActivity({ postId, profileId })),
+    );
+    return;
+  }
+
+  const recipientIds = await selectHomeTimelineRecipientsActivity({ postId, profileIds });
   await settleEffects(
-    parsed.data.profileIds.map((profileId) =>
-      insertHomeTimelinePostActivity({ postId: parsed.data.postId, profileId }),
+    recipientIds.map((profileId) =>
+      insertHomeTimelinePostActivity({ postId, profileId, eligibilityChecked: true }),
     ),
   );
 }

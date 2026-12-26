@@ -24,6 +24,7 @@ import type { AnyColumn } from 'drizzle-orm';
 
 type PostRow = typeof Posts.$inferSelect;
 const HomeFollowRepostSources = alias(Posts, 'home_timeline_follow_repost_source');
+const HomeRecipients = alias(Profiles, 'home_timeline_recipient');
 const HomeCandidateAuthorPosts = alias(Posts, 'home_candidate_author_post');
 const homeCandidateBatchSize = 64;
 const homeCandidateMaximumBatchSize = 256;
@@ -98,6 +99,28 @@ export const queryHomeTimeline = async ({
     )
     .orderBy(inverted ? asc(Posts.id) : desc(Posts.id))
     .limit(limit);
+};
+
+export const selectHomeTimelineRecipients = async ({
+  postId,
+  profileIds,
+}: {
+  readonly postId: string;
+  readonly profileIds: readonly string[];
+}): Promise<string[]> => {
+  const rows = await db
+    .select({ profileId: HomeRecipients.id })
+    .from(HomeRecipients)
+    .innerJoin(Posts, eq(Posts.id, postId))
+    .innerJoin(Profiles, eq(Profiles.id, Posts.profileId))
+    .innerJoin(Instances, eq(Instances.id, Profiles.instanceId))
+    .where(
+      and(
+        inArray(HomeRecipients.id, profileIds),
+        homePostListWhere({ db, viewerProfileId: HomeRecipients.id }),
+      ),
+    );
+  return rows.map(({ profileId }) => profileId);
 };
 
 export const selectHomeTimelineFollowAffectedPostIds = async ({

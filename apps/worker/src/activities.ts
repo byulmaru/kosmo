@@ -14,6 +14,7 @@ export {
 export { executeHashtagMuteRuleActivity } from './activities/hashtag-mute-rule';
 export {
   admitHomeTimelineFollowReconciliationActivity,
+  insertHomeTimelinePostActivity,
   reconcileHomeTimelineFollowActivity,
   reconcileHomeTimelineFollowChangesActivity,
 } from './activities/home-timeline';
@@ -94,12 +95,12 @@ export {
 } from './profile-migration-activities';
 export {
   fanoutHomeTimelinePost as fanoutHomeTimelinePostActivity,
-  insertHomeTimelinePost as insertHomeTimelinePostActivity,
   invalidateHomeTimelines as invalidateHomeTimelinesActivity,
   listHomeTimelineRecipientPage as loadHomeTimelineRecipientPageActivity,
   removeHomeTimelinePost as removeHomeTimelinePostActivity,
   removeIneligibleHomeTimelinePost as removeIneligibleHomeTimelinePostActivity,
 } from '@kosmo/core/home-timeline/cache';
+export { selectHomeTimelineRecipients as selectHomeTimelineRecipientsActivity } from '@kosmo/core/home-timeline/query';
 export {
   executeProfileFollowPairTransition as executeProfileFollowPairTransitionActivity,
   executeProfileFollowRemoval as executeProfileFollowRemovalActivity,

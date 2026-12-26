@@ -2,7 +2,7 @@ import { and, asc, eq, exists, gt, inArray, ne, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { Temporal } from 'temporal-polyfill';
 import { db, Instances, PostContents, PostMentions, Posts, ProfileFollows, Profiles } from '../db';
-import { InstanceKind, ProfileState } from '../enums';
+import { InstanceKind, PostState, ProfileState } from '../enums';
 import { runRedisCommand } from '../redis/client';
 import { homePostListWhere } from '../visibility/home-post-list';
 import { publishHomeTimelinePostAdded } from './events';
@@ -388,15 +388,22 @@ export const listHomeTimelineRecipientPage = async ({
 export const insertHomeTimelinePost = async ({
   postId,
   profileId,
+  eligibilityChecked = false,
 }: {
   readonly postId: string;
   readonly profileId: string;
+  readonly eligibilityChecked?: boolean;
 }): Promise<void> => {
   if (!process.env.REDIS_URL?.trim()) {
     return;
   }
 
-  const eligiblePosts = await queryHomeTimeline({ profileId, postIds: [postId], limit: 1 });
+  const eligiblePosts = eligibilityChecked
+    ? await db
+        .select()
+        .from(Posts)
+        .where(and(eq(Posts.id, postId), eq(Posts.state, PostState.ACTIVE)))
+    : await queryHomeTimeline({ profileId, postIds: [postId], limit: 1 });
   if (eligiblePosts.length === 0) {
     return;
   }

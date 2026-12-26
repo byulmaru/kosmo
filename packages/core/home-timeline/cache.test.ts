@@ -12,7 +12,9 @@ import {
   PostContents,
   PostMentions,
   Posts,
+  ProfileBlocks,
   ProfileFollows,
+  ProfileMutes,
   Profiles,
 } from '../db';
 import {
@@ -38,7 +40,8 @@ import {
   removeHomeTimelinePost,
   touchHomeTimeline,
 } from './cache';
-import { queryHomeTimeline } from './query';
+import { getCachedHomeTimelinePostIds } from './membership';
+import { queryHomeTimeline, selectHomeTimelineRecipients } from './query';
 import type { PostContentDocumentV1 } from '../post-content';
 
 const testRedisUrl = process.env.KOSMO_TEST_REDIS_URL;
@@ -378,6 +381,66 @@ test(
     const inactiveKey = `kosmo:home-timeline:profile:${inactiveViewer.id}`;
     await insertHomeTimelinePost({ postId: post.id, profileId: inactiveViewer.id });
     assert.equal((await runRedisCommand((client) => client.exists(inactiveKey)))?.value, 0);
+  },
+);
+
+test(
+  'shared eligibility check admits only the recipients Home policy allows',
+  { skip: !testRedisUrl },
+  async () => {
+    await waitForRedis();
+    const author = await createProfile();
+    const follower = await createProfile();
+    const stranger = await createProfile();
+    const blocker = await createProfile();
+    const blocked = await createProfile();
+    const muter = await createProfile();
+    await db.insert(ProfileFollows).values(
+      [follower, blocker, blocked, muter].map(({ id }) => ({
+        followerProfileId: id,
+        followeeProfileId: author.id,
+      })),
+    );
+    await db.insert(ProfileBlocks).values([
+      { ownerProfileId: blocker.id, targetProfileId: author.id },
+      { ownerProfileId: author.id, targetProfileId: blocked.id },
+    ]);
+    await db.insert(ProfileMutes).values({ ownerProfileId: muter.id, targetProfileId: author.id });
+    const profileIds = [author, follower, stranger, blocker, blocked, muter].map(({ id }) => id);
+    const publicPost = await createPost({ profileId: author.id });
+    const directPost = await createPost({
+      profileId: author.id,
+      visibility: PostVisibility.DIRECT,
+    });
+
+    assert.deepEqual(
+      new Set(await selectHomeTimelineRecipients({ postId: publicPost.id, profileIds })),
+      new Set([author.id, follower.id]),
+    );
+    assert.deepEqual(await selectHomeTimelineRecipients({ postId: directPost.id, profileIds }), [
+      author.id,
+    ]);
+  },
+);
+
+test(
+  'insertion after a shared eligibility check adds the post unless it was deleted meanwhile',
+  { skip: !testRedisUrl },
+  async () => {
+    await waitForRedis();
+    const { id: profileId } = await createProfile();
+    const kept = await createPost({ profileId });
+    const deleted = await createPost({ profileId });
+    await db.update(Posts).set({ state: PostState.DELETED }).where(eq(Posts.id, deleted.id));
+
+    for (const { id: postId } of [kept, deleted]) {
+      await insertHomeTimelinePost({ postId, profileId, eligibilityChecked: true });
+    }
+
+    assert.deepEqual(
+      await getCachedHomeTimelinePostIds(profileId, [kept.id, deleted.id]),
+      new Set([kept.id]),
+    );
   },
 );
 
