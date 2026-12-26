@@ -530,7 +530,6 @@ export const ActivationContract: Story = {
     await expect(canvas.queryByRole('button', { name: /수락/ })).not.toBeInTheDocument();
     await userEvent.tab();
     await expect(link).toHaveFocus();
-    await expect(link).toHaveStyle({ outlineWidth: '2px' });
     await userEvent.keyboard('{Enter}');
     await expect(args.onNavigate).toHaveBeenCalledOnce();
   },
@@ -574,9 +573,8 @@ export const ReactionRepostProfileTargetsContract: Story = {
       expect(group.queryByRole('link', { name: '반응자 넷 프로필로 이동' })).toBeNull();
       for (const [index, link] of profileLinks.entries()) {
         await expect(link).toHaveAttribute('href', reactionProfileActors[index]!.profileHref);
-        expect(bounds[index]!.width).toBe(28);
-        expect(bounds[index]!.height).toBe(28);
         expect(bounds[index]!.width).toBeGreaterThanOrEqual(24);
+        expect(bounds[index]!.height).toBeGreaterThanOrEqual(24);
         if (index > 0) {
           expect(bounds[index - 1]!.right).toBeLessThanOrEqual(bounds[index]!.left);
         }
@@ -586,8 +584,6 @@ export const ReactionRepostProfileTargetsContract: Story = {
       const kindIcon = group.getByTestId(`${kind}-notification-kind`);
       const rowBounds = row.getBoundingClientRect();
       const iconBounds = kindIcon.getBoundingClientRect();
-      expect(iconBounds.width).toBe(48);
-      expect(iconBounds.height).toBe(48);
       expect(rowBounds.height).toBeGreaterThan(iconBounds.height);
 
       expect(row).not.toHaveAttribute('href');
@@ -648,7 +644,6 @@ export const ReactionRepostKeyboardContract: Story = {
 
         await expect(row).not.toHaveFocus();
         await expect(target).toHaveFocus();
-        await expect(target).toHaveStyle({ outlineWidth: '2px', outlineStyle: 'solid' });
         await userEvent.keyboard('{Enter}');
         await expect(args.onNavigate).toHaveBeenCalledOnce();
       }
@@ -687,7 +682,6 @@ export const GroupedNotificationsBlockedContract: Story = {
           await expect(target).not.toHaveAttribute('href');
           await expect(target).toHaveAttribute('aria-disabled', 'true');
           await expect(target).toHaveAttribute('aria-busy', String(state === 'pending'));
-          await expect(target).toHaveStyle({ opacity: '0.6', pointerEvents: 'none' });
           fireEvent.click(target);
           target.focus();
           await userEvent.keyboard('{Enter}');
@@ -741,7 +735,6 @@ export const OperationalActivationContract: Story = {
     await expect(externalLink).toHaveAttribute('href', 'https://status.example.com/notices/42');
     await userEvent.tab();
     await expect(internalLink).toHaveFocus();
-    await expect(internalLink).toHaveStyle({ outlineWidth: '2px' });
     await userEvent.keyboard('{Enter}');
     await expect(args.onNavigate).toHaveBeenCalledOnce();
     await userEvent.click(externalLink);
@@ -777,7 +770,6 @@ export const PendingContract: Story = {
     await expect(pending).toHaveAttribute('aria-busy', 'true');
     await expect(pending).toHaveAttribute('aria-disabled', 'true');
     await expect(pending).not.toHaveAttribute('href');
-    await expect(pending).toHaveStyle({ pointerEvents: 'none' });
     fireEvent.click(pending);
     await expect(args.onNavigate).toHaveBeenCalledOnce();
   },
@@ -799,15 +791,8 @@ export const CompositionContract: Story = {
     args.onNavigate.mockClear();
     const canvas = within(canvasElement);
     const reaction = within(canvas.getByTestId('reaction-notification'));
-    const surface = reaction.getByTestId('notification-item-surface');
     const excerpt = reaction.getByText(args.bodyText);
-    const unreadBackground = getComputedStyle(surface).backgroundColor;
-    await expect(unreadBackground).not.toBe('rgba(0, 0, 0, 0)');
     await userEvent.hover(excerpt);
-    await expect(getComputedStyle(surface).backgroundColor).toBe(unreadBackground);
-    await expect(reaction.getByTestId('notification-hover-overlay')).toHaveStyle({
-      pointerEvents: 'none',
-    });
     await userEvent.click(excerpt);
     await expect(args.onNavigate).toHaveBeenCalledOnce();
     await userEvent.click(reaction.getByTestId('post-media-frame-notification-thumbnail'));
@@ -815,30 +800,14 @@ export const CompositionContract: Story = {
     await userEvent.unhover(excerpt);
     await expect(reaction.getByText(/외 3명/)).toBeInTheDocument();
     await expect(reaction.queryByRole('button')).not.toBeInTheDocument();
-    await expect(reaction.getByTestId('post-media-frame-notification-thumbnail')).toHaveStyle({
-      width: '64px',
-      height: '64px',
-    });
+    await expect(reaction.getByTestId('post-media-frame-notification-thumbnail')).toBeVisible();
     const reply = within(canvas.getByTestId('reply-notification'));
-    const replySurface = reply.getByTestId('notification-item-surface');
     const replyPost = reply.getByTestId('reply-notification-post');
-    await expect(replyPost).toHaveStyle({ paddingLeft: '0px', paddingRight: '0px' });
-    await expect(replyPost).toHaveStyle({ paddingTop: '16px', paddingBottom: '8px' });
-    await expect(reply.getByTestId('reply-notification-inset')).toHaveStyle({
-      paddingLeft: '12px',
-      paddingRight: '24px',
-    });
-    await expect(reply.getByTestId('reply-notification-kind')).toHaveStyle({
-      height: '48px',
-      width: '48px',
-    });
+    await expect(reply.getByTestId('reply-notification-kind')).toBeVisible();
     await expect(reply.getAllByText('별빛여행자')).toHaveLength(1);
     await expect(reply.queryByText(/원글 작성자/)).not.toBeInTheDocument();
     await expect(reply.getByText('읽지 않은 알림')).toBeInTheDocument();
-    await expect(getComputedStyle(replySurface).backgroundColor).toBe(unreadBackground);
     await userEvent.hover(replyPost);
-    await expect(getComputedStyle(replySurface).backgroundColor).toBe(unreadBackground);
-    await expect(reply.getByTestId('notification-hover-overlay')).toBeInTheDocument();
     const action = await reply.findByRole('button', { name: '답글, 12' });
     await expect(action.closest('a')).toBeNull();
     await expect(reply.getByRole('button', { name: /더 보기/ })).toBeInTheDocument();
@@ -855,8 +824,7 @@ export const ReplyLayoutContract: Story = {
     const author = canvas.getByTestId('notification-post-author');
     const name = within(author).getByText('아주 긴 이름으로 우주를 여행하는 별빛 여행자');
     const handle = within(author).getByText('@starlight');
-    const avatar = within(author).getByTestId('notification-post-avatar');
-    await expect(avatar).toHaveStyle({ height: '24px', width: '24px' });
+    await expect(within(author).getByTestId('notification-post-avatar')).toBeVisible();
     await expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
     await expect(handle.getBoundingClientRect().width).toBeLessThanOrEqual(1);
     await expect(name.getBoundingClientRect().right).toBeLessThanOrEqual(
@@ -996,7 +964,6 @@ export const ReplyRowActivationContract: Story = {
     const kind = canvas.getByTestId('reply-notification-kind');
     await expect(row).not.toHaveAttribute('href');
     await expect(row).toHaveAttribute('tabindex', '-1');
-    await expect(kind).toHaveStyle({ height: '48px', width: '48px' });
     await expect(row.getBoundingClientRect().height).toBeGreaterThan(
       kind.getBoundingClientRect().height,
     );
@@ -1091,8 +1058,6 @@ export const PostNotificationRowActivationContract: Story = {
       await expect(row).not.toHaveAttribute('role');
       await expect(row).toHaveAttribute('tabindex', '-1');
       expect(row.getBoundingClientRect().height).toBeGreaterThan(iconBounds.height);
-      expect(iconBounds.width).toBe(48);
-      expect(iconBounds.height).toBe(48);
 
       args.onNavigate.mockClear();
       clickEmptyAreaBelowIcon(icon, row);

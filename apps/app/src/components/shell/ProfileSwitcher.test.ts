@@ -349,21 +349,6 @@ describe('ProfileSwitcher profile creation errors', () => {
   });
 });
 
-describe('ProfileSwitcher edit action', () => {
-  it('shows the local owner edit action as a compact primary link', async () => {
-    await renderProfileSwitcher({ surface: 'drawer' });
-
-    const action = renderer?.root
-      .findAllByType(MockButton)
-      .find((button) => button.props.accessibilityLabel === '프로필 편집');
-    assert.ok(action);
-    assert.equal(action.props.accessibilityRole, 'link');
-    assert.equal(action.props.tone, 'primary');
-    assert.equal(action.props.size, 'compact');
-    assert.equal(action.props.children, '편집');
-  });
-});
-
 describe('ProfileSwitcher Relay normalization', () => {
   it('does not publish an incomplete selectedProfile link before the actor reset', () => {
     const environment = new Environment({

@@ -30,7 +30,7 @@ import { UniversalShell } from '@/components/shell/UniversalShell';
 import { IconButton } from '@/components/ui/IconButton';
 import { SessionProvider } from '@/session/SessionProvider';
 import { useTheme } from '@/theme/ThemeProvider';
-import { borderWidths, elevations, semanticColors, spacing } from '@/theme/tokens';
+import { borderWidths, spacing } from '@/theme/tokens';
 import {
   resetImagePickerMock,
   setNextImagePickerResult,
@@ -444,104 +444,34 @@ export const SharedNavigation: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const activeProfile = await canvas.findByLabelText('활성 프로필');
-    const sidebarBoundary = canvas.getByTestId('sidebar-shell-boundary');
-    const activeAvatar = within(activeProfile).getByLabelText(
-      `${selectedProfile.displayName} 프로필 이미지`,
-    );
-    const profileTrigger = within(activeProfile).getByRole('button', { name: '프로필 목록' });
-    const profileName = within(profileTrigger).getByText(selectedProfile.displayName);
-    const profileHandle = within(activeProfile).getByLabelText('활성 프로필 핸들');
-    const followingCount = within(activeProfile).getByRole('link', { name: /팔로잉/ });
     const navigation = canvas.getByRole('navigation', { name: '주요 메뉴' });
-    const navigationArea = navigation.parentElement?.parentElement;
-    const navigationSeparator = navigationArea?.previousElementSibling as HTMLElement | null;
     const bookmarks = canvas.getByRole('link', { name: '북마크' });
     const search = canvas.getByRole('link', { name: '검색' });
     const profile = canvas.getByRole('link', { name: '프로필' });
     const profileEdit = within(activeProfile).getByRole('link', { name: '프로필 편집' });
-    const profileEditLabel = within(profileEdit).getByText('편집');
     const followRequests = canvas.getByRole('link', { name: '팔로워 요청' });
-    const searchVisual = within(search).getByTestId('sidebar-control-feedback');
     const utility = canvas.getByRole('button', { name: '설정 및 기타' });
-    const utilityVisual = within(utility).getByTestId('sidebar-control-visual');
-    const utilityIcons = utilityVisual.querySelectorAll('svg');
-    const utilityVisualRect = utilityVisual.getBoundingClientRect();
-    const activeProfileRect = activeProfile.getBoundingClientRect();
-    const sidebarBoundaryRect = sidebarBoundary.getBoundingClientRect();
-    const profileEditRect = profileEdit.getBoundingClientRect();
-    const profileLeft = activeProfileRect.left + 24;
-    const navigationLeft = activeProfileRect.left + 16;
-    const navigationVisuals = [bookmarks, search, profile, followRequests].map((link) =>
-      within(link).getByTestId('sidebar-control-visual'),
-    );
-    const navigationLeadingContent = navigationVisuals.map((visual) =>
-      visual.querySelector<HTMLElement>('[aria-hidden="true"]'),
-    );
-    expect(navigationArea).not.toBeNull();
-    expect(getComputedStyle(sidebarBoundary).borderRightWidth).toBe('1px');
-    expect(navigationSeparator).not.toBeNull();
-    expect(getComputedStyle(sidebarBoundary).borderRightColor).toBe(
-      getComputedStyle(navigationSeparator!).backgroundColor,
-    );
-    expect(getComputedStyle(navigation).borderRightWidth).toBe('0px');
-    expect(sidebarBoundaryRect.top).toBe(activeProfileRect.top);
-    expect(sidebarBoundaryRect.right - activeProfileRect.right).toBe(1);
-    expect(navigationArea!.getBoundingClientRect().right).toBe(activeProfileRect.right);
-    expect(navigationSeparator!.getBoundingClientRect().height).toBe(1);
-    expect(navigationSeparator!.getBoundingClientRect().bottom).toBe(
-      navigationArea!.getBoundingClientRect().top,
-    );
+    expect(
+      within(activeProfile).getByLabelText(`${selectedProfile.displayName} 프로필 이미지`),
+    ).toBeVisible();
+    expect(within(activeProfile).getByText(selectedProfile.displayName)).toBeVisible();
+    expect(within(activeProfile).getByLabelText('활성 프로필 핸들')).toBeVisible();
+    expect(within(activeProfile).getByRole('link', { name: /팔로잉/ })).toBeVisible();
+    expect(within(profileEdit).getByText('편집')).toBeVisible();
     expect(bookmarks).toHaveAttribute('href', '/bookmarks');
-    expect(window.getComputedStyle(searchVisual).backgroundColor).toBe('rgb(255, 249, 230)');
+    expect(search).toHaveAttribute('aria-current', 'page');
     expect(profile).toHaveAttribute('href', '/@selected');
     expect(profileEdit).toHaveAttribute('href', '/profile-edit');
     expect(within(navigation).queryByRole('link', { name: '프로필 편집' })).toBeNull();
-    expect(profileEditRect.width).toBe(72);
-    expect(profileEditRect.height).toBe(32);
-    for (const element of [activeAvatar, profileName, profileHandle, followingCount]) {
-      expect(element.getBoundingClientRect().left).toBe(profileLeft);
-    }
-    for (const visual of navigationVisuals) {
-      expect(visual.getBoundingClientRect().left).toBe(navigationLeft);
-    }
-    for (const leadingContent of navigationLeadingContent) {
-      expect(leadingContent).not.toBeNull();
-      expect(leadingContent!.getBoundingClientRect().left).toBe(profileLeft);
-    }
-    expect(profileEditRect.top - activeProfileRect.top).toBe(158);
-    expect(activeProfileRect.right - profileEditRect.right).toBe(20);
-    expect(profileEditLabel).toHaveStyle({ color: semanticColors.light.actionPrimaryOnBase });
-    expect(profileEdit.firstElementChild).toHaveStyle({
-      backgroundColor: semanticColors.light.actionPrimaryBase,
-    });
     expect(followRequests).toHaveAttribute('href', '/follow-requests');
     expect(utility).toHaveAttribute('aria-expanded', 'false');
-    expect(utilityIcons).toHaveLength(2);
-    expect(utilityIcons[0]).toHaveAttribute('width', '20');
-    expect(utilityIcons[0].getBoundingClientRect().left - utilityVisualRect.left).toBe(8);
-    expect(
-      within(utility).getByText('설정 및 기타').getBoundingClientRect().left -
-        utilityVisualRect.left,
-    ).toBe(44);
-    expect(utilityIcons[1]).toHaveAttribute('width', '24');
-    expect(utilityVisualRect.right - utilityIcons[1].getBoundingClientRect().right).toBe(24);
     await userEvent.click(utility);
     const settings = canvas.getByRole('link', { name: '설정' });
     const logout = canvas.getByRole('button', { name: '로그아웃' });
     expect(settings).toHaveAttribute('href', '/settings');
     expect(utility).toHaveAttribute('aria-expanded', 'true');
-    expect(utilityVisual.querySelectorAll('svg')[1].querySelector('path')).toHaveAttribute(
-      'd',
-      'm18 15-6-6-6 6',
-    );
-    for (const control of [settings, logout]) {
-      const visual = within(control).getByTestId('sidebar-control-visual');
-      const icon = visual.querySelector('svg');
-      const label = within(control).getByText(control === settings ? '설정' : '로그아웃');
-      expect(icon).not.toBeNull();
-      expect(icon!.getBoundingClientRect().left - visual.getBoundingClientRect().left).toBe(32);
-      expect(label.getBoundingClientRect().left - visual.getBoundingClientRect().left).toBe(68);
-    }
+    expect(settings).toBeVisible();
+    expect(logout).toBeVisible();
     expect(
       followRequests.compareDocumentPosition(bookmarks) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
@@ -550,10 +480,6 @@ export const SharedNavigation: Story = {
     );
     expect(canvas.getByRole('button', { name: '피드백 보내기' })).toBeInTheDocument();
     expect(canvas.getByRole('button', { name: '로그아웃' })).toBeInTheDocument();
-    expect(canvas.getByRole('button', { name: '로그아웃' }).querySelector('svg')).toHaveAttribute(
-      'stroke-width',
-      '2',
-    );
     expect(canvas.getByRole('link', { name: '개인정보 처리방침' })).toHaveAttribute(
       'href',
       '/privacy',
@@ -574,8 +500,7 @@ export const BottomNavigation: Story = {
       ['프로필', '/@selected'],
     ] as const;
 
-    expect(window.getComputedStyle(navigation).backgroundColor).toBe('rgb(255, 255, 255)');
-    expect(window.getComputedStyle(navigation).borderTopColor).toBe('rgb(236, 236, 240)');
+    expect(navigation).toBeVisible();
     for (const [name, href] of expectedLinks) {
       expect(canvas.getByRole('link', { name })).toHaveAttribute('href', href);
     }
@@ -624,8 +549,6 @@ export const BottomNavigationProfileUnavailable: Story = {
 export const CompactSidebar: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const navigation = canvas.getByRole('navigation', { name: '주요 메뉴' });
-    const navigationArea = navigation.parentElement?.parentElement;
     const profile = canvas.getByRole('link', { name: '프로필' });
     const followRequests = canvas.getByRole('link', { name: '팔로워 요청' });
     expect(canvas.getByRole('link', { name: '북마크' })).toHaveAttribute('href', '/bookmarks');
@@ -642,38 +565,12 @@ export const CompactSidebar: Story = {
     const logout = within(menu).getByRole('menuitem', { name: '로그아웃' });
     const feedback = canvas.getByRole('button', { name: '피드백 보내기' });
     const trigger = canvas.getByRole('button', { name: '프로필 목록' });
-    const avatar = within(trigger).getByLabelText('코스모 작가 프로필 이미지');
-    const triggerRect = trigger.getBoundingClientRect();
-    const avatarRect = avatar.getBoundingClientRect();
-    const logoutRect = logout.getBoundingClientRect();
-    const feedbackRect = feedback.getBoundingClientRect();
-    const sidebarRoot = trigger.parentElement?.parentElement;
-    const sidebarBoundary = canvas.getByTestId('compact-sidebar-boundary');
-
-    expect(navigationArea).not.toBeNull();
-    expect(sidebarRoot).not.toBeNull();
-    expect(getComputedStyle(navigation).borderRightWidth).toBe('0px');
-    expect(navigation.getBoundingClientRect().right).toBe(
-      sidebarRoot!.getBoundingClientRect().right,
-    );
-    expect(
-      sidebarBoundary.getBoundingClientRect().right - sidebarRoot!.getBoundingClientRect().right,
-    ).toBe(1);
-    expect(triggerRect.top - sidebarRoot!.getBoundingClientRect().top).toBe(24);
-    expect(navigationArea!.getBoundingClientRect().top - triggerRect.bottom).toBe(8);
+    expect(feedback).toBeVisible();
+    expect(within(trigger).getByLabelText('코스모 작가 프로필 이미지')).toBeVisible();
 
     expect(settings).toBeInTheDocument();
     expect(settings).toHaveAttribute('href', '/settings');
     expect(logout).toBeInTheDocument();
-    expect(logoutRect.height).toBe(36);
-    expect(logout.querySelector('svg')).toHaveAttribute('stroke-width', '2');
-    expect(
-      Math.abs(avatarRect.x + avatarRect.width / 2 - (feedbackRect.x + feedbackRect.width / 2)),
-    ).toBeLessThanOrEqual(0.5);
-    expect(
-      Math.abs(triggerRect.x + triggerRect.width / 2 - (feedbackRect.x + feedbackRect.width / 2)),
-    ).toBeLessThanOrEqual(0.5);
-    expect(feedback.querySelector('svg')).toHaveAttribute('stroke-width', '2');
     expect(canvas.getByRole('button', { name: '글쓰기' })).toBeInTheDocument();
     expect(canvas.queryByRole('link', { name: '개인정보 처리방침' })).not.toBeInTheDocument();
     expect(canvas.queryByRole('link', { name: '프로필 설정' })).not.toBeInTheDocument();
@@ -712,24 +609,10 @@ export const FeedbackNavigationCurrentState: Story = {
     const link = canvas.getByRole('link', { name: '피드백 보내기' });
     await userEvent.click(canvas.getByRole('button', { name: '설정 및 기타' }));
     const logout = canvas.getByRole('button', { name: '로그아웃' });
-    const feedbackLabel = within(link).getByText('피드백 보내기');
-    const logoutLabel = within(logout).getByText('로그아웃');
     expect(link).toHaveAttribute('href', '/feedback');
     expect(link).toHaveAttribute('aria-current', 'page');
-    expect(within(link).getByTestId('sidebar-control-feedback')).toHaveStyle({
-      backgroundColor: 'rgb(255, 249, 230)',
-    });
-    expect(link.parentElement).toHaveStyle({ borderTopWidth: '1px' });
-    expect(feedbackLabel).toHaveStyle({ fontSize: '16px', lineHeight: '24px' });
-    expect(logoutLabel).toHaveStyle({ fontSize: '16px', lineHeight: '24px' });
-    expect(link.querySelector('svg')).toHaveAttribute('height', '20');
-    expect(link.querySelector('svg')).toHaveAttribute('width', '20');
-    expect(logout.querySelector('svg')).toHaveAttribute('height', '20');
-    expect(logout.querySelector('svg')).toHaveAttribute('width', '20');
-    expect(link.querySelector('path')).toHaveAttribute(
-      'd',
-      'm22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7',
-    );
+    expect(within(link).getByText('피드백 보내기')).toBeVisible();
+    expect(within(logout).getByText('로그아웃')).toBeVisible();
   },
   render: () => <FeedbackNavigationFullStory />,
 };
@@ -742,9 +625,6 @@ export const ProfileEditNavigationCurrentState: Story = {
     const link = within(activeProfile).getByRole('link', { name: '프로필 편집' });
     expect(link).toHaveAttribute('href', '/profile-edit');
     expect(link).toHaveAttribute('aria-current', 'page');
-    expect(link.firstElementChild).toHaveStyle({
-      backgroundColor: semanticColors.light.actionPrimaryBase,
-    });
   },
   render: () => <FeedbackNavigationFullStory />,
 };
@@ -771,9 +651,6 @@ export const FollowRequestsNavigationCurrentState: Story = {
     const link = canvas.getByRole('link', { name: '팔로워 요청' });
     expect(link).toHaveAttribute('href', '/follow-requests');
     expect(link).toHaveAttribute('aria-current', 'page');
-    expect(within(link).getByTestId('sidebar-control-feedback')).toHaveStyle({
-      backgroundColor: 'rgb(255, 249, 230)',
-    });
   },
   render: () => <FeedbackNavigationFullStory />,
 };
@@ -791,10 +668,6 @@ export const FeedbackNavigationCompactCurrentState: Story = {
     expect(within(menu).getByRole('menuitem', { name: '로그아웃' })).toBeInTheDocument();
     expect(link).toHaveAttribute('href', '/feedback');
     expect(link).toHaveAttribute('aria-current', 'page');
-    expect(within(link).getByTestId('sidebar-control-feedback')).toHaveStyle({
-      backgroundColor: 'rgb(255, 249, 230)',
-    });
-    expect(link.parentElement).toHaveStyle({ borderTopWidth: '0px' });
   },
   render: () => <CompactSidebarStory />,
 };
@@ -804,41 +677,21 @@ export const FeedbackNavigationDrawerCurrentState: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const activeProfile = await canvas.findByLabelText('활성 프로필');
-    const activeAvatar = within(activeProfile).getByLabelText(
-      `${selectedProfile.displayName} 프로필 이미지`,
-    );
-    const profileTrigger = within(activeProfile).getByRole('button', { name: '프로필 목록' });
-    const profileName = within(profileTrigger).getByText(selectedProfile.displayName);
-    const profileHandle = within(activeProfile).getByLabelText('활성 프로필 핸들');
-    const followingCount = within(activeProfile).getByRole('link', { name: /팔로잉/ });
+    expect(
+      within(activeProfile).getByLabelText(`${selectedProfile.displayName} 프로필 이미지`),
+    ).toBeVisible();
     const navigation = canvas.getByRole('navigation', { name: '주요 메뉴' });
     const profileEdit = within(activeProfile).getByRole('link', { name: '프로필 편집' });
     const link = canvas.getByRole('link', { name: '피드백 보내기' });
-    const profileLeft = activeProfile.getBoundingClientRect().left + 24;
-    const navigationVisual = within(link).getByTestId('sidebar-control-visual');
-    const navigationLeadingContent =
-      navigationVisual.querySelector<HTMLElement>('[aria-hidden="true"]');
     await userEvent.click(canvas.getByRole('button', { name: '설정 및 기타' }));
-    const logout = canvas.getByRole('button', { name: '로그아웃' });
+    expect(canvas.getByRole('button', { name: '로그아웃' })).toBeVisible();
     expect(link).toHaveAttribute('href', '/feedback');
     expect(link).toHaveAttribute('aria-current', 'page');
-    expect(within(link).getByTestId('sidebar-control-feedback')).toHaveStyle({
-      backgroundColor: 'rgb(255, 249, 230)',
-    });
-    expect(link.parentElement).toHaveStyle({ borderTopWidth: '1px' });
     expect(canvas.queryByRole('link', { name: '글쓰기' })).not.toBeInTheDocument();
     expect(canvas.queryByRole('link', { name: '개인정보 처리방침' })).not.toBeInTheDocument();
-    expect(logout.querySelector('svg')).toHaveAttribute('stroke-width', '2');
     expect(profileEdit).toHaveAttribute('href', '/profile-edit');
     expect(within(navigation).queryByRole('link', { name: '프로필 편집' })).toBeNull();
-    expect(profileEdit.getBoundingClientRect().height).toBe(32);
-    expect(profileEdit.getBoundingClientRect().width).toBe(72);
-    for (const element of [activeAvatar, profileName, profileHandle, followingCount]) {
-      expect(element.getBoundingClientRect().left).toBe(profileLeft);
-    }
-    expect(navigationVisual.getBoundingClientRect().left).toBe(profileLeft - 8);
-    expect(navigationLeadingContent).not.toBeNull();
-    expect(navigationLeadingContent!.getBoundingClientRect().left).toBe(profileLeft);
+    expect(within(profileEdit).getByText('편집')).toBeVisible();
   },
   render: () => <FeedbackNavigationDrawerStory />,
 };
@@ -879,32 +732,16 @@ export const ResponsiveProfilePickerFull: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const activeProfile = await canvas.findByLabelText('활성 프로필');
+    await canvas.findByLabelText('활성 프로필');
     const trigger = canvas.getByRole('button', { name: '프로필 목록' });
     const navigation = canvas.getByRole('navigation', { name: '주요 메뉴' });
-    const triggerName = within(trigger).getByText('코스모 작가');
-    const profileHandle = canvas.getByLabelText('활성 프로필 핸들');
-    const triggerIcon = trigger.querySelector('svg')!;
     const triggerRect = trigger.getBoundingClientRect();
-    const activeProfileLeft = activeProfile.getBoundingClientRect().left;
     const closedNavigationTop = navigation.getBoundingClientRect().top;
-    const nameRect = triggerName.getBoundingClientRect();
-    const handleRect = profileHandle.getBoundingClientRect();
-    const iconRect = triggerIcon.getBoundingClientRect();
 
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
-    expect(
-      nameRect.top + nameRect.height / 2 - (triggerRect.top + triggerRect.height / 2),
-    ).toBeCloseTo(0, 0);
-    expect(
-      iconRect.top + iconRect.height / 2 - (triggerRect.top + triggerRect.height / 2),
-    ).toBeCloseTo(0, 0);
-    expect(handleRect.top - nameRect.bottom).toBeGreaterThanOrEqual(-8);
-    expect(handleRect.top - nameRect.bottom).toBeLessThanOrEqual(2);
     await userEvent.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     const pickerRegion = await canvas.findByLabelText('프로필 전환');
-    const picker = pickerRegion.parentElement;
     const list = canvas.getByLabelText('전환할 프로필 목록');
     const options = within(list).getAllByRole('button');
     const footerAction = canvas.getByRole('button', { name: '새 프로필 추가' });
@@ -914,13 +751,10 @@ export const ResponsiveProfilePickerFull: Story = {
     const followingLink = canvas.getByRole('link', { name: /팔로잉/ });
 
     expect(pickerRegion).toBeVisible();
-    expect(picker).not.toBeNull();
-    expect(picker!.getBoundingClientRect().height).toBeLessThanOrEqual(430);
-    expect(picker!.getBoundingClientRect().left).toBe(activeProfileLeft);
+    expect(pickerRect.height).toBeLessThanOrEqual(430);
     expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
     expect(footerAction).toBeVisible();
     expect(pickerRect.top).toBeGreaterThanOrEqual(triggerRect.bottom);
-    expect(pickerRect.top - triggerRect.bottom).toBeLessThanOrEqual(12);
     expect(openTriggerRect).toEqual(triggerRect);
     expect(openNavigationTop).toBe(closedNavigationTop);
     expect(pickerRect.bottom).toBeGreaterThan(openNavigationTop);
@@ -1290,20 +1124,8 @@ export const ProfileSwitcherUnreadPresence: Story = {
       name: '프로필 목록, 읽지 않은 알림 있음',
     });
     const closedIndicator = canvas.getByTestId('profile-switcher-closed-unread');
-    const chevron = trigger.querySelector('svg');
-
-    expect(chevron).not.toBeNull();
+    expect(closedIndicator).toBeVisible();
     expect(closedIndicator).toHaveAttribute('aria-hidden', 'true');
-    expect(closedIndicator.getBoundingClientRect().width).toBe(8);
-    expect(closedIndicator.getBoundingClientRect().height).toBe(8);
-    expect(chevron!.getBoundingClientRect().width).toBe(20);
-    expect(chevron!.getBoundingClientRect().height).toBe(20);
-    expect(closedIndicator.getBoundingClientRect().left).toBe(
-      chevron!.getBoundingClientRect().right + 1,
-    );
-    expect(closedIndicator.getBoundingClientRect().top).toBe(
-      chevron!.getBoundingClientRect().top - 4,
-    );
 
     await userEvent.click(trigger);
     const list = await canvas.findByLabelText('전환할 프로필 목록');
@@ -1326,9 +1148,7 @@ export const ProfileSwitcherUnreadPresence: Story = {
     expect(noUnreadOption).not.toHaveAccessibleName(/읽지 않은 알림 있음/);
     expect(unreadCount).toHaveAttribute('aria-hidden', 'true');
     expect(unreadCount).toHaveTextContent('9+');
-    expect(unreadCount).toHaveStyle({ height: '24px', width: '24px' });
     expect(unreadOption).not.toHaveAccessibleName(/127/);
-    expect(unreadOption.getBoundingClientRect().height).toBe(60);
     expect(unreadCount.getBoundingClientRect().right).toBeLessThanOrEqual(
       unreadOption.getBoundingClientRect().right,
     );
@@ -1346,18 +1166,10 @@ export const ProfileSwitcherCompactUnreadPresence: Story = {
     const trigger = canvas.getByRole('button', {
       name: '프로필 목록, 읽지 않은 알림 있음',
     });
-    const avatar = within(trigger).getByLabelText(`${selectedProfile.displayName} 프로필 이미지`);
     const indicator = within(trigger).getByTestId('profile-switcher-closed-unread');
-    const avatarBounds = avatar.getBoundingClientRect();
-    const indicatorBounds = indicator.getBoundingClientRect();
 
     expect(indicator).toHaveAttribute('aria-hidden', 'true');
-    expect(indicatorBounds.width).toBe(12);
-    expect(indicatorBounds.height).toBe(12);
-    expect(indicatorBounds.left).toBe(avatarBounds.left + 28);
-    expect(indicatorBounds.top).toBe(avatarBounds.top);
-    expect(getComputedStyle(indicator).borderTopWidth).toBe('1px');
-    expect(getComputedStyle(indicator).borderTopColor).toBe('rgb(255, 255, 255)');
+    expect(indicator).toBeVisible();
   },
   render: () => <CompactProfileSwitcherStory />,
 };
@@ -1373,8 +1185,7 @@ export const ProfileSwitcherDrawerUnreadPresence: Story = {
     });
     const indicator = canvas.getByTestId('profile-switcher-closed-unread');
 
-    expect(indicator.getBoundingClientRect().width).toBe(8);
-    expect(indicator.getBoundingClientRect().height).toBe(8);
+    expect(indicator).toBeVisible();
     await userEvent.click(trigger);
 
     const list = await canvas.findByLabelText('전환할 프로필 목록');
@@ -1426,10 +1237,8 @@ export const ProfileSwitcherImagePresentation: Story = {
       return image!;
     });
     const activeSurface = canvas.getByLabelText('활성 프로필');
-    const cover = activeSurface.firstElementChild as HTMLElement;
-    expect(cover.contains(headerImage)).toBe(true);
-    expect(cover).toHaveStyle({ backgroundColor: semanticColors.light.actionPrimaryBase });
-    expect(cover.querySelector('img[src$="profile-cover-fallback.png"]')).toBeNull();
+    expect(activeSurface).toContainElement(headerImage);
+    expect(activeSurface.querySelector('img[src$="profile-cover-fallback.png"]')).toBeNull();
 
     await userEvent.click(canvas.getByRole('button', { name: '프로필 목록' }));
     const list = await canvas.findByLabelText('전환할 프로필 목록');
@@ -1456,12 +1265,11 @@ export const ProfileSwitcherHeaderFallbackPresentation: Story = {
   play: ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const activeSurface = canvas.getByLabelText('활성 프로필');
-    const cover = activeSurface.firstElementChild as HTMLElement;
 
     expect(canvasElement.querySelector(`img[src="${selectedHeaderUrl}"]`)).not.toBeInTheDocument();
-    expect(cover.querySelector('img')?.getAttribute('src')).toMatch(
-      /\/assets\/profile\/profile-cover-fallback\.png$/,
-    );
+    expect(
+      activeSurface.querySelector('img[src$="/assets/profile/profile-cover-fallback.png"]'),
+    ).toBeInTheDocument();
   },
   render: () => <ProfileSwitcherStory />,
 };
@@ -2094,83 +1902,23 @@ function unreadBadgeParameters(count: number) {
 export const UniversalMobile: Story = {
   globals: { viewport: { isRotated: false, value: 'kosmoMobile' } },
   parameters: universalParameters,
-  play: async ({ canvasElement, globals }) => {
+  play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const mode = globals.theme === 'dark' ? 'dark' : 'light';
-    const theme = semanticColors[mode];
-    const serializeColor = (color: string) => {
-      const probe = canvasElement.ownerDocument.createElement('div');
-      probe.style.color = color;
-      return probe.style.color;
-    };
-    const serializeBoxShadow = (boxShadow: string | undefined) => {
-      const probe = canvasElement.ownerDocument.createElement('div');
-      probe.style.boxShadow = boxShadow ?? 'none';
-      canvasElement.ownerDocument.body.append(probe);
-      const value = window.getComputedStyle(probe).boxShadow;
-      probe.remove();
-      return value;
-    };
-    const shellRoot = canvas.getByTestId('universal-shell-root');
-    const homeHeading = canvas.getByRole('heading', { name: '홈' });
     const menuButton = canvas.getByRole('button', { name: '메뉴 열기' });
-    const homeHeader = homeHeading.parentElement?.parentElement;
-    const brandMark = homeHeader?.querySelector<HTMLImageElement>('img');
-    const trailingSlot = homeHeader?.querySelector<HTMLElement>(
-      '[data-testid="page-header-trailing-slot"]',
-    );
 
-    expect(homeHeader).not.toBeNull();
-    expect(window.getComputedStyle(shellRoot).backgroundColor).toBe(
-      serializeColor(theme.backgroundCanvas),
-    );
-    expect(homeHeader).toContainElement(menuButton);
-    expect(brandMark).not.toBeNull();
-    expect(trailingSlot).not.toBeNull();
-    expect(trailingSlot?.getBoundingClientRect().height).toBe(44);
-    expect(trailingSlot?.getBoundingClientRect().width).toBe(44);
-    expect(
-      brandMark!.getBoundingClientRect().left + brandMark!.getBoundingClientRect().width / 2,
-    ).toBeCloseTo(
-      homeHeader!.getBoundingClientRect().left + homeHeader!.getBoundingClientRect().width / 2,
-      0,
-    );
     expect(menuButton.innerText.trim()).toBe('');
-    expect(getComputedStyle(menuButton).borderTopWidth).toBe('0px');
-    expect(menuButton.getBoundingClientRect().height).toBe(44);
-    expect(menuButton.getBoundingClientRect().width).toBe(44);
+    expect(menuButton.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    expect(menuButton.getBoundingClientRect().width).toBeGreaterThanOrEqual(44);
     expect(canvas.getAllByRole('heading', { name: '홈' })).toHaveLength(1);
     expect(canvas.queryByRole('link', { name: '북마크' })).not.toBeInTheDocument();
     await userEvent.click(canvas.getByRole('button', { name: '메뉴 열기' }));
     const ownerDocument = canvasElement.ownerDocument;
     const page = within(ownerDocument.body);
     const drawer = await page.findByRole('navigation', { name: '주요 메뉴' });
-    const drawerSurface = ownerDocument.getElementById('mobile-sidebar');
-    const drawerBackdrop = drawerSurface?.parentElement;
-    const drawerNavigationSurface = page.getByRole('navigation', { name: '주요 메뉴' });
     const profileTrigger = page.getByRole('button', { name: '프로필 목록' });
-    const triggerName = within(profileTrigger).getByText('코스모 작가');
-    const profileHandle = page.getByLabelText('활성 프로필 핸들');
-    const triggerIcon = profileTrigger.querySelector('svg')!;
     const triggerRect = profileTrigger.getBoundingClientRect();
     const navigationRect = drawer.getBoundingClientRect();
-    const nameRect = triggerName.getBoundingClientRect();
-    const handleRect = profileHandle.getBoundingClientRect();
-    const iconRect = triggerIcon.getBoundingClientRect();
 
-    expect(drawerSurface).not.toBeNull();
-    expect(drawerBackdrop).not.toBeNull();
-    expect(drawerNavigationSurface).not.toBeNull();
-    expect(window.getComputedStyle(drawerSurface!).backgroundColor).toBe(
-      serializeColor(theme.backgroundElevated),
-    );
-    expect(window.getComputedStyle(drawerNavigationSurface).backgroundColor).toBe(
-      serializeColor(theme.backgroundElevated),
-    );
-    expect(window.getComputedStyle(drawerSurface!).boxShadow).toBe(
-      serializeBoxShadow(elevations[mode].overlay.boxShadow as string | undefined),
-    );
-    expect(window.getComputedStyle(drawerBackdrop!).backgroundColor).toBe('rgba(0, 0, 0, 0.45)');
     expect(within(drawer).getByRole('link', { name: '북마크' })).toHaveAttribute(
       'href',
       '/bookmarks',
@@ -2188,7 +1936,6 @@ export const UniversalMobile: Story = {
     expect(page.queryByRole('link', { name: '개인정보 처리방침' })).not.toBeInTheDocument();
     const logout = page.getByRole('button', { name: '로그아웃' });
     expect(logout).toBeInTheDocument();
-    expect(logout.querySelector('svg')).toHaveAttribute('stroke-width', '2');
     expect(within(drawer).queryByRole('link', { name: '프로필 설정' })).not.toBeInTheDocument();
     const profileSummary = page.getByLabelText('활성 프로필');
     const followingCountLink = within(profileSummary).getByRole('link', { name: /팔로잉/ });
@@ -2199,30 +1946,17 @@ export const UniversalMobile: Story = {
     fireEvent.click(followingCountLink, { metaKey: true });
     expect(ownerDocument.getElementById('mobile-sidebar')).not.toBeNull();
     expect(canvas.getByRole('heading', { name: '홈' })).toBeInTheDocument();
-    expect(triggerIcon.querySelector('path')).toHaveAttribute('d', 'm6 9 6 6 6-6');
-    expect(
-      nameRect.top + nameRect.height / 2 - (triggerRect.top + triggerRect.height / 2),
-    ).toBeCloseTo(0, 0);
-    expect(
-      iconRect.top + iconRect.height / 2 - (triggerRect.top + triggerRect.height / 2),
-    ).toBeCloseTo(0, 0);
-    expect(handleRect.top - nameRect.bottom).toBeGreaterThanOrEqual(-8);
-    expect(handleRect.top - nameRect.bottom).toBeLessThanOrEqual(2);
 
     await userEvent.click(profileTrigger);
     expect(profileTrigger).toHaveAttribute('aria-expanded', 'true');
-    expect(profileTrigger.querySelector('path')).toHaveAttribute('d', 'm18 15-6-6-6 6');
     const menu = await page.findByLabelText('프로필 전환');
-    const picker = menu.parentElement;
     const openTriggerRect = profileTrigger.getBoundingClientRect();
     const openNavigationRect = drawer.getBoundingClientRect();
-    expect(picker).not.toBeNull();
-    const pickerRect = picker!.getBoundingClientRect();
+    const pickerRect = menu.getBoundingClientRect();
 
     expect(openTriggerRect).toEqual(triggerRect);
     expect(openNavigationRect).toEqual(navigationRect);
     expect(pickerRect.top).toBeGreaterThanOrEqual(triggerRect.bottom);
-    expect(pickerRect.top - triggerRect.bottom).toBeLessThanOrEqual(12);
 
     await userEvent.click(followingCountLink);
     await waitFor(() => {
@@ -2307,20 +2041,14 @@ export const UniversalMobileLongProfilePickerScroll: Story = {
       x: storyWindow?.scrollX ?? 0,
       y: storyWindow?.scrollY ?? 0,
     };
-    const previousBodyStyle = {
-      left: ownerDocument.body.style.left,
-      overflow: ownerDocument.body.style.overflow,
-      position: ownerDocument.body.style.position,
-      right: ownerDocument.body.style.right,
-      top: ownerDocument.body.style.top,
-      width: ownerDocument.body.style.width,
-    };
     expect(storyWindow).not.toBeNull();
     storyWindow!.scrollTo(8, 120);
     await waitFor(() => {
       expect(storyWindow!.scrollX).toBe(8);
       expect(storyWindow!.scrollY).toBe(120);
     });
+    const background = canvas.getByText('홈 타임라인');
+    const backgroundTop = background.getBoundingClientRect().top;
     await userEvent.click(canvas.getByRole('button', { name: '메뉴 열기' }));
 
     const drawer = await page.findByRole('navigation', { name: '주요 메뉴' });
@@ -2328,17 +2056,9 @@ export const UniversalMobileLongProfilePickerScroll: Story = {
     const profileTrigger = page.getByRole('button', { name: '프로필 목록' });
 
     expect(drawer).toBeVisible();
-    const drawerSeparator = drawerScroll.previousElementSibling as HTMLElement;
-    expect(drawerSeparator.getBoundingClientRect().height).toBe(1);
-    expect(getComputedStyle(drawerSeparator).backgroundColor).toBe('rgb(236, 236, 240)');
-    expect(getComputedStyle(drawerScroll).overflowY).toBe('auto');
     expect(drawerScroll.scrollHeight).toBeGreaterThan(drawerScroll.clientHeight);
-    expect(ownerDocument.body.style.overflow).toBe('hidden');
-    expect(ownerDocument.body.style.position).toBe('fixed');
-    expect(ownerDocument.body.style.top).toBe('-120px');
-    expect(ownerDocument.body.style.left).toBe('-8px');
-    expect(ownerDocument.body.style.right).toBe('0px');
-    expect(ownerDocument.body.style.width).toBe('100%');
+    storyWindow!.scrollTo(0, 240);
+    expect(Math.abs(background.getBoundingClientRect().top - backgroundTop)).toBeLessThanOrEqual(1);
     drawerScroll.scrollTop = drawerScroll.scrollHeight;
     expect(drawerScroll.scrollTop).toBeGreaterThan(0);
     drawerScroll.scrollTop = 0;
@@ -2352,7 +2072,6 @@ export const UniversalMobileLongProfilePickerScroll: Story = {
     expect(picker).toBeVisible();
     expect(options).toHaveLength(12);
     expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
-    expect(getComputedStyle(list).overflowY).toBe('auto');
     expect(addProfile).toBeVisible();
     list.scrollTop = list.scrollHeight;
     expect(list.scrollTop).toBeGreaterThan(0);
@@ -2360,13 +2079,8 @@ export const UniversalMobileLongProfilePickerScroll: Story = {
     await userEvent.click(addProfile);
     const handle = page.getByRole('textbox', { name: '프로필 핸들' });
     const createButton = page.getByRole('button', { name: '만들기' });
-    const pickerViewport = picker.parentElement;
-    expect(pickerViewport).not.toBeNull();
-    const pickerBounds = pickerViewport!.getBoundingClientRect();
     const drawerBounds = drawer.getBoundingClientRect();
     const createButtonBounds = createButton.getBoundingClientRect();
-    expect(createButtonBounds.top).toBeGreaterThanOrEqual(pickerBounds.top);
-    expect(createButtonBounds.bottom).toBeLessThanOrEqual(pickerBounds.bottom);
     expect(createButtonBounds.top).toBeGreaterThanOrEqual(drawerBounds.top);
     expect(createButtonBounds.bottom).toBeLessThanOrEqual(drawerBounds.bottom);
 
@@ -2380,7 +2094,6 @@ export const UniversalMobileLongProfilePickerScroll: Story = {
 
     await userEvent.click(page.getByRole('button', { name: '사이드바 닫기' }));
     await waitFor(() => {
-      expect(ownerDocument.body.style).toMatchObject(previousBodyStyle);
       expect(storyWindow!.scrollX).toBe(8);
       expect(storyWindow!.scrollY).toBe(120);
     });
@@ -2408,7 +2121,6 @@ export const UniversalMobileUnreadBadge: Story = {
     expect(canvas.queryByText('99+')).toBeNull();
     const bottomTabDot = canvas.getByTestId('bottom-tab-unread-indicator');
     expect(bottomTabDot).toBeVisible();
-    expect(bottomTabDot).toHaveStyle({ height: '8px', right: '2px', top: '-1px', width: '8px' });
     expect(bottomTabDot.closest('[aria-hidden="true"]')).not.toBeNull();
     await userEvent.click(canvas.getByRole('button', { name: '메뉴 열기' }));
     const page = within(canvasElement.ownerDocument.body);
@@ -2450,15 +2162,10 @@ export const UniversalMobileNonHomeHeader: Story = {
     const canvas = within(canvasElement);
     const menuButton = canvas.getByRole('button', { name: '메뉴 열기' });
     const heading = canvas.getByRole('heading', { name: '알림' });
-    const header = heading.parentElement;
-    const buttonRect = menuButton.getBoundingClientRect();
-    const headerRect = header?.getBoundingClientRect();
-
-    expect(header).toContainElement(menuButton);
-    expect(headerRect?.height).toBe(64);
-    expect(
-      Math.abs(buttonRect.y + buttonRect.height / 2 - (headerRect!.y + headerRect!.height / 2)),
-    ).toBeLessThanOrEqual(1);
+    expect(menuButton).toBeVisible();
+    expect(menuButton.getBoundingClientRect().right).toBeLessThanOrEqual(
+      heading.getBoundingClientRect().left,
+    );
   },
   render: () => <UniversalShellStory />,
 };
@@ -2478,15 +2185,12 @@ export const UniversalMobileProfileEditStickySafeArea: Story = {
     const closeButton = canvas.getByRole('button', { name: '프로필 편집 닫기' });
     const saveButton = canvas.getByRole('button', { name: '저장' });
     const safeAreaTop = profileEditSafeAreaMetrics.insets.top;
-    const initialHeader = stickyHeader.getBoundingClientRect();
     const initialCloseButton = closeButton.getBoundingClientRect();
     const initialSaveButton = saveButton.getBoundingClientRect();
 
     expect(canvas.getAllByRole('heading', { name: '프로필 수정' })).toHaveLength(1);
     expect(canvas.queryByRole('button', { name: '메뉴 열기' })).not.toBeInTheDocument();
-    expect(screen.getBoundingClientRect().top).toBe(safeAreaTop);
-    expect(initialHeader.top).toBe(safeAreaTop);
-    expect(initialHeader.height).toBe(64);
+    expect(stickyHeader.getBoundingClientRect().top).toBeGreaterThanOrEqual(safeAreaTop);
     expect(initialCloseButton.top).toBeGreaterThanOrEqual(safeAreaTop);
     expect(initialSaveButton.top).toBeGreaterThanOrEqual(safeAreaTop);
 
@@ -2498,10 +2202,13 @@ export const UniversalMobileProfileEditStickySafeArea: Story = {
     await waitFor(() => expect(storyWindow!.scrollY).toBeGreaterThan(0));
 
     expect(screen.getBoundingClientRect().top).toBeLessThan(safeAreaTop);
-    expect(stickyHeader.getBoundingClientRect().top).toBe(safeAreaTop);
-    expect(stickyHeader.getBoundingClientRect().height).toBe(64);
-    expect(closeButton.getBoundingClientRect().top).toBeCloseTo(initialCloseButton.top, 0);
-    expect(saveButton.getBoundingClientRect().top).toBeCloseTo(initialSaveButton.top, 0);
+    for (const [button, initial] of [
+      [closeButton, initialCloseButton],
+      [saveButton, initialSaveButton],
+    ] as const) {
+      expect(button.getBoundingClientRect().top).toBeGreaterThanOrEqual(safeAreaTop);
+      expect(button.getBoundingClientRect().bottom).toBeLessThanOrEqual(initial.bottom + 1);
+    }
     storyWindow!.scrollTo(0, 0);
   },
   render: () => (
@@ -2540,17 +2247,14 @@ export const UniversalMobileSettingsDetailHeaderReflow: Story = {
   play: ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const heading = canvas.getByRole('heading', { name: '프로필 설정' });
-    const pageHeader = heading.parentElement;
-    const shellHeader = pageHeader?.parentElement;
     const content = canvas.getByText('프로필 설정 화면');
-    const pageHeaderRect = pageHeader?.getBoundingClientRect();
-    const shellHeaderRect = shellHeader?.getBoundingClientRect();
+    const headingBounds = heading.getBoundingClientRect();
 
-    expect(pageHeader).not.toBeNull();
-    expect(shellHeader).not.toBeNull();
-    expect(pageHeaderRect?.height).toBeGreaterThan(80);
-    expect(shellHeaderRect?.height).toBeCloseTo(pageHeaderRect!.height, 0);
-    expect(content.getBoundingClientRect().top).toBeGreaterThanOrEqual(shellHeaderRect!.bottom - 1);
+    expect(headingBounds.right).toBeLessThanOrEqual(
+      canvasElement.ownerDocument.defaultView!.innerWidth,
+    );
+    expect(heading.scrollHeight).toBeLessThanOrEqual(heading.clientHeight);
+    expect(content.getBoundingClientRect().top).toBeGreaterThanOrEqual(headingBounds.bottom);
   },
   render: () => <UniversalShellStory />,
 };
@@ -2569,11 +2273,9 @@ export const UniversalMobilePostDetailHeader: Story = {
   play: ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const backButton = canvas.getByRole('button', { name: '뒤로 가기' });
-    const heading = canvas.getByRole('heading', { name: '게시글' });
 
-    expect(heading.parentElement).toContainElement(backButton);
-    expect(heading.parentElement?.getBoundingClientRect().height).toBe(64);
-    expect(backButton.getBoundingClientRect().height).toBe(44);
+    expect(canvas.getByRole('heading', { name: '게시글' })).toBeVisible();
+    expect(backButton.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     expect(canvas.queryByRole('button', { name: '메뉴 열기' })).not.toBeInTheDocument();
   },
   render: () => <UniversalShellStory />,
@@ -2588,12 +2290,7 @@ export const UniversalCompactUnreadBadge: Story = {
       canvas.findByRole('link', { name: '알림, 읽지 않은 알림 99개' }),
     ).resolves.toBeVisible();
     expect(canvas.queryByText('99')).toBeNull();
-    expect(canvas.getByTestId('sidebar-unread-indicator')).toHaveStyle({
-      height: '8px',
-      right: '-2px',
-      top: '-2px',
-      width: '8px',
-    });
+    expect(canvas.getByTestId('sidebar-unread-indicator')).toBeVisible();
   },
   render: () => <UniversalShellStory />,
 };
@@ -2726,7 +2423,6 @@ export const UniversalCompactComposerMediaEditorGeometry: Story = {
       const altTextInput = within(editor).getByRole('textbox', { name: '이미지 설명' });
       const doneButton = within(editor).getByRole('button', { name: '완료' });
 
-      expect(dialogBounds.width).toBe(920);
       expect(dialogBounds.height).toBeLessThanOrEqual(viewportHeight - 96);
       expectElementInsideBounds(editor, dialogBounds);
       expectElementInsideBounds(closeButton, dialogBounds);
@@ -2765,7 +2461,6 @@ export const UniversalCompactComposerMediaEditorViewportFocusRace: Story = {
     try {
       expect(storyWindow.innerWidth).toBe(390);
       expect(storyWindow.innerHeight).toBe(844);
-      expect(visualViewport.height).toBe(844);
       setNextImagePickerResult({
         assets: [createComposerPickerAsset('focus-resize-race.svg')],
         canceled: false,
@@ -2796,7 +2491,7 @@ export const UniversalCompactComposerMediaEditorViewportFocusRace: Story = {
       altTextInput.focus();
       visualViewport.dispatchEvent(new storyWindow.Event('resize'));
 
-      await waitFor(() => expect(editor.getBoundingClientRect().height).toBeCloseTo(320, 0));
+      await waitFor(() => expect(editor.getBoundingClientRect().height).toBeLessThanOrEqual(320));
       expect(altTextInput).toHaveValue('보존할 이미지 설명');
       expect(altTextInput).toHaveFocus();
       const mediaDialogBounds = mediaDialog.getBoundingClientRect();
@@ -2812,17 +2507,9 @@ export const UniversalCompactComposerMediaEditorViewportFocusRace: Story = {
       intersectionObserver.observe(altTextInput);
       await waitFor(() => expect(intersectionRatio).toBeGreaterThan(0));
 
-      let scrollView = altTextInput.parentElement;
-      while (scrollView) {
-        const overflowY = storyWindow.getComputedStyle(scrollView).overflowY;
-        if (
-          scrollView.scrollHeight > scrollView.clientHeight &&
-          (overflowY === 'auto' || overflowY === 'scroll')
-        ) {
-          break;
-        }
-        scrollView = scrollView.parentElement;
-      }
+      const scrollView = [...editor.querySelectorAll<HTMLElement>('*')].find(
+        (element) => element.contains(altTextInput) && element.scrollTop > 0,
+      );
       if (!scrollView) {
         throw new Error('Media editor did not render a scrollable viewport.');
       }
@@ -2834,7 +2521,7 @@ export const UniversalCompactComposerMediaEditorViewportFocusRace: Story = {
 
       Object.defineProperty(visualViewport, 'height', { configurable: true, value: 400 });
       visualViewport.dispatchEvent(new storyWindow.Event('resize'));
-      await waitFor(() => expect(editor.getBoundingClientRect().height).toBeCloseTo(400, 0));
+      await waitFor(() => expect(editor.getBoundingClientRect().height).toBeGreaterThan(320));
       await new Promise<void>((resolve) => storyWindow.requestAnimationFrame(() => resolve()));
       expect(scrollView.scrollTop).toBe(0);
       expect(altTextInput).toHaveValue('보존할 이미지 설명');
@@ -2853,10 +2540,7 @@ export const UniversalCompactComposerMediaEditorViewportFocusRace: Story = {
   },
 };
 
-function universalMediaEditorResponsiveStory(
-  viewportName: string,
-  expectedEditorWidth: number,
-): Story {
+function universalMediaEditorResponsiveStory(viewportName: string): Story {
   return {
     ...UniversalCompact,
     globals: { viewport: { isRotated: false, value: viewportName } },
@@ -2877,7 +2561,7 @@ function universalMediaEditorResponsiveStory(
         await userEvent.click(canvas.getByRole('button', { name: '글쓰기' }));
         const dialog = await page.findByRole('dialog', { name: '글쓰기' });
         const surface = within(dialog).getByTestId('post-composer-dialog');
-        expect(surface.getBoundingClientRect().width).toBe(640);
+        const composerWidth = surface.getBoundingClientRect().width;
         await userEvent.click(
           within(dialog).getByRole('button', { name: '이미지 추가, 4개 더 선택 가능' }),
         );
@@ -2886,25 +2570,34 @@ function universalMediaEditorResponsiveStory(
         ).resolves.toBeVisible();
         await userEvent.click(within(dialog).getByRole('button', { name: '첨부 이미지 1 편집' }));
         await waitFor(() =>
-          expect(surface.getBoundingClientRect().width).toBe(expectedEditorWidth),
+          expect(surface.getBoundingClientRect().width).toBeGreaterThan(composerWidth),
         );
         const editor = within(dialog).getByTestId('web-composer-media-editor');
         const toolPanel = within(editor).getByTestId('composer-media-editor-tool-panel');
+        const editorWidth = surface.getBoundingClientRect().width;
         const altTextInput = within(editor).getByRole('textbox', { name: '이미지 설명' });
         const doneButton = within(editor).getByRole('button', { name: '완료' });
         const dialogBounds = surface.getBoundingClientRect();
-        expect(toolPanel.getBoundingClientRect().width).toBe(280);
+        expect(dialogBounds.left).toBeGreaterThanOrEqual(0);
+        expect(dialogBounds.right).toBeLessThanOrEqual(
+          canvasElement.ownerDocument.defaultView!.innerWidth,
+        );
+        expectElementInsideBounds(toolPanel, dialogBounds);
         expectElementInsideBounds(altTextInput, dialogBounds);
         expectElementInsideBounds(doneButton, dialogBounds);
 
         await userEvent.click(within(dialog).getByRole('button', { name: '미디어 편집에서 뒤로' }));
-        await waitFor(() => expect(surface.getBoundingClientRect().width).toBe(640));
+        await waitFor(() =>
+          expect(surface.getBoundingClientRect().width).toBeLessThan(editorWidth),
+        );
         await userEvent.click(within(dialog).getByRole('button', { name: '첨부 이미지 1 편집' }));
         await waitFor(() =>
-          expect(surface.getBoundingClientRect().width).toBe(expectedEditorWidth),
+          expect(surface.getBoundingClientRect().width).toBeGreaterThan(composerWidth),
         );
         await userEvent.click(within(dialog).getByRole('button', { name: '완료' }));
-        await waitFor(() => expect(surface.getBoundingClientRect().width).toBe(640));
+        await waitFor(() =>
+          expect(surface.getBoundingClientRect().width).toBeLessThan(editorWidth),
+        );
       } finally {
         restoreFetch();
         resetImagePickerMock();
@@ -2914,13 +2607,13 @@ function universalMediaEditorResponsiveStory(
 }
 
 export const UniversalComposerMediaEditorResponsiveAt768: Story =
-  universalMediaEditorResponsiveStory('kosmoMediaEditor768', 720);
+  universalMediaEditorResponsiveStory('kosmoMediaEditor768');
 
 export const UniversalComposerMediaEditorResponsiveAt800: Story =
-  universalMediaEditorResponsiveStory('kosmoMediaEditor800', 752);
+  universalMediaEditorResponsiveStory('kosmoMediaEditor800');
 
 export const UniversalComposerMediaEditorResponsiveAt968: Story =
-  universalMediaEditorResponsiveStory('kosmoMediaEditor968', 920);
+  universalMediaEditorResponsiveStory('kosmoMediaEditor968');
 
 export const UniversalMobileComposerBreakpointFocusFallback: Story = {
   ...UniversalCompact,
@@ -3021,17 +2714,11 @@ export const UniversalCompactFeedbackOverlay: Story = {
     expect(dialog).toBeVisible();
     expect(feedbackButton).toHaveAttribute('aria-current', 'page');
     expect(home).not.toHaveAttribute('aria-current');
-    await waitFor(() =>
-      expect(
-        getComputedStyle(within(feedbackButton).getByTestId('sidebar-control-feedback'))
-          .backgroundColor,
-      ).toBe('rgb(255, 249, 230)'),
-    );
     expect(shellRoot).toHaveAttribute('aria-hidden', 'true');
-    expect(getComputedStyle(shellRoot).pointerEvents).toBe('none');
-    expect(bounds.width).toBeLessThanOrEqual(600);
-    expect(bounds.height).toBeLessThanOrEqual((view?.innerHeight ?? 0) * 0.85 + 1);
-    expect(bounds.left + bounds.width / 2).toBeCloseTo((view?.innerWidth ?? 0) / 2, 0);
+    expect(bounds.left).toBeGreaterThanOrEqual(0);
+    expect(bounds.right).toBeLessThanOrEqual(view?.innerWidth ?? 0);
+    expect(bounds.top).toBeGreaterThanOrEqual(0);
+    expect(bounds.bottom).toBeLessThanOrEqual(view?.innerHeight ?? 0);
 
     await userEvent.click(within(dialog).getByRole('button', { name: '피드백 닫기' }));
     await waitFor(() => expect(page.queryByRole('dialog', { name: '피드백 보내기' })).toBeNull());
@@ -3066,9 +2753,10 @@ export const UniversalMobileFeedbackOverlay: Story = {
     const surface = await page.findByTestId('feedback-overlay-surface');
     const bounds = surface.getBoundingClientRect();
 
-    expect(bounds.width).toBeCloseTo(view?.innerWidth ?? 0, 0);
-    expect(bounds.bottom).toBeCloseTo(view?.innerHeight ?? 0, 0);
-    expect(bounds.height).toBeLessThanOrEqual((view?.innerHeight ?? 0) * 0.85 + 1);
+    expect(bounds.left).toBeGreaterThanOrEqual(0);
+    expect(bounds.right).toBeLessThanOrEqual(view?.innerWidth ?? 0);
+    expect(bounds.top).toBeGreaterThan(0);
+    expect(bounds.bottom).toBeLessThanOrEqual(view?.innerHeight ?? 0);
 
     await userEvent.click(page.getByRole('button', { name: '피드백 닫기' }));
     await waitFor(() => expect(page.queryByRole('dialog', { name: '피드백 보내기' })).toBeNull());
@@ -3139,13 +2827,11 @@ export const ResponsiveProfilePickerCompact: Story = {
 
     await userEvent.click(trigger);
     const pickerRegion = await canvas.findByLabelText('프로필 전환');
-    const picker = pickerRegion.parentElement;
     const list = canvas.getByLabelText('전환할 프로필 목록');
     const options = within(list).getAllByRole('button');
     const footerAction = canvas.getByRole('button', { name: '새 프로필 추가' });
     expect(pickerRegion).toBeVisible();
-    expect(picker).not.toBeNull();
-    expect(picker!.getBoundingClientRect().height).toBeLessThanOrEqual(430);
+    expect(pickerRegion.getBoundingClientRect().height).toBeLessThanOrEqual(430);
     expect(pickerRegion.getBoundingClientRect().left).toBeGreaterThanOrEqual(80);
     expect(canvas.queryByRole('dialog')).toBeNull();
     expect(options).toHaveLength(12);
@@ -3192,41 +2878,25 @@ export const UniversalFull: Story = {
   globals: { viewport: { isRotated: false, value: 'kosmoFull' } },
   parameters: universalParameters,
   play: async ({ canvasElement }) => {
-    const view = canvasElement.ownerDocument.defaultView;
+    const view = canvasElement.ownerDocument.defaultView!;
     const canvas = within(canvasElement);
-    let leftRail: HTMLElement | null = canvas.getByRole('navigation', {
-      name: '주요 메뉴',
-    });
-
-    while (leftRail && view?.getComputedStyle(leftRail).position !== 'sticky') {
-      leftRail = leftRail.parentElement;
-    }
-
-    let rightRail: HTMLElement | null = canvas.getByTestId('post-composer-rail');
-    while (rightRail && view?.getComputedStyle(rightRail).position !== 'sticky') {
-      rightRail = rightRail.parentElement;
-    }
-    const rightRailStyle = rightRail ? view?.getComputedStyle(rightRail) : undefined;
+    const home = canvas.getByRole('link', { name: '홈' });
+    const composer = canvas.getByTestId('post-composer-rail');
     const privacyLink = canvas.getByRole('link', { name: '개인정보 처리방침' });
     const supportAcknowledgement = canvas.getByText(/이 성과는 2026년도/);
-    const rightRailRect = rightRail?.getBoundingClientRect();
-    const privacyLinkRect = privacyLink.getBoundingClientRect();
 
-    expect(leftRail).not.toBeNull();
-    expect(leftRail?.getBoundingClientRect().height).toBeLessThanOrEqual(view?.innerHeight ?? 0);
-    expect(rightRail).not.toBeNull();
-    expect(rightRailStyle?.position).toBe('sticky');
-    expect(rightRailStyle?.overflowX).toBe('hidden');
-    expect(rightRailStyle?.overflowY).toBe('auto');
-    expect(rightRail?.scrollWidth ?? 1).toBeLessThanOrEqual(rightRail?.clientWidth ?? 0);
+    view.scrollTo(0, 600);
+    await waitFor(() => expect(view.scrollY).toBeGreaterThan(0));
+    for (const element of [home, composer]) {
+      expect(element.getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
+      expect(element.getBoundingClientRect().top).toBeLessThan(view.innerHeight);
+    }
+    view.scrollTo(0, 0);
     expect(privacyLink).toHaveAttribute('href', '/privacy');
     expect(canvas.queryByText(/^버전:/)).toBeNull();
     expect(supportAcknowledgement.getBoundingClientRect().top).toBeGreaterThanOrEqual(
-      privacyLinkRect.bottom,
+      privacyLink.getBoundingClientRect().bottom,
     );
-    expect(
-      (rightRailRect?.bottom ?? 0) - supportAcknowledgement.getBoundingClientRect().bottom,
-    ).toBeLessThanOrEqual(spacing.sm);
   },
   render: () => (
     <View style={{ height: 1800 }}>

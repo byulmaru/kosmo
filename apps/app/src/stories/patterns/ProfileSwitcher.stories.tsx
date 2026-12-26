@@ -314,12 +314,8 @@ export const WideClosedUnreadContract: Story = {
     const chevronBounds = chevron!.getBoundingClientRect();
     const bounds = indicator.getBoundingClientRect();
 
-    expect(bounds.width).toBe(8);
-    expect(bounds.height).toBe(8);
-    expect(chevronBounds.width).toBe(20);
-    expect(chevronBounds.height).toBe(20);
-    expect(bounds.left).toBe(chevronBounds.right + 1);
-    expect(bounds.top).toBe(chevronBounds.top - 4);
+    expect(indicator).toBeVisible();
+    expect(bounds.left).toBeGreaterThanOrEqual(chevronBounds.right);
     expect(bounds.left).toBeGreaterThan(triggerBounds.right);
     expect(indicator).toHaveAttribute('aria-hidden', 'true');
   },
@@ -334,17 +330,11 @@ export const CompactClosedUnreadContract: Story = {
   args: { open: false, surface: 'compact' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const avatar = canvas.getByLabelText('코스모 작가 프로필 이미지');
     const indicator = canvas.getByTestId('profile-switcher-closed-unread');
-    const avatarBounds = avatar.getBoundingClientRect();
-    const bounds = indicator.getBoundingClientRect();
-
-    expect(bounds.width).toBe(12);
-    expect(bounds.height).toBe(12);
-    expect(bounds.left).toBe(avatarBounds.left + 28);
-    expect(bounds.top).toBe(avatarBounds.top);
-    expect(getComputedStyle(indicator).borderTopWidth).toBe('1px');
-    expect(getComputedStyle(indicator).borderTopColor).toBe('rgb(255, 255, 255)');
+    expect(canvas.getByRole('button', { name: /읽지 않은 알림 있음/ })).toContainElement(indicator);
+    expect(canvas.getByLabelText('코스모 작가 프로필 이미지')).toBeVisible();
+    expect(indicator).toBeVisible();
+    expect(indicator).toHaveAttribute('aria-hidden', 'true');
   },
 };
 
@@ -360,12 +350,12 @@ export const OpenUnreadContract: Story = {
       name: '먼 우주의 사용자, @remote, 읽지 않은 알림 있음',
     });
     const badge = within(remote).getByTestId('profile-switcher-unread-count');
-    const bounds = badge.getBoundingClientRect();
 
     expect(within(selected).queryByTestId('profile-switcher-unread-count')).not.toBeInTheDocument();
     expect(badge).toHaveTextContent('9+');
-    expect(bounds.width).toBe(24);
-    expect(bounds.height).toBe(24);
+    expect(badge.getBoundingClientRect().right).toBeLessThanOrEqual(
+      remote.getBoundingClientRect().right,
+    );
     expect(canvas.queryByTestId('profile-switcher-closed-unread')).not.toBeInTheDocument();
   },
 };

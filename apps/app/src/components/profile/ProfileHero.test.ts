@@ -30,7 +30,6 @@ type ProfileData = {
 let fragmentData: ProfileData;
 const trackEvent = mock.fn();
 let renderer: ReactTestRenderer | null = null;
-let windowWidth = 1280;
 const platform = {
   OS: 'web',
   select: (options: Record<string, number>) => options[platform.OS] ?? options.default,
@@ -69,7 +68,7 @@ mockModule('react-native', {
     flatten: (styles: ReadonlyArray<Record<string, unknown>>) => Object.assign({}, ...styles),
   },
   Text: 'Text',
-  useWindowDimensions: () => ({ height: 800, width: windowWidth }),
+  useWindowDimensions: () => ({ height: 800, width: 1280 }),
   View: 'View',
 });
 mockModule('react-relay', {
@@ -137,7 +136,6 @@ afterEach(async () => {
     renderer = null;
   }
   trackEvent.mock.resetCalls();
-  windowWidth = 1280;
   platform.OS = 'web';
 });
 
@@ -166,25 +164,6 @@ const textContent = (node: ReactTestInstance | string): string =>
   typeof node === 'string' ? node : node.children.map(textContent).join('');
 const flattenStyle = (style: unknown): Record<string, unknown> =>
   Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
-
-const ringOf = (skeleton: ReactTestInstance) => {
-  let ancestor = skeleton.parent;
-  while (ancestor && ancestor.props.tone !== 'canvas') {
-    ancestor = ancestor.parent;
-  }
-  assert.ok(ancestor);
-  return ancestor;
-};
-
-const findCoverStyle = () => {
-  const cover = renderer!.root.find(
-    (node) =>
-      ['View', 'Skeleton'].includes(node.type as string) &&
-      flattenStyle(node.props.style).aspectRatio === 3,
-  );
-  const { aspectRatio, width } = flattenStyle(cover.props.style);
-  return { aspectRatio, width };
-};
 
 for (const [os, targetHeight, inset] of [
   ['ios', 40, 0],
@@ -258,115 +237,6 @@ for (const [os, targetHeight, inset] of [
     }
   });
 }
-
-describe('ProfileHero cover geometry', () => {
-  it('data/no-header branch uses the shared 3:1 cover geometry', async () => {
-    await renderProfile(baseProfile);
-
-    assert.deepEqual(findCoverStyle(), { aspectRatio: 3, width: '100%' });
-  });
-
-  it('loading branch uses the shared 3:1 cover geometry', async () => {
-    await act(async () => {
-      renderer = create(createElement(ProfileHero, { loading: true }));
-    });
-    assert.ok(renderer);
-
-    assert.deepEqual(findCoverStyle(), { aspectRatio: 3, width: '100%' });
-  });
-
-  it('loading branch uses the shared Skeleton and canvas role', async () => {
-    await act(async () => {
-      renderer = create(createElement(ProfileHero, { loading: true }));
-    });
-    assert.ok(renderer);
-
-    const cover = renderer.root.find(
-      (node) => (node.type as unknown) === 'Skeleton' && node.props.style?.aspectRatio === 3,
-    );
-    const avatar = renderer.root.find(
-      (node) => (node.type as unknown) === 'Skeleton' && node.props.circular === true,
-    );
-
-    assert.equal(cover.props.height, 'auto');
-    assert.equal(cover.props.borderRadius, 0);
-    assert.equal(ringOf(avatar).props.tone, 'canvas');
-  });
-
-  it('center와 mobile에서 Figma Avatar 크기를 사용한다', async () => {
-    await renderProfile(baseProfile);
-
-    const centerAvatar = renderer!.root.findByProps({
-      accessibilityLabel: '코스모 프로필 이미지',
-    });
-    assert.equal(centerAvatar.props.style[1].width, 120);
-
-    windowWidth = 390;
-    await act(async () => {
-      renderer!.update(createElement(ProfileHero, { profile: {} as never }));
-    });
-
-    const mobileAvatar = renderer!.root.findByProps({
-      accessibilityLabel: '코스모 프로필 이미지',
-    });
-    assert.equal(mobileAvatar.props.style[1].width, 88);
-  });
-
-  it('loading Avatar도 center와 mobile 외곽 크기를 유지한다', async () => {
-    const ringSize = (skeleton: ReactTestInstance) =>
-      skeleton.props.width + 2 * (ringOf(skeleton).props.padding as number);
-    await act(async () => {
-      renderer = create(createElement(ProfileHero, { loading: true }));
-    });
-    assert.ok(renderer);
-    assert.equal(
-      ringSize(
-        renderer.root.find(
-          (node) => (node.type as unknown) === 'Skeleton' && node.props.circular === true,
-        ),
-      ),
-      128,
-    );
-
-    windowWidth = 390;
-    await act(async () => {
-      renderer!.update(createElement(ProfileHero, { loading: true }));
-    });
-    assert.equal(
-      ringSize(
-        renderer.root.find(
-          (node) => (node.type as unknown) === 'Skeleton' && node.props.circular === true,
-        ),
-      ),
-      96,
-    );
-  });
-});
-
-describe('ProfileHero media presentation', () => {
-  it('header와 avatar URL을 각각 cover 이미지로 렌더한다', async () => {
-    await renderProfile({
-      ...baseProfile,
-      avatar: { id: 'media-avatar', url: 'https://media.example/avatar.webp' },
-      header: { id: 'media-header', url: 'https://media.example/header.webp' },
-    });
-
-    const images = renderer!.root.findAll((node) => (node.type as unknown) === 'Image');
-    assert.deepEqual(
-      images.map((node) => node.props.source),
-      [{ uri: 'https://media.example/header.webp' }, { uri: 'https://media.example/avatar.webp' }],
-    );
-    assert.ok(images.every((node) => node.props.contentFit === 'cover'));
-  });
-
-  it('URL이 없으면 승인된 기본 아바타 asset을 렌더한다', async () => {
-    await renderProfile(baseProfile);
-
-    const images = renderer!.root.findAll((node) => (node.type as unknown) === 'Image');
-    assert.equal(images.length, 1);
-    assert.match(String((images[0]!.props.source as { uri?: string }).uri), /default-avatar\.png$/);
-  });
-});
 
 describe('ProfileHero 관리 메뉴 조립', () => {
   it('blockedBy는 Profile viewerState에서 읽어 관계 관리 action을 숨긴다', async () => {

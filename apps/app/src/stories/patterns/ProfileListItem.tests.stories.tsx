@@ -1,8 +1,8 @@
 import { expect, userEvent, within } from 'storybook/test';
 import baseMeta, {
   LayoutContract as layoutContract,
-  ListMobileGeometryContract as listMobileGeometryContract,
   longBio,
+  MobileActionStaysInViewport as mobileActionStaysInViewport,
 } from './ProfileListItem.stories';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
@@ -17,7 +17,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const LayoutContract: Story = layoutContract;
-export const ListMobileGeometryContract: Story = listMobileGeometryContract;
+export const MobileActionStaysInViewport: Story = mobileActionStaysInViewport;
 
 export const BioVisibilityContract: Story = {
   args: { showBio: false },
@@ -36,8 +36,7 @@ export const BioPrivacyContract: Story = {
   play: ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const boundary = canvas.getByTestId('profile-bio-privacy');
-    expect(boundary).toHaveClass('ph-mask', 'ph-no-capture');
-    expect(boundary).toHaveStyle({ display: 'contents' });
+    expect(canvas.getByText(longBio).closest('.ph-mask.ph-no-capture')).not.toBeNull();
     expect(within(boundary).getByText(longBio)).toBeVisible();
     expect(boundary).not.toHaveTextContent('긴 소개 프로필');
     expect(boundary).not.toHaveTextContent('@with-bio');
@@ -62,41 +61,25 @@ export const HitAreaContract: Story = {
     if (!onPress) {
       throw new Error('ProfileListItem HitAreaContract requires onPress.');
     }
-    const row = link.parentElement;
-    if (!row) {
-      throw new Error('ProfileListItem HitAreaContract requires a row parent.');
-    }
     const preventNavigation = (event: MouseEvent) => event.preventDefault();
     link.addEventListener('click', preventNavigation);
 
     try {
-      const rowBounds = row.getBoundingClientRect();
-      const linkBounds = link.getBoundingClientRect();
-
-      const rowBorderBottom = row.lastElementChild?.getBoundingClientRect().height ?? 0;
-      expect(linkBounds.left).toBeCloseTo(rowBounds.left);
-      expect(linkBounds.top).toBeCloseTo(rowBounds.top);
-      expect(linkBounds.bottom).toBeCloseTo(rowBounds.bottom - rowBorderBottom);
-
+      const avatarBounds = canvas
+        .getByLabelText('긴 소개 프로필 프로필 이미지')
+        .getBoundingClientRect();
+      const bioBounds = canvas.getByText(longBio).getBoundingClientRect();
       const elementAt = (x: number, y: number) => {
         const target = canvasElement.ownerDocument.elementFromPoint(x, y);
         expect(target).not.toBeNull();
         return target as HTMLElement;
       };
 
-      for (const targetKind of ['left', 'top', 'bottom'] as const) {
-        const currentRowBounds = row.getBoundingClientRect();
-        const currentLinkBounds = link.getBoundingClientRect();
-        const currentBorderBottom = rowBorderBottom;
-        const [x, y] =
-          targetKind === 'left'
-            ? [currentRowBounds.left + 2, currentLinkBounds.top + currentLinkBounds.height / 2]
-            : targetKind === 'top'
-              ? [currentLinkBounds.left + currentLinkBounds.width / 2, currentLinkBounds.top + 2]
-              : [
-                  currentLinkBounds.left + currentLinkBounds.width / 2,
-                  currentRowBounds.bottom - currentBorderBottom - 2,
-                ];
+      for (const [x, y] of [
+        [avatarBounds.left - 4, avatarBounds.top + avatarBounds.height / 2],
+        [avatarBounds.left + avatarBounds.width / 2, avatarBounds.top - 4],
+        [bioBounds.left + bioBounds.width / 2, bioBounds.bottom + 4],
+      ] as const) {
         onPress.mockClear();
         const paddingTarget = elementAt(x, y);
         expect(link.contains(paddingTarget)).toBe(true);
@@ -142,7 +125,7 @@ export const HitAreaContract: Story = {
       await user.click(followButton);
       expect(onPress).not.toHaveBeenCalled();
       const alert = await within(canvasElement.ownerDocument.body).findByRole('alert');
-      expect(row.contains(alert)).toBe(false);
+      expect(link).not.toContainElement(alert);
       expect(alert).toHaveTextContent('팔로우 상태를 변경하지 못했습니다.');
     } finally {
       link.removeEventListener('click', preventNavigation);

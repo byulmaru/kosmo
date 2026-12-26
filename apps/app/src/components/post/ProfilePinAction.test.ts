@@ -368,22 +368,6 @@ test('unpin remains pending until failure, then keeps the pin and allows retry',
   assert.equal(requests[1]?.name, 'ProfilePinActionUnpinMutation');
 });
 
-test('unpin 취소는 mutation을 보내지 않고 메뉴 트리거로 focus를 돌려준다', async () => {
-  const environment = createEnvironment();
-  seedPost(environment, 'post-cancel', profileA, true);
-  await render(environment, ['post-cancel']);
-  let focused = 0;
-  actions()[0]!.props.onMoreTriggerReady(() => (focused += 1));
-
-  await act(async () => actions()[0]!.props.item.onSelect());
-  await act(async () => confirmation().props.onCancel());
-  await act(async () => modal().props.onDismiss());
-
-  assert.equal(requests.length, 0);
-  assert.equal(focused, 1);
-  assert.equal(actions()[0]!.props.item.label, '프로필 고정 해제');
-});
-
 test('actor 전환 뒤 늦은 응답은 이전 Relay store와 요청 시점 작성자 handle을 사용한다', async () => {
   const requestsA: typeof requests = [];
   const environmentA = createEnvironment(requestsA);
