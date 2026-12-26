@@ -60,7 +60,21 @@ const appTestSyntax = [
   },
 ];
 
-const contractStoryFiles = ['apps/app/src/stories/components/{Button,Tabs}{,.tests}.stories.tsx'];
+const contractStoryFiles = [
+  'Button',
+  'Checkbox',
+  'Field',
+  'ListboxOption',
+  'MenuItem',
+  'MultiSelectCombobox',
+  'RadioGroup',
+  'SegmentedControl',
+  'SelectTrigger',
+  'Slider',
+  'Switch',
+  'Tabs',
+  'TextField',
+].map((name) => `apps/app/src/stories/components/${name}{,.tests}.stories.tsx`);
 const storyImplementationSyntax = [
   {
     selector: [

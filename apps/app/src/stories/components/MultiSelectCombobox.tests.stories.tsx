@@ -1,4 +1,5 @@
 import baseMeta, {
+  DisabledContract as disabledContract,
   InteractionContract as interactionContract,
 } from './MultiSelectCombobox.stories';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -14,3 +15,4 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const InteractionContract: Story = interactionContract;
+export const DisabledContract: Story = disabledContract;

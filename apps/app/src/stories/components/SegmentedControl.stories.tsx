@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fireEvent, fn, userEvent, within } from 'storybook/test';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { space } from '@/theme/tokens';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -73,7 +73,7 @@ const meta = {
     optionLabels: { control: 'object' },
   },
   component: SegmentedControlCatalog,
-  excludeStories: ['InteractionContract', 'DisabledInteractionContract'],
+  excludeStories: ['InteractionContract', 'DisabledInteractionContract', 'UnknownValueContract'],
   parameters: { controls: { disable: true } },
   render: (args) => (
     <SegmentedControlCatalog
@@ -118,12 +118,25 @@ export const InteractionContract: Story = {
       expect(radios[1]).toHaveFocus();
       expect(radios[1]).toBeChecked();
       expect(args.onValueChange).toHaveBeenLastCalledWith('option-2');
+      await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+      expect(radios[2]).toHaveFocus();
+      expect(radios[2]).toBeChecked();
+      expect(args.onValueChange).toHaveBeenLastCalledWith('option-3');
+    });
+
+    await step('방향키와 Space는 페이지를 스크롤하지 않고, 누르고 있는 Space는 무시', async () => {
+      const moved = fireEvent.keyDown(radios[2], { key: 'ArrowLeft' });
+      expect(moved).toBe(false);
+      args.onValueChange?.mockClear();
+      const repeated = fireEvent.keyDown(radios[2], { key: ' ', repeat: true });
+      expect(repeated).toBe(false);
+      expect(args.onValueChange).not.toHaveBeenCalled();
     });
 
     await step('포인터로 선택 변경', async () => {
-      await userEvent.click(radios[2]);
-      expect(radios[2]).toBeChecked();
-      expect(args.onValueChange).toHaveBeenLastCalledWith('option-3');
+      await userEvent.click(radios[0]);
+      expect(radios[0]).toBeChecked();
+      expect(args.onValueChange).toHaveBeenLastCalledWith('option-1');
     });
   },
 };
@@ -143,6 +156,23 @@ export const DisabledInteractionContract: Story = {
     }
     radios[0].click();
     expect(args.onValueChange).not.toHaveBeenCalled();
+  },
+};
+
+export const UnknownValueContract: Story = {
+  render: () => (
+    <SegmentedControl
+      accessibilityLabel="표시 방식"
+      onValueChange={() => undefined}
+      options={makeOptions(defaultLabels, 2)}
+      value="missing"
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const first = within(canvasElement).getByRole('radio', { name: '옵션 1' });
+    expect(first).toBeChecked();
+    await userEvent.tab();
+    expect(first).toHaveFocus();
   },
 };
 

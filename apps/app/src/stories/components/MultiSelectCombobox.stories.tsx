@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useArgs } from 'storybook/preview-api';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fireEvent, fn, userEvent, within } from 'storybook/test';
 import { MultiSelectCombobox } from '@/components/ui/MultiSelectCombobox';
 import { space } from '@/theme/tokens';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -72,7 +72,7 @@ const meta = {
     selectedOptions: [catalogOptions[0]],
   },
   component: MultiSelectCombobox,
-  excludeStories: ['InteractionContract'],
+  excludeStories: ['DisabledContract', 'InteractionContract'],
   parameters: { controls: { disable: true } },
   render: (args) => <MultiSelectStory {...args} />,
   title: 'KOSMO/Components/Multi Select Combobox',
@@ -126,91 +126,95 @@ export const Playground: Story = {
 };
 
 export const InteractionContract: Story = {
-  ...Playground,
-  parameters: { controls: { disable: true } },
+  args: {
+    options: [
+      { disabled: true, label: '보관된 태그', value: 'archived' },
+      ...catalogOptions.slice(0, 1),
+      { disabled: true, label: '사용 중지된 태그', value: 'disabled' },
+      ...catalogOptions.slice(1),
+    ],
+  },
   play: async ({ args, canvasElement, step }) => {
     args.onCreateOption?.mockClear();
     args.onQueryChange.mockClear();
     args.onSelectedOptionsChange.mockClear();
     const canvas = within(canvasElement);
-    const input = canvas.getByRole('combobox', { name: args.searchLabel });
+    const input = canvas.getByRole('combobox', { name: '태그 검색' });
+    const option = (name: string) => canvas.getByRole('option', { name });
+    const expectActive = (name: string) =>
+      expect(input).toHaveAttribute('aria-activedescendant', option(name).id);
 
-    if (args.disabled) {
-      await step('비활성 상태와 접근성 확인', async () => {
-        expect(input).toHaveAttribute('aria-disabled', 'true');
-        expect(input).toHaveAttribute('readonly');
-      });
-      return;
-    }
-
-    await step('포커스 시 listbox와 active descendant 확인', async () => {
+    await step('초점을 받으면 목록을 열고 선택 상태를 알린다', async () => {
+      expect(input).toHaveAttribute('aria-expanded', 'false');
       await userEvent.click(input);
       expect(input).toHaveAttribute('aria-expanded', 'true');
-      expect(input).toHaveAttribute('aria-controls');
-      expect(canvas.getByRole('listbox', { name: `${args.searchLabel} 결과` })).toBeVisible();
+      const listbox = canvas.getByRole('listbox', { name: '태그 검색 결과' });
+      expect(input).toHaveAttribute('aria-controls', listbox.id);
+      expect(input).toHaveAttribute('aria-autocomplete', 'list');
+      expectActive('마스토돈');
+      expect(listbox).toHaveAttribute('aria-multiselectable', 'true');
+      expect(option('마스토돈')).toHaveAttribute('aria-selected', 'true');
+      expect(option('블루스카이')).toHaveAttribute('aria-selected', 'false');
     });
 
-    await step('검색어 변경과 clear Action 확인', async () => {
-      await userEvent.clear(input);
-      await userEvent.type(input, '블루');
-      expect(args.onQueryChange).toHaveBeenLastCalledWith('블루');
-      await userEvent.click(canvas.getByRole('button', { name: '검색어 지우기' }));
-      expect(args.onQueryChange).toHaveBeenLastCalledWith('');
-    });
-
-    await step('Enter로 새 태그를 선택', async () => {
-      await userEvent.click(input);
+    await step('방향키는 비활성 항목을 건너뛰고 Enter로 선택한다', async () => {
       await userEvent.keyboard('{ArrowDown}');
-      const option = canvas.getByRole('option', { name: '블루스카이' });
-      expect(option).toHaveAttribute('aria-selected', 'false');
+      expectActive('블루스카이');
+      fireEvent.keyDown(input, { isComposing: true, key: 'Enter' });
+      expect(args.onSelectedOptionsChange).not.toHaveBeenCalled();
       await userEvent.keyboard('{Enter}');
       expect(args.onSelectedOptionsChange).toHaveBeenLastCalledWith([
         catalogOptions[0],
         catalogOptions[1],
       ]);
+      expect(input).toHaveAttribute('aria-expanded', 'false');
     });
 
-    await step('복수 선택 listbox와 각 option의 선택 상태 확인', async () => {
-      await userEvent.keyboard('{ArrowDown}');
-      const listbox = canvas.getByRole('listbox', { name: `${args.searchLabel} 결과` });
-      expect(listbox).toHaveAttribute('aria-multiselectable', 'true');
-      const results = within(listbox);
-      expect(results.getAllByRole('option', { selected: true })).toHaveLength(2);
-      expect(results.getByRole('option', { name: '마스토돈' })).toHaveAttribute(
-        'aria-selected',
-        'true',
-      );
-      expect(results.getByRole('option', { name: '블루스카이' })).toHaveAttribute(
-        'aria-selected',
-        'true',
-      );
-      expect(results.getByRole('option', { name: '마이크로블로그' })).toHaveAttribute(
-        'aria-selected',
-        'false',
-      );
+    await step('Escape로 닫고 ArrowUp으로 마지막 항목부터 다시 연다', async () => {
+      await userEvent.keyboard('{ArrowUp}');
+      expectActive('마이크로포스트');
+      await userEvent.keyboard('{Escape}');
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      expect(input).not.toHaveAttribute('aria-activedescendant');
     });
 
-    await step('방금 선택한 chip 제거 Action 확인', async () => {
+    await step('선택한 태그를 제거한다', async () => {
       await userEvent.click(canvas.getByRole('button', { name: '블루스카이 제거' }));
       expect(args.onSelectedOptionsChange).toHaveBeenLastCalledWith([catalogOptions[0]]);
     });
 
-    await step('현재 검색어 생성 Action 확인', async () => {
-      await userEvent.click(canvas.getByText(args.selectedLabel));
+    await step('검색 결과가 바뀌면 첫 결과부터 가리킨다', async () => {
       await userEvent.click(input);
-      await userEvent.clear(input);
-      await userEvent.type(input, '새 태그');
-      await userEvent.click(canvas.getByRole('option', { name: '새 태그 추가' }));
-      expect(args.onCreateOption).toHaveBeenLastCalledWith('새 태그');
+      await userEvent.keyboard('마이크로{ArrowDown}');
+      expectActive('마이크로포스트');
+      await userEvent.keyboard('블');
+      expectActive('마이크로블로그');
       await userEvent.click(canvas.getByRole('button', { name: '검색어 지우기' }));
       expect(args.onQueryChange).toHaveBeenLastCalledWith('');
     });
 
-    await step('Playground를 초기 controlled 상태로 복구', async () => {
-      expect(input).toHaveValue('');
-      expect(canvas.getByRole('button', { name: '마스토돈 제거' })).toBeVisible();
-      expect(canvas.queryByRole('button', { name: '블루스카이 제거' })).not.toBeInTheDocument();
+    await step('결과가 없으면 안내하고 Enter로 현재 검색어를 만든다', async () => {
+      await userEvent.type(input, '새 태그');
+      expect(canvas.getByText('일치하는 태그가 없습니다.')).toBeVisible();
+      expectActive('새 태그 추가');
+      await userEvent.keyboard('{Enter}');
+      expect(args.onCreateOption).toHaveBeenLastCalledWith('새 태그');
+      expect(input).toHaveAttribute('aria-expanded', 'false');
     });
+  },
+};
+
+export const DisabledContract: Story = {
+  args: { disabled: true, query: '블루' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('combobox', { name: '태그 검색' });
+    expect(input).toHaveAttribute('aria-disabled', 'true');
+    expect(input).toHaveAttribute('readonly');
+    expect(canvas.getByRole('button', { name: '검색어 지우기' })).toBeDisabled();
+    expect(canvas.getByRole('button', { name: '마스토돈 제거' })).toBeDisabled();
+    await userEvent.click(input);
+    expect(canvas.queryByRole('listbox')).not.toBeInTheDocument();
   },
 };
 

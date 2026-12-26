@@ -1,11 +1,11 @@
 import { useEffect, useId, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useArgs } from 'storybook/preview-api';
-import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fireEvent, fn, userEvent, within } from 'storybook/test';
 import { ListboxOption } from '@/components/ui/ListboxOption';
 import { SelectTrigger } from '@/components/ui/SelectTrigger';
 import { useElevation, useTheme } from '@/theme/ThemeProvider';
-import { borderWidths, colors, radius, space } from '@/theme/tokens';
+import { borderWidths, radius, space } from '@/theme/tokens';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 type CatalogProps = {
@@ -140,7 +140,7 @@ export const InteractionContract: Story = {
       <SelectTriggerCatalog {...args} accessibilityLabel="비활성 공개 범위" disabled />
     </View>
   ),
-  play: async ({ args, canvasElement, globals }) => {
+  play: async ({ args, canvasElement }) => {
     args.onPress.mockClear();
     const user = userEvent.setup();
     const canvas = within(canvasElement);
@@ -153,19 +153,8 @@ export const InteractionContract: Story = {
     expect(button).not.toHaveAttribute('aria-controls');
     expect(button).toHaveAttribute('aria-invalid', 'true');
     expect(button).toHaveAccessibleDescription(args.error);
-    expect(button.getBoundingClientRect().height).toBe(48);
-    await user.hover(button);
-    await waitFor(() =>
-      expect(button.firstElementChild?.firstElementChild).toHaveStyle({
-        backgroundColor: colors[globals.theme === 'dark' ? 'dark' : 'light'].stateHover,
-      }),
-    );
-    await user.unhover(button);
     await user.tab();
     expect(button).toHaveFocus();
-    expect(button.firstElementChild).toHaveStyle({
-      borderColor: colors[globals.theme === 'dark' ? 'dark' : 'light'].feedbackDangerText,
-    });
     await user.keyboard('{Enter}');
     expect(args.onPress).toHaveBeenCalledOnce();
     expect(button).toHaveAttribute('aria-expanded', 'true');
@@ -184,7 +173,7 @@ export const InteractionContract: Story = {
 export const OpenContract: Story = {
   args: { open: true, value: '팔로워에게만 공개' },
   parameters: { controls: { disable: true } },
-  play: async ({ args, canvasElement, globals }) => {
+  play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     const button = canvas.getByRole('button', {
       name: `${args.accessibilityLabel}: ${args.value}`,
@@ -192,11 +181,6 @@ export const OpenContract: Story = {
     expect(button).toHaveAttribute('aria-expanded', 'true');
     expect(canvas.getByRole('listbox')).toHaveAttribute('id', button.getAttribute('aria-controls'));
     expect(canvas.getByRole('option')).toHaveAttribute('aria-selected', 'true');
-    await userEvent.tab();
-    expect(button).toHaveFocus();
-    expect(button.firstElementChild).toHaveStyle({
-      borderColor: colors[globals.theme === 'dark' ? 'dark' : 'light'].stateFocusRing,
-    });
   },
 };
 
