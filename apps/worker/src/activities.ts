@@ -14,6 +14,7 @@ export {
 export { executeHashtagMuteRuleActivity } from './activities/hashtag-mute-rule';
 export {
   admitHomeTimelineFollowReconciliationActivity,
+  insertHomeTimelinePostActivity,
   reconcileHomeTimelineFollowActivity,
   reconcileHomeTimelineFollowChangesActivity,
 } from './activities/home-timeline';
@@ -94,7 +95,6 @@ export {
 } from './profile-migration-activities';
 export {
   fanoutHomeTimelinePost as fanoutHomeTimelinePostActivity,
-  insertHomeTimelinePost as insertHomeTimelinePostActivity,
   invalidateHomeTimelines as invalidateHomeTimelinesActivity,
   listHomeTimelineRecipientPage as loadHomeTimelineRecipientPageActivity,
   removeHomeTimelinePost as removeHomeTimelinePostActivity,

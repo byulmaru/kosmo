@@ -1,4 +1,7 @@
-import { reconcileHomeTimelineFollow as reconcileHomeTimelineFollowChangesActivity } from '@kosmo/core/home-timeline/cache';
+import {
+  insertHomeTimelinePost,
+  reconcileHomeTimelineFollow as reconcileHomeTimelineFollowChangesActivity,
+} from '@kosmo/core/home-timeline/cache';
 import { runWorkflow } from '@kosmo/core/temporal/client';
 import {
   PROFILE_FOLLOW_PAIR_WORKFLOW_ID_PREFIX,
@@ -109,5 +112,14 @@ export const reconcileHomeTimelineFollowActivity = async (input: {
     followeeProfileId: execution.followeeProfileId,
   });
 };
+
+export const insertHomeTimelinePostActivity = ({
+  eligibilityChecked = false,
+  ...input
+}: Parameters<typeof insertHomeTimelinePost>[0]): Promise<void> =>
+  insertHomeTimelinePost({
+    ...input,
+    eligibilityChecked: eligibilityChecked && activityInfo().attempt === 1,
+  });
 
 export { reconcileHomeTimelineFollowChangesActivity };

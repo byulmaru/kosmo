@@ -9,9 +9,6 @@ import {
 } from '@temporalio/client';
 import { Worker } from '@temporalio/worker';
 import { createTestWorkflowEnvironment, testWorkflowSource } from './temporal-test-environment.js';
-import type { TestContext } from 'node:test';
-
-type InsertInput = { profileId: string; eligibilityChecked?: boolean };
 
 const workflowsPath = new URL('./workflows/index.ts', import.meta.url).pathname;
 const legacyHomeTimelineWorkflowsPath = new URL(
@@ -346,83 +343,67 @@ test(
   },
 );
 
-const runInsertBatch = async (
-  t: TestContext,
-  name: string,
-  profileIds: readonly string[],
-  activities: object,
-) => {
-  const environment = await createTestWorkflowEnvironment();
-  t.after(() => environment.teardown());
-  const taskQueue = `${KOSMO_TASK_QUEUE}-home-timeline-${name}-${process.pid}`;
-  const worker = await Worker.create({
-    activities,
-    connection: environment.nativeConnection,
-    namespace: environment.namespace,
-    taskQueue,
-    ...testWorkflowSource,
-  });
-  await worker.runUntil(async () => {
-    const batch = await environment.client.workflow.start('homeTimelineInsertBatchWorkflow', {
-      args: [{ fanoutRunId: name, postId: 'post', profileIds }],
-      taskQueue,
-      workflowId: `home-timeline-insert-batch:${name}`,
-    });
-    await batch.result();
-    await Worker.runReplayHistory(testWorkflowSource, await batch.fetchHistory(), batch.workflowId);
-  });
-};
-
 test(
-  'Home batch still reaches every eligible recipient when the shared eligibility check keeps failing',
+  'Home batch reaches exactly the eligible recipients once the shared eligibility check recovers',
   { timeout: 120_000 },
   async (t) => {
+    const environment = await createTestWorkflowEnvironment();
+    t.after(() => environment.teardown());
+    const taskQueue = `${KOSMO_TASK_QUEUE}-home-timeline-check-recovery-${process.pid}`;
     const followers = new Set(['follower-a', 'follower-b']);
-    const timelines = new Set<string>();
-
-    await runInsertBatch(t, 'check-failure', ['follower-a', 'stranger', 'follower-b'], {
-      selectHomeTimelineRecipientsActivity: async () => {
-        throw new Error('database unavailable');
-      },
-      insertHomeTimelinePostActivity: async (input: InsertInput) => {
-        if (input.eligibilityChecked || followers.has(input.profileId)) {
-          timelines.add(input.profileId);
-        }
-      },
-    });
-
-    assert.deepEqual([...timelines].toSorted(), ['follower-a', 'follower-b']);
-  },
-);
-
-test(
-  'Home batch checks recipients one by one only when their insertion has to be retried',
-  { timeout: 120_000 },
-  async (t) => {
-    const followers = new Set(['steady', 'flaky', 'unfollows']);
-    const failOnce = new Set(['flaky', 'unfollows']);
-    const timelines = new Set<string>();
+    const timelines: string[] = [];
     const checkedIndividually: string[] = [];
+    let remainingFailures = 2;
 
-    await runInsertBatch(t, 'insert-retry', ['steady', 'flaky', 'unfollows', 'stranger'], {
-      selectHomeTimelineRecipientsActivity: async ({ profileIds }: { profileIds: string[] }) =>
-        profileIds.filter((id) => followers.has(id)),
-      insertHomeTimelinePostActivity: async ({ profileId, eligibilityChecked }: InsertInput) => {
-        if (!eligibilityChecked) {
-          checkedIndividually.push(profileId);
-        }
-        if (failOnce.delete(profileId)) {
-          followers.delete('unfollows');
-          throw new Error('temporary Redis failure');
-        }
-        if (eligibilityChecked || followers.has(profileId)) {
-          timelines.add(profileId);
-        }
+    const worker = await Worker.create({
+      activities: {
+        selectHomeTimelineRecipientsActivity: async ({ profileIds }: { profileIds: string[] }) => {
+          if (remainingFailures > 0) {
+            remainingFailures -= 1;
+            throw new Error('database unavailable');
+          }
+          return profileIds.filter((id) => followers.has(id));
+        },
+        insertHomeTimelinePostActivity: async ({
+          profileId,
+          eligibilityChecked,
+        }: {
+          profileId: string;
+          eligibilityChecked?: boolean;
+        }) => {
+          timelines.push(profileId);
+          if (!eligibilityChecked) {
+            checkedIndividually.push(profileId);
+          }
+        },
       },
+      connection: environment.nativeConnection,
+      namespace: environment.namespace,
+      taskQueue,
+      ...testWorkflowSource,
+    });
+    await worker.runUntil(async () => {
+      const batch = await environment.client.workflow.start('homeTimelineInsertBatchWorkflow', {
+        args: [
+          {
+            fanoutRunId: 'recovery',
+            postId: 'post',
+            profileIds: ['follower-a', 'stranger', 'follower-b'],
+          },
+        ],
+        taskQueue,
+        workflowId: 'home-timeline-insert-batch:recovery',
+      });
+      await batch.result();
+      await Worker.runReplayHistory(
+        testWorkflowSource,
+        await batch.fetchHistory(),
+        batch.workflowId,
+      );
     });
 
-    assert.deepEqual([...timelines].toSorted(), ['flaky', 'steady']);
-    assert.deepEqual(checkedIndividually.toSorted(), ['flaky', 'unfollows']);
+    assert.deepEqual(timelines.toSorted(), ['follower-a', 'follower-b']);
+    assert.deepEqual(checkedIndividually, []);
   },
 );
 

@@ -48,6 +48,7 @@ mock.module(new URL('../../../../packages/core/temporal/client.ts', import.meta.
 } as unknown as Parameters<typeof mock.module>[1]);
 mock.module(new URL('../../../../packages/core/home-timeline/cache.ts', import.meta.url).href, {
   exports: {
+    insertHomeTimelinePost: async () => undefined,
     reconcileHomeTimelineFollow: async () => undefined,
   },
 } as unknown as Parameters<typeof mock.module>[1]);
