@@ -41,6 +41,7 @@ const {
   executeProfileFollowPairTransitionActivity,
   executeProfileFollowRemovalActivity,
   fanoutHomeTimelinePostActivity,
+  insertHomeTimelinePostActivity,
   invalidateHomeTimelinesActivity,
   loadHomeTimelineRecipientPageActivity,
   loadPendingFollowRequestIdActivity,
@@ -59,6 +60,18 @@ type HomeTimelineFanoutInput = {
 };
 
 export { homeTimelineInsertWorkflow } from '../workflows/home-timeline-insert';
+
+export async function homeTimelineInsertBatchWorkflow({
+  postId,
+  profileIds,
+}: {
+  readonly postId: string;
+  readonly profileIds: readonly string[];
+}): Promise<void> {
+  await settleEffects(
+    profileIds.map((profileId) => insertHomeTimelinePostActivity({ postId, profileId })),
+  );
+}
 
 export async function homeTimelineFanoutWorkflow(input: HomeTimelineFanoutInput): Promise<void> {
   const page = await loadHomeTimelineRecipientPageActivity({

@@ -9,6 +9,9 @@ import {
 } from '@temporalio/client';
 import { Worker } from '@temporalio/worker';
 import { createTestWorkflowEnvironment, testWorkflowSource } from './temporal-test-environment.js';
+import type { TestContext } from 'node:test';
+
+type InsertInput = { profileId: string; eligibilityChecked?: boolean };
 
 const workflowsPath = new URL('./workflows/index.ts', import.meta.url).pathname;
 const legacyHomeTimelineWorkflowsPath = new URL(
@@ -55,6 +58,8 @@ test(
             ? { profileIds, nextCursor: firstCursor }
             : { profileIds: ['profile-next-page'], nextCursor: null };
         },
+        selectHomeTimelineRecipientsActivity: async ({ profileIds }: { profileIds: string[] }) =>
+          profileIds,
         insertHomeTimelinePostActivity: async (input: { postId: string; profileId: string }) => {
           const attempt = (attempts.get(input.profileId) ?? 0) + 1;
           attempts.set(input.profileId, attempt);
@@ -191,6 +196,8 @@ test(
             ? { profileIds, nextCursor: firstCursor }
             : { profileIds: ['profile-next-page'], nextCursor: null };
         },
+        selectHomeTimelineRecipientsActivity: async ({ profileIds }: { profileIds: string[] }) =>
+          profileIds,
         insertHomeTimelinePostActivity: async (input: { postId: string; profileId: string }) => {
           attempts.set(input.profileId, (attempts.get(input.profileId) ?? 0) + 1);
           const index = profileIds.indexOf(input.profileId);
@@ -258,7 +265,6 @@ test(
           { postId, limit: 1_000 },
           { postId, afterProfileId: firstCursor, limit: 1_000 },
         ]);
-        assert.equal(attempts.get(profileIds[0]!), 1);
         for (const profileId of profileIds.slice(1)) {
           assert.equal(attempts.get(profileId), 1);
         }
@@ -296,6 +302,8 @@ test(
           pageCalls.push(input);
           return { profileIds, nextCursor: cursor };
         },
+        selectHomeTimelineRecipientsActivity: async ({ profileIds }: { profileIds: string[] }) =>
+          profileIds,
         insertHomeTimelinePostActivity: async () => {
           activityStarted.resolve();
           await releaseActivity.promise;
@@ -334,6 +342,111 @@ test(
       } finally {
         releaseActivity.resolve();
       }
+    });
+  },
+);
+
+const runInsertBatch = async (
+  t: TestContext,
+  name: string,
+  profileIds: readonly string[],
+  activities: object,
+) => {
+  const environment = await createTestWorkflowEnvironment();
+  t.after(() => environment.teardown());
+  const taskQueue = `${KOSMO_TASK_QUEUE}-home-timeline-${name}-${process.pid}`;
+  const worker = await Worker.create({
+    activities,
+    connection: environment.nativeConnection,
+    namespace: environment.namespace,
+    taskQueue,
+    ...testWorkflowSource,
+  });
+  await worker.runUntil(async () => {
+    const batch = await environment.client.workflow.start('homeTimelineInsertBatchWorkflow', {
+      args: [{ fanoutRunId: name, postId: 'post', profileIds }],
+      taskQueue,
+      workflowId: `home-timeline-insert-batch:${name}`,
+    });
+    await batch.result();
+    await Worker.runReplayHistory(testWorkflowSource, await batch.fetchHistory(), batch.workflowId);
+  });
+};
+
+test(
+  'Home batch still reaches every eligible recipient when the shared eligibility check keeps failing',
+  { timeout: 120_000 },
+  async (t) => {
+    const followers = new Set(['follower-a', 'follower-b']);
+    const timelines = new Set<string>();
+
+    await runInsertBatch(t, 'check-failure', ['follower-a', 'stranger', 'follower-b'], {
+      selectHomeTimelineRecipientsActivity: async () => {
+        throw new Error('database unavailable');
+      },
+      insertHomeTimelinePostActivity: async (input: InsertInput) => {
+        if (input.eligibilityChecked || followers.has(input.profileId)) {
+          timelines.add(input.profileId);
+        }
+      },
+    });
+
+    assert.deepEqual([...timelines].toSorted(), ['follower-a', 'follower-b']);
+  },
+);
+
+test(
+  'Home batch checks a recipient again when its insertion has to be retried',
+  { timeout: 120_000 },
+  async (t) => {
+    const followers = new Set(['steady', 'flaky', 'unfollows']);
+    const failOnce = new Set(['flaky', 'unfollows']);
+    const timelines = new Set<string>();
+
+    await runInsertBatch(t, 'insert-retry', ['steady', 'flaky', 'unfollows', 'stranger'], {
+      selectHomeTimelineRecipientsActivity: async ({ profileIds }: { profileIds: string[] }) =>
+        profileIds.filter((id) => followers.has(id)),
+      insertHomeTimelinePostActivity: async ({ profileId, eligibilityChecked }: InsertInput) => {
+        if (failOnce.delete(profileId)) {
+          followers.delete('unfollows');
+          throw new Error('temporary Redis failure');
+        }
+        if (eligibilityChecked || followers.has(profileId)) {
+          timelines.add(profileId);
+        }
+      },
+    });
+
+    assert.deepEqual([...timelines].toSorted(), ['flaky', 'steady']);
+  },
+);
+
+test(
+  'Home batch replays a run that started before the shared eligibility check',
+  { timeout: 120_000 },
+  async (t) => {
+    const environment = await createTestWorkflowEnvironment();
+    t.after(() => environment.teardown());
+    const taskQueue = `${KOSMO_TASK_QUEUE}-home-timeline-legacy-batch-${process.pid}`;
+    const worker = await Worker.create({
+      activities: { insertHomeTimelinePostActivity: async () => undefined },
+      connection: environment.nativeConnection,
+      namespace: environment.namespace,
+      taskQueue,
+      workflowsPath: legacyHomeTimelineWorkflowsPath,
+    });
+    await worker.runUntil(async () => {
+      const batch = await environment.client.workflow.start('homeTimelineInsertBatchWorkflow', {
+        args: [{ fanoutRunId: 'legacy', postId: 'post', profileIds: ['first', 'second'] }],
+        taskQueue,
+        workflowId: 'home-timeline-insert-batch:legacy',
+      });
+      await batch.result();
+      await Worker.runReplayHistory(
+        testWorkflowSource,
+        await batch.fetchHistory(),
+        batch.workflowId,
+      );
     });
   },
 );

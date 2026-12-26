@@ -100,6 +100,7 @@ export {
   removeHomeTimelinePost as removeHomeTimelinePostActivity,
   removeIneligibleHomeTimelinePost as removeIneligibleHomeTimelinePostActivity,
 } from '@kosmo/core/home-timeline/cache';
+export { selectHomeTimelineRecipients as selectHomeTimelineRecipientsActivity } from '@kosmo/core/home-timeline/query';
 export {
   executeProfileFollowPairTransition as executeProfileFollowPairTransitionActivity,
   executeProfileFollowRemoval as executeProfileFollowRemovalActivity,

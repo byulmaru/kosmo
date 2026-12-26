@@ -1,4 +1,4 @@
-import { ApplicationFailure, proxyActivities } from '@temporalio/workflow';
+import { ApplicationFailure, isCancellation, patched, proxyActivities } from '@temporalio/workflow';
 import { z } from 'zod';
 import { workflowActivityOptions } from './activity-options';
 import { settleEffects } from './settle-effects';
@@ -21,6 +21,28 @@ const inputSchema = z.object({
 
 const { insertHomeTimelinePostActivity } =
   proxyActivities<typeof activities>(workflowActivityOptions);
+const { insertHomeTimelinePostActivity: insertCheckedPost } = proxyActivities<typeof activities>({
+  ...workflowActivityOptions,
+  retry: { maximumAttempts: 1 },
+});
+const { selectHomeTimelineRecipientsActivity } = proxyActivities<typeof activities>({
+  ...workflowActivityOptions,
+  retry: { maximumAttempts: 3 },
+});
+
+const fallbackOnFailure = async <T>(
+  attempt: Promise<T>,
+  fallback: () => Promise<T> | T,
+): Promise<T> => {
+  try {
+    return await attempt;
+  } catch (error: unknown) {
+    if (isCancellation(error)) {
+      throw error;
+    }
+    return fallback();
+  }
+};
 
 export async function homeTimelineInsertBatchWorkflow(
   input: HomeTimelineInsertBatchInput,
@@ -33,10 +55,25 @@ export async function homeTimelineInsertBatchWorkflow(
     );
   }
 
+  const { postId, profileIds } = parsed.data;
+  const checkAndInsert = (profileId: string) =>
+    insertHomeTimelinePostActivity({ postId, profileId });
+
+  const recipientIds = patched('home-timeline-batch-eligibility-v1')
+    ? await fallbackOnFailure<string[] | null>(
+        selectHomeTimelineRecipientsActivity({ postId, profileIds }),
+        () => null,
+      )
+    : null;
   await settleEffects(
-    parsed.data.profileIds.map((profileId) =>
-      insertHomeTimelinePostActivity({ postId: parsed.data.postId, profileId }),
-    ),
+    recipientIds === null
+      ? profileIds.map(checkAndInsert)
+      : recipientIds.map((profileId) =>
+          fallbackOnFailure(
+            insertCheckedPost({ postId, profileId, eligibilityChecked: true }),
+            () => checkAndInsert(profileId),
+          ),
+        ),
   );
 }
 
