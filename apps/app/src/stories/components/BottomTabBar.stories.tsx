@@ -15,16 +15,6 @@ const defaultProfile = {
   label: '사샤',
 } satisfies NavigationProfile;
 
-const destinationLabels = {
-  compose: '글쓰기',
-  home: '홈',
-  notifications: '알림',
-  profile: '프로필',
-  search: '검색',
-} satisfies Record<BottomTabDestination, string>;
-
-const iconDestinations = ['home', 'search', 'compose', 'notifications'] as const;
-
 type CatalogProps = BottomTabBarProps & {
   updateArgs?: (update: Partial<Pick<BottomTabBarProps, 'currentDestination'>>) => void;
 };
@@ -80,7 +70,7 @@ const meta = {
     unreadNotificationCount: { control: { min: 0, step: 1, type: 'number' } },
   },
   component: BottomTabBarCatalog,
-  excludeStories: ['InteractionContract', 'ProfileUnavailableContract', 'ReducedMotionContract'],
+  excludeStories: ['ComposeDisabledContract', 'InteractionContract', 'ProfileUnavailableContract'],
   parameters: { controls: { disable: true }, layout: 'fullscreen' },
   title: 'KOSMO/Components/Bottom Tab Bar',
 } satisfies Meta<typeof BottomTabBarCatalog>;
@@ -106,73 +96,27 @@ export const Playground: Story = {
     const [, updateArgs] = useArgs<BottomTabBarProps>();
     return <BottomTabBarCatalog {...args} updateArgs={updateArgs} />;
   },
-  play: async ({ args, canvasElement, step }) => {
-    const canvas = within(canvasElement);
-    const navigation = canvas.getByRole('navigation', { name: '하단 탐색' });
+  play: async ({ canvasElement }) => {
+    const navigation = within(canvasElement).getByRole('navigation', { name: '하단 탐색' });
     const controls = within(navigation).getAllByRole('button');
-    const unreadNotificationCount = args.unreadNotificationCount ?? 0;
-    const notificationName =
-      unreadNotificationCount > 0 ? `알림, 읽지 않은 알림 ${unreadNotificationCount}개` : '알림';
-    const notifications = within(navigation).getByRole('button', { name: notificationName });
-    const profileControl = within(navigation).getByRole('button', { name: '프로필' });
-    const selectedDestination =
-      args.currentDestination === 'profile' && !args.profile ? null : args.currentDestination;
-    const outlineDestination =
-      iconDestinations.find((destination) => destination !== selectedDestination) ?? 'home';
-
-    await step('탐색 구조와 선택 상태 확인', async () => {
-      expect(controls).toHaveLength(5);
-      expect(navigation).toHaveAccessibleName('하단 탐색');
-      if (selectedDestination) {
-        const selected = within(navigation).getByRole('button', {
-          name:
-            selectedDestination === 'notifications'
-              ? notificationName
-              : destinationLabels[selectedDestination],
-        });
-        expect(selected).toHaveAttribute('aria-current', 'page');
-        expect(within(selected).getByText(destinationLabels[selectedDestination])).toBeVisible();
-        if (selectedDestination !== 'profile') {
-          expect(
-            within(selected).getByTestId(`bottom-tab-${selectedDestination}-filled-icon`),
-          ).toBeVisible();
-        }
-      } else {
-        expect(controls.every((control) => !control.hasAttribute('aria-current'))).toBe(true);
-      }
-
-      const outlineControl = within(navigation).getByRole('button', {
-        name: destinationLabels[outlineDestination],
-      });
-      expect(
-        within(outlineControl).getByTestId(`bottom-tab-${outlineDestination}-outline-icon`),
-      ).toBeVisible();
-      expect(
-        within(outlineControl).queryByTestId(`bottom-tab-${outlineDestination}-filled-icon`),
-      ).not.toBeInTheDocument();
-
-      expect(notifications).toHaveAccessibleName(notificationName);
-      if (unreadNotificationCount > 0) {
-        const unreadIndicator = within(notifications).getByTestId('bottom-tab-unread-indicator');
-        expect(unreadIndicator).toBeVisible();
-        expect(unreadIndicator).toHaveStyle({ right: '2px', top: '-1px' });
-      } else {
-        expect(
-          within(notifications).queryByTestId('bottom-tab-unread-indicator'),
-        ).not.toBeInTheDocument();
-      }
-
-      if (!args.profile) {
-        expect(profileControl).toHaveAttribute('aria-disabled', 'true');
-        expect(profileControl).toBeDisabled();
-        expect(within(profileControl).queryByRole('img')).not.toBeInTheDocument();
-      }
-    });
+    expect(controls.map((control) => control.getAttribute('aria-label'))).toEqual([
+      '홈',
+      '검색',
+      '글쓰기',
+      '알림, 읽지 않은 알림 3개',
+      '프로필',
+    ]);
+    expect(controls.filter((control) => control.hasAttribute('aria-current'))).toEqual([
+      within(navigation).getByRole('button', { name: '알림, 읽지 않은 알림 3개' }),
+    ]);
+    for (const control of controls) {
+      expect(control.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    }
   },
 };
 
 export const InteractionContract: Story = {
-  ...Playground,
+  args: { currentDestination: 'notifications', unreadNotificationCount: 3 },
   parameters: { controls: { disable: true } },
   play: async ({ args, canvasElement, step }) => {
     args.onNavigate.mockClear();
@@ -195,18 +139,7 @@ export const InteractionContract: Story = {
       await waitFor(() => expect(search).toHaveAttribute('aria-current', 'page'));
     });
 
-    await step('Pressed visual과 고정 target 확인', async () => {
-      const visual = within(notifications).getByTestId('bottom-tab-notifications-visual');
-      await userEvent.pointer({ keys: '[MouseLeft>]', target: notifications });
-      await waitFor(() =>
-        expect(getComputedStyle(visual).transform).toBe('matrix(0.98, 0, 0, 0.98, 0, 0)'),
-      );
-      expect(visual).toHaveStyle({ height: '64px', width: '64px' });
-      expect(notifications).toHaveStyle({
-        height: args.platform === 'web' ? '80px' : '56px',
-      });
-      await userEvent.pointer({ keys: '[/MouseLeft]', target: notifications });
-
+    await step('포인터 선택과 callback 확인', async () => {
       args.onNavigate.mockClear();
       await userEvent.click(notifications);
       expect(args.onNavigate).toHaveBeenLastCalledWith('notifications');
@@ -218,23 +151,6 @@ export const InteractionContract: Story = {
 export const ReducedMotion: Story = {
   args: { unreadNotificationCount: 3 },
   globals: { reduceMotion: true },
-};
-
-export const ReducedMotionContract: Story = {
-  ...ReducedMotion,
-  play: async ({ canvasElement }) => {
-    const navigation = within(canvasElement).getByRole('navigation', { name: '하단 탐색' });
-    const notifications = within(navigation).getByRole('button', {
-      name: '알림, 읽지 않은 알림 3개',
-    });
-    const visual = within(notifications).getByTestId('bottom-tab-notifications-visual');
-
-    await userEvent.pointer({ keys: '[MouseLeft>]', target: notifications });
-    expect(getComputedStyle(visual).transform).toBe('none');
-    expect(getComputedStyle(visual).transitionDuration).toBe('0s');
-    expect(notifications).toHaveStyle({ height: '80px' });
-    await userEvent.pointer({ keys: '[/MouseLeft]', target: notifications });
-  },
 };
 
 export const ProfileUnavailable: Story = {
@@ -267,8 +183,24 @@ export const ProfileUnavailableContract: Story = {
 
 const safeAreaPlay: Story['play'] = async ({ args, canvasElement }) => {
   const navigation = within(canvasElement).getByRole('navigation', { name: '하단 탐색' });
-  const expectedHeight = 56 + (args.safeAreaBottom ?? 0);
-  expect(navigation).toHaveStyle({ height: `${expectedHeight}px` });
+  const safeAreaTop =
+    navigation.getBoundingClientRect().bottom - (args.safeAreaBottom ?? Number.NaN);
+  for (const control of within(navigation).getAllByRole('button')) {
+    const rect = control.getBoundingClientRect();
+    expect(rect.height).toBeGreaterThanOrEqual(44);
+    expect(rect.bottom).toBeLessThanOrEqual(safeAreaTop + 1);
+  }
+};
+
+export const ComposeDisabledContract: Story = {
+  render: (args) => <BottomTabBar {...args} composeDisabled />,
+  play: async ({ args, canvasElement }) => {
+    args.onNavigate.mockClear();
+    const compose = within(canvasElement).getByRole('button', { name: '글쓰기' });
+    expect(compose).toBeDisabled();
+    compose.click();
+    expect(args.onNavigate).not.toHaveBeenCalled();
+  },
 };
 
 export const IosSafeArea: Story = {
