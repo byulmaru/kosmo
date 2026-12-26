@@ -98,7 +98,8 @@ export const DiscardContract: Story = {
       expect(onRequestClose).toHaveBeenCalledOnce();
       await waitFor(() => expect(trigger).toHaveFocus());
       await userEvent.click(trigger);
-      expect(await page.findByRole('textbox', { name: '신고 내용' })).toHaveValue('');
+      const dialog = await page.findByRole('dialog', { name: '게시물 신고' });
+      expect(within(dialog).getByRole('textbox', { name: '신고 내용' })).toHaveValue('');
     });
   },
 };
