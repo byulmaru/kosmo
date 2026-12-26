@@ -354,7 +354,7 @@ const config = ts.config(
   ...repoRules,
   ...workflowEffects,
   {
-    files: [...repoTestOrFixtureFiles, '**/tests/**/*.{js,ts,tsx,mjs}'],
+    files: [...repoTestOrFixtureFiles, '**/tests/**', '**/*test-helpers.ts'],
     plugins: { test: noFixedWaitPlugin },
     rules: { 'test/no-fixed-wait': 'error' },
   },
