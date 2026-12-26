@@ -396,17 +396,21 @@ test(
 );
 
 test(
-  'Home batch checks a recipient again when its insertion has to be retried',
+  'Home batch checks recipients one by one only when their insertion has to be retried',
   { timeout: 120_000 },
   async (t) => {
     const followers = new Set(['steady', 'flaky', 'unfollows']);
     const failOnce = new Set(['flaky', 'unfollows']);
     const timelines = new Set<string>();
+    const checkedIndividually: string[] = [];
 
     await runInsertBatch(t, 'insert-retry', ['steady', 'flaky', 'unfollows', 'stranger'], {
       selectHomeTimelineRecipientsActivity: async ({ profileIds }: { profileIds: string[] }) =>
         profileIds.filter((id) => followers.has(id)),
       insertHomeTimelinePostActivity: async ({ profileId, eligibilityChecked }: InsertInput) => {
+        if (!eligibilityChecked) {
+          checkedIndividually.push(profileId);
+        }
         if (failOnce.delete(profileId)) {
           followers.delete('unfollows');
           throw new Error('temporary Redis failure');
@@ -418,6 +422,7 @@ test(
     });
 
     assert.deepEqual([...timelines].toSorted(), ['flaky', 'steady']);
+    assert.deepEqual(checkedIndividually.toSorted(), ['flaky', 'unfollows']);
   },
 );
 
