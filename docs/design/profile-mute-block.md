@@ -117,8 +117,8 @@ Profile에서 Mute·Block·해제를 실행하고 관리 목록과 제한된 Pro
 
 ### PROD-861 Storybook 표현의 범위
 
-2026-09-08 사용자 검토에서 Storybook의 `blocking` 표현은 승인했다.
-이전 Storybook 표현에는 다음 조립을 사용한다.
+2026-09-08 사용자 검토에서 Storybook의 `blocking` 표현은 다음 조립으로 승인했다.
+이전 Storybook 표현에는 DSN-53 중앙 안내형 대신 다음 조립을 사용한다.
 
 - cover·avatar·표시 이름·handle·bio·태그·팔로우 수치와 게시물·답글·미디어·별 탭을 유지한다.
   FollowButton 자리에 Secondary `차단 해제`를 두고, 게시물 영역에는 `차단됨`과 원본 설명
