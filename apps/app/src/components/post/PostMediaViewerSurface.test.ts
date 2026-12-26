@@ -1492,69 +1492,6 @@ describe('PostMediaViewerSurface', () => {
     });
   });
 
-  it('Ready는 close, 위치 status, 다중 navigation을 제공한다', async () => {
-    await render({ currentIndex: 1 });
-
-    assert.ok(findByLabel('이미지 뷰어 닫기'));
-    assert.ok(findByLabel('이전 이미지'));
-    assert.ok(findByLabel('다음 이미지'));
-    assert.equal(textOf(byTestId('post-media-viewer-position')), '2 / 4');
-  });
-
-  it('단일 Media에서는 visual navigation과 counter를 숨긴다', async () => {
-    await render({ currentIndex: 0, media: [media(1, '한 장의 설명')] });
-
-    assert.equal(queryByLabel('이전 이미지'), null);
-    assert.equal(queryByLabel('다음 이미지'), null);
-    assert.equal(queryByTestId('post-media-viewer-counter'), null);
-    assert.equal(textOf(byTestId('post-media-viewer-position')), '1 / 1');
-  });
-
-  it('첫·중간·마지막 위치에서 비순환 경계와 disabled callback을 지킨다', async () => {
-    const calls = { next: 0, previous: 0 };
-    const props = baseProps({
-      currentIndex: 0,
-      onNext: () => calls.next++,
-      onPrevious: () => calls.previous++,
-    });
-
-    await render(props);
-    assert.deepEqual(findByLabel('이전 이미지').props.accessibilityState, { disabled: true });
-    assert.deepEqual(findByLabel('다음 이미지').props.accessibilityState, { disabled: false });
-    findByLabel('이전 이미지').props.onPress({ type: 'press' });
-    findByLabel('다음 이미지').props.onPress({ type: 'press' });
-    assert.deepEqual(calls, { next: 1, previous: 0 });
-
-    await render({ ...props, currentIndex: 1 });
-    assert.deepEqual(findByLabel('이전 이미지').props.accessibilityState, { disabled: false });
-    assert.deepEqual(findByLabel('다음 이미지').props.accessibilityState, { disabled: false });
-
-    await render({ ...props, currentIndex: 3 });
-    assert.deepEqual(findByLabel('이전 이미지').props.accessibilityState, { disabled: false });
-    assert.deepEqual(findByLabel('다음 이미지').props.accessibilityState, { disabled: true });
-    findByLabel('다음 이미지').props.onPress({ type: 'press' });
-    findByLabel('이전 이미지').props.onPress({ type: 'press' });
-    assert.deepEqual(calls, { next: 1, previous: 1 });
-  });
-
-  it('control callback은 event 없이 한 번 호출되고 controlled index를 보존한다', async () => {
-    const args: unknown[][] = [];
-    await render({
-      currentIndex: 1,
-      onClose: (...values: unknown[]) => args.push(values),
-      onNext: (...values: unknown[]) => args.push(values),
-      onPrevious: (...values: unknown[]) => args.push(values),
-    });
-
-    findByLabel('이미지 뷰어 닫기').props.onPress({ type: 'press' });
-    findByLabel('이전 이미지').props.onPress({ type: 'press' });
-    findByLabel('다음 이미지').props.onPress({ type: 'press' });
-
-    assert.deepEqual(args, [[], [], []]);
-    assert.ok(queryByType('Image'));
-    assert.equal(textOf(byTestId('post-media-viewer-position')), '2 / 4');
-  });
-
   it('Web blank-stage click and iOS image-stage blank tap use the existing close callback', async () => {
     const closedOn: string[] = [];
     const onClose = () => closedOn.push(mockPlatform.OS);
@@ -1647,84 +1584,6 @@ describe('PostMediaViewerSurface', () => {
     );
   });
 
-  it('상태 action은 104x40 visual을 모든 플랫폼에서 같은 target으로 둔다', async () => {
-    try {
-      for (const platform of ['web', 'ios', 'android'] as const) {
-        mockPlatform.OS = platform;
-
-        await render({ viewState: 'error' });
-        const action = findByLabel('다시 시도');
-
-        assert.equal(action.props.hitSlop, undefined);
-        assert.deepEqual(pick(resolveStyle(action.props.style), ['height', 'width']), {
-          height: 40,
-          width: 104,
-        });
-        assert.deepEqual(
-          pick(flattenStyle(action.find((node) => (node.type as unknown) === 'View').props.style), [
-            'height',
-            'width',
-          ]),
-          { height: 40, width: 104 },
-        );
-      }
-    } finally {
-      mockPlatform.OS = 'web';
-    }
-  });
-
-  it('Compact와 Wide에서 rail·detail을 제외한 전체 stage를 image viewport로 사용한다', async () => {
-    await render({
-      compactDetail: createElement('CompactDetailContent'),
-      contextRail: createElement('ContextRailContent'),
-      presentation: 'compact',
-    });
-    assert.deepEqual(flattenStyle(byTestId('post-media-viewer-media-viewport').props.style), {
-      alignSelf: 'stretch',
-      alignItems: 'center',
-      flex: 1,
-      justifyContent: 'center',
-      minHeight: 0,
-      minWidth: 0,
-    });
-    assert.ok(byTestId('post-media-viewer-compact-detail'));
-    assert.equal(flattenStyle(findByLabel('이미지 뷰어 닫기').props.style).right, 16);
-    assert.equal(queryByTestId('post-media-viewer-context-rail'), null);
-
-    await render({
-      compactDetail: createElement('CompactDetailContent'),
-      contextRail: createElement('ContextRailContent'),
-      presentation: 'wide',
-    });
-    assert.deepEqual(flattenStyle(byTestId('post-media-viewer-media-viewport').props.style), {
-      alignSelf: 'stretch',
-      alignItems: 'center',
-      flex: 1,
-      justifyContent: 'center',
-      minHeight: 0,
-      minWidth: 0,
-    });
-    assert.equal(flattenStyle(byTestId('post-media-viewer-context-rail').props.style).width, 346);
-    assert.equal(flattenStyle(findByLabel('이미지 뷰어 닫기').props.style).left, 16);
-    assert.equal(queryByTestId('post-media-viewer-compact-detail'), null);
-  });
-
-  it('Compact detail max-height는 viewport 높이의 32%를 192~240px로 제한한다', async () => {
-    mockWindowHeight = 844;
-    await render({ presentation: 'compact' });
-    assert.equal(
-      flattenStyle(byTestId('post-media-viewer-compact-detail').props.style).maxHeight,
-      240,
-    );
-
-    mockWindowHeight = 390;
-    await render({ presentation: 'compact' });
-    assert.equal(
-      flattenStyle(byTestId('post-media-viewer-compact-detail').props.style).maxHeight,
-      192,
-    );
-  });
-
   it('Compact detail은 Ready·Loading·Error·Unavailable에서 같은 위치를 유지한다', async () => {
     for (const viewState of ['ready', 'loading', 'error', 'unavailable'] as const) {
       await render({
@@ -1799,93 +1658,6 @@ describe('PostMediaViewerSurface', () => {
       assert.equal(fallback.children.join(''), '···');
     }
   });
-
-  it('70% overlay는 stage가 소유하고 Media frame과 상태는 투명하게 그 위에 놓인다', async () => {
-    await render();
-
-    assert.equal(
-      flattenStyle(byTestId('post-media-viewer-surface').props.style).backgroundColor,
-      'rgba(0, 0, 0, 0.7)',
-    );
-    assert.equal(
-      flattenStyle(byTestId('post-media-viewer-media-pane').props.style).backgroundColor,
-      undefined,
-    );
-    assert.equal(
-      flattenStyle(byTestId('post-media-viewer-media-viewport').props.style).backgroundColor,
-      undefined,
-    );
-
-    await render({ viewState: 'error' });
-    const status = byRole('status');
-    assert.equal(status.parent?.props.testID, 'post-media-viewer-media-pane');
-    assert.equal(flattenStyle(status.props.style).backgroundColor, undefined);
-
-    await render({ style: { backgroundColor: 'transparent' } });
-    assert.equal(
-      flattenStyle(byTestId('post-media-viewer-surface').props.style).backgroundColor,
-      'transparent',
-    );
-  });
-
-  it('viewer control은 48 target·30/2.5 fixed-white icon과 interaction state를 사용한다', async () => {
-    await render({ currentIndex: 0 });
-
-    assert.deepEqual(
-      ['이미지 뷰어 닫기', '이전 이미지', '다음 이미지'].map((label) => {
-        const control = findByLabel(label);
-        return {
-          label,
-          size: control.props.size,
-          target: control.props.target,
-        };
-      }),
-      [
-        { label: '이미지 뷰어 닫기', size: 48, target: undefined },
-        { label: '이전 이미지', size: 48, target: undefined },
-        { label: '다음 이미지', size: 48, target: undefined },
-      ],
-    );
-
-    assert.deepEqual(
-      ['XIcon', 'ChevronLeftIcon', 'ChevronRightIcon'].map((type) => {
-        const node = rendered(type)[0];
-        return {
-          color: node?.props.color,
-          size: node?.props.size,
-          strokeWidth: node?.props.strokeWidth,
-        };
-      }),
-      [
-        { color: '#ffffff', size: 30, strokeWidth: 2.5 },
-        { color: '#ffffff', size: 30, strokeWidth: 2.5 },
-        { color: '#ffffff', size: 30, strokeWidth: 2.5 },
-      ],
-    );
-
-    assert.equal(findByLabel('이미지 뷰어 닫기').props.tone, 'overlay');
-    assert.equal(findByLabel('이전 이미지').props.tone, 'inverse');
-    assert.equal(findByLabel('다음 이미지').props.tone, 'inverse');
-
-    for (const label of ['이미지 뷰어 닫기', '이전 이미지', '다음 이미지']) {
-      assert.equal(findByLabel(label).props.size, 48);
-      assert.equal(findByLabel(label).props.target, undefined);
-    }
-    assert.equal(findByLabel('이전 이미지').props.disabled, true);
-    assert.equal(findByLabel('다음 이미지').props.disabled, false);
-  });
-
-  it('사진 위 컨트롤은 플랫폼과 무관하게 overlay 또는 inverse tone을 받는다', async () => {
-    for (const platform of ['web', 'ios', 'android'] as const) {
-      mockPlatform.OS = platform;
-      await render({ currentIndex: 0 });
-
-      assert.equal(findByLabel('이미지 뷰어 닫기').props.tone, 'overlay');
-      for (const label of ['이전 이미지', '다음 이미지']) {
-        assert.equal(findByLabel(label).props.tone, 'inverse');
-      }
-    }
-  });
 });
 
 function baseProps(overrides: Partial<SurfaceProps> = {}): SurfaceProps {
@@ -1947,16 +1719,6 @@ function queryByTestId(testID: string): ReactTestInstance | null {
   return renderer?.root.findAllByProps({ testID })[0] ?? null;
 }
 
-function queryByType(type: string): ReactTestInstance | null {
-  return renderer?.root.findAll((node) => node.type === type)[0] ?? null;
-}
-
-function byRole(role: string): ReactTestInstance {
-  const result = renderer?.root.findAll((node) => node.props.role === role)[0];
-  assert.ok(result, `element with role ${role} must exist`);
-  return result;
-}
-
 function rendered(type: string): ReactTestInstance[] {
   return renderer?.root.findAll((node) => node.type === type) ?? [];
 }
@@ -1968,22 +1730,6 @@ function textOf(node: ReactTestInstance): string {
 function textContents(): string[] {
   return rendered('Text').map((node) =>
     node.children.filter((child): child is string => typeof child === 'string').join(''),
-  );
-}
-
-function resolveStyle(
-  style: unknown,
-  state: { focused?: boolean; hovered?: boolean; pressed?: boolean } = {},
-): Record<string, unknown> {
-  return flattenStyle(
-    typeof style === 'function'
-      ? (style as (value: { focused?: boolean; hovered?: boolean; pressed: boolean }) => unknown)({
-          focused: false,
-          hovered: false,
-          pressed: false,
-          ...state,
-        })
-      : style,
   );
 }
 

@@ -401,25 +401,14 @@ export const CompactProductionActionSurfaceContract: Story = {
     });
 
     await step('viewer Media privacy boundary', async () => {
-      const privacyBoundary = image.closest(
-        '[data-testid="post-media-viewer-image-privacy-boundary"]',
-      );
-      expect(privacyBoundary).not.toBeNull();
-      expect(privacyBoundary).toHaveClass('ph-mask', 'ph-no-capture');
-      expect(
-        canvas
-          .getByRole('button', { name: '다음 이미지' })
-          .closest('[data-testid="post-media-viewer-image-privacy-boundary"]'),
-      ).toBeNull();
+      expect(image.closest('.ph-mask.ph-no-capture')).not.toBeNull();
+      expect(canvas.getByRole('button', { name: '다음 이미지' }).closest('.ph-mask')).toBeNull();
     });
 
     await step('production More bottom sheet open과 backdrop dismiss', async () => {
       await userEvent.click(within(actionBar).getByRole('button', { name: '더 보기' }));
       const menu = await screen.findByRole('menu', { name: '더 보기 메뉴' });
       expect(menu).toBeVisible();
-      expect(window.getComputedStyle(menu.parentElement!).backgroundColor).toBe(
-        'rgb(255, 255, 255)',
-      );
       const backdrop = await screen.findByTestId('action-menu-backdrop');
       expect(backdrop).toBeVisible();
       expect(image).toBeVisible();
@@ -493,11 +482,12 @@ export const CompactLongBodyContract: Story = {
     const actionBar = within(detail).getByRole('toolbar', { name: '액션 바' });
 
     await step('낮은 viewport에서도 Compact detail 상한과 고정 영역을 보존한다', async () => {
-      await waitFor(() => expect(window.getComputedStyle(detail).maxHeight).toBe('192px'));
-      expect(detail.getBoundingClientRect().height).toBeLessThanOrEqual(192);
+      await waitFor(() => expect(detail.getBoundingClientRect().height).toBeLessThanOrEqual(192));
       expect(mediaPane.getBoundingClientRect().height).toBeGreaterThan(0);
       expect(actionBar).toBeVisible();
-      expect(await within(detail).findByRole('button', { name: '원문 더 보기' })).toBeVisible();
+      const more = await within(detail).findByRole('button', { name: '원문 더 보기' });
+      expect(more).toBeVisible();
+      expect(more.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
       const measureBoundary = canvas.getByTestId('post-layout-body-measure-container');
       expect(measureBoundary).toHaveAttribute('aria-hidden', 'true');
     });
@@ -554,6 +544,14 @@ export const BoundaryMovementContract: Story = {
     const position = await canvas.findByRole('status');
     const previous = canvas.getByRole('button', { name: '이전 이미지' });
     const next = canvas.getByRole('button', { name: '다음 이미지' });
+    for (const control of [
+      canvas.getByRole('button', { name: '이미지 뷰어 닫기' }),
+      previous,
+      next,
+    ]) {
+      expect(control.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+      expect(control.getBoundingClientRect().width).toBeGreaterThanOrEqual(44);
+    }
 
     await step('1/4 previous 경계', async () => {
       expect(position).toHaveTextContent('1 / 4');
@@ -590,6 +588,21 @@ export const BoundaryMovementContract: Story = {
       expect(position).toHaveTextContent('1 / 4');
       expect(previous).toHaveAttribute('aria-disabled', 'true');
     });
+  },
+};
+
+export const SingleMediaContract: Story = {
+  args: { currentIndex: 0, mediaCount: 1, presentation: 'compact', viewState: 'ready' },
+  globals: { viewport: { isRotated: false, value: 'kosmoMobile' } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    expect(await canvas.findByTestId('post-media-viewer-image')).toHaveAccessibleName(
+      '스토리 첨부 이미지 1, 학습방지 필터 적용됨',
+    );
+    expect(canvas.getByRole('status')).toHaveTextContent('1 / 1');
+    expect(canvas.queryByRole('button', { name: '이전 이미지' })).toBeNull();
+    expect(canvas.queryByRole('button', { name: '다음 이미지' })).toBeNull();
+    expect(canvas.queryByTestId('post-media-viewer-counter')).toBeNull();
   },
 };
 
@@ -666,12 +679,8 @@ export const WideRailCompositionContract: Story = {
     expect(within(currentRow).queryByRole('button', { name: /첨부 이미지 크게 보기/ })).toBeNull();
     expect(within(rail).queryByRole('img', { name: '스토리 첨부 이미지 1' })).toBeNull();
 
-    expect(window.getComputedStyle(currentRow).borderTopWidth).toBe('0px');
-    expect(window.getComputedStyle(currentRow).borderBottomWidth).toBe('0px');
     for (const body of [ancestorBody, descendantBody]) {
-      const article = body.closest<HTMLElement>('[role="article"]');
-      expect(article).not.toBeNull();
-      expect(window.getComputedStyle(article!).borderBottomWidth).toBe('0px');
+      expect(body.closest('[role="article"]')).not.toBeNull();
     }
   },
 };

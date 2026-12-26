@@ -277,108 +277,6 @@ afterEach(async () => {
 });
 
 describe('PostMediaViewer', () => {
-  it('viewer controls use the shared 48px IconButton contract', async () => {
-    await render({ selectedIndex: 0 });
-
-    const closeControl = renderer?.root.findAllByType(IconButton)[0];
-    assert.equal(closeControl?.props.tone, 'overlay');
-    assert.equal(closeControl?.props.size, 48);
-
-    assert.deepEqual(
-      renderer?.root.findAllByType(IconButton).map(({ props }) => ({
-        accessibilityLabel: props.accessibilityLabel,
-        accessibilityState: props.accessibilityState,
-        controlRef: props.controlRef != null,
-        disabled: props.disabled,
-        size: props.size,
-        target: props.target,
-      })),
-      [
-        {
-          accessibilityLabel: '이미지 뷰어 닫기',
-          accessibilityState: undefined,
-          controlRef: true,
-          disabled: undefined,
-          size: 48,
-          target: undefined,
-        },
-        {
-          accessibilityLabel: '이전 이미지',
-          accessibilityState: { disabled: true },
-          controlRef: false,
-          disabled: true,
-          size: 48,
-          target: undefined,
-        },
-        {
-          accessibilityLabel: '다음 이미지',
-          accessibilityState: { disabled: false },
-          controlRef: false,
-          disabled: false,
-          size: 48,
-          target: undefined,
-        },
-      ],
-    );
-    assert.deepEqual(
-      ['XIcon', 'ChevronLeftIcon', 'ChevronRightIcon'].map((type) => ({
-        count: rendered(type).length,
-        props: rendered(type)[0]?.props,
-        type,
-      })),
-      [
-        {
-          count: 1,
-          props: { color: '#ffffff', size: 30, strokeWidth: 2.5 },
-          type: 'XIcon',
-        },
-        {
-          count: 1,
-          props: { color: '#ffffff', size: 30, strokeWidth: 2.5 },
-          type: 'ChevronLeftIcon',
-        },
-        {
-          count: 1,
-          props: { color: '#ffffff', size: 30, strokeWidth: 2.5 },
-          type: 'ChevronRightIcon',
-        },
-      ],
-    );
-  });
-
-  it('닫기 버튼은 Native 그림자 없이 눌림 피드백과 Web 그림자를 유지한다', async () => {
-    for (const os of ['web', 'ios', 'android']) {
-      platform.OS = os;
-      for (const pressed of [false, true, false]) {
-        pressState = { pressed };
-        await render();
-        const close = pressable('이미지 뷰어 닫기');
-        const visual = close.findByProps({ accessibilityElementsHidden: true });
-        const visualStyle = flattenStyle(visual.props.style);
-        assert.equal(visualStyle.boxShadow, undefined);
-        assert.equal(
-          visualStyle.filter,
-          os === 'web' ? 'drop-shadow(0 1px 2px rgba(0, 0, 0, 0.9))' : undefined,
-        );
-        assert.equal(visualStyle.width, 48);
-        assert.equal(visualStyle.height, 48);
-        assert.equal(
-          flattenStyle(close.find((node) => (node.type as unknown) === 'AnimatedView').props.style)
-            .backgroundColor,
-          pressed ? 'rgba(255, 255, 255, 0.24)' : 'transparent',
-        );
-      }
-
-      pressState = { focused: true, pressed: false };
-      await render();
-      const focusedStyle = flattenStyle(
-        pressable('이미지 뷰어 닫기').findByProps({ accessibilityElementsHidden: true }).props
-          .style,
-      );
-      assert.equal(focusedStyle.outlineWidth, os === 'web' ? 2 : undefined);
-    }
-  });
-
   it('Post 본문·작성자와 선택한 Media를 표시한다', async () => {
     await render();
 
@@ -483,22 +381,6 @@ describe('PostMediaViewer', () => {
       rendered('Pressable').some((node) => node.props.accessibilityLabel === '이용 조건'),
       false,
     );
-  });
-
-  it('단일 Media는 시각 counter 없이 Alt Text와 별도 위치 설명을 제공한다', async () => {
-    await render({ post: viewerPost({ media: [media(0, '한 장의 설명')] }), selectedIndex: 0 });
-
-    assert.equal(currentImage().props.accessibilityLabel, '한 장의 설명');
-    assert.equal(
-      rendered('Text').some((node) => node.props.testID === 'post-media-viewer-counter'),
-      false,
-    );
-    assert.equal(
-      rendered('Pressable').some((node) => node.props.accessibilityLabel === '이전 이미지'),
-      false,
-    );
-    assert.equal(byTestId('post-media-viewer-position').props.role, 'status');
-    assert.equal(positionText(), '1 / 1');
   });
 
   it('Web keyboard와 Native pager가 같은 인접 index를 사용한다', async () => {
@@ -671,39 +553,6 @@ describe('PostMediaViewer', () => {
       }),
     );
     assert.equal(currentImage().props.accessibilityLabel, '두 번째 이미지');
-  });
-
-  it('Compact detail은 내용 높이를 따르고 viewport 상한 안에서 body만 줄어든다', async () => {
-    await render();
-    assert.equal(
-      flattenStyle(byTestId('post-media-viewer-compact-detail').props.style).maxHeight,
-      240,
-    );
-    assert.equal(
-      flattenStyle(byTestId('post-media-viewer-compact-detail').props.style).flex,
-      undefined,
-    );
-    assert.equal(
-      flattenStyle(byTestId('post-media-viewer-body-region').props.style).flex,
-      undefined,
-    );
-    assert.equal(flattenStyle(byTestId('post-media-viewer-body-region').props.style).flexShrink, 1);
-
-    viewport.height = 600;
-    await render();
-    assert.equal(
-      flattenStyle(byTestId('post-media-viewer-compact-detail').props.style).maxHeight,
-      192,
-    );
-    assert.ok(byTestId('post-media-viewer-action-bar'));
-
-    viewport.height = 390;
-    await render();
-    assert.equal(
-      flattenStyle(byTestId('post-media-viewer-compact-detail').props.style).maxHeight,
-      192,
-    );
-    assert.ok(byTestId('post-media-viewer-action-bar'));
   });
 
   it('viewer Modal을 system bar 아래까지 확장한다', async () => {
@@ -1232,10 +1081,6 @@ function inheritedProp(node: ReactTestInstance, name: string): unknown {
     }
   }
   return undefined;
-}
-
-function positionText(): string {
-  return textOf(byTestId('post-media-viewer-position'));
 }
 
 function textContents(): string[] {

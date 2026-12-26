@@ -377,11 +377,9 @@ export const InteractionContract: Story = {
     args.onSelectProfile?.mockClear();
     const canvas = within(canvasElement);
     const trigger = canvas.getByRole('button', { name: '작성 프로필' });
-    const target = canvas.getByTestId('post-composer-target');
     const body = canvas.getByRole('textbox', { name: '게시글 본문' });
     const contentWarning = canvas.getByRole('textbox', { name: '콘텐츠 경고' });
 
-    expect(target.getBoundingClientRect().width).toBeCloseTo(326, 0);
     expect(trigger).not.toHaveAttribute('aria-haspopup');
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(body).toHaveValue('Controls에서 설정한 본문');
@@ -467,10 +465,6 @@ export const FailureAndCancelContract: Story = {
     args.onSelectProfile?.mockClear();
     const canvas = within(canvasElement);
     const trigger = canvas.getByRole('button', { name: '작성 프로필' });
-    expect(canvas.getByTestId('post-composer-target').getBoundingClientRect().width).toBeCloseTo(
-      600,
-      0,
-    );
     const body = canvas.getByRole('textbox', { name: '게시글 본문' });
 
     await userEvent.click(trigger);

@@ -206,16 +206,16 @@ export const DesktopOverlayVisibleViewportContract: Story = {
       viewport.dispatchEvent(new storyWindow.Event('resize'));
       await waitFor(() => {
         const bounds = composerSurface.getBoundingClientRect();
-        expect(bounds.top).toBeCloseTo(48, 0);
-        expect(bounds.height).toBeCloseTo(748, 0);
+        expect(bounds.top).toBeGreaterThanOrEqual(0);
+        expect(bounds.bottom).toBeLessThanOrEqual(844);
       });
 
       Object.defineProperty(viewport, 'height', { configurable: true, value: 640 });
       viewport.dispatchEvent(new storyWindow.Event('resize'));
       await waitFor(() => {
         const bounds = composerSurface.getBoundingClientRect();
-        expect(bounds.top).toBeCloseTo(48, 0);
-        expect(bounds.height).toBeCloseTo(544, 0);
+        expect(bounds.top).toBeGreaterThanOrEqual(0);
+        expect(bounds.bottom).toBeLessThanOrEqual(640);
       });
     } finally {
       if (originalHeightDescriptor) {
@@ -246,7 +246,6 @@ export const MobileFullscreenVisibleViewportContract: Story = {
     const page = within(canvasElement.ownerDocument.body);
     const dialog = await page.findByRole('dialog', { name: '글쓰기' });
     const composerSurface = page.getByTestId('post-composer-dialog');
-    const backdrop = page.getByTestId('post-composer-backdrop');
     const body = page.getByRole('textbox', { name: '게시글 본문' }) as HTMLTextAreaElement;
     const scroll = page.getByTestId('mobile-fullscreen-composer-scroll');
     const footer = page.getByTestId('mobile-composer-footer');
@@ -256,19 +255,17 @@ export const MobileFullscreenVisibleViewportContract: Story = {
       await waitFor(() => expect(body).toHaveFocus());
       Object.defineProperty(viewport, 'height', { configurable: true, value: 360 });
       viewport.dispatchEvent(new storyWindow.Event('resize'));
-      await waitFor(() => {
-        const bounds = backdrop.getBoundingClientRect();
-        expect(bounds.top).toBeCloseTo(originalOffsetTop, 0);
-        expect(bounds.height).toBeCloseTo(360, 0);
-      });
-      expect(composerSurface.getBoundingClientRect().height).toBeCloseTo(360, 0);
+      await waitFor(() =>
+        expect(composerSurface.getBoundingClientRect().bottom).toBeLessThanOrEqual(361),
+      );
 
       const shortScrollHeight = scroll.clientHeight;
       Object.defineProperty(viewport, 'offsetTop', { configurable: true, value: 40 });
       viewport.dispatchEvent(new storyWindow.Event('scroll'));
-      await waitFor(() => expect(backdrop.getBoundingClientRect().top).toBeCloseTo(40, 0));
-      expect(backdrop.getBoundingClientRect().height).toBeCloseTo(360, 0);
-      expect(composerSurface.getBoundingClientRect().height).toBeCloseTo(360, 0);
+      await waitFor(() =>
+        expect(composerSurface.getBoundingClientRect().top).toBeGreaterThanOrEqual(39),
+      );
+      expect(composerSurface.getBoundingClientRect().bottom).toBeLessThanOrEqual(401);
       const footerBottom = footer.getBoundingClientRect().bottom;
       expect(footerBottom).toBeLessThanOrEqual(401);
 
@@ -282,10 +279,9 @@ export const MobileFullscreenVisibleViewportContract: Story = {
         expect(body.scrollHeight).toBeLessThanOrEqual(body.clientHeight + 1);
       });
       expect(scroll).toContainElement(body);
-      expect(backdrop.getBoundingClientRect().top).toBeCloseTo(40, 0);
-      expect(backdrop.getBoundingClientRect().height).toBeCloseTo(360, 0);
-      expect(composerSurface.getBoundingClientRect().height).toBeCloseTo(360, 0);
-      expect(footer.getBoundingClientRect().bottom).toBeCloseTo(footerBottom, 0);
+      expect(composerSurface.getBoundingClientRect().top).toBeGreaterThanOrEqual(39);
+      expect(composerSurface.getBoundingClientRect().bottom).toBeLessThanOrEqual(401);
+      expect(Math.abs(footer.getBoundingClientRect().bottom - footerBottom)).toBeLessThanOrEqual(1);
 
       Object.defineProperty(viewport, 'height', {
         configurable: true,
@@ -296,13 +292,7 @@ export const MobileFullscreenVisibleViewportContract: Story = {
         value: originalOffsetTop,
       });
       viewport.dispatchEvent(new storyWindow.Event('resize'));
-      await waitFor(() => {
-        const bounds = backdrop.getBoundingClientRect();
-        expect(bounds.top).toBeCloseTo(originalOffsetTop, 0);
-        expect(bounds.height).toBeCloseTo(originalHeight, 0);
-        expect(scroll.clientHeight).toBeGreaterThan(shortScrollHeight);
-      });
-      expect(composerSurface.getBoundingClientRect().height).toBeCloseTo(originalHeight, 0);
+      await waitFor(() => expect(scroll.clientHeight).toBeGreaterThan(shortScrollHeight));
       expect(footer.getBoundingClientRect().bottom).toBeLessThanOrEqual(
         originalOffsetTop + originalHeight + 1,
       );

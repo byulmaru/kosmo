@@ -331,32 +331,6 @@ afterEach(async () => {
 });
 
 describe('Post Media Viewer Host production wiring', () => {
-  it('Post presentation은 Web·Native에서 canvas 배경을 소유한다', async () => {
-    const post = storyPost('surface-post', 'surface-content');
-
-    for (const os of ['web', 'ios', 'android']) {
-      platform.OS = os;
-      await renderHost(
-        createElement(PostListItem, { post: asListItemKey(post), presentation: 'wide' }),
-      );
-      assert.equal(
-        flattenStyle(
-          findByTestId('post-list-item-canvas').find((node) => (node.type as unknown) === 'View')
-            ?.props.style,
-        ).backgroundColor,
-        '#ffffff',
-      );
-
-      await updateHost(createElement(PostLayout, { post: asLayoutKey(post) }));
-      const postLayoutRoot = byTestId('post-layout-engagement').parent?.parent;
-      assert.ok(postLayoutRoot);
-      assert.equal(flattenStyle(postLayoutRoot.props.style).backgroundColor, '#ffffff');
-
-      await act(async () => renderer?.unmount());
-      renderer = null;
-    }
-  });
-
   it('ordinary·Quote·pure Repost launcher가 surface와 Media owner identity를 보존한다', async () => {
     const originControl = { current: { focus: () => undefined } };
     const ordinary = storyPost('ordinary', 'ordinary-content');
@@ -717,42 +691,6 @@ describe('Post Media Viewer Host production wiring', () => {
       }),
     );
     assert.deepEqual(pressable('원문 더 보기').props.accessibilityState, { expanded: false });
-  });
-
-  it('Compact 원문 토글은 모든 플랫폼에서 같은 target을 쓴다', async () => {
-    const post = storyPost('compact-toggle-target', 'compact-toggle-target-content');
-    post.content!.bodyText = Array.from({ length: 4 }, (_, index) => `${index + 1}번째 줄`).join(
-      '\n',
-    );
-
-    for (const os of ['web', 'ios', 'android'] as const) {
-      platform.OS = os;
-      await renderHost(
-        createElement(PostLayout, {
-          post: asLayoutKey(post),
-          presentation: 'compact',
-        }),
-      );
-      await act(async () =>
-        byTestId('post-layout-body-measure').props.onLayout({
-          nativeEvent: { layout: { height: 96 } },
-        }),
-      );
-
-      for (const label of ['원문 더 보기', '원문 접기']) {
-        const toggle = pressable(label);
-        const style = Object.assign(
-          {},
-          ...(Array.isArray(toggle.props.style) ? toggle.props.style : [toggle.props.style]),
-        );
-        assert.equal(style.minHeight, 44);
-        assert.equal(style.minWidth, undefined);
-        await act(async () => toggle.props.onPress());
-      }
-
-      await act(async () => renderer?.unmount());
-      renderer = null;
-    }
   });
 });
 

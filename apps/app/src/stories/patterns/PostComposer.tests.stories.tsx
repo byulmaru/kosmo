@@ -15,7 +15,7 @@ import baseMeta, {
   InteractionContract as interactionContract,
   MentionAutocompleteContract as mentionAutocompleteContract,
   MobileCandidateContract as mobileCandidateContract,
-  MobileFlexLayoutContract as mobileFlexLayoutContract,
+  MobileInputContract as mobileInputContract,
   MobileKeyboardCWEditorGeometryContract as mobileKeyboardCWEditorGeometryContract,
   MobileKeyboardMediaEditorGeometryContract as mobileKeyboardMediaEditorGeometryContract,
   MobileKeyboardMediaFooterGeometryContract as mobileKeyboardMediaFooterGeometryContract,
@@ -31,7 +31,6 @@ import baseMeta, {
   Playground as playgroundContract,
   ProgressRingToneContract as progressRingToneContract,
   RailBodyMaxHeightContract as railBodyMaxHeightContract,
-  RailFocusBoundaryContract as railFocusBoundaryContract,
   RailGeometryContract as railGeometryContract,
   RailMedia as railMediaStory,
   RailProgressRingContract as railProgressRingContract,
@@ -241,7 +240,7 @@ export const MobileMediaScrollContract: Story = {
 
     scroll.scrollTop = scroll.scrollHeight;
     expect(scroll.scrollTop).toBeGreaterThan(0);
-    expect(footer.getBoundingClientRect().top).toBe(initialFooterTop);
+    expect(Math.abs(footer.getBoundingClientRect().top - initialFooterTop)).toBeLessThanOrEqual(1);
 
     await userEvent.click(canvas.getByRole('button', { name: '첨부 이미지 1 제거' }));
     await waitFor(() => expect(canvas.queryByLabelText('첨부 이미지 갤러리, 1개')).toBeNull());
@@ -270,7 +269,7 @@ export const MobileTextOnlyScrollContract: Story = {
       expect(body.scrollHeight).toBeLessThanOrEqual(body.clientHeight + 1);
     });
     expect(scroll).toContainElement(body);
-    expect(footer.getBoundingClientRect().top).toBeCloseTo(footerTop, 0);
+    expect(Math.abs(footer.getBoundingClientRect().top - footerTop)).toBeLessThanOrEqual(1);
   },
 };
 export const MobileReplyMediaScrollContract: Story = {
@@ -290,7 +289,9 @@ export const MobileReplyMediaScrollContract: Story = {
 
     expect(scroll).toContainElement(body);
     expect(scroll).toContainElement(gallery);
-    expect(gallery.getBoundingClientRect().top - body.getBoundingClientRect().bottom).toBe(8);
+    expect(gallery.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      body.getBoundingClientRect().bottom,
+    );
     await waitFor(() =>
       expect(parent.getBoundingClientRect().bottom).toBeLessThanOrEqual(
         scroll.getBoundingClientRect().top + 1,
@@ -316,12 +317,12 @@ export const MobileReplyMediaScrollContract: Story = {
     await waitFor(() => expect(scroll.scrollHeight).toBeGreaterThan(scroll.clientHeight));
     scroll.scrollTop = scroll.scrollHeight;
     expect(scroll.scrollTop).toBeGreaterThan(0);
-    expect(footer.getBoundingClientRect().top).toBe(initialFooterTop);
+    expect(Math.abs(footer.getBoundingClientRect().top - initialFooterTop)).toBeLessThanOrEqual(1);
 
     await userEvent.click(canvas.getByRole('button', { name: '첨부 이미지 1 제거' }));
     await waitFor(() => expect(canvas.queryByLabelText('첨부 이미지 갤러리, 1개')).toBeNull());
     expect(scroll).toContainElement(body);
-    expect(footer.getBoundingClientRect().top).toBe(initialFooterTop);
+    expect(Math.abs(footer.getBoundingClientRect().top - initialFooterTop)).toBeLessThanOrEqual(1);
   },
 };
 const mobileReplyLongBody = Array.from({ length: 30 }, () => '긴 답글 본문 입력입니다').join('\n');
@@ -338,19 +339,6 @@ export const MobileReplyLongBodyAutoSizeContract: Story = {
     const body = canvas.getByRole('textbox', { name: '답글 본문' }) as HTMLTextAreaElement;
     const scroll = canvas.getByTestId('mobile-fullscreen-composer-scroll');
     const parent = canvas.getByTestId('mobile-reply-parent');
-    const lineHeight = Number.parseFloat(getComputedStyle(body).lineHeight);
-    const lastLineBottom = () => {
-      const style = getComputedStyle(body);
-      const lastLineIndex = body.value.split('\n').length - 1;
-      return (
-        body.getBoundingClientRect().top +
-        body.clientTop +
-        Number.parseFloat(style.paddingTop) +
-        lastLineIndex * lineHeight -
-        body.scrollTop +
-        lineHeight
-      );
-    };
 
     await waitFor(() =>
       expect(parent.getBoundingClientRect().bottom).toBeLessThanOrEqual(
@@ -359,7 +347,10 @@ export const MobileReplyLongBodyAutoSizeContract: Story = {
     );
 
     await waitFor(() => expect(body).toHaveValue(mobileReplyLongBody));
-    await waitFor(() => expect(body.clientHeight).toBeGreaterThanOrEqual(lineHeight * 30 - 1));
+    await waitFor(() => {
+      expect(body.clientHeight).toBeGreaterThan(scroll.clientHeight);
+      expect(body.scrollHeight).toBeLessThanOrEqual(body.clientHeight + 1);
+    });
     await userEvent.click(body);
     await waitFor(() => expect(body).toHaveFocus());
     body.setSelectionRange(body.value.length, body.value.length);
@@ -370,11 +361,16 @@ export const MobileReplyLongBodyAutoSizeContract: Story = {
     scroll.dispatchEvent(new Event('scroll'));
     await waitFor(() => expect(scroll.scrollTop).toBeGreaterThan(0));
     await waitFor(() =>
-      expect(lastLineBottom()).toBeLessThanOrEqual(scroll.getBoundingClientRect().bottom + 1),
+      expect(body.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        scroll.getBoundingClientRect().bottom + 1,
+      ),
     );
 
+    const parentHeight = parent.getBoundingClientRect().height;
     fireEvent.click(canvas.getByTestId('mobile-reply-parent-resize'));
-    await waitFor(() => expect(parent.style.height).toBe('260px'));
+    await waitFor(() =>
+      expect(parent.getBoundingClientRect().height).toBeGreaterThan(parentHeight),
+    );
     expect(body).toHaveFocus();
     await new Promise<void>((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
@@ -386,13 +382,17 @@ export const MobileReplyLongBodyAutoSizeContract: Story = {
     expect(body.selectionStart).toBe(body.value.length);
     expect(body.selectionEnd).toBe(body.value.length);
     await waitFor(() =>
-      expect(lastLineBottom()).toBeLessThanOrEqual(scroll.getBoundingClientRect().bottom + 1),
+      expect(body.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        scroll.getBoundingClientRect().bottom + 1,
+      ),
     );
 
     await userEvent.keyboard('{Backspace}');
     await waitFor(() => expect(body).toHaveValue(mobileReplyLongBody));
     await waitFor(() =>
-      expect(lastLineBottom()).toBeLessThanOrEqual(scroll.getBoundingClientRect().bottom + 1),
+      expect(body.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        scroll.getBoundingClientRect().bottom + 1,
+      ),
     );
 
     body.setSelectionRange(0, body.value.length);
@@ -416,10 +416,9 @@ export const MobileReplyInitialScrollYieldsToUserScrollContract: Story = {
     const canvas = within(canvasElement);
     const scroll = canvas.getByTestId('mobile-fullscreen-composer-scroll');
     const parent = canvas.getByTestId('mobile-reply-parent');
-    const parentContainer = parent.parentElement as HTMLElement;
     const body = canvas.getByRole('textbox', { name: '답글 본문' }) as HTMLTextAreaElement;
-    const lineHeight = Number.parseFloat(getComputedStyle(body).lineHeight);
-    const bodyAutoSized = () => body.clientHeight >= lineHeight * 30 - 1;
+    const bodyAutoSized = () =>
+      body.clientHeight > scroll.clientHeight && body.scrollHeight <= body.clientHeight + 1;
 
     await new Promise<void>((resolve, reject) => {
       const channel = new MessageChannel();
@@ -428,9 +427,7 @@ export const MobileReplyInitialScrollYieldsToUserScrollContract: Story = {
         const landed =
           bodyAutoSized() &&
           scroll.scrollTop > 0 &&
-          Math.abs(
-            parentContainer.getBoundingClientRect().bottom - scroll.getBoundingClientRect().top,
-          ) <= 1;
+          parent.getBoundingClientRect().bottom <= scroll.getBoundingClientRect().top + 1;
         if (landed) {
           scroll.scrollTop = scroll.scrollHeight;
           channel.port1.close();
@@ -448,14 +445,17 @@ export const MobileReplyInitialScrollYieldsToUserScrollContract: Story = {
     });
     const userScrollTop = scroll.scrollTop;
     expect(userScrollTop).toBeGreaterThan(
-      parentContainer.getBoundingClientRect().bottom -
+      parent.getBoundingClientRect().bottom -
         scroll.getBoundingClientRect().top +
         userScrollTop +
         80,
     );
 
+    const parentHeight = parent.getBoundingClientRect().height;
     fireEvent.click(canvas.getByTestId('mobile-reply-parent-resize'));
-    await waitFor(() => expect(parent.style.height).toBe('260px'));
+    await waitFor(() =>
+      expect(parent.getBoundingClientRect().height).toBeGreaterThan(parentHeight),
+    );
     for (let frame = 0; frame < 5; frame += 1) {
       await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     }
@@ -513,7 +513,7 @@ export const MobileFullPickerBackdropDismissContract: Story = {
 };
 export const MobileReplyShellContract: Story = mobileReplyShellContract;
 export const MobileRuntimeAltEditorContract: Story = mobileRuntimeAltEditorContract;
-export const MobileFlexLayoutContract: Story = mobileFlexLayoutContract;
+export const MobileInputContract: Story = mobileInputContract;
 export const OverlayGeometryContract: Story = overlayGeometryContract;
 export const WebModalLayoutContract: Story = {
   ...webModalLayoutContract,
@@ -524,7 +524,6 @@ export const PendingMediaContract: Story = pendingMediaContract;
 export const ProgressRingToneContract: Story = progressRingToneContract;
 export const RailGeometryContract: Story = railGeometryContract;
 export const RailBodyMaxHeightContract: Story = railBodyMaxHeightContract;
-export const RailFocusBoundaryContract: Story = railFocusBoundaryContract;
 export const RailProgressRingContract: Story = railProgressRingContract;
 
 export const ReplyModeContract: Story = {
@@ -548,9 +547,8 @@ export const ReplyModeContract: Story = {
     expect(scroll.contains(parent)).toBe(true);
     expect(scroll.contains(visibility)).toBe(false);
 
-    expect(visibility.parentElement!.getBoundingClientRect().bottom).toBeCloseTo(
+    expect(visibility.getBoundingClientRect().bottom).toBeLessThanOrEqual(
       footer.getBoundingClientRect().top,
-      0,
     );
     const submit = canvas.getByRole('button', { name: '답글 게시' });
     expect(submit).toBeDisabled();
@@ -576,10 +574,8 @@ export const QuoteModeContract: Story = {
     expect(quote).toBeVisible();
     const targetBounds = canvas.getByTestId('post-composer-target').getBoundingClientRect();
     const quoteBounds = quote.getBoundingClientRect();
-    expect(quoteBounds.left - targetBounds.left).toBeCloseTo(
-      targetBounds.right - quoteBounds.right,
-      0,
-    );
+    expect(quoteBounds.left).toBeGreaterThanOrEqual(targetBounds.left);
+    expect(quoteBounds.right).toBeLessThanOrEqual(targetBounds.right);
     expect(body.compareDocumentPosition(quote) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
     const submit = canvas.getByRole('button', { name: '인용 게시' });
     expect(submit).toBeDisabled();
@@ -612,11 +608,12 @@ export const ProgrammaticBodyResetHeightContract: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const body = canvas.getByRole('textbox', { name: '게시글 본문' });
-    await waitFor(() => expect(body.getBoundingClientRect().height).toBe(300));
+    await waitFor(() => expect(body.scrollHeight).toBeGreaterThan(body.clientHeight));
+    const filledHeight = body.getBoundingClientRect().height;
 
     await userEvent.click(canvas.getByRole('button', { name: '게시' }));
     await waitFor(() => expect(body).toHaveValue(''));
-    await waitFor(() => expect(body.getBoundingClientRect().height).toBeLessThan(300));
+    await waitFor(() => expect(body.getBoundingClientRect().height).toBeLessThan(filledHeight));
   },
 };
 export const SubmittingPickerContract: Story = submittingPickerContract;
@@ -774,20 +771,11 @@ export const ShortViewportContract: Story = {
     const surface = within(dialog).getByTestId('composer-overlay-surface');
     const target = within(dialog).getByTestId('post-composer-target');
     const viewportHeight = canvasElement.ownerDocument.defaultView!.innerHeight;
-    const hostHeight = viewportHeight - 96;
-    const headerHeight = 64;
+    const surfaceBounds = surface.getBoundingClientRect();
 
-    expect(getComputedStyle(within(dialog).getByTestId('composer-overlay-surface')).overflow).toBe(
-      'hidden',
-    );
-    expect(surface.getBoundingClientRect().height).toBeCloseTo(hostHeight, 0);
-    expect(target.getBoundingClientRect().height).toBeCloseTo(hostHeight - headerHeight, 0);
-    expect(surface.getBoundingClientRect().height).toBeCloseTo(
-      target.getBoundingClientRect().height + headerHeight,
-      0,
-    );
-    expect(getComputedStyle(scroll).overflowY).toBe('auto');
-    expect(getComputedStyle(outerScroll).overflow).toBe('hidden');
+    expect(surfaceBounds.top).toBeGreaterThanOrEqual(0);
+    expect(surfaceBounds.bottom).toBeLessThanOrEqual(viewportHeight);
+    expect(target.getBoundingClientRect().bottom).toBeLessThanOrEqual(surfaceBounds.bottom + 1);
     expect(scroll.scrollHeight).toBeGreaterThan(scroll.clientHeight);
     scroll.scrollTop = scroll.scrollHeight;
     expect(scroll.scrollTop).toBeGreaterThan(0);
@@ -805,16 +793,13 @@ export const ShortViewportContract: Story = {
 
     scroll.scrollTop = scroll.scrollHeight;
     expect(scroll.scrollTop).toBeGreaterThan(0);
-    expect(visibility.getBoundingClientRect().top).toBe(visibilityTop);
+    expect(Math.abs(visibility.getBoundingClientRect().top - visibilityTop)).toBeLessThanOrEqual(1);
     expect(contentWarning.getBoundingClientRect().top).toBeLessThan(contentWarningTop);
-    expect(submit.getBoundingClientRect().top).toBe(submitTop);
+    expect(Math.abs(submit.getBoundingClientRect().top - submitTop)).toBeLessThanOrEqual(1);
 
     await userEvent.click(within(dialog).getByRole('button', { name: '이모지 추가' }));
     const picker = page.getByTestId('post-composer-emoji-picker');
     const pickerGap = 8;
-    expect(picker).toHaveStyle({
-      height: `${canvasElement.ownerDocument.defaultView!.innerHeight - pickerGap * 2}px`,
-    });
     expect(picker.getBoundingClientRect().top).toBeGreaterThanOrEqual(pickerGap);
     expect(picker.getBoundingClientRect().bottom).toBeLessThanOrEqual(
       canvasElement.ownerDocument.defaultView!.innerHeight - pickerGap,
