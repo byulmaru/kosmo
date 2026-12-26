@@ -138,6 +138,22 @@ describe('Notification analytics', () => {
     ]);
   });
 
+  it('records one single read when the item is activated again before the response', async () => {
+    await openNotification(null);
+    const view = renderer!.root.findByType('NotificationListItemView' as ElementType);
+    await act(async () => view.props.onNavigate());
+    const response = {
+      markNotificationRead: {
+        notifications: [{ id: notificationId, readAt: '2026-10-21T00:01:00.000Z' }],
+      },
+    };
+
+    await act(async () => mutationConfigs[0]?.onCompleted(response));
+    await act(async () => mutationConfigs[1]?.onCompleted(response));
+
+    assert.equal(analyticsCalls.filter(([event]) => event === 'notifications_read').length, 1);
+  });
+
   it('does not record a single read for an already-read notification', async () => {
     await openNotification('2026-10-20T00:00:00.000Z');
 

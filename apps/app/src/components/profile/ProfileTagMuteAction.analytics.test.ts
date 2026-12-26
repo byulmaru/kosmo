@@ -175,7 +175,7 @@ test('태그 알림 뮤트 해제 성공은 profile_tag_unmuted를 정확히 기
   assert.deepEqual(analyticsCalls, [['profile_tag_unmuted', {}]]);
 });
 
-test('태그 뮤트 payload·error와 늦은 generation 응답은 이벤트를 기록하지 않는다', async () => {
+test('태그 뮤트는 확정된 payload만 기록하고 늦은 generation 응답은 기록하지 않는다', async () => {
   await render();
   await confirm();
   await act(async () =>
@@ -197,7 +197,8 @@ test('태그 뮤트 payload·error와 늦은 generation 응답은 이벤트를 �
       [{ message: 'projection warning' }],
     ),
   );
-  assert.deepEqual(analyticsCalls, []);
+  assert.deepEqual(analyticsCalls, [['profile_tag_muted', {}]]);
+  analyticsCalls.length = 0;
 
   await act(async () => trigger().props.onPress());
   await act(async () => confirmation().props.onConfirm());

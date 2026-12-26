@@ -1,5 +1,5 @@
 import { readPostContentDocumentV1 } from '@kosmo/core/post-content';
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { graphql, useFragment, useMutation } from 'react-relay';
 import { trackAnalytics } from '@/analytics/client';
 import { resolveAppLink } from '@/lib/appLink';
@@ -67,6 +67,7 @@ function useNotificationRead() {
   const [commitMarkRead] = useMutation<NotificationListItemMarkReadMutation>(
     notificationListItemMarkReadMutation,
   );
+  const countedReadRef = useRef(new Set<string>());
   return useCallback(
     (id: string, readAt: string | null | undefined, kind: NotificationKind) => {
       const requestGeneration = environmentGenerationRef?.current;
@@ -75,11 +76,13 @@ function useNotificationRead() {
         onCompleted: (response) => {
           if (
             readAt === null &&
+            !countedReadRef.current.has(id) &&
             environmentGenerationRef?.current === requestGeneration &&
             response.markNotificationRead?.notifications?.some(
               (notification) => notification.id === id && notification.readAt != null,
             )
           ) {
+            countedReadRef.current.add(id);
             trackAnalytics('notifications_read', { scope: 'single' });
           }
         },

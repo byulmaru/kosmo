@@ -126,7 +126,7 @@ describe('Notification read-all analytics', () => {
     assert.equal(toastCalls.length, 0);
   });
 
-  it('suppresses all when the response is partial or missing', async () => {
+  it('records all once any requested notification is read, and nothing without a payload', async () => {
     const button = await renderReadAll(['notification-1', 'notification-2']);
     await act(async () => button.props.onPress());
     await act(async () =>
@@ -136,9 +136,10 @@ describe('Notification read-all analytics', () => {
         },
       }),
     );
-    assert.deepEqual(analyticsCalls, []);
+    assert.deepEqual(analyticsCalls, [['notifications_read', { scope: 'all' }]]);
     assert.equal(toastCalls.length, 0);
 
+    analyticsCalls.length = 0;
     await act(async () => button.props.onPress());
     await act(async () => mutationConfigs[1]?.onCompleted({ markNotificationRead: null }));
     assert.deepEqual(analyticsCalls, []);

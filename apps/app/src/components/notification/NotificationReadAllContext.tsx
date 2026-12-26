@@ -149,7 +149,7 @@ export function NotificationReadAllAction() {
         );
         if (
           environmentGenerationRef?.current === requestGeneration &&
-          requestedIds.every((id) => readIds.has(id))
+          requestedIds.some((id) => readIds.has(id))
         ) {
           trackAnalytics('notifications_read', { scope: 'all' });
         }
