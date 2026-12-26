@@ -93,7 +93,7 @@ export const ReducedMotionLoadingContract: Story = {
   globals: { reduceMotion: true },
   play: async ({ canvasElement }) => {
     const button = within(canvasElement).getByRole('button', { name: '게시글 저장' });
-    expect(within(button).getByLabelText('게시글 저장 처리 중')).toBeVisible();
+    expect(within(button).getByLabelText('게시글 저장 처리 중')).toHaveTextContent('···');
     expect(within(button).queryByText('게시글 저장')).not.toBeInTheDocument();
   },
 };

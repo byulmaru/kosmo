@@ -72,7 +72,7 @@ const storyImplementationSyntax = [
   {
     selector: [
       "CallExpression[callee.name='getComputedStyle']",
-      'MemberExpression[property.name=/^(getComputedStyle|toHaveStyle)$/]',
+      'MemberExpression[property.name=/^(getComputedStyle|toHaveStyle|toHaveClass)$/]',
     ].join(', '),
     message: 'Check state, callbacks, or reachability instead of style values.',
   },
