@@ -56,8 +56,8 @@ spec:
     name: {{ include "kosmo.fedifyQueueResourceName" . | quote }}
   clientCertificate:
     enabled: true
-    duration: 2160h
-    renewBefore: 168h
+    duration: 2160h0m0s
+    renewBefore: 168h0m0s
   databaseRoleReclaimPolicy: retain
 ---
 apiVersion: postgresql.cnpg.io/v1
@@ -127,8 +127,8 @@ spec:
     name: {{ include "kosmo.runtimeDatabasePasswordSecretName" . }}
   clientCertificate:
     enabled: true
-    duration: 2160h
-    renewBefore: 168h
+    duration: 2160h0m0s
+    renewBefore: 168h0m0s
   databaseRoleReclaimPolicy: retain
 ---
 apiVersion: postgresql.cnpg.io/v1
@@ -148,15 +148,9 @@ spec:
   name: kosmo
   login: true
   inherit: true
-  superuser: false
-  createdb: false
-  createrole: false
-  replication: false
-  bypassrls: false
-  inRoles: []
   clientCertificate:
     enabled: true
-    duration: 2160h
-    renewBefore: 168h
+    duration: 2160h0m0s
+    renewBefore: 168h0m0s
   databaseRoleReclaimPolicy: retain
 {{- end }}

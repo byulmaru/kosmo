@@ -42,6 +42,14 @@ def render(arguments)
   YAML.load_stream(rendered).compact
 end
 
+def assert_no_zero_fields(role)
+  zero = role.fetch('spec').select { |_, value| value == false || value == [] }.keys
+  assert(
+    zero.empty?,
+    "#{role.dig('metadata', 'name')} spec has zero-value fields #{zero.inspect}: CNPG drops them on first reconcile and Argo CD shows OutOfSync",
+  )
+end
+
 def docs_of_kind(docs, kind)
   docs.select { |doc| doc['kind'] == kind }
 end
@@ -86,6 +94,13 @@ def assert_client_identity(pod, container, env_key, expected_user, database_role
   role = database_roles.find { |candidate| "#{candidate.dig('metadata', 'name')}-client-cert" == cert_secret }
   assert(!role.nil?, "#{label} #{cert_secret} matches no rendered DatabaseRole")
   assert_equal(expected_user, role.dig('spec', 'name'), "#{label} #{env_key} DatabaseRole spec.name")
+  cert_source = sources.find { |source| source.dig('secret', 'name') == cert_secret }
+  assert_equal(
+    [{ 'key' => 'tls.crt', 'path' => 'tls.crt' }, { 'key' => 'tls.key', 'path' => 'tls.key' }],
+    cert_source&.dig('secret', 'items'),
+    "#{label} client cert items",
+  )
+  assert_equal(0o440, volume.dig('projected', 'defaultMode'), "#{label} projected defaultMode")
   ca_source = sources.find { |source| source.dig('secret', 'name') == cluster_ca_secret }
   assert_equal([{ 'key' => 'ca.crt', 'path' => 'ca.crt' }], ca_source&.dig('secret', 'items'), "#{label} CA items")
 end
@@ -153,6 +168,25 @@ assert(!owner.nil?, 'owner DatabaseRole is not rendered')
 end
 
 switch_on_dev_fcm = render(DEV_SET + CLIENT_TLS_DEV + FCM_SET)
+
+%w[-postgres-owner -postgres-runtime].each do |suffix|
+  role = database_roles.find { |candidate| candidate.dig('metadata', 'name').end_with?(suffix) }
+  assert(!role.nil?, "#{suffix} DatabaseRole is not rendered")
+  assert_no_zero_fields(role)
+end
+
+[switch_on_prod, switch_on_dev_fcm].each do |docs|
+  docs_of_kind(docs, 'DatabaseRole').each do |role|
+    certificate = role.dig('spec', 'clientCertificate')
+    next if certificate.nil?
+    %w[duration renewBefore].each do |key|
+      assert(
+        certificate[key].to_s.match?(/\A\d+h0m0s\z/),
+        "#{role.dig('metadata', 'name')} clientCertificate.#{key} must be CNPG canonical like 2160h0m0s, got #{certificate[key].inspect}",
+      )
+    end
+  end
+end
 worker = workloads(switch_on_dev_fcm).find { |doc| doc['metadata']['name'] == 'kosmo-worker' }
 assert(!worker.nil?, 'worker is not rendered with fcm')
 volume_names = Array(pod_spec(worker)['volumes']).map { |volume| volume['name'] }
