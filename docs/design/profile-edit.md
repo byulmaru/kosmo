@@ -26,7 +26,7 @@
 4. 소개(bio)
 5. 프로필 태그
 
-프로필 태그 다음에 `프로필 추가 정보`를 둔다.
+DSN-45 Candidate는 프로필 태그 다음에 `프로필 추가 정보`를 둔다.
 `팔로우 요청 자동 승인`은 [프로필 설정](./settings.md#profile-게시-설정)에서 제공한다.
 
 - 표시 이름은 새로 입력하거나 변경할 때 Unicode code point 기준 1~40이다. 서버 구현 정렬 전의 호환 경계로,
@@ -226,6 +226,25 @@
 - 상태 카탈로그는 실제 제품 화면을 쓰는 수동 Playground와 Mobile `390` Light clean, Compact `1024` Light
   clean, Full `1440` Dark dirty 대표 상태를 제공한다. 자동 interaction·geometry 검증은 Controls를 비활성화한
   별도 묶음에서 실행한다.
+
+## 화면 대응
+
+- Mobile/Web 모두 상단 navigation header의 safe area 제외 높이를 `64px`로 고정하고 뒤로가기 action에
+  `44×44` target과 `24px` `ArrowLeft`를 사용한다.
+- Center/Mobile Profile Edit의 title은 `UI/Heading/M` `24/27.6/700`이며 back/save의 `64px` side slot
+  안에서 좌우 `80px` 경계를 기준으로 정중앙에 둔다. displayName·bio counter는 `12/16`이고 enabled input value는
+  `UI` `16/24` `foreground/muted`를 사용한다.
+- 빈 header target은 `action/primary/subtle`, avatar content는 `background/surface`, avatar outer ring은
+  `background/canvas`, avatar inner border와 header divider는 `border/default`를 사용한다. camera scrim은 추가
+  opacity 없이 `overlay/scrim`, camera glyph는 `fixed/white`를 사용한다.
+- 실제 `Header image preview` layer에 `3:1` ratio lock을 적용하고, avatar overlap을 배치하는 hero wrapper와
+  preview layer를 분리한다. header preview 전체와 avatar preview 전체를 각각 단일 button으로 사용하며 중앙
+  camera affordance와 pressed veil을 표현한다.
+- 별도의 연필 button이나 두 이미지를 함께 다루는 `유지`·`교체`·`제거` action row는 두지 않는다.
+- `분류 태그 4/8`, AI 자동 추천과 현재 범위 밖 필드는 사용하지 않는다.
+- `ProfileCustomFields`의 Filled·Empty·Capacity, 별도 Add/Edit editor와 reorder source를 유지한다. editor의
+  제목·외부 label은 `KOSMO/UI/Label/L`, 입력 control은 기존 hidden-label `TextField`를 사용한다.
+- 대표 consumer는 Mobile·Compact의 Light clean/Save disabled와 Full의 Dark dirty/Save active를 포함한다.
 
 ## 정정 기록
 

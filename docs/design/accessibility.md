@@ -194,3 +194,4 @@ PR과 이슈에는 실행한 자동화, 실제 관찰한 platform·viewport·입
 - FollowButton·뮤트/차단 해제 행 action·ConfirmationContent는 공용 높이를 사용한다. 관계 및 관리 행 action은
   `96px` 폭으로 통일한다.
   좁은 해제 버튼은 문구가 줄바꿈되지 않게 수평 padding을 제거한다. 공용 Button은 모든 플랫폼에서 size별 최소 높이를 같게 두며 consumer의 더 큰 minHeight는 유지한다.
+- Native의 실제 parent clipping·VoiceOver·TalkBack 검증은 별도다.
