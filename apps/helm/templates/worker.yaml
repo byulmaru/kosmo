@@ -1,5 +1,6 @@
 {{- if or (not .Values.postgres.replicaSource) .Values.standby -}}
 {{- $fcm := .Values.worker.fcm | default dict }}
+{{- $tls := include "kosmo.postgresClientTls" . }}
 {{- $fcmConfigName := printf "%s-worker-fcm" .Release.Name | trunc 63 | trimSuffix "-" }}
 {{ if $fcm }}
 apiVersion: v1
@@ -70,6 +71,10 @@ spec:
               app.kubernetes.io/instance: {{ .Release.Name }}
           matchLabelKeys:
             - pod-template-hash
+{{- if $tls }}
+      securityContext:
+        fsGroup: 10001
+{{- end }}
       containers:
         - name: worker
           image: {{ include "kosmo.imageRef" . | quote }}
@@ -138,6 +143,9 @@ spec:
             - name: GOOGLE_APPLICATION_CREDENTIALS
               value: /etc/google-cloud/credential-configuration.json
 {{ end }}
+{{- if $tls }}
+{{- include "kosmo.postgresTlsEnv" (dict "root" . "roles" (list "runtime" "fedify-queue")) | nindent 12 }}
+{{- end }}
           envFrom:
             - secretRef:
                 name: env
@@ -147,14 +155,19 @@ spec:
               port: http
             periodSeconds: {{ .Values.startupProbe.periodSeconds }}
             failureThreshold: {{ .Values.startupProbe.failureThreshold }}
-{{ if $fcm }}
+{{ if or $fcm $tls }}
           volumeMounts:
+{{- if $fcm }}
             - name: fcm-service-account-token
               mountPath: /var/run/service-account
               readOnly: true
             - name: fcm-credentials
               mountPath: /etc/google-cloud
               readOnly: true
+{{- end }}
+{{- if $tls }}
+{{- include "kosmo.postgresTlsMounts" (dict "root" . "roles" (list "runtime" "fedify-queue")) | nindent 12 }}
+{{- end }}
 {{ end }}
           livenessProbe:
             httpGet:
@@ -170,8 +183,9 @@ spec:
             periodSeconds: 5
           resources:
 {{ toYaml .Values.worker.resources | indent 12 }}
-{{ if $fcm }}
+{{ if or $fcm $tls }}
       volumes:
+{{- if $fcm }}
         - name: fcm-service-account-token
           projected:
             sources:
@@ -182,5 +196,9 @@ spec:
         - name: fcm-credentials
           configMap:
             name: {{ $fcmConfigName }}
+{{- end }}
+{{- if $tls }}
+{{- include "kosmo.postgresTlsVolumes" (dict "root" . "roles" (list "runtime" "fedify-queue")) | nindent 8 }}
+{{- end }}
 {{ end }}
 {{- end }}

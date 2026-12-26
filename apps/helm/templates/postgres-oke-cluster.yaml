@@ -6,6 +6,9 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-options: Prune=confirm
 spec:
+  certificates:
+    serverAltDNSNames:
+      {{- include "kosmo.postgresPoolerServerNames" . | nindent 6 }}
   instances: {{ ternary 1 3 (and (not (empty .Values.postgres.replicaSource)) (not .Values.standby)) }}
   primaryUpdateStrategy: unsupervised
   primaryUpdateMethod: switchover

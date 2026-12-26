@@ -2,6 +2,7 @@ import { pathToFileURL } from 'node:url';
 import { readMigrationFiles } from 'drizzle-orm/migrator';
 import postgres from 'postgres';
 import drizzleConfig from '../drizzle.config';
+import { postgresTls } from './tls';
 import type { MigrationMeta } from 'drizzle-orm/migrator';
 import type { ISql, ReservedSql } from 'postgres';
 
@@ -400,6 +401,7 @@ export async function runDatabaseMigrations({
       lock_timeout: 10 * 1000,
       statement_timeout: 10 * 60 * 1000,
     },
+    ...postgresTls(process.env.PG_TLS_DIR),
   };
   const client = databaseUrl ? postgres(databaseUrl, clientOptions) : postgres(clientOptions);
   let session: ReservedSql | undefined;

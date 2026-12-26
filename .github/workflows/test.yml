@@ -35,6 +35,7 @@ jobs:
               helm lint apps/helm --set env=prod --set imageDigest=sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
               helm template kosmo apps/helm --namespace kosmo-prod --set env=prod --set imageDigest=sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa >/dev/null
               ruby apps/helm/temporal-namespace.test.rb
+              ruby apps/helm/postgres-client-tls.test.rb
               ruby scripts/production-release.test.rb
           - suite: Core
             command: pnpm test:temporal -- pnpm --filter @kosmo/core test

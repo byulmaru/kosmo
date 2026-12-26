@@ -54,6 +54,10 @@ spec:
   inRoles: []
   passwordSecret:
     name: {{ include "kosmo.fedifyQueueResourceName" . | quote }}
+  clientCertificate:
+    enabled: true
+    duration: 2160h0m0s
+    renewBefore: 168h0m0s
   databaseRoleReclaimPolicy: retain
 ---
 apiVersion: postgresql.cnpg.io/v1
@@ -121,5 +125,32 @@ spec:
   inherit: true
   passwordSecret:
     name: {{ include "kosmo.runtimeDatabasePasswordSecretName" . }}
+  clientCertificate:
+    enabled: true
+    duration: 2160h0m0s
+    renewBefore: 168h0m0s
+  databaseRoleReclaimPolicy: retain
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: {{ include "kosmo.ownerDatabaseRoleName" . }}
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=confirm
+  labels:
+    helm.sh/chart: {{ include "kosmo.chart" . }}
+    app.kubernetes.io/name: postgres-owner
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+spec:
+  cluster:
+    name: {{ include "kosmo.postgresName" . }}
+  name: kosmo
+  login: true
+  inherit: true
+  clientCertificate:
+    enabled: true
+    duration: 2160h0m0s
+    renewBefore: 168h0m0s
   databaseRoleReclaimPolicy: retain
 {{- end }}

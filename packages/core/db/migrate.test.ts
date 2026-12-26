@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -11,6 +13,7 @@ import postgres from 'postgres';
 import drizzleConfig from '../drizzle.config';
 import { migrationLock, runDatabaseMigrations } from './migrate';
 import { ProfilePinnedPosts } from './tables';
+import type { AddressInfo, Socket } from 'node:net';
 import type { FractionalIndexOf } from 'fraci';
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -2004,5 +2007,78 @@ test('현재 마이그레이션 이력을 빈 데이터베이스에 적용한다
     assert.equal(reappliedCount, appliedCount);
   } finally {
     await control.end({ timeout: 5 });
+  }
+});
+
+type TlsRequestServer = { port: number; close: () => Promise<void> };
+
+function errorCodes(error: unknown): unknown[] {
+  const codes: unknown[] = [];
+  let current: unknown = error;
+  while (current && typeof current === 'object') {
+    codes.push((current as { code?: unknown }).code);
+    current = (current as { cause?: unknown }).cause;
+  }
+  return codes;
+}
+
+function startTlsRequestServer(): Promise<TlsRequestServer> {
+  const sockets = new Set<Socket>();
+  const server = createServer((socket: Socket) => {
+    sockets.add(socket);
+    socket.on('error', () => {});
+    socket.on('close', () => sockets.delete(socket));
+    socket.once('data', (chunk: Buffer) => {
+      if (chunk.length === 8 && chunk.readInt32BE(4) === 80877103) {
+        socket.write('S');
+        return;
+      }
+      socket.destroy();
+    });
+  });
+
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      resolve({
+        port: (server.address() as AddressInfo).port,
+        close: () =>
+          new Promise<void>((done) => {
+            for (const socket of sockets) {
+              socket.destroy();
+            }
+            server.close(() => done());
+          }),
+      });
+    });
+  });
+}
+
+test('PG_TLS_DIR 파일이 없으면 마이그레이션 연결이 TLS 인증서 파일 오류로 실패한다', async () => {
+  const server = await startTlsRequestServer();
+  const validMigrations = await migrationFolder('20260712000001_missing_tls_files', 'SELECT 1;');
+  const missingTlsDirectory = join(tmpdir(), `kosmo-missing-tls-${randomUUID()}`);
+  const previousTlsDirectory = process.env.PG_TLS_DIR;
+  process.env.PG_TLS_DIR = missingTlsDirectory;
+
+  try {
+    const error = await runDatabaseMigrations({
+      databaseUrl: `postgres://kosmo@127.0.0.1:${server.port}/db`,
+      migrationsFolder: validMigrations,
+    }).then(
+      () => undefined,
+      (failure: unknown) => failure,
+    );
+    assert.ok(error, 'migration should reject when a TLS file is missing');
+    assert.ok(errorCodes(error).includes('ENOENT'), `unexpected error: ${String(error)}`);
+  } finally {
+    if (previousTlsDirectory === undefined) {
+      delete process.env.PG_TLS_DIR;
+    } else {
+      process.env.PG_TLS_DIR = previousTlsDirectory;
+    }
+
+    await server.close();
+    await rm(validMigrations, { force: true, recursive: true });
   }
 });

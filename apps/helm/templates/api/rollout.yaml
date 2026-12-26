@@ -41,6 +41,10 @@ spec:
               app.kubernetes.io/instance: {{ .Release.Name }}
           matchLabelKeys:
             - rollouts-pod-template-hash
+{{- if include "kosmo.postgresClientTls" . }}
+      securityContext:
+        fsGroup: 10001
+{{- end }}
       containers:
         - name: api
           image: {{ include "kosmo.imageRef" . | quote }}
@@ -90,6 +94,9 @@ spec:
                   key: password
             - name: FEDIFY_QUEUE_DATABASE_URL
               value: {{ printf "postgres://kosmo_fedify_queue@%s-rw:5432/kosmo_fedify_queue" (include "kosmo.postgresName" .) | quote }}
+{{- if include "kosmo.postgresClientTls" . }}
+{{- include "kosmo.postgresTlsEnv" (dict "root" . "roles" (list "runtime" "fedify-queue")) | nindent 12 }}
+{{- end }}
           envFrom:
             - secretRef:
                 name: env
@@ -99,6 +106,10 @@ spec:
               port: http
             periodSeconds: {{ .Values.startupProbe.periodSeconds }}
             failureThreshold: {{ .Values.startupProbe.failureThreshold }}
+{{- if include "kosmo.postgresClientTls" . }}
+          volumeMounts:
+{{- include "kosmo.postgresTlsMounts" (dict "root" . "roles" (list "runtime" "fedify-queue")) | nindent 12 }}
+{{- end }}
           livenessProbe:
             httpGet:
               path: /health
@@ -118,4 +129,8 @@ spec:
             limits:
               cpu: 500m
               memory: 512Mi
+{{- if include "kosmo.postgresClientTls" . }}
+      volumes:
+{{- include "kosmo.postgresTlsVolumes" (dict "root" . "roles" (list "runtime" "fedify-queue")) | nindent 8 }}
+{{- end }}
 {{- end }}

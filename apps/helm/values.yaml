@@ -64,6 +64,9 @@ temporal:
       prod: 30d
 postgres:
   existingCluster: ''
+  clientTls:
+    dev: false
+    prod: false
   backup:
     destinationPath: s3://byulmaru-cnpg-backup/kosmo-prod/
     endpointURL: https://ax1l6f331yog.compat.objectstorage.ap-chuncheon-1.oci.customer-oci.com

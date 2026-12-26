@@ -17,6 +17,9 @@ metadata:
     app.kubernetes.io/instance: {{ .Release.Name }}
     app.kubernetes.io/managed-by: {{ .Release.Service }}
 spec:
+  certificates:
+    serverAltDNSNames:
+      {{- include "kosmo.postgresPoolerServerNames" . | nindent 6 }}
   instances: {{ ternary 3 1 (eq .Values.env "prod") }}
   imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie@sha256:b4bbd2e623f1a8833e9a2a4210480ef215b6d13fc0988b06786a778a5c699a20
 {{- if eq .Values.env "prod" }}

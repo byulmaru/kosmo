@@ -4,6 +4,7 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import * as enums from './enums';
 import * as tables from './tables';
+import { postgresTls } from './tls';
 
 export * from './tables';
 export * from './utils';
@@ -14,6 +15,7 @@ const postgresOptions = {
   max_lifetime: 3600,
   max: 20,
   prepare: false,
+  ...postgresTls(process.env.PG_TLS_DIR),
 };
 
 export const pg = postgres(postgresOptions);
