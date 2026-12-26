@@ -57,3 +57,19 @@ export const SelectedOptionState: Story = {
     expect(canvas.getByRole('option', { name: '기본' })).toHaveAttribute('aria-selected', 'false');
   },
 };
+
+export const TruncatedTitle: Story = {
+  args: { title: '짧은 이름' },
+  render: (args) => (
+    <View role="menu" style={{ width: 160 }}>
+      <MenuItem {...args} onPress={fn()} />
+      <MenuItem title="한 줄에 다 들어가지 않는 아주 긴 메뉴 이름" truncate onPress={fn()} />
+    </View>
+  ),
+  play: async ({ canvasElement }) => {
+    const [short, long] = within(canvasElement).getAllByRole('menuitem');
+    expect(long.getBoundingClientRect().height).toBeLessThanOrEqual(
+      short.getBoundingClientRect().height,
+    );
+  },
+};

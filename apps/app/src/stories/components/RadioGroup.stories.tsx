@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fireEvent, fn, userEvent, within } from 'storybook/test';
 import { RadioGroup, RadioOption } from '@/components/ui/RadioGroup';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { RadioOption as RadioOptionConfig } from '@/components/ui/RadioGroup';
@@ -188,6 +188,11 @@ export const InteractionContract: Story = {
       push.click();
       expect(push).not.toBeChecked();
       expect(args.onChange).toHaveBeenCalledTimes(6);
+    });
+
+    await step('방향키가 페이지를 스크롤하지 않는다', async () => {
+      const scrolled = fireEvent.keyDown(email, { key: 'ArrowDown' });
+      expect(scrolled).toBe(false);
     });
   },
 };

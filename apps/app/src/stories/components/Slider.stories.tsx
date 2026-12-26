@@ -140,10 +140,27 @@ export const InteractionContract: Story = {
 
       fireEvent.pointerDown(slider, { button: 0, clientX, isPrimary: true, pointerId: 1 });
       expect(args.onValueChange).toHaveBeenLastCalledWith(0);
+      const rightEdge = slider.getBoundingClientRect().right;
+      fireEvent.pointerDown(slider, {
+        button: 0,
+        clientX: rightEdge,
+        isPrimary: true,
+        pointerId: 2,
+      });
       fireEvent.pointerUp(slider, { pointerId: 2 });
       fireEvent.pointerCancel(slider, { pointerId: 1 });
       fireEvent.pointerUp(slider, { pointerId: 1 });
+      expect(args.onValueChange).toHaveBeenCalledOnce();
       expect(args.onValueCommit).not.toHaveBeenCalled();
+    });
+
+    await step('포인터를 놓친 뒤의 움직임은 값을 바꾸지 않는다', async () => {
+      const { left, right } = slider.getBoundingClientRect();
+      fireEvent.pointerDown(slider, { button: 0, clientX: left, isPrimary: true, pointerId: 1 });
+      args.onValueChange?.mockClear();
+      fireEvent.lostPointerCapture(slider, { pointerId: 1 });
+      fireEvent.pointerMove(slider, { clientX: right, pointerId: 1 });
+      expect(args.onValueChange).not.toHaveBeenCalled();
     });
 
     await step('키보드 값 변경과 change/commit Actions 확인', async () => {
@@ -154,7 +171,8 @@ export const InteractionContract: Story = {
       expect(args.onValueChange).toHaveBeenLastCalledWith(10);
       expect(args.onValueCommit).toHaveBeenLastCalledWith(10);
 
-      await userEvent.keyboard('{Home}');
+      const scrolled = fireEvent.keyDown(slider, { key: 'Home' });
+      expect(scrolled).toBe(false);
       expect(slider).toHaveAttribute('aria-valuenow', '0');
       expect(args.onValueChange).toHaveBeenLastCalledWith(0);
       expect(args.onValueCommit).toHaveBeenLastCalledWith(0);

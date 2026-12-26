@@ -128,6 +128,7 @@ export const Playground: Story = {
 export const InteractionContract: Story = {
   args: {
     options: [
+      { disabled: true, label: '보관된 태그', value: 'archived' },
       ...catalogOptions.slice(0, 1),
       { disabled: true, label: '사용 중지된 태그', value: 'disabled' },
       ...catalogOptions.slice(1),
@@ -149,6 +150,8 @@ export const InteractionContract: Story = {
       expect(input).toHaveAttribute('aria-expanded', 'true');
       const listbox = canvas.getByRole('listbox', { name: '태그 검색 결과' });
       expect(input).toHaveAttribute('aria-controls', listbox.id);
+      expect(input).toHaveAttribute('aria-autocomplete', 'list');
+      expectActive('마스토돈');
       expect(listbox).toHaveAttribute('aria-multiselectable', 'true');
       expect(option('마스토돈')).toHaveAttribute('aria-selected', 'true');
       expect(option('블루스카이')).toHaveAttribute('aria-selected', 'false');

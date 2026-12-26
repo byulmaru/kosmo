@@ -225,6 +225,7 @@ test('disabled Slider blocks responder drag callbacks', () => {
   });
   const responder = nativeResponderNode(renderer);
 
+  assert.deepEqual(sliderNode(renderer).props.accessibilityState, { disabled: true });
   assert.equal(panResponderConfig?.onStartShouldSetPanResponder?.(), false);
   act(() => responder.props.onResponderGrant({ nativeEvent: { locationX: 32 } }));
   act(() => responder.props.onResponderMove({ nativeEvent: { locationX: 87 } }));
@@ -246,6 +247,7 @@ test('Slider native accessibility actions adjust and commit by one step', () => 
     { name: 'increment' },
     { name: 'decrement' },
   ]);
+  assert.deepEqual(slider.props.accessibilityValue, { max: 100, min: 0, now: 40 });
   act(() => slider.props.onAccessibilityAction({ nativeEvent: { actionName: 'increment' } }));
   act(() => slider.props.onAccessibilityAction({ nativeEvent: { actionName: 'decrement' } }));
   assert.deepEqual(values, [50, 30]);

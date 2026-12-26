@@ -99,7 +99,8 @@ export const InteractionContract: Story = {
       await userEvent.keyboard(' ');
       expect(checkbox).toHaveAttribute('aria-checked', 'true');
       expect(args.onCheckedChange).toHaveBeenLastCalledWith(true);
-      fireEvent.keyDown(checkbox, { key: ' ', repeat: true });
+      const scrolled = fireEvent.keyDown(checkbox, { key: ' ', repeat: true });
+      expect(scrolled).toBe(false);
       expect(args.onCheckedChange).toHaveBeenCalledTimes(1);
     });
 
