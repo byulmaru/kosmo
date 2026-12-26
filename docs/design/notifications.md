@@ -17,13 +17,6 @@ Native pull-to-refresh는 현재 목록에 로드된 미확인 알림만 먼저
 유지한다. 이 계약은 Native pull-to-refresh에만 적용하며 Web 새로고침과 `모두 읽음` action의 동작은
 변경하지 않는다.
 
-## Canonical source
-
-- [NotificationListItem 조합](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4048-10559)
-- [Follow / FollowRequest](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4129-10681)
-- [Reaction / Repost thumbnail](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4327-11389)
-- [Private NotificationRow](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=1906-1129)
-
 DSN-42가 확정한 알림 종류는 Follow, FollowRequest, Reaction, Repost, Reply이며 Mention은 PROD-911에서
 더해졌다.
 
@@ -216,7 +209,7 @@ Reaction/Repost의 사진을 게시글 이동 영역에서 분리한다.
   알림 wrapper가 소유하며 내부 게시글 조합에는 별도 좌우 padding을 두지 않는다. Reply 내부의 세로
   여백은 위 16px·아래 8px이다. 게시글 내부 링크와 action의
   플랫폼별 접근성 target은 기존 Post 계약을 유지한다.
-- Read 배경은 투명, Unread는 Figma가 사용하는 `actionPrimarySubtle`과 4px
+- Read 배경은 투명, Unread는 `actionPrimarySubtle`과 4px
   `actionPrimaryBase` rail이다. 모든 플랫폼에서 이 Read/Unread 기본 표시와 접근 가능한 Unread 상태를
   유지한다. Web hover는 기존 배경 위에 `stateHover`를 얹으며 Unread의 primary 배경을 지우지 않는다.
   따라서 Read와 Unread의 hover 색상이 구분된다. keyboard focus는 `stateFocusRing`이다. 이는 unread
@@ -225,8 +218,8 @@ Reaction/Repost의 사진을 게시글 이동 영역에서 분리한다.
   hover·읽음 배경과 읽음 rail은 알림 전체에 적용한다. Reply/Mention도 게시글 전체를 하나의 알림 surface로
   표시하며 게시글 위에서 전체 hover 배경이 유지된다. 별도 header 이동 링크는 없으며 Post 내부 링크·
   Action Bar는 독립적으로 동작한다. 내부 버튼 클릭이 알림 이동을 함께 실행하지 않는다.
-- Follow에는 `UserRoundPlus`, Repost에는 `Repeat2`를 사용한다. Reaction의 Figma
-  `FaceSlightlySmiling`은 설치된 Lucide export에 없으므로 Figma description과 [icons.md](./icons.md)의
+- Follow에는 `UserRoundPlus`, Repost에는 `Repeat2`를 사용한다. Reaction의
+  `FaceSlightlySmiling`은 설치된 Lucide export에 없으므로 [icons.md](./icons.md)의
   기존 `Smile` fallback을 유지한다.
 - Reaction/Repost는 작성자 header·Action Bar 없이 secondary 본문 한 줄과 첫 미디어의 64×64
   미리보기를 표시한다. 게시글 이미지의 기존 로딩·실패 표시를 재사용한다. CW가 있으면 경고만 표시하고
@@ -239,10 +232,8 @@ Reaction/Repost의 사진을 게시글 이동 영역에서 분리한다.
   시각적 내용이 아니다. Native에서는 badge가 pointer 입력을 가로막지 않는다.
   필터가 적용되지 않았거나 적용 여부를 알 수 없으면 badge와 툴팁을 생략하며 기존 사진별 행위자 Profile
   이동과 사진 외 게시글 이동을 유지한다.
-- 한 줄 미리보기는 `contentM`의 16px/24px를 사용한다. Figma의 MCP 매칭용 대체 폰트를
-  가져오지 않고 프로덕션 UI의 SUIT와 본문의 Pretendard를 유지한다.
+- 한 줄 미리보기는 `contentM`의 16px/24px를 사용한다. 프로덕션 UI의 SUIT와 본문의 Pretendard를 유지한다.
 - 미리보기의 하단 여백은 썸네일 유무와 무관하게 일반 행과 같은 8px이다.
-  2026-09-07 사용자 결정에 따라 Figma Light/Dark 조합 표본과 구현을 함께 정렬했다.
 - Reply/Mention은 종류 아이콘 → 작성자 이름·핸들·시각 → 본문·미디어 → Action Bar의
   동일한 게시글 구성을 사용한다. 48px kind rail 안에 32px `MessageCircle`(Reply)·`AtSign`(Mention)을
   `foregroundSecondary`로 표시한다. 작성자 행은 24px Avatar와 `ProfileNameBlock`의

@@ -1,9 +1,7 @@
 # KOSMO 컬러 토큰 계약
 
-KOSMO의 프로덕션 컬러는 Figma의 `KOSMO Primitive Color`와 `KOSMO Semantic Color` 컬렉션을 기준으로 한다. 새 디자인과 이관 완료 후 코드는 primitive 값이나 raw hex를 직접 소비하지 않고 semantic token을 사용한다.
+KOSMO의 프로덕션 컬러는 `KOSMO Primitive Color`와 `KOSMO Semantic Color` 컬렉션을 기준으로 한다. 새 디자인과 이관 완료 후 코드는 primitive 값이나 raw hex를 직접 소비하지 않고 semantic token을 사용한다.
 
-- Figma: [`01 Color System · Production`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=1661-254)
-- 컴포넌트 적용표: [`08 Component Usage Mapping`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=1684-254)
 - 적용 이슈: [DSN-4](https://linear.app/byulmaru/issue/DSN-4/kosmo-%ED%94%84%EB%A1%9C%EB%8D%95%EC%85%98-%EC%83%89%EC%83%81-%ED%86%A0%ED%81%B0%ED%85%8C%EB%A7%88-%EB%94%94%EC%9E%90%EC%9D%B8-%EA%B3%84%EC%95%BD-%EC%A0%95%EB%8F%88)
 
 ## 계층과 이름
@@ -28,9 +26,7 @@ Primitive 팔레트는 색상별 단계 수를 기계적으로 맞추지 않는�
 - 기존 단계는 semantic alias와 활성 consumer가 없고 대비 검증에도 필요하지 않을 때만 제거한다.
 - 같은 값이 여러 역할에 필요하면 primitive를 중복하지 않고 semantic token이 하나의 primitive를 alias한다.
 - 제품 UI는 팔레트 단계 수와 관계없이 semantic token만 소비한다.
-- Figma `01 Foundations`는 색상별 현재 단계와 용도를 그대로 보여주고, 단계 수 차이를 오류처럼 채우거나 숨기지 않는다.
-
-Figma variable의 code syntax가 개발 target 이름이다.
+- 단계 수 차이를 오류처럼 채우거나 숨기지 않는다.
 
 | 플랫폼  | 형식                   | 예시                             |
 | ------- | ---------------------- | -------------------------------- |
@@ -165,8 +161,6 @@ Secondary action의 Dark hover/pressed처럼 Button fill을 교체하는 opaque 
 
 ## Component usage mapping
 
-Figma의 [`08 Component Usage Mapping`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=1684-254)이 화면과 공용 컴포넌트의 적용 source다.
-
 - Button은 `action/primary/*`, `action/secondary/*`, feedback `base/on-base`, disabled pair를 사용한다. Focus는 fill을 교체하지 않고 tone별 현재 fill을 유지한 채 `state/focus-ring`을 추가한다.
 - TextField는 `background/surface`, foreground hierarchy, `border/default/focus`와 feedback border를 사용한다.
 - Banner는 중립적인 인라인 맥락 정보에 `background/surface`, `border/default`, `foreground/primary`를 사용한다. 지속 인라인 오류와 일시적 feedback의 구분은 [오류 피드백 원칙](./foundations.md#오류-피드백)을 따른다. 상세 Banner geometry와 typography는 [banners.md](./banners.md)를 따른다.
@@ -182,9 +176,9 @@ Figma의 [`08 Component Usage Mapping`](https://www.figma.com/design/Erj975S6vVP
 
 ## Legacy와 개발 token 이관
 
-기존 Figma Components/Screens는 `[Legacy] Color`에 바인딩돼 있다. DSN-4에서는 아래 대응과 분기 규칙을 고정한다. 실제 Figma 재바인딩은 DSN-13, semantic token과 테마 전환·공용 컴포넌트는 DSN-19, route·shell·화면별 사용처의 개별 이관 slice는 DSN-21 또는 이미 연결된 Product 이슈가 소유한다. PROD-812는 이 결과와 남은 inventory를 인수해 프로덕션 전체 Dark 활성화 gate와 통합 검증을 닫는다.
+DSN-4에서는 아래 대응과 분기 규칙을 고정한다. 실제 재바인딩은 DSN-13, semantic token과 테마 전환·공용 컴포넌트는 DSN-19, route·shell·화면별 사용처의 개별 이관 slice는 DSN-21 또는 이미 연결된 Product 이슈가 소유한다. PROD-812는 이 결과와 남은 inventory를 인수해 프로덕션 전체 Dark 활성화 gate와 통합 검증을 닫는다.
 
-| Legacy Figma / 현재 코드             | Production semantic                                                      | 이관 규칙                                                              |
+| Legacy / 현재 코드                   | Production semantic                                                      | 이관 규칙                                                              |
 | ------------------------------------ | ------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
 | `bg` / `background`                  | `color/background/canvas`                                                | 앱·route·header·state·feed의 기본 평면                                 |
 | `surface`                            | `color/background/surface`                                               | 입력·preview 등 명시적 경계 내부                                       |
@@ -210,7 +204,7 @@ Repost는 `color/action/repost/base`, Reaction은 `color/action/reaction/base`�
 - **DSN-19:** production semantic token과 테마 전환, Button·TextField·ModalSheet·ActionMenu·Toast·StateView 등 공용 컴포넌트를 이관한다.
 - **DSN-21 / 연결된 Product 이슈:** route·shell·화면별 사용처가 공용 token과 공용 컴포넌트를 쓰도록 이관하고, 화면별 예외를 닫는다. 별도 제품 의미 결정이 필요한 사용처는 연결된 Product 이슈로 분리하되, 이슈가 연결되기 전까지 DSN-21 inventory에 남긴다.
 - **PROD-812:** DSN-19와 DSN-21/연결 Product 이슈의 완료 결과를 재사용하고, 남은 consumer 이관·예외 종결과 지원 플랫폼의 대표 Light/Dark 화면·주요 interaction state 통합 검증을 소유한다. 이 범위가 완료되기 전에는 System/Dark 사용자 선택을 활성화하지 않는다.
-- **DSN-13:** DSN-19와 DSN-21/Product 구현이 확정된 뒤 Figma Components/Screens를 Production Semantic Color로 재바인딩하고 최종 mapping evidence를 갱신한다.
+- **DSN-13:** DSN-19와 DSN-21/Product 구현이 확정된 뒤 Components/Screens를 Production Semantic Color로 재바인딩하고 최종 mapping evidence를 갱신한다.
 
 ### 현재 raw·legacy consumer inventory
 
@@ -240,7 +234,7 @@ PROD-812는 남은 neutral legacy alias를 같은 mode의 semantic canvas·surfa
 
 ## Runtime theme 전략
 
-Figma와 semantic contract는 Light/Dark를 모두 production 값으로 제공한다. 앱은 명시적인 Light/Dark 선택을 제공하고 공용 컴포넌트는 선택된 semantic mode의 token을 사용한다. 기기에 저장한 `시스템`·`라이트`·`다크` preference를 해석해 앱 전체에 적용한다. 저장값 확인 전에는 앱 화면을 렌더링하지 않고 기존 Splash를 유지하며, 실패 처리와 system chrome 반영은 [설정 계약](./settings.md#테마-설정)을 따른다. 프로덕션 전체 Dark 활성화 gate는 PROD-812가 DSN-21 또는 연결된 Product 이슈의 남은 route·shell·화면별 사용처를 semantic token으로 이관하거나 위 inventory의 예외로 닫고, 지원 플랫폼의 대표 화면과 주요 interaction state 검증까지 완료한 뒤 닫는다.
+semantic contract는 Light/Dark를 모두 production 값으로 제공한다. 앱은 명시적인 Light/Dark 선택을 제공하고 공용 컴포넌트는 선택된 semantic mode의 token을 사용한다. 기기에 저장한 `시스템`·`라이트`·`다크` preference를 해석해 앱 전체에 적용한다. 저장값 확인 전에는 앱 화면을 렌더링하지 않고 기존 Splash를 유지하며, 실패 처리와 system chrome 반영은 [설정 계약](./settings.md#테마-설정)을 따른다. 프로덕션 전체 Dark 활성화 gate는 PROD-812가 DSN-21 또는 연결된 Product 이슈의 남은 route·shell·화면별 사용처를 semantic token으로 이관하거나 위 inventory의 예외로 닫고, 지원 플랫폼의 대표 화면과 주요 interaction state 검증까지 완료한 뒤 닫는다.
 
 - 공용 컴포넌트가 semantic foreground pair와 interaction state token을 사용한다.
 - DSN-19의 공용 컴포넌트 raw 값과 DSN-21/Product의 route·shell·화면별 raw 값이 각각 이관되거나 위 inventory의 예외로 남는다.

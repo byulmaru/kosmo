@@ -15,10 +15,9 @@ Profile에서 Mute·Block·해제를 실행하고 관리 목록과 제한된 Pro
 - Mute 해제도 `이 프로필을 뮤트 해제할까요?` 확인을 거친다. `{표시 이름} 님의 게시물이 홈과 로컬 타임라인에 다시
 표시돼요. 팔로우 관계는 유지돼요.`를 안내하고 `취소`·`뮤트 해제`를 제공한다.
   취소 시 요청하지 않으며 확인 후 성공한 경우에만 상태를 바꾸고 `{표시 이름} 님이 뮤트 해제되었어요`
-  Toast를 표시한다. 이 확인 흐름은 2026-09-06 사용자 검토에서 확정했으며 기존 Figma loaded 관리 목록은
-  해제 확인창 자체의 증거가 아니다.
+  Toast를 표시한다. 이 확인 흐름은 2026-09-06 사용자 검토에서 확정했다.
 - 프로필에서는 더보기 메뉴가 프로필 링크 복사·뮤트·차단 항목을 이 순서로 합성한다. 뮤트 액션은 요청과 확인창,
-  pending을 소유한 메뉴 항목으로 참여하며 더보기 메뉴와 trigger 전체를 소유하지 않는다. 승인된 Figma Target은 모든
+  pending을 소유한 메뉴 항목으로 참여하며 더보기 메뉴와 trigger 전체를 소유하지 않는다. 승인된 Target은 모든
   레이아웃에서 FollowButton 왼쪽 `16px` 간격의 `40×40` 원형 테두리 버튼이다. 메뉴 오른쪽 위를 trigger
   오른쪽 위에 맞춰 겹치게 두고 왼쪽·아래로 펼친다. viewport 경계에서는 위치·방향을 보정한다.
   Native 입력 target도 Web과 같은 크기를 쓴다. Native 실기기 검증은 별도다.
@@ -56,13 +55,10 @@ Profile에서 Mute·Block·해제를 실행하고 관리 목록과 제한된 Pro
 - 차단 해제도 차단과 같은 공용 확인창을 거친다. `이 프로필의 차단을 해제할까요?` 제목,
   `차단을 해제해도 이전 팔로우 관계는 복구되지 않아요.` 설명, `취소`와 Danger `차단 해제` action을
   제공한다. 확인 전에는 요청하지 않고, 취소·닫기·Escape는 기존 차단 상태를 유지한다.
-  이 확인 단계는 2026-09-05 PROD-861 구현 계획 검토에서 승인한 presentation 계약이며, Figma에 별도 해제
-  confirmation consumer가 있다는 의미는 아니다. 해제 action의 Danger tone은 2026-09-08 사용자 검토에서
+  이 확인 단계는 2026-09-05 PROD-861 구현 계획 검토에서 승인한 presentation 계약이다. 해제 action의 Danger tone은 2026-09-08 사용자 검토에서
   확정했다. geometry는 기존 `ModalSheet`·`ConfirmationContent`를 따른다.
 - 차단 확인의 결과 설명은 `상대방은 내 게시물을 볼 수 없고, 타임라인과 검색에서 서로의 게시물이 숨겨져요. 팔로우 관계와 요청은 삭제돼요.`를
-  사용한다. 2026-09-09 [현재 Block 정책](../domain/objects/profile-block.md)에 맞춰
-  Figma [`4595:6482`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4595-6482)의
-  설명도 같은 문구로 갱신했다. 기존 리액션은 삭제하지 않는다.
+  사용한다. 기존 리액션은 삭제하지 않는다.
 - 조회 가능한 Profile의 공통 관계 action은 기존 `FollowButton`이 소유한다. 내가 차단한 경우 플랫폼과
   pointer 상태에 관계없이 고정 `차단 해제` label을 표시하고, Web click과 Native tap은 같은 해제 확인창을
   연다. 상대만 나를 차단한 경우 부모 surface는 관계 action을 숨긴다. 서로 차단한 경우에는 내 `차단 해제`
@@ -93,13 +89,6 @@ Profile에서 Mute·Block·해제를 실행하고 관리 목록과 제한된 Pro
   Mute 관리 목록에 적용해 저장된 Mute를 숨기지 않는다.
 - full Web은 기존 Settings master/detail 문법을, compact Web·mobile Web·Android·iOS는 기존 한 화면 이동
   문법을 사용한다. Mute·Block 때문에 새 Settings shell이나 navigation pattern을 만들지 않는다.
-- Target screen evidence는 [`05 Screens - Web`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6312-16233)의
-  Full·Compact loaded destination 4개, Full Settings master의 root 목록과 detail의 선택 화면, Compact category
-  [`6338:1641`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6338-1641)과
-  [`04 Screens - Mobile`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6316-8075)의
-  Mobile category [`6393:8193`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6393-8193) 및
-  loaded destination 2개다. 모든 viewport에서 category와 destination의 IA coverage가 연결된다.
-  loading·empty·error·pagination은 이 loaded representative와 별도의 runtime state coverage다.
 
 ## 차단 관계의 직접 Profile
 
@@ -122,22 +111,14 @@ Profile에서 Mute·Block·해제를 실행하고 관리 목록과 제한된 Pro
 - `blockedBy` 화면에서는 Owner Profile의 기본 Profile 정보를 유지하면서 Post·Media 콘텐츠 차단 상태를 표시한다.
   양방향 Block이면 양쪽 화면에서 콘텐츠 차단 상태를 적용하며, Profile 화면과 다른 조회 경로는 같은 콘텐츠
   정책을 사용한다.
-- Mobile Dark [`6774:12067`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6774-12067), Compact Web Light
-  [`7371:19453`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=7371-19453), Full Web Light
-  [`7380:20771`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=7380-20771), Mobile Dark
-  [`7580:14180`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=7580-14180)와 Full Web
-  [`4592:16216`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4592-16216)은 기존 route chrome과 StateView
-  조립의 물리적 참고 자료로 유지한다. 이 Target들은 현재 기본 Profile 정보와 방향성 콘텐츠 조회 계약의 전체
-  표현을 확정하지 않는다.
 - Mobile은 MenuOnly header와 BottomTabBar, Compact는 Sidebar, Full은 Sidebar와 RightRail을 유지한다. Web 중앙
   column에는 별도 PageHeader를 두지 않는다. Sidebar와 RightRail의 로그인 Owner 정보는 차단 Target identity가
   아니다.
 
 ### PROD-861 Storybook 표현의 범위
 
-2026-09-08 사용자 검토에서 Storybook의 `blocking` 표현은 Legacy 페이지의
-[`Profile / Blocked · 348:3910`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=348-3910)으로 승인했다.
-이전 Storybook 표현에는 DSN-53 중앙 안내형 `7580:14180`·`4592:16216` 대신 다음 조립을 사용한다.
+2026-09-08 사용자 검토에서 Storybook의 `blocking` 표현은 승인했다.
+이전 Storybook 표현에는 다음 조립을 사용한다.
 
 - cover·avatar·표시 이름·handle·bio·태그·팔로우 수치와 게시물·답글·미디어·별 탭을 유지한다.
   FollowButton 자리에 Secondary `차단 해제`를 두고, 게시물 영역에는 `차단됨`과 원본 설명
@@ -152,22 +133,14 @@ Profile에서 Mute·Block·해제를 실행하고 관리 목록과 제한된 Pro
 이 참고 화면의 안내와 콘텐츠 숨김은 위의 최신 조회 정책을 정의하지 않는다. 양쪽 기본 Profile 정보 유지와
 viewer 방향별 콘텐츠 정책은 위 계약을 따르며, 실제 화면에서 경고를 확인한 뒤의 콘텐츠 노출은 PROD-823이 기존
 레거시 UI에 구현·통합한다. PROD-917의 신규 UI 교체는 별도 후속 범위다. PROD-861은 `blockedBy` 화면을 구현하지
-않으며, 기존 identity-free Figma Target은 물리 참고 자료다. Storybook 검증은 실제 요청·Profile 전환과 runtime
-완료의 증거가 아니다.
+않는다. Storybook 검증은 실제 요청·Profile 전환과 runtime 완료의 증거가 아니다.
 
 ## 뮤트 관계의 직접 Profile
 
-- Mobile Light Target [`7541:14061`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=7541-14061)은
-  기존 Android baseline Profile shell과 전체 `ProfileHero`, Post, BottomTabBar를 유지한다. `ProfileHero`의
-  `Muted=true`는 Mute 상태·해제 action을 표시하는 근거로만 사용한다.
 - ProfileHero 안에 `이 사용자의 게시글은 뮤트되어 있습니다.`와 `뮤트 해제` action을 표시하며 별도
   `StateView`나 새 화면 컴포넌트는 추가하지 않는다. Post에는 `PostContent.CW=MutedCollapsed` 또는
   `MutedRevealed`를 적용하지 않는다. 방문한 Profile만 Mute 예외로 허용하며, 다른 muted Source Author를
   제외하고 기존 Post Visibility·Eligibility를 통과한 결과를 평소와 같이 표시한다.
-- Figma의 [`Mobile Text MutedCollapsed`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=7648-1590),
-  [`MutedRevealed`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=7648-1607)와 공용
-  `PostContentWarning`의 `Reason=Muted` source는 이전 검토 흔적으로만 남아 있다. 직접 Profile의 현재 제품
-  계약이나 runtime 구현 근거로 사용하지 않는다.
 
 ## Source 재사용과 접근성
 
@@ -177,9 +150,8 @@ viewer 방향별 콘텐츠 정책은 위 계약을 따르며, 실제 화면에�
 - Muted·Blocked 관리 목록의 loaded action은 `64px` ProfileListItem 안에서 공용 Default Secondary button을
   `96×40px` Web visual로 사용한다. 별도 wrapper나 hitSlop을 추가하지 않으며 Native도 공용 Button의
   Web과 같은 높이를 그대로 사용한다.
-- 확인은 공용 [`ConfirmationContent`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=5103-15173)를
-  사용한다. Mute는 `Tone=Primary`, Block·Unblock은 `Tone=Danger`이며 각 action의 `Idle|Pending`에서 같은 제목·설명·action
-  label을 유지한다.
+- 확인은 공용 `ConfirmationContent`를 사용한다. Mute는 Primary tone, Block·Unblock은 Danger tone을 쓰며
+  pending 상태에서도 같은 제목·설명·action label을 유지한다.
 - Mute 상태·action 행은 `ProfileHero` 내부 sublayer로 유지하고 Profile hashtag 의미를 가진
   `ProfileTagChip`이나 새 범용 Badge로 승격하지 않는다. 팔로잉·팔로워 아래 `space/8`을 두고, canonical
   `VolumeOff` `icon/size/16`, secondary 상태 문구와 보조 compact Button `뮤트 해제`를 `space/8` 간격으로 배치한다.
@@ -207,7 +179,6 @@ viewer 방향별 콘텐츠 정책은 위 계약을 따르며, 실제 화면에�
 - 기간 Mute의 구체 preset 값과 만료 저장·변경·자동 해제
 - 데이터 저장·API·federation 구현과 콘텐츠·Notification 정책 자체
 - Mute와 Block을 합친 단일 관리 목록 또는 새 Settings shell
-- Figma 결과를 production runtime 완료 증거로 사용하는 것
 
 ## 요청 소유권과 신규 UI 연결 · 2026-09-09
 
@@ -238,7 +209,7 @@ action에 묶여 있던 부모 쪽 요청 연결과 이를 전제로 한 성공�
 heading·스크롤 영역과 해제 성공 후 heading focus를 소유한다.
 관리 목록은 동명이인을 구분할 수 있도록 공용 행의 기본 이름·핸들 표시를 사용한다.
 표시 이름은 `UI/Label/M`, 핸들은 `UI/Copy/S`이며 `Profile.relativeHandle`을 표시한다.
-2026-09-27 사용자 결정으로 기존 Figma loaded 화면의 이름 한 줄 표시를 변경한다.
+2026-09-27 사용자 결정으로 기존 loaded 화면의 이름 한 줄 표시를 변경한다.
 행의 action은 행 안에 합성하며, FollowButton은 viewport와 무관하게 Default `96×40`을 소유한다.
 `ProfileHero`의 뮤트 표시에는 서버가 확정한 상태만 사용하고, loading에서는 메뉴·상태행을 표시하지 않는다.
 
@@ -250,9 +221,6 @@ heading·스크롤 영역과 해제 성공 후 heading focus를 소유한다.
   자동 요청하고 하단 스피너를 표시한다. 추가 실패에도 기존 목록을 유지하며 수동 `다시 시도` action이
   있는 지속 Toast를 표시하고 자동 재요청을 멈춘다. 다른 알림이 잠시 가린 뒤에도 재시도 Toast를 복원하며,
   성공하거나 화면을 떠나면 정리한다. 최초 오류 화면과 실제 목록 조회·추가 로딩 동작은 유지한다.
-- 직접 확인하는 loaded 화면은 [Mobile](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6316-8075),
-  [Compact](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6316-24942),
-  [Full](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6316-25436)이다.
 - `KOSMO/Patterns/ProfileHero`, `KOSMO/Patterns/Post/Mute`, `KOSMO/Patterns/Profile/Muted Profiles`에서
   실제 프로필·게시글·관리 목록 맥락으로 검토한다. 단독 Mute Action Playground는 유지하지 않는다.
   Playground는 수동 Controls·Actions, 각 Tests 하위는 자동 interaction을 소유한다.
@@ -281,12 +249,9 @@ Mute 관리 목록과 동일하게 `Profile.relativeHandle`을 사용한다. Mut
 - 최초 조회 실패는 공용 danger Toast와 본문의 `다시 시도`를 유지한다. 추가 조회는 목록 끝에서 자동으로
   시작하고, 실패 시 기존 행을 유지한 채 지속 Toast의 `다시 시도`를 제공한다. retry·추가 로딩 표본은
   목록 표시 상태만 전환한다.
-- loaded 대표는 [Mobile 390](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6316-8089),
-  [Compact 1024](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6316-25102),
-  [Full 1440](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6316-25582)을 참고한다.
-  행은 64px, 표시 이름은 `UI/Label/M`, 핸들은 `UI/Copy/S`이며 해제 버튼은 모든 Web viewport에서 `96×40`이다.
+- 행은 64px, 표시 이름은 `UI/Label/M`, 핸들은 `UI/Copy/S`이며 해제 버튼은 모든 Web viewport에서 `96×40`이다.
   Native도 폭 96과 공용 Button 자체의 Web과 같은 높이를 사용한다.
-  별도 wrapper·hitSlop 보정은 두지 않는다. Figma 정렬은 리뷰어가 후속으로 진행한다.
+  별도 wrapper·hitSlop 보정은 두지 않는다.
 - 실제 action을 전제로 하는 확인·성공·실패·pending·focus 수명 검증은 PROD-823의 action 구현과 함께 완료한다.
   Profile·Settings 신규 UI 조립과 교체 회귀는 PROD-917이 소유한다.
 - 차단 저장·정리와 Profile 전환 구현은 PROD-823이, 전체 종단 간 검증은 PROD-813이 소유한다. 실제 Web/iOS/Android 종단 간 검증은 아직 끝나지 않았다.

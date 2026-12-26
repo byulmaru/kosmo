@@ -6,7 +6,7 @@
 - 브랜드 마크 라이트: 투명 배경의 단독 마크다.
 - 앱 아이콘 라이트: `1024×1024`, 배경은 `#FEFEFE`다. iOS와 Apple touch icon, 일반 PWA icon에 사용한다.
 - 브라우저 favicon: 투명 배경의 K+별 전용 마크를 사용한다. `16–32px` 탭 식별성을 우선하며 앱 아이콘과 자산을 공유하지 않는다.
-- Android foreground: `1024×1024` 투명 PNG다. Figma에서 확정한 optical offset을 그대로 유지하고 `#FEFEFE` adaptive-icon background와 조합한다.
+- Android foreground: `1024×1024` 투명 PNG다. 확정한 optical offset을 그대로 유지하고 `#FEFEFE` adaptive-icon background와 조합한다.
 - 다크 앱 아이콘과 Android monochrome/themed icon은 소비처와 시안이 확정되지 않아 사용하지 않는다.
 
 ## 여백과 최소 크기
