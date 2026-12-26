@@ -2,6 +2,7 @@ import '@kosmo/core/polyfill';
 
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { db, firstOrThrow, Instances, pg, Posts, ProfileFollows, Profiles } from '@kosmo/core/db';
 import {
   InstanceKind,
@@ -24,10 +25,26 @@ if (redisUrl) {
 const profileIds: string[] = [];
 
 after(async () => {
-  disposeRedisPubSub();
-  await invalidateHomeTimelines({ profileIds });
-  await pg.end();
+  try {
+    await invalidateHomeTimelines({ profileIds });
+  } finally {
+    disposeRedisPubSub();
+    await pg.end();
+  }
 });
+
+const waitForRedis = async () => {
+  const deadline = performance.now() + 5_000;
+  while (performance.now() < deadline) {
+    try {
+      await invalidateHomeTimelines({ profileIds: [crypto.randomUUID()] });
+      return;
+    } catch {
+      await delay(25);
+    }
+  }
+  assert.fail('Redis test service did not become ready');
+};
 
 const createProfile = async () => {
   const handle = crypto.randomUUID();
@@ -56,6 +73,7 @@ test(
   'Home insertion trusts the shared eligibility check only on its first attempt',
   { skip: !redisUrl },
   async () => {
+    await waitForRedis();
     const author = await createProfile();
     const follower = await createProfile();
     const unfollower = await createProfile();
