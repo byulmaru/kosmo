@@ -89,8 +89,13 @@ export const LoadingContract: Story = {
 };
 
 export const ReducedMotionLoadingContract: Story = {
-  ...LoadingContract,
+  args: { ...LoadingContract.args, loadingText: '' },
   globals: { reduceMotion: true },
+  play: async ({ canvasElement }) => {
+    const button = within(canvasElement).getByRole('button', { name: '게시글 저장' });
+    expect(within(button).getByLabelText('게시글 저장 처리 중')).toBeVisible();
+    expect(within(button).queryByText('게시글 저장')).not.toBeInTheDocument();
+  },
 };
 
 export const RepresentativeStates: Story = {
