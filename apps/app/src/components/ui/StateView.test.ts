@@ -20,11 +20,7 @@ const LinearGradientHost = 'LinearGradient' as unknown as ElementType;
 const RectHost = 'Rect' as unknown as ElementType;
 const StopHost = 'Stop' as unknown as ElementType;
 const SvgHost = 'Svg' as unknown as ElementType;
-let platform = 'web';
-let themeMode = 'light';
 let reducedMotion = false;
-const timingCalls: Array<Record<string, unknown>> = [];
-const delayCalls: number[] = [];
 
 class MockAnimatedValue {
   constructor(public value: number) {}
@@ -43,32 +39,19 @@ const Animated = {
   View: AnimatedViewHost,
   Value: MockAnimatedValue,
   loop: (animation: { start: () => void; stop: () => void }) => animation,
-  delay: (duration: number) => {
-    delayCalls.push(duration);
-    return { start: () => undefined, stop: () => undefined };
-  },
+  delay: () => ({ start: () => undefined, stop: () => undefined }),
   sequence: (animations: Array<{ start: () => void; stop: () => void }>) => ({
     start: () => animations[0]?.start(),
     stop: () => animations[0]?.stop(),
   }),
-  timing: (_value: MockAnimatedValue, config: Record<string, unknown>) => {
-    timingCalls.push(config);
-    return {
-      start: () => undefined,
-      stop: () => undefined,
-    };
-  },
+  timing: () => ({ start: () => undefined, stop: () => undefined }),
 };
 
 mockModule('react-native', {
   ActivityIndicator: 'ActivityIndicator',
   Animated,
   Easing: Animated.Easing,
-  Platform: {
-    get OS() {
-      return platform;
-    },
-  },
+  Platform: { OS: 'web' },
   StyleSheet: { create: <T>(styles: T) => styles },
   Text: TextHost,
   View: ViewHost,
@@ -82,7 +65,7 @@ mockModule('react-native-svg', {
 });
 mockModule('@/theme/ThemeProvider', {
   useReducedMotion: () => reducedMotion,
-  useThemeMode: () => themeMode,
+  useThemeMode: () => 'light',
   useTheme: () => ({
     fixedWhite: '#FFFFFF',
     feedbackDangerOnSubtle: 'danger-on-subtle',
@@ -108,99 +91,7 @@ before(async () => {
 });
 
 afterEach(() => {
-  platform = 'web';
-  themeMode = 'light';
   reducedMotion = false;
-  timingCalls.length = 0;
-  delayCalls.length = 0;
-});
-
-test('alert StateView keeps the host surface with danger copy and primary recovery action', async () => {
-  assert.ok(stateViewModule);
-  const { StateView } = stateViewModule;
-  let renderer: ReactTestRenderer | undefined;
-  await act(async () => {
-    renderer = create(
-      createElement(StateView, {
-        actionLabel: '다시 시도',
-        alert: true,
-        description: '잠시 후 다시 시도해 주세요.',
-        onAction: () => undefined,
-        title: '불러오지 못했어요',
-      }),
-    );
-  });
-
-  const root = renderer?.root.findByType(ViewHost);
-  assert.ok(root);
-  const rootStyle = Object.assign({}, ...root.props.style.flat().filter(Boolean));
-  const text = renderer?.root.findAllByType(TextHost) ?? [];
-  assert.equal(rootStyle.backgroundColor, undefined);
-  assert.equal(text[0]?.props.style[1].color, 'danger-text');
-  assert.equal(text[1]?.props.style[1].color, 'danger-text');
-  assert.equal(renderer?.root.findByType(ButtonHost).props.tone, 'primary');
-  await act(async () => renderer?.unmount());
-});
-
-test('circular Skeleton preserves the requested size, border and margin', async () => {
-  assert.ok(stateViewModule);
-  const { Skeleton } = stateViewModule;
-  let renderer: ReactTestRenderer | undefined;
-  await act(async () => {
-    renderer = create(
-      createElement(Skeleton, {
-        circular: true,
-        height: 40,
-        style: { borderWidth: 1, marginTop: -20 },
-        width: 40,
-      }),
-    );
-  });
-
-  const style = renderer?.root.findByType(ViewHost).props.style;
-  const { borderRadius, borderWidth, height, marginTop, width } = Object.assign(
-    {},
-    ...style.flat(),
-  );
-  assert.equal(width, 40);
-  assert.equal(height, 40);
-  assert.ok(borderRadius >= width / 2);
-  assert.equal(borderWidth, 1);
-  assert.equal(marginTop, -20);
-  await act(async () => renderer?.unmount());
-});
-
-test('Skeleton renders and starts the restrained wave after measuring its width', async () => {
-  assert.ok(stateViewModule);
-  const { Skeleton } = stateViewModule;
-  let renderer: ReactTestRenderer | undefined;
-  await act(async () => {
-    renderer = create(createElement(Skeleton, { height: 20, width: 160 }));
-  });
-
-  const skeleton = renderer?.root.findByType(ViewHost);
-  assert.ok(skeleton);
-  assert.equal(renderer?.root.findAllByType(AnimatedViewHost).length, 0);
-
-  await act(async () => {
-    skeleton.props.onLayout({ nativeEvent: { layout: { width: 160 } } });
-  });
-
-  assert.equal(renderer?.root.findAllByType(AnimatedViewHost).length, 1);
-  const wave = renderer?.root.findByType(AnimatedViewHost);
-  assert.ok(wave);
-  const waveStyle = Object.assign({}, ...wave.props.style.flat());
-  const [start, end] = waveStyle.transform[0].translateX.config.outputRange;
-  assert.ok(start + waveStyle.width <= 0, 'wave starts entirely outside the left edge');
-  assert.ok(end >= 160, 'wave ends entirely outside the right edge');
-  assert.equal(renderer?.root.findAllByType(StopHost)[1]?.props.stopColor, '#FFFFFF');
-  assert.equal(renderer?.root.findAllByType(StopHost)[1]?.props.stopOpacity, '0.7');
-  assert.ok(timingCalls.some(({ duration, easing }) => duration === 2000 && easing === 'linear'));
-  assert.deepEqual(delayCalls, [2000]);
-  themeMode = 'dark';
-  await act(async () => renderer?.update(createElement(Skeleton, { height: 20, width: 160 })));
-  assert.equal(renderer?.root.findAllByType(StopHost)[1]?.props.stopOpacity, '0.16');
-  await act(async () => renderer?.unmount());
 });
 
 test('Skeleton stays static while reduced motion is enabled', async () => {

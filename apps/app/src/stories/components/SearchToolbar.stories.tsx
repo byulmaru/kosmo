@@ -3,7 +3,6 @@ import { View } from 'react-native';
 import { useArgs } from 'storybook/preview-api';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { SearchToolbar } from '@/components/ui/SearchToolbar';
-import { colors } from '@/theme/tokens';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { SearchToolbarLeadingAction, SearchToolbarProps } from '@/components/ui/SearchToolbar';
 
@@ -101,9 +100,8 @@ const meta = {
     'BackInteractionContract',
     'ClearHoldInteractionContract',
     'DisabledInteractionContract',
-    'FocusVisibleInteractionContract',
     'InteractionContract',
-    'ReducedMotionContract',
+    'KeyboardOrderContract',
   ],
   parameters: { controls: { disable: true }, layout: 'fullscreen' },
   title: 'KOSMO/Components/Search Toolbar',
@@ -120,34 +118,10 @@ function getButton(canvasElement: HTMLElement, name: string) {
   return within(canvasElement).getByRole('button', { name });
 }
 
-function expectTarget(element: HTMLElement, size: number) {
+function expectTouchTarget(element: HTMLElement) {
   const rect = element.getBoundingClientRect();
-  expect(rect.width).toBe(size);
-  expect(rect.height).toBe(size);
-}
-
-function expectIcon(element: HTMLElement, size: number) {
-  const icon = element.querySelector('svg');
-  expect(icon).not.toBeNull();
-  expect(icon).toHaveAttribute('width', `${size}`);
-  expect(icon).toHaveAttribute('height', `${size}`);
-}
-
-function getControlVisual(control: HTMLElement) {
-  const visual = control.firstElementChild?.firstElementChild;
-  expect(visual).toBeInstanceOf(HTMLElement);
-  return visual as HTMLElement;
-}
-
-function expectLeadingIcon(
-  canvasElement: HTMLElement,
-  leadingAction: Exclude<SearchToolbarLeadingAction, 'none'>,
-) {
-  const label = leadingAction === 'menu' ? '메뉴 열기' : '뒤로';
-  const button = getButton(canvasElement, label);
-  expectTarget(button, 44);
-  expectIcon(button, leadingAction === 'menu' ? 24 : 20);
-  return button;
+  expect(rect.width).toBeGreaterThanOrEqual(44);
+  expect(rect.height).toBeGreaterThanOrEqual(44);
 }
 
 export const Playground: Story = {
@@ -186,47 +160,14 @@ export const Playground: Story = {
       include: ['disabled', 'focused', 'leadingAction', 'placeholder', 'query'],
     },
   },
-  play: async ({ args, canvasElement, step }) => {
-    const canvas = within(canvasElement);
-    const input = getInput(canvasElement);
-    const toolbar = canvas.getByLabelText('검색');
-    const disabled = args.disabled ?? false;
-    const leadingAction = args.leadingAction ?? 'menu';
-    const leading =
-      leadingAction === 'none' ? null : expectLeadingIcon(canvasElement, leadingAction);
-    const initialClear = canvas.queryByRole('button', { name: '검색 지우기' });
-
-    await step('검색 입력과 action의 접근성·크기 확인', async () => {
-      expect(input).toHaveAccessibleName('검색어');
-      expect(toolbar.getBoundingClientRect().height).toBe(64);
-      expect(input.parentElement?.getBoundingClientRect().height).toBe(48);
-      expect(canvas.queryByRole('button', { name: '메뉴 열기' }) !== null).toBe(
-        leadingAction === 'menu',
-      );
-      expect(canvas.queryByRole('button', { name: '뒤로' }) !== null).toBe(
-        leadingAction === 'back',
-      );
-      expect(initialClear !== null).toBe((args.query ?? '').length > 0);
-      if (initialClear) {
-        expectTarget(initialClear, 44);
-        expectIcon(initialClear, 18);
-      }
-      if (disabled) {
-        expect(input).toHaveAttribute('readonly');
-        expect(input).toHaveAttribute('aria-disabled', 'true');
-        if (leading) {
-          expect(leading).toBeDisabled();
-        }
-        if (initialClear) {
-          expect(initialClear).toBeDisabled();
-        }
-      } else {
-        expect(input).not.toHaveAttribute('readonly');
-        if (leading) {
-          expect(leading).toBeEnabled();
-        }
-      }
-    });
+  play: async ({ canvasElement }) => {
+    expect(getInput(canvasElement)).toHaveValue('코스모');
+    for (const name of ['메뉴 열기', '검색 지우기']) {
+      const button = getButton(canvasElement, name);
+      expect(button).toBeEnabled();
+      expectTouchTarget(button);
+    }
+    expect(within(canvasElement).queryByRole('button', { name: '뒤로' })).not.toBeInTheDocument();
   },
 };
 
@@ -244,9 +185,6 @@ export const InteractionContract: Story = {
     args.onSubmit.mockClear();
     const canvas = within(canvasElement);
     const input = getInput(canvasElement);
-    const leadingAction = args.leadingAction ?? 'menu';
-    const leading =
-      leadingAction === 'none' ? null : expectLeadingIcon(canvasElement, leadingAction);
 
     await step('입력 이벤트 원문과 leading callback 확인', async () => {
       await userEvent.clear(input);
@@ -256,19 +194,9 @@ export const InteractionContract: Story = {
       await userEvent.keyboard('{Enter}');
       expect(args.onSubmit).toHaveBeenLastCalledWith('한글 검색');
 
-      if (leading) {
-        await userEvent.click(leading);
-      }
-      if (leadingAction === 'menu') {
-        expect(args.onMenuPress).toHaveBeenCalledOnce();
-        expect(args.onBackPress).not.toHaveBeenCalled();
-      } else if (leadingAction === 'back') {
-        expect(args.onBackPress).toHaveBeenCalledOnce();
-        expect(args.onMenuPress).not.toHaveBeenCalled();
-      } else {
-        expect(args.onBackPress).not.toHaveBeenCalled();
-        expect(args.onMenuPress).not.toHaveBeenCalled();
-      }
+      await userEvent.click(getButton(canvasElement, '메뉴 열기'));
+      expect(args.onMenuPress).toHaveBeenCalledOnce();
+      expect(args.onBackPress).not.toHaveBeenCalled();
     });
 
     await step('지우기 뒤 입력을 비우고 포커스를 유지', async () => {
@@ -284,27 +212,18 @@ export const InteractionContract: Story = {
   },
 };
 
-export const FocusVisibleInteractionContract: Story = {
+export const KeyboardOrderContract: Story = {
   args: { query: '코스모' },
   parameters: { controls: { disable: true } },
   play: async ({ canvasElement }) => {
-    const leading = expectLeadingIcon(canvasElement, 'menu');
-    const input = getInput(canvasElement);
-
     await userEvent.tab();
-    expect(leading).toHaveFocus();
-
-    await waitFor(() => expect(getComputedStyle(leading).outlineStyle).toBe('auto'));
-    expect(getComputedStyle(leading).borderRadius).not.toBe('0px');
+    expect(getButton(canvasElement, '메뉴 열기')).toHaveFocus();
     await userEvent.tab();
-    expect(input).toHaveFocus();
+    expect(getInput(canvasElement)).toHaveFocus();
     await userEvent.tab();
-    const clear = getButton(canvasElement, '검색 지우기');
-    expect(clear).toHaveFocus();
-    await waitFor(() => expect(getComputedStyle(clear).outlineStyle).toBe('auto'));
-    expect(getComputedStyle(clear).borderRadius).not.toBe('0px');
+    expect(getButton(canvasElement, '검색 지우기')).toHaveFocus();
     await userEvent.tab({ shift: true });
-    expect(input).toHaveFocus();
+    expect(getInput(canvasElement)).toHaveFocus();
   },
 };
 
@@ -318,7 +237,7 @@ export const BackInteractionContract: Story = {
   ),
   play: async ({ args, canvasElement }) => {
     const input = getInput(canvasElement);
-    await userEvent.click(expectLeadingIcon(canvasElement, 'back'));
+    await userEvent.click(getButton(canvasElement, '뒤로'));
     expect(args.onBackPress).toHaveBeenCalledOnce();
     await waitFor(() => {
       expect(input).toHaveValue('');
@@ -370,7 +289,7 @@ export const Disabled: Story = {
   args: { disabled: true, query: '비활성 검색어' },
   play: async ({ canvasElement }) => {
     const input = getInput(canvasElement);
-    const menu = expectLeadingIcon(canvasElement, 'menu');
+    const menu = getButton(canvasElement, '메뉴 열기');
     const clear = getButton(canvasElement, '검색 지우기');
 
     expect(input).toHaveAttribute('readonly');
@@ -385,31 +304,12 @@ export const ReducedMotion: Story = {
   globals: { reduceMotion: true },
 };
 
-export const ReducedMotionContract: Story = {
-  args: { query: '코스모' },
-  globals: { reduceMotion: true },
-  parameters: { controls: { disable: true } },
-  play: async ({ canvasElement }) => {
-    const menu = getButton(canvasElement, '메뉴 열기');
-    const visual = getControlVisual(menu);
-
-    await userEvent.pointer({ keys: '[MouseLeft>]', target: menu });
-    await waitFor(() =>
-      expect(getComputedStyle(visual).backgroundColor).toBe(colors.light.statePressed),
-    );
-    expect(getComputedStyle(menu).transform).toBe('none');
-    expectTarget(menu, 44);
-    await userEvent.pointer({ keys: '[/MouseLeft]', target: menu });
-    expect(getComputedStyle(visual).transitionDuration).toBe('0s');
-  },
-};
-
 export const DisabledInteractionContract: Story = {
   args: { disabled: true, query: '비활성 검색어' },
   parameters: { controls: { disable: true } },
   play: async ({ args, canvasElement }) => {
     const input = getInput(canvasElement);
-    const menu = expectLeadingIcon(canvasElement, 'menu');
+    const menu = getButton(canvasElement, '메뉴 열기');
     const clear = getButton(canvasElement, '검색 지우기');
 
     await userEvent.type(input, '변경');

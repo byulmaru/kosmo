@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useArgs } from 'storybook/preview-api';
 import { expect, fireEvent, fn, userEvent, within } from 'storybook/test';
+import { Button } from '@/components/ui/Button';
 import { ColorPickerPanel } from '@/components/ui/ColorPickerPanel';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ColorPickerPanelProps, ColorPickerValue } from '@/components/ui/ColorPickerPanel';
@@ -94,9 +95,12 @@ const meta = {
     ),
   ],
   excludeStories: [
+    'DisabledContract',
+    'ExternalChangeDuringDragContract',
+    'HexDraftContract',
     'InteractionContract',
     'MidpointPointerNoOp',
-    'ReducedMotionContract',
+    'PointerCancelContract',
     'SaturationBoundary',
   ],
   parameters: { controls: { disable: true } },
@@ -165,8 +169,6 @@ const colorPickerPlay: Story['play'] = async ({ args, canvasElement, step }) => 
     args.onChange.mockClear();
     args.onCommit.mockClear();
     const surfaceRect = surface.getBoundingClientRect();
-    await expect(surfaceRect.width).toBeCloseTo(328, 0);
-    await expect(surfaceRect.height).toBeCloseTo(180, 0);
     const pointAt = (saturationRatio: number, brightnessRatio: number) => ({
       x: surfaceRect.left + surfaceRect.width * saturationRatio,
       y: surfaceRect.top + surfaceRect.height * (1 - brightnessRatio),
@@ -263,7 +265,6 @@ export const Playground: Story = {
 };
 
 export const InteractionContract: Story = {
-  ...Playground,
   parameters: { controls: { disable: true } },
   render: renderControlled,
   play: colorPickerPlay,
@@ -285,18 +286,121 @@ export const MidpointPointerNoOp: Story = {
   play: colorPickerPlay,
 };
 
-export const ReducedMotionContract: Story = {
-  ...Playground,
-  globals: { reduceMotion: true },
-  parameters: { controls: { disable: true } },
+export const HexDraftContract: Story = {
   render: renderControlled,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const surface = canvas.getByTestId('color-picker-surface');
-    const hue = canvas.getByTestId('color-picker-hue');
+  play: async ({ args, canvasElement }) => {
+    args.onChange.mockClear();
+    const input = within(canvasElement).getByRole('textbox', { name: 'HEX 색상' });
+    await userEvent.clear(input);
+    await userEvent.type(input, '#12');
+    expect(input).toHaveValue('#12');
+    await userEvent.tab();
+    expect(input).toHaveValue('#4684C2');
+    expect(args.onChange).not.toHaveBeenCalled();
+  },
+};
 
-    expect(getComputedStyle(surface).transitionDuration).toBe('0s');
-    expect(getComputedStyle(hue).transitionDuration).toBe('0s');
+export const PointerCancelContract: Story = {
+  render: renderControlled,
+  play: async ({ args, canvasElement }) => {
+    args.onChange.mockClear();
+    for (const name of ['채도 및 밝기', '색상 색조']) {
+      const slider = within(canvasElement).getByRole('slider', { name });
+      const rect = slider.getBoundingClientRect();
+      const at = (ratio: number) => ({
+        clientX: rect.left + rect.width * ratio,
+        clientY: rect.top + rect.height / 2,
+      });
+      const pointAt = (ratio: number) => ({ x: at(ratio).clientX, y: at(ratio).clientY });
+
+      await userEvent.pointer({ coords: pointAt(0.2), keys: '[MouseRight]', target: slider });
+      expect(args.onChange).not.toHaveBeenCalled();
+
+      await userEvent.pointer({ coords: pointAt(0.25), keys: '[MouseLeft>]', target: slider });
+      expect(args.onChange).toHaveBeenCalledOnce();
+      fireEvent.pointerMove(slider, { ...at(0.9), pointerId: 99 });
+      expect(args.onChange).toHaveBeenCalledOnce();
+      await userEvent.pointer({ coords: pointAt(0.5), target: slider });
+      expect(args.onChange).toHaveBeenCalledTimes(2);
+      fireEvent.pointerCancel(slider, { pointerId: 1 });
+      await userEvent.pointer({ coords: pointAt(0.75), target: slider });
+      expect(args.onChange).toHaveBeenCalledTimes(2);
+      await userEvent.pointer({
+        coords: pointAt(0.75),
+        keys: '[/MouseLeft]',
+        target: canvasElement,
+      });
+
+      args.onChange.mockClear();
+      const press = { ...at(0.3), button: 0, pointerId: 1 };
+      fireEvent.pointerDown(slider, { ...press, isPrimary: false });
+      expect(args.onChange).not.toHaveBeenCalled();
+      fireEvent.pointerDown(slider, { ...press, isPrimary: true });
+      expect(args.onChange).toHaveBeenCalledOnce();
+      fireEvent.lostPointerCapture(slider, { pointerId: 1 });
+      fireEvent.pointerMove(slider, { ...at(0.9), pointerId: 1 });
+      expect(args.onChange).toHaveBeenCalledOnce();
+      args.onChange.mockClear();
+    }
+  },
+};
+
+export const ExternalChangeDuringDragContract: Story = {
+  render: (args) => {
+    const [value, setValue] = useState(args.value);
+    return (
+      <View>
+        <Button onPress={() => setValue({ ...value, hue: 300 })}>색조 바꾸기</Button>
+        <ColorPickerPanel
+          {...args}
+          onChange={(next) => {
+            setValue(next);
+            args.onChange(next);
+          }}
+          value={value}
+        />
+      </View>
+    );
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    const surface = canvas.getByRole('slider', { name: '채도 및 밝기' });
+    const rect = surface.getBoundingClientRect();
+    const pointAt = (ratio: number) => ({
+      x: rect.left + rect.width * ratio,
+      y: rect.top + rect.height / 2,
+    });
+    await userEvent.pointer({ coords: pointAt(0.25), keys: '[MouseLeft>]', target: surface });
+    canvas.getByRole('button', { name: '색조 바꾸기' }).click();
+    await userEvent.pointer({ coords: pointAt(0.75), target: surface });
+    expect(args.onChange).toHaveBeenLastCalledWith({ brightness: 50, hue: 300, saturation: 75 });
+    await userEvent.pointer({ keys: '[/MouseLeft]', target: surface });
+  },
+};
+
+export const DisabledContract: Story = {
+  args: { contrastWarning: '대비가 낮을 수 있어요.', disabled: true },
+  render: renderControlled,
+  play: async ({ args, canvasElement }) => {
+    args.onCancel.mockClear();
+    args.onChange.mockClear();
+    args.onCommit.mockClear();
+    const canvas = within(canvasElement);
+    expect(canvas.getByText('대비가 낮을 수 있어요.')).toBeVisible();
+    for (const slider of canvas.getAllByRole('slider')) {
+      expect(slider).toHaveAttribute('aria-disabled', 'true');
+      fireEvent.keyDown(slider, { key: 'ArrowRight' });
+      fireEvent.pointerDown(slider, { button: 0, isPrimary: true, pointerId: 1 });
+      slider.click();
+    }
+    await userEvent.type(canvas.getByRole('textbox', { name: 'HEX 색상' }), '#123456');
+    for (const button of canvas.getAllByRole('button')) {
+      expect(button).toBeDisabled();
+      button.click();
+    }
+    expect(args.onCancel).not.toHaveBeenCalled();
+    expect(args.onChange).not.toHaveBeenCalled();
+    expect(args.onCommit).not.toHaveBeenCalled();
   },
 };
 

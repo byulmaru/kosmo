@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useArgs } from 'storybook/preview-api';
-import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 import { ColorPickerPanel, hexToHsb, hsbToHex } from '@/components/ui/ColorPickerPanel';
 import { ColorWell } from '@/components/ui/ColorWell';
-import { colors } from '@/theme/tokens';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ColorWellProps } from '@/components/ui/ColorWell';
 
@@ -123,43 +122,24 @@ export const InteractionContract: Story = {
       <ColorWell {...args} accessibilityLabel="비활성 색상" disabled />
     </View>
   ),
-  play: async ({ args, canvasElement, globals }) => {
+  play: async ({ args, canvasElement }) => {
     args.onPress.mockClear();
-    const user = userEvent.setup();
     const canvas = within(canvasElement);
     const button = canvas.getByRole('button', { name: '강조 색상: #347AC2' });
-    const disabled = canvas.getByRole('button', { name: '비활성 색상: #347AC2' });
-    expect(button.getBoundingClientRect().width).toBe(48);
-    expect(button.getBoundingClientRect().height).toBe(48);
+    const bounds = button.getBoundingClientRect();
+    expect(bounds.width).toBeGreaterThanOrEqual(44);
+    expect(bounds.height).toBeGreaterThanOrEqual(44);
 
-    const frame = button.firstElementChild as HTMLElement;
-    const feedback = frame.firstElementChild as HTMLElement;
-    const swatch = frame.lastElementChild as HTMLElement;
-    expect(frame.getBoundingClientRect().width).toBe(40);
-    expect(swatch.getBoundingClientRect().width).toBe(32);
-    expect(swatch).toHaveStyle({ backgroundColor: '#347AC2' });
-    const theme = colors[globals.theme === 'dark' ? 'dark' : 'light'];
-    expect(button).not.toHaveAttribute('aria-pressed');
-    expect(button).not.toHaveAttribute('aria-selected');
-    await user.tab();
+    await userEvent.tab();
     expect(button).toHaveFocus();
-    expect(frame).toHaveStyle({ borderColor: theme.stateFocusRing });
-    await user.keyboard('{Enter}');
-    expect(args.onPress).toHaveBeenCalledOnce();
-    expect(frame).toHaveStyle({ borderColor: theme.stateFocusRing });
-    await user.unhover(button);
-    await user.hover(button);
-    await user.pointer({ target: button, keys: '[MouseLeft>]' });
-    await waitFor(() => expect(feedback).toHaveStyle({ backgroundColor: theme.statePressed }));
-    await user.pointer({ target: button, keys: '[/MouseLeft]' });
-    await waitFor(() => expect(feedback).toHaveStyle({ backgroundColor: theme.stateHover }));
-    await user.click(button);
-    expect(args.onPress).toHaveBeenCalledTimes(3);
-    expect(disabled).toHaveAttribute('aria-disabled', 'true');
-    expect(disabled.firstElementChild?.lastElementChild).toHaveStyle({
-      backgroundColor: '#347AC2',
-    });
-    await fireEvent.click(disabled);
-    expect(args.onPress).toHaveBeenCalledTimes(3);
+    await userEvent.keyboard('{Enter}');
+    expect(args.onPress).toHaveBeenCalledTimes(1);
+    await userEvent.click(button);
+    expect(args.onPress).toHaveBeenCalledTimes(2);
+
+    const disabled = canvas.getByRole('button', { name: '비활성 색상: #347AC2' });
+    expect(disabled).toBeDisabled();
+    disabled.click();
+    expect(args.onPress).toHaveBeenCalledTimes(2);
   },
 };

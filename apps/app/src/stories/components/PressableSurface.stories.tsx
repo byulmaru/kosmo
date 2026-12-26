@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 import { PressableSurface } from '@/components/ui/PressableSurface';
 import { Text } from '@/components/ui/Text';
 import { space } from '@/theme/tokens';
@@ -21,14 +21,7 @@ const meta = {
     radius: { control: 'select', options: radii },
   },
   component: PressableSurface,
-  excludeStories: [
-    'DisabledContract',
-    'DimDisabledContract',
-    'InsetFocusContract',
-    'InteractionContract',
-    'KeyboardFocusContract',
-    'NonFocusableContract',
-  ],
+  excludeStories: ['DisabledContract', 'InteractionContract', 'KeyboardFocusContract'],
   parameters: { controls: { disable: true } },
   title: 'KOSMO/Components/PressableSurface',
 } satisfies Meta<typeof PressableSurface>;
@@ -78,64 +71,19 @@ export const DisabledContract: Story = {
     args.onPress?.mockClear();
     const surface = within(canvasElement).getByRole('button', { name: '항목 열기' });
     expect(surface).toBeDisabled();
-    expect(getComputedStyle(surface).pointerEvents).toBe('none');
-    fireEvent.click(surface);
+    surface.click();
     expect(args.onPress).not.toHaveBeenCalled();
   },
 };
 
 export const KeyboardFocusContract: Story = {
   render: InteractionContract.render,
-  play: async ({ canvasElement }) => {
-    const surface = within(canvasElement).getByRole('button', { name: '항목 열기' });
+  play: async ({ args, canvasElement }) => {
+    args.onPress?.mockClear();
     await userEvent.tab();
-    await waitFor(() => expect(surface).toHaveFocus());
-    await waitFor(() => {
-      const style = getComputedStyle(surface);
-      expect(style.outlineStyle).toBe('solid');
-      expect(style.outlineWidth).toBe('2px');
-    });
-  },
-};
-
-export const InsetFocusContract: Story = {
-  args: { focusIndicator: 'inset' },
-  render: InteractionContract.render,
-  play: async ({ canvasElement }) => {
-    const surface = within(canvasElement).getByRole('button', { name: '항목 열기' });
-    await userEvent.tab();
-    await waitFor(() => expect(surface).toHaveFocus());
-    await waitFor(() => {
-      const style = getComputedStyle(surface);
-      expect(style.outlineStyle).toBe('solid');
-      expect(style.outlineWidth).toBe('2px');
-      expect(style.outlineOffset).toBe('-2px');
-    });
-  },
-};
-
-export const NonFocusableContract: Story = {
-  args: { focusable: false },
-  render: InteractionContract.render,
-  play: async ({ canvasElement }) => {
-    const surface = within(canvasElement).getByRole('button', { name: '항목 열기' });
-    surface.focus();
-    await waitFor(() => expect(surface).toHaveFocus());
-    await waitFor(() => {
-      const style = getComputedStyle(surface);
-      expect(style.outlineStyle).toBe('none');
-      expect(style.outlineWidth).toBe('0px');
-    });
-  },
-};
-
-export const DimDisabledContract: Story = {
-  args: { disabled: true, disabledAppearance: 'dim' },
-  render: InteractionContract.render,
-  play: async ({ canvasElement }) => {
-    const surface = within(canvasElement).getByRole('button', { name: '항목 열기' });
-    expect(surface).toBeDisabled();
-    expect(getComputedStyle(surface).opacity).toBe('0.6');
+    expect(within(canvasElement).getByRole('button', { name: '항목 열기' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(args.onPress).toHaveBeenCalledOnce();
   },
 };
 

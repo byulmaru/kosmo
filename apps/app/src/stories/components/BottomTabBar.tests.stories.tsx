@@ -1,7 +1,7 @@
 import baseMeta, {
+  ComposeDisabledContract as composeDisabledContract,
   InteractionContract as interactionContract,
   ProfileUnavailableContract as profileUnavailableContract,
-  ReducedMotionContract as reducedMotionContract,
 } from './BottomTabBar.stories';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
@@ -15,5 +15,5 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const InteractionContract: Story = interactionContract;
-export const ReducedMotionContract: Story = reducedMotionContract;
+export const ComposeDisabledContract: Story = composeDisabledContract;
 export const ProfileUnavailableContract: Story = profileUnavailableContract;

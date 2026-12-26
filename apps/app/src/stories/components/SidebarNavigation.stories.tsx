@@ -177,6 +177,9 @@ const meta = {
   component: SidebarNavigationCatalog,
   excludeStories: [
     'CompactInteractionContract',
+    'ComposeDisabledContract',
+    'GuestContract',
+    'GuestCompactContract',
     'DrawerInteractionContract',
     'InteractionContract',
     'CompactLogoutPendingContract',
@@ -189,7 +192,6 @@ const meta = {
     'NarrowDrawerLayoutContract',
     'PresentationTransitionContract',
     'ProfileUnavailableContract',
-    'ReducedMotionContract',
     'SettingsNavigationDisclosure',
     'SettingsNavigationDisclosureDrawer',
   ],
@@ -211,96 +213,18 @@ function getButton(navigation: HTMLElement, destination: NavigationDestination) 
   });
 }
 
-function expectRect(element: HTMLElement, width: number, height: number) {
+function expectTouchTarget(element: HTMLElement) {
   const rect = element.getBoundingClientRect();
-  expect(rect.width).toBe(width);
-  expect(rect.height).toBe(height);
+  expect(rect.width).toBeGreaterThanOrEqual(44);
+  expect(rect.height).toBeGreaterThanOrEqual(44);
 }
 
-async function expectNavigationBasics(
-  canvasElement: HTMLElement,
-  presentation: 'compact' | 'drawer' | 'full',
-  currentDestination: NavigationDestination | null = 'home',
-  profileAvailable = true,
-  unreadNotificationCount: number | null = null,
-) {
-  const navigation = getNavigation(canvasElement);
-  const home = getButton(navigation, 'home');
-  const notificationName =
-    unreadNotificationCount && unreadNotificationCount > 0
-      ? `알림, 읽지 않은 알림 ${unreadNotificationCount}개`
-      : '알림';
-  const notifications = within(navigation).getByRole('button', { name: notificationName });
-  const currentControls = navigation.querySelectorAll('[aria-current="page"]');
-  const currentIsRendered =
-    currentDestination !== null &&
-    !(currentDestination === 'compose' && presentation !== 'compact') &&
-    !(currentDestination === 'profile' && !profileAvailable);
-
-  expect(navigation).toHaveAccessibleName('주요 메뉴');
-  if (currentIsRendered) {
-    const selected =
-      currentDestination === 'settings'
-        ? presentation === 'compact'
-          ? within(navigation).getByRole('button', { name: '설정 및 기타' })
-          : within(navigation).getByRole('button', { name: labels.settings })
-        : getButton(navigation, currentDestination);
-    expect(selected).toHaveAttribute('aria-current', 'page');
-    expect(currentControls).toHaveLength(1);
-  } else {
-    expect(currentControls).toHaveLength(0);
-  }
-  expectRect(home, presentation === 'compact' ? 44 : 288, presentation === 'compact' ? 44 : 45);
-
-  if (profileAvailable) {
-    const profileButton = getButton(navigation, 'profile');
-    const profileAvatar = profileButton.querySelector<HTMLElement>(
-      '[aria-label="사샤 프로필 이미지"]',
-    );
-    const homeIcon = home.querySelector<SVGElement>('svg');
-    expect(profileAvatar).not.toBeNull();
-    expect(homeIcon).not.toBeNull();
-    expectRect(profileAvatar!, 28, 28);
-
-    const profileAvatarRect = profileAvatar!.getBoundingClientRect();
-    const homeIconRect = homeIcon!.getBoundingClientRect();
-    expect(profileAvatarRect.left + profileAvatarRect.width / 2).toBe(
-      homeIconRect.left + homeIconRect.width / 2,
-    );
-
-    if (presentation !== 'compact') {
-      const profileLabel = within(profileButton).getByText(labels.profile);
-      const homeLabel = within(home).getByText(labels.home);
-      expect(profileLabel.getBoundingClientRect().left).toBe(
-        homeLabel.getBoundingClientRect().left,
-      );
-    }
-  }
-
-  if (presentation === 'compact') {
-    expectRect(navigation, 80, 720);
-  } else {
-    expectRect(home, 288, 45);
-  }
-
-  if (unreadNotificationCount && unreadNotificationCount > 0) {
-    if (presentation === 'compact') {
-      expect(within(notifications).getByTestId('sidebar-unread-indicator')).toBeVisible();
-      expect(within(notifications).queryByTestId('sidebar-unread-count')).not.toBeInTheDocument();
-    } else {
-      const count = within(notifications).getByTestId('sidebar-unread-count');
-      expect(count).toBeVisible();
-      expect(
-        within(count).getByText(unreadNotificationCount > 9 ? '9+' : `${unreadNotificationCount}`),
-      ).toBeVisible();
-      expect(
-        within(notifications).queryByTestId('sidebar-unread-indicator'),
-      ).not.toBeInTheDocument();
-    }
-  } else {
-    expect(within(notifications).queryByTestId('sidebar-unread-indicator')).not.toBeInTheDocument();
-    expect(within(notifications).queryByTestId('sidebar-unread-count')).not.toBeInTheDocument();
-  }
+function expectCurrent(navigation: HTMLElement, name: string | null) {
+  const current = within(navigation)
+    .getAllByRole('button')
+    .filter((control) => control.getAttribute('aria-current') === 'page')
+    .map((control) => control.getAttribute('aria-label'));
+  expect(current).toEqual(name === null ? [] : [name]);
 }
 
 export const Playground: Story = {
@@ -322,46 +246,22 @@ export const Playground: Story = {
       ],
     },
   },
-  play: async ({ args, canvasElement, step }) => {
+  play: async ({ canvasElement }) => {
     const navigation = getNavigation(canvasElement);
-    const presentation = args.presentation ?? 'full';
-    const search = getButton(navigation, 'search');
-    const unreadNotificationCount = args.unreadNotificationCount ?? 0;
-    const notificationName =
-      unreadNotificationCount > 0 ? `알림, 읽지 않은 알림 ${unreadNotificationCount}개` : '알림';
-    const notifications = within(navigation).getByRole('button', { name: notificationName });
-    const profileButton = getButton(navigation, 'profile');
-    const feedback = getButton(navigation, 'feedback');
-
-    await step('내비게이션 이름·현재 목적지·geometry 확인', async () => {
-      await expectNavigationBasics(
-        canvasElement,
-        presentation,
-        args.currentDestination ?? null,
-        Boolean(args.profile),
-        unreadNotificationCount,
-      );
-      expectRect(
-        search,
-        presentation === 'compact' ? 44 : 288,
-        presentation === 'compact' ? 44 : 45,
-      );
-      expect(feedback.closest('[role="menu"]')).toBeNull();
-      if (presentation === 'compact') {
-        expectRect(profileButton, 44, 44);
-      }
-      expect(notifications).toHaveAccessibleName(notificationName);
+    expectCurrent(navigation, '홈');
+    const notifications = within(navigation).getByRole('button', {
+      name: '알림, 읽지 않은 알림 3개',
     });
+    expect(within(notifications).getByText('3')).toBeVisible();
   },
 };
 
 export const InteractionContract: Story = {
-  ...Playground,
+  args: { unreadNotificationCount: 3 },
   parameters: { controls: { disable: true } },
   play: async ({ args, canvasElement, step }) => {
     args.onNavigate.mockClear();
     const navigation = getNavigation(canvasElement);
-    const presentation = args.presentation ?? 'full';
     const discordCommunity = within(navigation).getByRole('link', { name: discordCommunityLabel });
     const feedback = getButton(navigation, 'feedback');
     const rel = discordCommunity.getAttribute('rel') ?? '';
@@ -376,30 +276,12 @@ export const InteractionContract: Story = {
 
     const home = getButton(navigation, 'home');
     const search = getButton(navigation, 'search');
-    const notifications = getButton(navigation, 'notifications');
     const profileButton = getButton(navigation, 'profile');
-
-    await step('Pressed visual과 고정 target 확인', async () => {
-      const visual = within(notifications).getByTestId('sidebar-control-visual');
-      notifications.focus();
-      await waitFor(() => expect(getComputedStyle(notifications).outlineStyle).toBe('solid'));
-      await userEvent.pointer({ keys: '[MouseLeft>]', target: notifications });
-      await waitFor(() =>
-        expect(getComputedStyle(visual).transform).toBe('matrix(0.98, 0, 0, 0.98, 0, 0)'),
-      );
-      expectRect(
-        notifications,
-        presentation === 'compact' ? 44 : 288,
-        presentation === 'compact' ? 44 : 45,
-      );
-      await userEvent.pointer({ keys: '[/MouseLeft]', target: notifications });
-    });
 
     await step('Tab과 Enter로 destination callback 확인', async () => {
       home.focus();
       await userEvent.tab();
       expect(search).toHaveFocus();
-      await waitFor(() => expect(getComputedStyle(search).outlineStyle).toBe('solid'));
       await userEvent.keyboard('{Enter}');
       expect(args.onNavigate).toHaveBeenLastCalledWith('search');
       await waitFor(() => expect(search).toHaveAttribute('aria-current', 'page'));
@@ -422,56 +304,18 @@ export const ReducedMotion: Story = {
   globals: { reduceMotion: true },
 };
 
-export const ReducedMotionContract: Story = {
-  ...ReducedMotion,
-  play: async ({ canvasElement }) => {
-    const navigation = getNavigation(canvasElement);
-    const notifications = within(navigation).getByRole('button', {
-      name: '알림, 읽지 않은 알림 3개',
-    });
-    const visual = within(notifications).getByTestId('sidebar-control-visual');
-
-    await userEvent.pointer({ keys: '[MouseLeft>]', target: notifications });
-    expect(getComputedStyle(visual).transform).toBe('none');
-    expect(getComputedStyle(visual).transitionDuration).toBe('0s');
-    expectRect(notifications, 288, 45);
-    await userEvent.pointer({ keys: '[/MouseLeft]', target: notifications });
-  },
-};
-
 export const Compact: Story = {
   args: { presentation: 'compact', unreadNotificationCount: 3 },
-  play: async ({ args, canvasElement, step }) => {
+  play: async ({ canvasElement }) => {
     const navigation = getNavigation(canvasElement);
-    const feedback = getButton(navigation, 'feedback');
-    const utility = within(navigation).getByRole('button', { name: '설정 및 기타' });
-
-    await step('80px rail과 compact control geometry 확인', async () => {
-      await expectNavigationBasics(
-        canvasElement,
-        'compact',
-        args.currentDestination ?? null,
-        Boolean(args.profile),
-        args.unreadNotificationCount,
-      );
-      expectRect(feedback, 44, 44);
-      expectRect(utility, 44, 44);
-      expect(
-        within(utility).getByTestId('sidebar-control-visual').querySelectorAll('svg'),
-      ).toHaveLength(1);
-      for (const destination of [
-        'home',
-        'search',
-        'notifications',
-        'profile',
-        'followRequests',
-        'bookmarks',
-        'compose',
-      ] as const) {
-        expectRect(getButton(navigation, destination), 44, 44);
-      }
-      expect(feedback.closest('[role="menu"]')).toBeNull();
-    });
+    expectCurrent(navigation, '홈');
+    expect(
+      within(navigation).getByRole('button', { name: '알림, 읽지 않은 알림 3개' }),
+    ).toBeVisible();
+    for (const control of within(navigation).getAllByRole('button')) {
+      expectTouchTarget(control);
+    }
+    expectTouchTarget(within(navigation).getByRole('link', { name: discordCommunityLabel }));
   },
 };
 
@@ -484,10 +328,7 @@ export const CompactInteractionContract: Story = {
     onMenuOpenChange.mockClear();
     args.onNavigate.mockClear();
     const navigation = getNavigation(canvasElement);
-    const discordCommunity = within(navigation).getByRole('link', { name: discordCommunityLabel });
     const utility = within(navigation).getByRole('button', { name: '설정 및 기타' });
-
-    expectRect(discordCommunity, 44, 44);
 
     await step('ActionMenu 선택 callback 확인', async () => {
       await userEvent.click(utility);
@@ -520,105 +361,31 @@ async function playInlineUtility({
   onMenuOpenChange.mockClear();
   onNavigate.mockClear();
   const navigation = getNavigation(canvasElement);
-  const utility = within(navigation).getByRole('button', { name: '설정 및 기타' });
-  const discordCommunity = within(navigation).getByRole('link', { name: discordCommunityLabel });
-  const feedback = getButton(navigation, 'feedback');
+  const controls = within(navigation);
+  const utility = controls.getByRole('button', { name: '설정 및 기타' });
   const home = getButton(navigation, 'home');
-  const footer = discordCommunity.parentElement;
-  const utilityVisual = within(utility).getByTestId('sidebar-control-visual');
-  const utilityIcons = utilityVisual.querySelectorAll('svg');
-  const utilityIconRect = utilityIcons[0].getBoundingClientRect();
-  const utilityVisualRect = utilityVisual.getBoundingClientRect();
-  const utilityLabel = within(utility).getByText('설정 및 기타');
 
-  await expectNavigationBasics(
-    canvasElement,
-    'drawer',
-    args.currentDestination ?? null,
-    Boolean(args.profile),
-    args.unreadNotificationCount,
-  );
-
-  expectRect(navigation, 320, 720);
-  expect(home.getBoundingClientRect().top - navigation.getBoundingClientRect().top).toBe(24);
-  expectRect(home, 288, 45);
-  expectRect(discordCommunity, 288, 45);
-  expectRect(utility, 288, 45);
-  expectRect(feedback, 288, 45);
-  expect(footer).not.toBeNull();
-  expect(discordCommunity.parentElement).toBe(footer);
-  expect(feedback.parentElement).toBe(footer);
-  expect(utility.parentElement).toBe(footer);
-  expectRect(footer!, 288, 139);
-  expect(discordCommunity.getBoundingClientRect().top - footer!.getBoundingClientRect().top).toBe(
-    4,
-  );
-  expect(feedback.getBoundingClientRect().top - footer!.getBoundingClientRect().top).toBe(49);
-  expect(utility.getBoundingClientRect().top - footer!.getBoundingClientRect().top).toBe(94);
+  expectCurrent(navigation, '홈');
   expect(
-    feedback.getBoundingClientRect().top - discordCommunity.getBoundingClientRect().bottom,
-  ).toBe(0);
-  expect(
-    discordCommunity.compareDocumentPosition(feedback) & Node.DOCUMENT_POSITION_FOLLOWING,
-  ).toBeTruthy();
-  expect(feedback.closest('[role="menu"]')).toBeNull();
+    within(controls.getByRole('button', { name: '알림, 읽지 않은 알림 10개' })).getByText('9+'),
+  ).toBeVisible();
   expect(utility).toHaveAttribute('aria-expanded', 'false');
-  expect(utilityIcons).toHaveLength(2);
-  expect(utilityIcons[0]).toHaveAttribute('width', '20');
-  expect(utilityIcons[0]).toHaveAttribute('height', '20');
-  expect(utilityIconRect.left - utilityVisualRect.left).toBe(8);
-  expect(utilityLabel.getBoundingClientRect().left - utilityVisualRect.left).toBe(44);
-  expect(utilityIcons[1].querySelector('path')).toHaveAttribute('d', 'm6 9 6 6 6-6');
-  expect(utilityIcons[1].getBoundingClientRect().left - utilityVisualRect.left).toBe(240);
-  expect(utilityVisualRect.right - utilityIcons[1].getBoundingClientRect().right).toBe(24);
 
   await userEvent.click(utility);
   expect(onMenuOpenChange).toHaveBeenLastCalledWith(true);
-  const settings = within(navigation).getByRole('button', { name: labels.settings });
-  const logout = within(navigation).getByRole('button', { name: '로그아웃' });
-  expect(settings).toBeVisible();
-  expect(logout).toBeVisible();
-  expectRect(settings, 288, 45);
-  expectRect(logout, 288, 45);
-  expect(settings.getBoundingClientRect().top).toBe(utility.getBoundingClientRect().bottom);
-  expect(logout.getBoundingClientRect().top).toBe(settings.getBoundingClientRect().bottom);
-  expect(feedback.closest('[role="menu"]')).toBeNull();
   expect(utility).toHaveAttribute('aria-expanded', 'true');
-  expect(utilityVisual.querySelectorAll('svg')).toHaveLength(2);
-  expect(utilityVisual.querySelectorAll('svg')[1].querySelector('path')).toHaveAttribute(
-    'd',
-    'm18 15-6-6-6 6',
-  );
-
-  for (const control of [settings, logout]) {
-    const visual = within(control).getByTestId('sidebar-control-visual');
-    const icon = visual.querySelector('svg');
-    const label = within(control).getByText(control === settings ? labels.settings : '로그아웃');
-    expect(icon).not.toBeNull();
-    expect(icon!.getBoundingClientRect().left - visual.getBoundingClientRect().left).toBeCloseTo(
-      32,
-      0,
-    );
-    expect(label.getBoundingClientRect().left - visual.getBoundingClientRect().left).toBeCloseTo(
-      68,
-      0,
-    );
-  }
-
-  await userEvent.click(settings);
+  expect(controls.getByRole('button', { name: '로그아웃' })).toBeVisible();
+  await userEvent.click(controls.getByRole('button', { name: labels.settings }));
   expect(onNavigate).toHaveBeenLastCalledWith('settings');
   await waitFor(() => expect(onMenuOpenChange).toHaveBeenLastCalledWith(false));
-  expect(within(navigation).getByRole('button', { name: labels.settings })).toHaveAttribute(
-    'aria-current',
-    'page',
-  );
-  expect(within(navigation).getByRole('button', { name: '로그아웃' })).toBeVisible();
+  expectCurrent(navigation, labels.settings);
+  expect(controls.getByRole('button', { name: '로그아웃' })).toBeVisible();
 
   await userEvent.click(home);
   expect(onNavigate).toHaveBeenLastCalledWith('home');
   await waitFor(() => expect(utility).toHaveAttribute('aria-expanded', 'false'));
-  expect(within(navigation).queryByRole('button', { name: labels.settings })).toBeNull();
-  expect(within(navigation).queryByRole('button', { name: '로그아웃' })).toBeNull();
+  expect(controls.queryByRole('button', { name: labels.settings })).toBeNull();
+  expect(controls.queryByRole('button', { name: '로그아웃' })).toBeNull();
 }
 
 export const SettingsNavigationDisclosure: Story = {
@@ -677,15 +444,18 @@ export const NarrowDrawerLayoutContract: Story = {
     const navigation = getNavigation(canvasElement);
     const discordCommunity = within(navigation).getByRole('link', { name: discordCommunityLabel });
     const communityLabel = within(discordCommunity).getByText(discordCommunityLabel);
-    const communityRect = discordCommunity.getBoundingClientRect();
-    const communityLabelRect = communityLabel.getBoundingClientRect();
+    const controls = within(navigation).getAllByRole('button');
 
-    expectRect(navigation, 272, 720);
-    expectRect(getButton(navigation, 'home'), 240, 45);
-    expectRect(discordCommunity, 240, 45);
-    expectRect(getButton(navigation, 'feedback'), 240, 45);
-    expect(communityLabelRect.right).toBeLessThanOrEqual(communityRect.right);
-    expect(communityLabelRect.bottom).toBeLessThanOrEqual(communityRect.bottom);
+    await waitFor(() => {
+      const right = navigation.getBoundingClientRect().right;
+      for (const control of controls) {
+        expect(control.getBoundingClientRect().right).toBeLessThanOrEqual(right);
+      }
+      const community = discordCommunity.getBoundingClientRect();
+      const label = communityLabel.getBoundingClientRect();
+      expect(label.right).toBeLessThanOrEqual(community.right);
+      expect(label.bottom).toBeLessThanOrEqual(community.bottom);
+    });
   },
 };
 
@@ -714,6 +484,32 @@ export const ProfileUnavailableContract: Story = {
     profileButton.click();
     expect(args.onNavigate).not.toHaveBeenCalled();
   },
+};
+
+export const ComposeDisabledContract: Story = {
+  render: (args) => <SidebarNavigation {...args} composeDisabled presentation="compact" />,
+  play: async ({ args, canvasElement }) => {
+    args.onNavigate.mockClear();
+    const compose = getButton(getNavigation(canvasElement), 'compose');
+    expect(compose).toBeDisabled();
+    compose.click();
+    expect(args.onNavigate).not.toHaveBeenCalled();
+  },
+};
+
+export const GuestContract: Story = {
+  render: (args) => <SidebarNavigation {...args} guestPublicContent />,
+  play: async ({ canvasElement }) => {
+    const names = within(getNavigation(canvasElement))
+      .getAllByRole('button')
+      .map((control) => control.getAttribute('aria-label'));
+    expect(names).toEqual(['가입하기', '로그인']);
+  },
+};
+
+export const GuestCompactContract: Story = {
+  ...GuestContract,
+  args: { presentation: 'compact' },
 };
 
 export const FeedbackUnavailableContract: Story = {

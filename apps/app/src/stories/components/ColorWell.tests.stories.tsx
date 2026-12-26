@@ -1,8 +1,5 @@
 import { expect, userEvent, within } from 'storybook/test';
-import baseMeta, {
-  InteractionContract as interactionContract,
-  Playground as playground,
-} from './ColorWell.stories';
+import baseMeta, { InteractionContract as interactionContract } from './ColorWell.stories';
 import type { StoryObj } from '@storybook/react-vite';
 
 type Story = StoryObj<typeof baseMeta>;
@@ -15,9 +12,7 @@ export default {
 };
 
 export const InteractionContract = interactionContract;
-export const DarkInteractionContract = { ...interactionContract, globals: { theme: 'dark' } };
-export const PlaygroundInteractionContract: Story = {
-  ...playground,
+export const PickerContract: Story = {
   parameters: { controls: { disable: true } },
   play: async ({ args, canvasElement }) => {
     args.onPress.mockClear();

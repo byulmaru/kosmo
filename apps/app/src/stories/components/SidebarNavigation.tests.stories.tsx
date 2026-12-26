@@ -2,9 +2,12 @@ import baseMeta, {
   CompactInteractionContract as compactInteractionContract,
   CompactLogoutLifecycleContract as compactLogoutLifecycleContract,
   CompactLogoutPendingContract as compactLogoutPendingContract,
+  ComposeDisabledContract as composeDisabledContract,
   DrawerInteractionContract as drawerInteractionContract,
   DrawerLogoutLifecycleContract as drawerLogoutLifecycleContract,
   FeedbackUnavailableContract as feedbackUnavailableContract,
+  GuestCompactContract as guestCompactContract,
+  GuestContract as guestContract,
   InteractionContract as interactionContract,
   LogoutErrorContract as logoutErrorContract,
   LogoutLifecycleContract as logoutLifecycleContract,
@@ -12,7 +15,6 @@ import baseMeta, {
   NarrowDrawerLayoutContract as narrowDrawerLayoutContract,
   PresentationTransitionContract as presentationTransitionContract,
   ProfileUnavailableContract as profileUnavailableContract,
-  ReducedMotionContract as reducedMotionContract,
   SettingsNavigationDisclosure as settingsNavigationDisclosure,
   SettingsNavigationDisclosureDrawer as settingsNavigationDisclosureDrawer,
 } from './SidebarNavigation.stories';
@@ -28,10 +30,12 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const InteractionContract: Story = interactionContract;
-export const ReducedMotionContract: Story = reducedMotionContract;
 export const CompactInteractionContract: Story = compactInteractionContract;
 export const CompactLogoutLifecycleContract: Story = compactLogoutLifecycleContract;
 export const CompactLogoutPendingContract: Story = compactLogoutPendingContract;
+export const ComposeDisabledContract: Story = composeDisabledContract;
+export const GuestContract: Story = guestContract;
+export const GuestCompactContract: Story = guestCompactContract;
 export const DrawerInteractionContract: Story = drawerInteractionContract;
 export const DrawerLogoutLifecycleContract: Story = drawerLogoutLifecycleContract;
 export const FeedbackUnavailableContract: Story = feedbackUnavailableContract;
