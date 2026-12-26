@@ -53,7 +53,7 @@ const createProfile = async () => {
 };
 
 test(
-  'a retried Home insertion leaves out a recipient who unfollowed after the shared check',
+  'Home insertion trusts the shared eligibility check only on its first attempt',
   { skip: !redisUrl },
   async () => {
     const author = await createProfile();
@@ -72,17 +72,22 @@ test(
       .then(firstOrThrow);
     await db.delete(ProfileFollows).where(eq(ProfileFollows.followerProfileId, unfollower));
 
-    for (const profileId of [follower, unfollower]) {
-      await new MockActivityEnvironment({ attempt: 2 }).run(insertHomeTimelinePostActivity, {
+    const insert = (profileId: string, attempt: number, eligibilityChecked?: boolean) =>
+      new MockActivityEnvironment({ attempt }).run(insertHomeTimelinePostActivity, {
         postId: post.id,
         profileId,
-        eligibilityChecked: true,
+        eligibilityChecked,
       });
-    }
-
     const timeline = async (profileId: string) =>
       (await readHomeTimelineCache({ profileId, limit: 1 }))?.entries.map(({ postId }) => postId);
+
+    await insert(follower, 2, true);
+    await insert(unfollower, 2, true);
+    await insert(unfollower, 1);
     assert.deepEqual(await timeline(follower), [post.id]);
     assert.equal(await timeline(unfollower), undefined);
+
+    await insert(unfollower, 1, true);
+    assert.deepEqual(await timeline(unfollower), [post.id]);
   },
 );
