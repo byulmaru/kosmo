@@ -96,11 +96,8 @@ drawer에는 정책 링크를 추가하지 않는다.
 
 `full`·`drawer`에서는 ProfileSwitcher의 아바타, 이름·핸들·팔로우 수 행과 navigation의 leading icon slot을
 sidebar 안쪽 `space/24` 기준선에 맞춘다. Navigation 행의 visual과 클릭 영역은 좌우 `space/16` 바깥 여백을
-사용하고, 내부 `space/8` inset으로 leading content를 `space/24`에 배치한다. Figma의
-[`Full SidebarNavigation`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=1918-1311)과
-[`Drawer ProfileSwitcher`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=2012-835)를 바탕으로 한다.
-Navigation의 좌우 여백은 2026-09-12 사용자 승인으로 `24px`에서 `16px`로 줄였고, Figma의
-`SidebarNavigation`·`SidebarNavigationItem`·primary·utility source에 동기화했다. Linear의 이전 `272px` 기록은
+사용하고, 내부 `space/8` inset으로 leading content를 `space/24`에 배치한다.
+Navigation의 좌우 여백은 2026-09-12 사용자 승인으로 `24px`에서 `16px`로 줄였다. Linear의 이전 `272px` 기록은
 이번에 수정하지 않았다. 이 가로 정렬 보정은 프로필 요약의 `260px` 높이,
 trigger 크기·수직 배치, 프로필 편집 버튼, 열린 picker의 화면상 위치와 `compact` rail 배치를 변경하지 않는다.
 
@@ -130,11 +127,7 @@ rail의 `44×44px` icon-only target과 `Ellipsis` utility 표현은 이 행 geom
 - `>= full` Web sidebar와 `< compact` mobile Web·Android·iOS drawer의 expanded Profile 요약에 표시한다.
   compact Web icon rail에는 expanded Profile 요약이 없으므로 별도 icon이나 navigation 항목을 추가하지 않는다.
   하단 탭 바와 우측 레일에도 중복 진입점을 두지 않는다.
-- 기준 geometry는 Figma `KOSMO` 파일의 [`WebSidebar` node 901:610](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=901-610),
-  [`UserInfo` node 148:852](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=148-852),
-  [`ProfileHero`의 `편집` button node 560:453](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=560-453)과
-  [`Button` primary/sm node 271:3](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=271-3)이다.
-  320px Profile 요약에서 Figma의 오른쪽 멀티프로필 cluster 바로 아래 좌표(`top: 158`, `right: 20`)에 정렬하고,
+- 320px Profile 요약에서 오른쪽 멀티프로필 cluster 바로 아래 좌표(`top: 158`, `right: 20`)에 정렬하고,
   시각 영역은 `72x32`, `primary` 배경, `radius.sm`, SUIT 14px bold의 `편집` label을 사용한다. 현재 production
   Profile 요약에는 그 thumbnail visual이 없으므로 PROD-660은 action만 예약 좌표에 복원하며 thumbnail
   visual·data·전환 interaction은 추가하지 않는다.
@@ -164,7 +157,7 @@ Web profile picker는 breakpoint별 사이드바 구조에 맞는 surface를 사
   바깥 클릭, `Escape`, 프로필 선택 성공으로 닫힌다.
 - `< compact` mobile Web drawer에서는 프로필 이름과 chevron을 하나의 trigger로 유지한다. 닫힌 상태는 아래
   방향, 열린 상태는 위 방향 chevron으로 표시하고 이름·chevron 콘텐츠를 trigger 상자의 수직 중심에 둔다.
-  프로필 이름 행 아래에는 Figma의 `-8px` 보정을 적용해 바로 다음 handle과의 불필요한 간격을 없앤다. trigger
+  프로필 이름 행 아래에는 `-8px` 보정을 적용해 바로 다음 handle과의 불필요한 간격을 없앤다. trigger
   hitbox, picker anchor와 navigation geometry는 바꾸지 않으며 Android/iOS의 기존 정렬도 변경하지 않는다.
 - `≥ full`에서는 프로필 이름과 chevron을 하나의 trigger로 사용하고, picker의 시각적 wrapper를 그 trigger
   바로 아래에 anchored absolute overlay로 표시한다. 닫힌 260px 프로필 요약 영역은 유지하며, picker는 trigger
@@ -305,10 +298,3 @@ iOS·Android·Web에서 같은 재선택 동작을 제공한다. Web은 document
 - 우측 보조 컬럼(레일)과 풀 사이드바 등 데스크톱 전체 구성은 `breakpoints.full`을 기준으로 노출한다.
 - 데스크톱 shell chrome은 document scroll 위에서 sticky/fixed 위치 정책을 명확히 갖되, 중앙 콘텐츠를 별도 internal scroller로 만드는 방식에 의존하지 않는다.
 - breakpoint 숫자를 화면별 상수로 새로 만들지 않는다. 기존 `compact`/`full`로 표현되지 않는 단계가 꼭 필요할 때만 디자인 오너와 합의 후 공용 breakpoint token으로 추가한다.
-
-## Figma 대응
-
-`05 Screens - Web`의 프레임과 압축형 단계는 다음과 같이 대응한다. 압축형 재조정으로 일부 프레임이 코드 단계와 어긋나므로 Figma 프레임 정리는 후속 작업으로 남긴다.
-
-- **1440 프레임**(풀 사이드바 + 피드 + 컴포저) = 3단계(`≥ full`).
-- **1024 프레임**(접힌 아이콘 메뉴 + 피드)은 코드의 2단계(`compact`~`full` 아이콘 레일 + 피드)에 대응한다. 코드는 `full`(1280px)부터 풀 사이드바로 전환하며 우측 컴포저를 포함하고, 중간 단계에는 우측 컴포저가 없다. 후속에서 2·3단계 기준으로 프레임을 정리한다.

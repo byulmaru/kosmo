@@ -1,13 +1,13 @@
 # Motion·transition·reduced-motion 규칙
 
-이 문서는 DSN-18에서 확정한 KOSMO의 motion 계약이다. 시각 정본은 Figma [`04 Motion · Production`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=1772-890), 재생 가능한 대표 예시는 [`KOSMO Motion Playground · Production`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=1774-880)이다.
+이 문서는 DSN-18에서 확정한 KOSMO의 motion 계약이다.
 
 finite transition, 반복 loading cycle, toast 체류시간과 focus scheduling은 서로 다른 개념으로 관리한다. 하나의 duration을 모든 motion에 재사용하지 않는다.
 
 ## Motion token
 
-Figma의 active collection은 `KOSMO Motion`이며 단일 `Value` mode를 사용한다. duration 값의 단위는 ms다.
-`skeleton-wave`는 PROD-1018의 앱 구현 값이며 Figma Motion 정본 반영을 기다리고 있다.
+duration 값의 단위는 ms다.
+`skeleton-wave`는 PROD-1018의 앱 구현 값이다.
 
 값은 `apps/app/src/theme/tokens.ts`의 `motion`이 정한다.
 
@@ -144,11 +144,10 @@ PROD-1041의 범위는 Android의 `Avatar`, `ProfileHero`, `ProfileEditImageFiel
 - 기존 Reaction spinner `820ms`는 `loading-cycle` `800ms`로 수렴한다. 제품 근거 없이 `820ms` 예외를 새로 만들지 않는다.
 - 새 duration·easing을 raw 값으로 추가하지 않는다. spinner는 `motion/easing/linear`를 사용한다. 현재 token으로 표현할 수 없으면 component, platform, reduced-motion 대체와 검증 evidence를 함께 제시해 Design owner 승인을 받는다.
 
-## Figma와 구현 경계
+## 구현 경계
 
-- DSN-18: 이 문서, `KOSMO Motion` variable과 대표 Figma Motion timeline을 정본으로 고정한다.
 - DSN-19: 공용 motion token과 OS 설정 입력을 적용하고, Button 상태 전환·ModalSheet·ActionMenu enter/exit·Reaction 800ms spinner·reduced-motion 정적 loading 대체에 반영한다. 플랫폼 indicator는 위 플랫폼 예외를 유지한다.
 - DSN-21 또는 연결된 Product 이슈: route, shell, domain consumer와 예외를 이관·검증한다.
-- DSN-13: 구현 확정 후 기존 Components/Screens에 같은 계약을 적용하고 최종 Figma evidence를 남긴다.
+- DSN-13: 구현 확정 후 기존 Components/Screens에 같은 계약을 적용하고 최종 evidence를 남긴다.
 
-DSN-18에서는 기존 Components/Screens의 motion을 일괄 재작성하지 않는다. 대표 예시는 Figma Motion의 manual keyframe track과 2.4초 timeline으로 재생하며, 화면 간 이동을 위한 Prototype reaction·flow와는 별개다. 2.4초는 800ms spinner cycle의 정수 배수라 loop 경계에서 멈춤이나 회전 점프가 생기지 않는다. 이 타임라인은 계약을 재생하고 비교하기 위한 canonical example이며 제품 화면 동기화 완료 증거가 아니다.
+DSN-18에서는 기존 Components/Screens의 motion을 일괄 재작성하지 않는다.

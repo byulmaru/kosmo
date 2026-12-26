@@ -103,17 +103,4 @@ Federated는 [Federated Post List 정책](../domain/policies/post-list.md#federa
 - 이미 표시 중인 Home timeline을 새로고침하거나 다시 확인하는 조회가 실패하면 현재 timeline 내용을 유지하고,
   Web과 Android/iOS 모두 Local과 동일하게 persistent 오류 toast와 `다시 시도` action을 제공한다. 재시도 성공
   또는 화면 이탈 시 오류 toast를 정리한다. blocking 오류 화면이나 별도 inline 오류·재시도 상태로 교체하지 않는다.
-- 이 Home 결정은 위 표의 최초·새로고침 `Target` 표현보다 우선한다. Local의 해당 상태와 Figma Target 승격 범위는
-  기존 계약을 유지한다.
-
-## Figma 근거
-
-- [Mobile Home/Local route](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4522-3985)
-- [Mobile Local Light](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4524-4139)
-- [Mobile Local states](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4657-13349)
-- [Mobile Local Initial error](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4665-4855)
-- [Mobile Local Refresh error](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6576-8485)
-- [Mobile Local Pagination error](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6576-8495)
-- [Web Home/Local route](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4522-24016)
-- [Web Local Light](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4532-9060)
-- [Web Local Initial error](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=5560-13625)
+- 이 Home 결정은 위 표의 최초·새로고침 `Target` 표현보다 우선한다. Local의 해당 상태는 기존 계약을 유지한다.

@@ -31,7 +31,7 @@ geometry를 유지하도록 한다. 이 문서는 Profile 편집 화면의 heade
 - 위 기준은 Mobile Web, Compact Web 1024, Full Web 1440에 모두 적용한다. Native도 공용 Button의
   Web과 같은 높이를 사용하며 별도 hitSlop을 더하지 않는다.
 - 본인 Profile Hero의 `편집` action도 같은 `96×40` 시각 영역을 사용한다. 공용 Button의 Secondary 스타일과
-  Native 최소 입력 높이는 유지한다. Figma ProfileHero의 `96×40` action slot에 맞춘 production 소비처 결정이다.
+  Native 최소 입력 높이는 유지한다.
 
 ## Profile 더보기 배치
 
@@ -47,9 +47,7 @@ geometry를 유지하도록 한다. 이 문서는 Profile 편집 화면의 heade
 - Disabled는 `color/state/disabled-surface`, `color/state/disabled-foreground`, `color/border/disabled`를
   사용하고 활성화·hover·focus 반응을 제공하지 않는다. Hover·Pressed 색상 전환은 공용 motion의
   `120ms`·standard를 따르며 reduced motion에서는 즉시 반영한다.
-- Figma `ProfileMoreButton` 원본의 State와 별도 Focus visible 속성이 위 상태를 소유한다.
-  [Light·Dark 상태표](https://www.figma.com/design/Erj975S6vVP8PlHQius801?node-id=8380-13737)에서
-  Default·Hover·Pressed·Focus·Hover + focus·Disabled를 비교한다. Native에는 hover를 요구하지 않는다.
+- Native에는 hover를 요구하지 않는다.
 - 프로필 팝오버 메뉴는 오른쪽 위 모서리를 더보기 trigger의 오른쪽 위에 맞춘다. 간격 없이 trigger와
   겹치며 왼쪽·아래로 펼쳐진다. viewport 밖으로 나가면 경계 안으로 보정하고 아래 공간이 부족하면 방향을
   전환한다. 메뉴 항목과 dismiss·focus 복귀 계약은 유지한다.
@@ -58,12 +56,11 @@ geometry를 유지하도록 한다. 이 문서는 Profile 편집 화면의 heade
 
 ## Mobile Follow action geometry
 
-- Figma Target의 Action slot은 `96×40`, `right: 16`에 두고 기존 Compact action의 중심축을 유지하도록 `top: 142`에
+- Action slot은 `96×40`, `right: 16`에 두고 기존 Compact action의 중심축을 유지하도록 `top: 142`에
   배치한다. Loading·Tags를 포함한 모든 Mobile `ProfileHero` variant가 같은 slot geometry를 사용한다.
 - 2026-09-09 결정에 따라 Native는 공용 Button 자체의 최소 높이 iOS `44`·Android `48`을 사용한다.
   FollowButton은 size·폭을 제공하며 별도 입력 여백을 중복 추가하지 않는다. Web visual은 그대로다.
   Hero의 action 영역과 목록 행은 이 높이를 수용하며 중심축·기본 행 높이 `64`를 유지한다.
-  Figma의 40px visual 원본은 아직 수정하지 않았다.
 - 관계 action 실패는 행 밖의 공용 오류 토스트로 전달하고 Hero의 avatar/action 행 높이는 유지한다.
   Bio가 없는 목록 행 높이는 하단 divider까지 포함해 `64`로 맞춘다.
 - 로딩 중 전달된 실제 action도 같은 slot에 표시하고 접근성 트리에 유지한다. 접근성 제외는 장식용
@@ -129,22 +126,11 @@ Bio를 숨겼다. 서비스 공통 규칙으로 단정하지 않고, KOSMO의 �
   ProfileHero와 ProfileListItem의 행 높이·action geometry를 늘리지 않으며, 실패 뒤 같은 버튼을 다시 눌러
   재시도할 수 있다. 토스트는 focus를 이동시키지 않고 기존 assertive live region으로 오류를 알린다.
 
-## PROD-851 이관 상태와 Figma 정렬
+## PROD-851 이관 상태
 
 - PROD-851의 공용 컴포넌트는 Default `96×40`을 사용한다. `ProfileListItem`도 viewport와 무관하게 같은
   관계 action 크기를 사용한다. Native 입력 여백과 이를 수용하는 부모 공간은 자동 검증에서 확인한다.
-- 2026-09-05 Figma 재점검에서 `04 Screens - Mobile`의 Follow action 44개는 모두 Medium `96×40`이었다.
-  대표 근거는 [Mobile Profile Hero](https://www.figma.com/design/Erj975S6vVP8PlHQius801?node-id=1943-1708)와
-  [Mobile 검색 결과](https://www.figma.com/design/Erj975S6vVP8PlHQius801?node-id=1938-1511)다.
-- `03 Patterns`의
-  [Reaction People · Mobile Light](https://www.figma.com/design/Erj975S6vVP8PlHQius801?node-id=5314-45430)(11개),
-  [Reaction People · Android Dark](https://www.figma.com/design/Erj975S6vVP8PlHQius801?node-id=5314-45768)(10개),
-  [Post Activity · Mobile Reposts](https://www.figma.com/design/Erj975S6vVP8PlHQius801?node-id=5314-46151)(11개)는
-  총 32개 인스턴스도 같은 날 Medium `96×40`으로 정렬했다. Follow·Following·Requested 및 Busy·Error
-  속성을 보존했으며, 행 높이 `64`와 간격 `12`를 유지하고 Light·Dark 배치를 시각 확인했다.
-- [FollowButton Source](https://www.figma.com/design/Erj975S6vVP8PlHQius801?node-id=1901-1050)의 Figma 정렬은
-  후속으로 진행한다. 제품과 문서는 최신 결정에 따라 모든 소비처에 Default `96×40`을 이미 적용했으므로 Figma 원본 정렬은 후속으로 남는다. Native 입력 target은 시각 영역과 별개이며 실제 touch·focus 검증은 별도 출시 gate로
-  남아 있다.
+- Native 입력 target은 시각 영역과 별개이며 실제 touch·focus 검증은 별도 출시 gate로 남아 있다.
 
 ## 출시와 검증 범위
 

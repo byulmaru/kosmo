@@ -1,20 +1,19 @@
 # KOSMO 디자인 문서
 
 KOSMO의 UI/시각 디자인, 상호작용 표현, 접근성 결정을 기록하고 공유하는 문서 모음이다. 디자인 관련 코드
-변경이나 Figma 작업을 하기 전에 이 문서들을 먼저 확인한다. 제품 도메인 정책·권한·상태 전이·서버 행동의
+변경을 하기 전에 이 문서들을 먼저 확인한다. 제품 도메인 정책·권한·상태 전이·서버 행동의
 정본은 `docs/domain`, 승인된 ADR과 Linear 이슈에 있으며, 이 문서 모음은 그 정책을 대신 결정하거나 재정의하지
 않는다.
 
 ## 문서 목록
 
 - [첫 프로필 온보딩](first-profile-onboarding.md)
-- [figma.md](./figma.md) — Figma 파일 구조와 작업 규칙
 - [coachmark.md](./coachmark.md) — 온보딩 Coachmark의 배치, dismiss, focus와 검증 계약
 - [accessibility.md](./accessibility.md) — Web·Android·iOS 접근성 목표, target과 검증 기준
 - [colors.md](./colors.md) — 컬러 토큰 정책
 - [design-system.md](./design-system.md) — 기본 컴포넌트 목록, 닫힌 API와 조합 계층의 정본
 - [foundations.md](./foundations.md) — typography, spacing, radius, border, elevation, icon, density와 UI 일관성 Inventory
-- [icons.md](./icons.md) — Lucide 정본, semantic mapping, Figma handoff와 시각 검토 queue
+- [icons.md](./icons.md) — Lucide 정본, semantic mapping과 시각 검토 queue
 - [motion.md](./motion.md) — duration, easing, component motion과 OS reduced-motion 대체 규칙
 - [logo.md](./logo.md) — 확정 로고 자산, clear space와 플랫폼별 소비처
 - [page-header.md](./page-header.md) — 주요 화면 공용 헤더의 variant, 높이와 소유권

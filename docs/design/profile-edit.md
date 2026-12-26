@@ -26,7 +26,7 @@
 4. 소개(bio)
 5. 프로필 태그
 
-DSN-45 Figma Candidate는 프로필 태그 다음에 `프로필 추가 정보`를 둔다.
+프로필 태그 다음에 `프로필 추가 정보`를 둔다.
 `팔로우 요청 자동 승인`은 [프로필 설정](./settings.md#profile-게시-설정)에서 제공한다.
 
 - 표시 이름은 새로 입력하거나 변경할 때 Unicode code point 기준 1~40이다. 서버 구현 정렬 전의 호환 경계로,
@@ -55,8 +55,7 @@ DSN-45 Figma Candidate는 프로필 태그 다음에 `프로필 추가 정보`�
   왜곡하지 않는다.
 - 원본 이미지 비율이 다르면 header 변경 영역의 `3:1` 경계 안에서 중앙 기준 cover crop으로 미리 보이고,
   선택·업로드 과정에서도 container 비율은 바뀌지 않는다.
-- handle, location, gender, pronouns, contacts와 고정 게시물은 전용 field로 추가하지 않는다. DSN-45 Figma
-  Candidate의 `프로필 추가 정보`는 website를 포함한 임의의 label과 value 쌍을 표현할 수 있지만, production
+- handle, location, gender, pronouns, contacts와 고정 게시물은 전용 field로 추가하지 않는다. `프로필 추가 정보`는 website를 포함한 임의의 label과 value 쌍을 표현할 수 있지만, production
   저장·검증·공개 표시 계약은 `PROD-514`가 소유한다.
 - Follow Approval Policy 조회·변경은 `/settings/profile`이 소유한다. Profile 편집은 이 값을 draft나 저장
   입력에 포함하지 않아 설정 화면에서 변경한 정책을 덮어쓰지 않는다. `/profile-edit` 경로와 나머지 필드는 유지한다.
@@ -88,8 +87,7 @@ DSN-45 Figma Candidate는 프로필 태그 다음에 `프로필 추가 정보`�
   selected Profile 요약의 작은 노란 `편집` action을 표시하고 canonical `/profile-edit` 화면을 연다. full Web
   sidebar와 mobile drawer의 위치·geometry·current semantics·close 동작, compact icon rail과 bottom tab
   제외는 [레이아웃 브레이크포인트](./breakpoints.md)가 소유한다. 공개 Profile의 기존 편집 button은 유지하며, shell은 별도의 대체 진입 경로를 만들지 않는다.
-  Figma의 future multi-profile cluster는 위치 provenance일 뿐이며, 현재 production에 없는 thumbnail
-  visual·data·전환 interaction은 이 진입점 복원 범위에서 추가하지 않는다.
+  현재 production에 없는 thumbnail visual·data·전환 interaction은 이 진입점 복원 범위에서 추가하지 않는다.
 - 보호된 `/profile-edit` 화면은 현재 Account가 Active이고 선택된 Profile이 Active이며 Profile의 Instance가
   Local·non-Suspended이고 내가 그 Profile의 Owner인지 서버에서 확인한 뒤에만 편집 화면을 제공한다. 직접
   URL이나 오래된 링크로 진입했지만 편집할 수 없으면 form 대신
@@ -161,7 +159,7 @@ DSN-45 Figma Candidate는 프로필 태그 다음에 `프로필 추가 정보`�
 - 저장과 서버 검증, 저장 뒤 상태 반영은 실제 편집 화면이 같은 편집 영역을 재사용해 제공한다.
   별도의 태그 편집기를 다시 만들지 않는다.
 
-## Profile 추가 정보 Figma Candidate
+## Profile 추가 정보 Candidate
 
 - 프로필 태그 아래에 임의의 `label:value` 쌍을 추가·수정·삭제·재정렬하는 편집기를 둔다. 현재 최대 4개는
   `PROD-514`의 제품 정책 후보이며 영구 Design token이나 component 구조로 고정하지 않는다.
@@ -169,14 +167,13 @@ DSN-45 Figma Candidate는 프로필 태그 다음에 `프로필 추가 정보`�
   `ProfileEditSurface`의 `Show custom fields` boolean으로 production 도입 전 조합을 끌 수 있게 한다.
 - 섹션 제목, modal 제목과 외부 field label은 `KOSMO/UI/Label/L`을 사용한다. 실제 입력 control은 외부 label을
   중복 표시하지 않는 기존 `TextField`의 `Show label=false` 인스턴스를 재사용하며, 수동 input surface를 따로
-  복제하지 않는다. MCP Preview에서는 [typography.md](./typography.md)의 IBM Plex Sans KR 대치를 유지한다.
+  복제하지 않는다.
 - 이 Candidate는 편집 UI만 정의한다. 저장·검증 상한과 API는 `PROD-514`, 공개 Profile 표시는 `DSN-48`이
   각각 소유한다.
 
-## 이미지 편집 Figma Candidate
+## 이미지 편집 Candidate
 
-- avatar와 header에 crop 영역, pan/zoom과 선택적 alt text 입력을 제공하는 초안을 둔다. 두 이미지와
-  Center/Mobile을 조합한 Crop·Description 대표 상태만 유지한다.
+- avatar와 header에 crop 영역, pan/zoom과 선택적 alt text 입력을 제공하는 초안을 둔다.
 - 현재 제품의 교체·삭제·업로드 대기·오류 계약은 그대로 유효하다. Candidate UI만으로 이미지 저장 계약이나
   출시 상태를 주장하지 않으며 제품 동작은 `PROD-794`가 소유한다.
 
@@ -184,7 +181,7 @@ DSN-45 Figma Candidate는 프로필 태그 다음에 `프로필 추가 정보`�
 
 - Web은 기존 KOSMO shell 안의 중앙 route로 제공하며 modal이나 별도 desktop-only route를 만들지 않는다.
 - 중앙 편집 surface는 최대 `600px`를 유지한다.
-- DSN-45 Figma source와 이를 이관한 current Production의 상단 navigation header는 공용 `PageHeader`를 사용하며,
+- 상단 navigation header는 공용 `PageHeader`를 사용하며,
   content 높이는 정확히 `64px`로 유지한다. Web route는 이를 inline sticky header로 렌더링하고, mobile Web shell은
   fallback header를 생략하며 route top safe-area inset을 한 번 제공한다. Web sticky offset은 같은 inset을 사용한다.
   Loading, query error, 권한 거부 상태도 같은 제목·뒤로가기 header를 유지하며 저장은 disabled다. Native는 같은
@@ -230,36 +227,8 @@ DSN-45 Figma Candidate는 프로필 태그 다음에 `프로필 추가 정보`�
   clean, Full `1440` Dark dirty 대표 상태를 제공한다. 자동 interaction·geometry 검증은 Controls를 비활성화한
   별도 묶음에서 실행한다.
 
-## Figma 대응
-
-- `04 Screens - Mobile`의 기존 Profile Edit 원본은 `07 Archive`에 보관하고 `390px` Mobile 대표 프레임은
-  Candidate/reference provenance를 유지한다. PROD-941은 이 source의 기존 field presentation만 Production에
-  이관하며, Profile 추가 정보와 crop·pan/zoom·alt text Candidate를 구현 완료로 세지 않는다.
-- `05 Screens - Web`의 Profile 영역에는 `1440px` Full과 `1024px` Compact 대표 프레임을 유지한다.
-- Mobile/Web 모두 상단 navigation header의 safe area 제외 높이를 `64px`로 고정하고 뒤로가기 action에
-  `44×44` target과 `24px` `ArrowLeft`를 사용한다.
-- Center/Mobile Profile Edit source의 title은 `UI/Heading/M` `24/27.6/700`이며 back/save의 `64px` side slot
-  안에서 좌우 `80px` 경계를 기준으로 정중앙에 둔다. displayName·bio counter는 `12/16`이고 enabled input value는
-  `UI` `16/24` `foreground/muted`를 사용한다.
-- 빈 header target은 `action/primary/subtle`, avatar content는 `background/surface`, avatar outer ring은
-  `background/canvas`, avatar inner border와 header divider는 `border/default`를 사용한다. camera scrim은 추가
-  opacity 없이 `overlay/scrim`, camera glyph는 `fixed/white`를 사용한다.
-- 실제 `Header image preview` layer에 `3:1` ratio lock을 적용하고, avatar overlap을 배치하는 hero wrapper와
-  preview layer를 분리한다. header preview 전체와 avatar preview 전체를 각각 단일 button으로 사용하며 중앙
-  camera affordance와 pressed veil을 표현한다.
-- 별도의 연필 button이나 두 이미지를 함께 다루는 `유지`·`교체`·`제거` action row는 두지 않는다.
-- 기존 모바일 시안의 `분류 태그 4/8`, AI 자동 추천과 현재 범위 밖 필드는 사용하지 않는다.
-- `ProfileCustomFields`의 Filled·Empty·Capacity, 별도 Add/Edit editor와 reorder source를 유지한다. editor의
-  제목·외부 label은 `KOSMO/UI/Label/L`, 입력 control은 기존 hidden-label `TextField`를 사용한다.
-- 대표 consumer는 Mobile·Compact의 Light clean/Save disabled와 Full의 Dark dirty/Save active를 포함한다.
-  이미지 replacement·deletion·uploading·error를 별도 Figma 상태 카탈로그로 추가하지 않는다.
-- Figma 작업 환경에서는 [typography.md](./typography.md)의 대치 폰트와 Foundation variable, `02 Components`의
-  현행 primitive를 사용한다.
-
 ## 정정 기록
 
-- 2026-09-11 Figma `ProfileEditSurface` Center/Mobile 재대조: 기존 `UI/Heading/S` `20/26/700`은
-  `UI/Heading/M` `24/27.6/700`으로 대체했다.
 - 기존 Profile Tag root의 일반화된 `8px` item spacing은 `12px`로 대체했으며, chip row·tag input row 내부
   간격은 `8px`로 유지한다.
 - displayName·bio support stack의 기존 `4px` control-counter 간격은 `8px`로 대체했다. field section
@@ -267,7 +236,7 @@ DSN-45 Figma Candidate는 프로필 태그 다음에 `프로필 추가 정보`�
 
 ## 전달 경계
 
-- `DSN-45`: Profile Edit Figma source, responsive consumer, custom field·image editor Candidate와
+- `DSN-45`: Profile Edit source, responsive consumer, custom field·image editor Candidate와
   Light/Dark·dirty 대표 상태.
 - `DSN-48`: `프로필 추가 정보`의 공개 Profile 표시 UI.
 - `PROD-514`: 임의 label:value 저장·검증·상한과 API 제품 계약.

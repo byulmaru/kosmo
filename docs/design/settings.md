@@ -18,8 +18,7 @@ Kosmo의 인증된 설정은 `/settings`를 canonical hub로 사용하는 route 
 기존 route와 각 destination의 target·persistence·권한·loading·error·destructive 동작을 유지하는 navigation IA
 변경이다. Full Web master navigation은 compact presentation을 사용하고, one-pane navigation과 detail은 기존 기본
 presentation을 유지한다. Backend, 계정 form, 보안 정책, 설정 기능을 추가하지 않는다.
-DSN-54는 테마 선택의 Figma 계약을, PROD-812는 production runtime과 기기 로컬 persistence를 소유한다.
-아래 Figma 링크는 기존 source와 consumer의 근거로만 남기며, PROD-1336 그룹화가 Figma에 반영됐다는 뜻은 아니다.
+DSN-54는 테마 선택의 계약을, PROD-812는 production runtime과 기기 로컬 persistence를 소유한다.
 
 2026-09-10 PROD-889 결정으로 `정보`를 Settings root의 direct destination으로 두고
 `/settings/info` detail에서 공개 정책 문서 진입점을 제공한다. `정보`는 기존 Settings 목록·detail·back·header
@@ -54,9 +53,6 @@ entry로 둔다. 이 진입점은 Byulmaru ID가 소유하는 기존 Account Set
 - `/settings/natural-language-mute`는 `프로필` 그룹의 `스마트 필터`가 여는 기존 canonical route이며 parent는
   `/settings`다. 기존 `/settings/labs` URL은 이 route로 redirect하는 호환 경로다. 별도 `실험실` group이나
   중간 화면을 만들지 않는다.
-- Mobile Target evidence는 [`Default`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6704-9409)와
-  [`Profile required`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6704-9415) `390×844`
-  consumer다. 이 조립 화면은 Product migration이나 실제 선택·저장 동작의 완료 증거가 아니다.
 - 테마 detail의 canonical 내부 route는 `/settings/theme`이며 nav label과 detail heading은 `화면`이다. 홈이나 다른 주요 route에 임시 테마 toggle을
   중복 배치하지 않는다.
 - full Web sidebar와 compact Web icon rail에는 `설정` 진입점을 주요 navigation 항목으로 표시한다.
@@ -124,15 +120,9 @@ entry로 둔다. 이 진입점은 Byulmaru ID가 소유하는 기존 Account Set
   조회 오류와 재시도를 표시하고, 조회에 성공했지만 결과가 비어 있는 경우와 구분한다. 추가 페이지 조회에 실패해도
   이미 표시된 Post를 유지하고 같은 위치에서 다시 시도할 수 있다. 페이지를 떠나 다시 들어가거나 선택 Profile을
   바꾸면 결과 공개 상태를 초기화하며 별도 앱 전역 저장을 하지 않는다. 조건 편집의 250자 제한과 권한은 기존 계약을 유지한다.
-- Figma Target evidence에서 Full loaded 화면
-  [`뮤트한 프로필`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6316-25436)과
-  [`차단한 프로필`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6316-25582)은 Settings
-  root 설정 목록을 master에 유지하고 선택된 관리 화면을 detail에 표시한다. Compact는 category 화면
-  [`6338:1641`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6338-1641)에서 같은 순서로
-  destination을 제공한다. Mobile category 화면
-  [`6393:8193`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6393-8193)도 기존 loaded
-  destination [`6316:8075`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6316-8075)와
-  [`6316:8089`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6316-8089)을 같은 순서로 제공한다.
+- Full loaded 화면의 `뮤트한 프로필`과 `차단한 프로필`은 Settings root 설정 목록을 master에 유지하고 선택된 관리 화면을
+  detail에 표시한다. Compact는 category 화면에서 같은 순서로 destination을 제공한다. Mobile category 화면도 기존
+  loaded destination `뮤트한 프로필`·`차단한 프로필`을 같은 순서로 제공한다.
 - full Web의 Target `/settings`는 `프로필` 그룹의 `일반`(`/settings/profile`)을 기본 선택해 detail에 표시한다.
   320px master/detail 구조를 유지하며 master에는 그룹과 각 기존 진입점을 함께 표시한다. compact Web, mobile
   Web, Android와 iOS의 `/settings`는 그룹이 있는 root 목록부터 표시하고, 기존 진입점을 선택하면 한 화면짜리
@@ -199,13 +189,7 @@ entry로 둔다. 이 진입점은 Byulmaru ID가 소유하는 기존 Account Set
   Native는 두 action을 세로·가용 폭으로 배치한다.
 - `코스모 탈퇴`는 Byulmaru ID의 Account Settings를 수정하지 않고 Kosmo Account만 대상으로 하는 별도 내부
   action이다. 이 행은 `/settings/account-deletion`으로 이동하며, 외부 `별마루 ID` 행을 바꾸거나 대체하지 않는다.
-- Profile target selector의 Figma lifecycle source는
-  [`Mobile`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4867-13083),
-  [`Compact`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4868-38112),
-  [`Full`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6312-45172)
-  `TargetSelectorOpen`을 제공하고 Full consumer
-  [`6316:48437`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6316-48437)가 연결된다.
-  Figma lifecycle은 실제 선택·저장·focus·dismiss 완료 증거가 아니다.
+- Profile target selector는 `TargetSelectorOpen` 상태를 제공한다.
 - selected Profile이 없으면 Profile detail은 대상이 없음을 설명하고 기존 Profile 선택·생성 흐름으로 이동할
   수 있는 action을 제공한다. 다른 Profile의 마지막 설정값을 대신 표시하지 않는다.
 
@@ -235,7 +219,7 @@ entry로 둔다. 이 진입점은 Byulmaru ID가 소유하는 기존 Account Set
 
 `/settings/account-deletion`은 현재 인증된 Kosmo Account의 탈퇴를 처리하는 내부 detail이다. Web과 Android·iOS는
 같은 eligibility·확인·결과 계약을 사용하고, root/master 또는 one-pane route의 기존 Settings shell·header·back
-규칙을 재사용한다. 이 action은 별도 Figma source나 범용 Settings registry를 추가하지 않고 기존 Settings와
+규칙을 재사용한다. 이 action은 별도 source나 범용 Settings registry를 추가하지 않고 기존 Settings와
 [Profile lifecycle](./profile-lifecycle.md)의 확인·상태·접근성 패턴을 따른다.
 
 - 탈퇴 조건은 Account에 연결된 Profile 중 저장 State가 `ACTIVE`인 Profile이 없는 것이다. 화면에 표시한
@@ -253,7 +237,7 @@ entry로 둔다. 이 진입점은 Byulmaru ID가 소유하는 기존 Account Set
 
 ## SettingsItem
 
-- 공통 presentational `SettingsItem`은 Mobile Figma 설정 cell을 기준으로 행 높이·padding·divider를
+- 공통 presentational `SettingsItem`은 Mobile 설정 cell을 기준으로 행 높이·padding·divider를
   제공하고, 필수 label과 선택적 leading content·description·trailing content·selected presentation을
   조합한다.
 - `SettingsItem`은 부모 container의 가용 폭을 채우며 좁아지면 넘치지 않고 줄어들어 text가 reflow된다. master 목록,
@@ -301,9 +285,6 @@ border의 네 변을 구분선에 가리지 않고 표시한다. 기존 색상 �
 - detail 본문은 `테마 설정` section label로 시작하고, 그 아래 기존 `RadioOption` 문법으로 `시스템`,
   `라이트`, `다크` 세 항목을 제공한다. `시스템`은 기기 색상 모드 변경을 따르고, `라이트`와 `다크`는 기기
   설정과 무관하게 해당 모드를 사용한다.
-- Mobile assembled evidence는 기존 System Light consumer와
-  [`Dark Target`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6770-10380)이다. Dark Target은
-  `ThemePreferenceControl · Dark` source와 explicit Dark mode를 상속하며 persistence 구현 완료 증거는 아니다.
 - preference 초기값은 `시스템`이다. 저장값이 없거나 `시스템`·`라이트`·`다크` 외의 값으로 유효하지 않으면
   `시스템`으로 정규화한다. `/settings` root의 현재값과 detail radio 선택 상태는 정규화된 preference를
   동일하게 표시한다.
@@ -449,7 +430,7 @@ border의 네 변을 구분선에 가리지 않고 표시한다. 기존 색상 �
 - [PROD-1336](https://linear.app/byulmaru/issue/PROD-1336/프로필별-설정과-공통-설정을-구분한다)은 Settings root의
   `프로필`·`앱`·`계정` 그룹과 독립된 마지막 `정보` entry, `일반`·`화면`·
   `별마루 ID` navigation label, Profile group의 selected identity와 기존 Profile picker, grouped master와 기본 `일반` detail,
-  compact/mobile/native의 list→detail→명시적 parent back 구성을 소유한다. 기존 detail contract와 Figma source는
+  compact/mobile/native의 list→detail→명시적 parent back 구성을 소유한다. 기존 detail contract는
   유지하며, `/settings/labs`는 기존 스마트 필터 route로 가는 호환 경로로 남긴다.
 - PROD-1336의 current IA는 기존 root ordering과 nav label을 대체한다. 아래의 feature owner 설명은 기존 소유 범위를
   보존한다.
@@ -461,7 +442,7 @@ border의 네 변을 구분선에 가리지 않고 표시한다. 기존 색상 �
 - PROD-743은 위 Profile Migration source control의 Settings 시각 조립과 UI 검증을 소유한다.
 - PROD-531은 두 게시 설정의 항목별 자동 저장, `/settings/profile` 연결과 Profile 편집의 Follow Approval 제어
   이전 및 중복 저장 제거를 소유한다. 기존 PROD-667의 Composer 초기값 계약을 유지한다.
-- `뮤트 및 차단`의 Figma IA·source·대표 consumer는 DSN-53이 소유한다. runtime의 Mute 진입점·목록·통합
+- `뮤트 및 차단`의 IA·source·대표 consumer는 DSN-53이 소유한다. runtime의 Mute 진입점·목록·통합
   검증은 PROD-814, Block 진입점·목록과 목록 상태 수렴은 PROD-823, Block의 종단 간 검증·archive는 PROD-813이
   소유한다. 이 범위를 완료된 PROD-685·PROD-684에 소급해 귀속하지 않는다.
 - PROD-814·PROD-823은 기존 UI로 공통 `뮤트 및 차단` 진입점과 각 destination의 실제 기능을 구현·검증한다.
@@ -492,19 +473,18 @@ border의 네 변을 구분선에 가리지 않고 표시한다. 기존 색상 �
 
 ## Switch·SearchField 재사용 매핑 (PROD-895)
 
-Figma 이름마다 공용 컴포넌트를 추가하지 않는다. Switch는 플랫폼 기본 Switch를 사용하고,
+Switch는 플랫폼 기본 Switch를 사용하고,
 SearchField는 공용 `TextField`와 `IconButton`을 합성한다. Playground는 입력 상태와 clear 뒤 입력 focus
 복귀만 보여 주며, 화면 경로·검색 결과·debounce 정책은 포함하지 않는다.
 
-| Figma source                                                                               | 공용 구현·사용처                            | Storybook 표면                                                          |
-| ------------------------------------------------------------------------------------------ | ------------------------------------------- | ----------------------------------------------------------------------- |
-| [Switch](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=3324-22405)     | 플랫폼 기본 Switch                          | `KOSMO/Components/Switch` Playground·RepresentativeStates·Tests         |
-| 같은 Switch                                                                                | Profile 게시 설정의 `팔로우 요청 자동 승인` | Profile 설정 화면의 게시 설정 조합                                      |
-| 같은 Switch                                                                                | Post Composer의 `민감한 이미지`             | Posts 패턴의 `ComposerMediaStates`·`ComposerReplyMediaMutationContract` |
-| [SearchField](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=3899-1389) | `TextField`·`IconButton` 합성               | `KOSMO/Patterns/Search Field` Playground·RepresentativeStates·Tests     |
+| 공용 구현·사용처                            | Storybook 표면                                                          |
+| ------------------------------------------- | ----------------------------------------------------------------------- |
+| 플랫폼 기본 Switch                          | `KOSMO/Components/Switch` Playground·RepresentativeStates·Tests         |
+| Profile 게시 설정의 `팔로우 요청 자동 승인` | Profile 설정 화면의 게시 설정 조합                                      |
+| Post Composer의 `민감한 이미지`             | Posts 패턴의 `ComposerMediaStates`·`ComposerReplyMediaMutationContract` |
+| `TextField`·`IconButton` 합성               | `KOSMO/Patterns/Search Field` Playground·RepresentativeStates·Tests     |
 
-- Switch는 Off/On·Disabled와 켜짐·꺼짐 두 값만 유지한다. Figma의 40×20은 의도 표현이며
-  Web·iOS·Android의 native 렌더 크기·모양·색상 차이를 허용한다. `OPEN`/`APPROVAL_REQUIRED` 변환은
+- Switch는 Off/On·Disabled와 켜짐·꺼짐 두 값만 유지한다. Web·iOS·Android의 native 렌더 크기·모양·색상 차이를 허용한다. `OPEN`/`APPROVAL_REQUIRED` 변환은
   Profile 게시 설정 사용처의 계약이다. 민감한 이미지 Switch는 별도의 켜짐·꺼짐 값을 전달한다.
 - SearchField는 TextField의 44px 높이·테마·focus ring을 재사용하며 Empty/Filled와
   Default/Focused/Disabled를 표현한다. Filled라도 disabled이면 clear를 숨긴다. Focused는 실제 입력
@@ -525,12 +505,12 @@ Checkbox와 SegmentedControl은 실제 Settings route나 저장 정책에 연결
 공용 UI로 제공한다. 두 컴포넌트는 현재 선택값과 선택 변경까지만 소유하며 label 배치, group summary의
 데이터 흐름과 제품별 선택 정책은 사용처가 소유한다.
 
-| Figma source                                                                                      | 공용 구현                     | Storybook 표면                                                             |
-| ------------------------------------------------------------------------------------------------- | ----------------------------- | -------------------------------------------------------------------------- |
-| [Checkbox](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=3435-7529)           | `Checkbox`                    | `KOSMO/Components/Checkbox` Playground·RepresentativeStates·Tests          |
-| [SegmentedControl/2](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=3455-7525) | `SegmentedControl`의 2개 옵션 | `KOSMO/Components/Segmented Control` Playground·RepresentativeStates·Tests |
-| [SegmentedControl/3](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=3457-7465) | 같은 컴포넌트의 3개 옵션      | 같은 표면                                                                  |
-| [SegmentedControl/4](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=3459-7609) | 같은 컴포넌트의 4개 옵션      | 같은 표면                                                                  |
+| 공용 구현                     | Storybook 표면                                                             |
+| ----------------------------- | -------------------------------------------------------------------------- |
+| `Checkbox`                    | `KOSMO/Components/Checkbox` Playground·RepresentativeStates·Tests          |
+| `SegmentedControl`의 2개 옵션 | `KOSMO/Components/Segmented Control` Playground·RepresentativeStates·Tests |
+| 같은 컴포넌트의 3개 옵션      | 같은 표면                                                                  |
+| 같은 컴포넌트의 4개 옵션      | 같은 표면                                                                  |
 
 - Checkbox는 `false`·`true`·`mixed` checked 상태와 필수 accessible name을 제공한다. `mixed`는
   indeterminate/group summary 전용이며 activation은 `true`를 요청한다. 32×32 root와 20×20 indicator를

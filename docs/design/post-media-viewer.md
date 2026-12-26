@@ -7,14 +7,14 @@
 ### Current runtime (PROD-650 historical)
 
 - PROD-650의 Compact 작성자·원문·detail panel, Post Action Bar와 Wide thread surface는 이관 전 Production의 historical evidence다.
-- 이 Current 동작을 DSN-63 Target 완료 증거로 승격하지 않는다. Figma와 문서만으로 focus·dismiss·keyboard·보조 기술 runtime을 증명하지 않는다.
+- 이 Current 동작을 DSN-63 Target 완료 증거로 승격하지 않는다. 문서만으로 focus·dismiss·keyboard·보조 기술 runtime을 증명하지 않는다.
 
 ### DSN-63 Target
 
-- 2026-09-06 사용자 확정: Compact는 작성자·원문·기존 Post Action Bar를 유지하고, Sensitive는 Gallery에서 공개한 뒤 Viewer에 진입하는 경계로 둔다. 2026-08-27 DSN-63의 Compact action-tray-only·Viewer 내부 Sensitive 방향은 이 결정으로 대체한다. 아래 Mobile Target과 같은 계약이며, 기존 구현을 근거로 승인 여부를 추론하지 않는다.
+- 2026-09-06 사용자 확정: Compact는 작성자·원문·기존 Post Action Bar를 유지하고, Sensitive는 Gallery에서 공개한 뒤 Viewer에 진입하는 경계로 둔다. 2026-08-27 DSN-63의 Compact action-tray-only·Viewer 내부 Sensitive 방향은 이 결정으로 대체한다. 기존 구현을 근거로 승인 여부를 추론하지 않는다.
 - Overlay: black 70% `color/overlay/media-viewer`
-- Compact: `390×844` 대표 canvas에서 상단 `654px` image stage와 그 아래 semantic canvas Post detail panel을 세로로 배치한다. Figma의 좌우 16px·상단 80px·하단 16px Media frame은 DSN-63 disconnected Target의 historical reference이며, 실제 화면은 detail을 제외한 전체 image stage를 사용한다.
-- Wide: `560×420` Media frame을 image stage 가운데 배치한 값은 DSN-63 disconnected Target의 historical reference다. 실제 화면은 오른쪽 `346px` full-height context rail을 제외한 나머지 image stage를 사용하며, Production responsive clamp는 PROD-849가 별도로 검증한다.
+- Compact: `390×844` 대표 canvas에서 상단 `654px` image stage와 그 아래 semantic canvas Post detail panel을 세로로 배치한다. 실제 화면은 detail을 제외한 전체 image stage를 사용한다.
+- Wide: 실제 화면은 오른쪽 `346px` full-height context rail을 제외한 나머지 image stage를 사용하며, Production responsive clamp는 PROD-849가 별도로 검증한다.
 - Controls: 48×48 interaction target, 30px icon, 2.5 stroke, fixed white, 공용 inverse 원형 Hover·Pressed state layer, 2px inside FocusVisible ring과 공통 Disabled opacity
 - 닫기 버튼의 dark halo는 Web에서만 유지한다. iOS·Android의 idle X는 상시 원형 surface나 그림자 없이 표시한다.
 - Ready: Media, 다중 navigation·상단 counter와 presentation별 secondary surface
@@ -30,27 +30,9 @@
 
 ## 디자인 권위와 적용 범위
 
-- Mobile 시각 기준은 [`compact lifecycle section`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6571-7605)의
-  [`Open`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6316-8103), Loading, Error,
-  Unavailable Target consumer와 Dark Open [`6851:12238`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6851-12238)이다.
-  각 FRAME은 검은 image stage와 semantic canvas detail panel을 세로 Auto Layout으로 조립해 서로 겹치지 않는다.
-  Figma metadata가 직접 증명하는 Android-baseline `390×844` 비키보드 canvas에서는 Media 비율과 관계없이
-  `654px` stage와 `y=654` detail anchor를 사용한다. 현재 HUG detail panel은 `182px`라 두 surface의 합은
-  `836px`이고 canvas 아래에 `8px`이 남는다. 이 Figma FRAME에는 Native safe-area inset metadata가 없으므로
-  `654px`은 다른 inset·keyboard·viewport에도 강제하는 runtime 상수가 아니다. landscape `16:9`·portrait `3:4`
-  이미지는 stage 안에서 원본 비율을 보존해 가로·세로 중앙 정렬한 `contain`으로 표시한다. Loading·Error·Unavailable과
-  child overlay consumer도 같은 Android-baseline anchor와 HUG detail panel을 사용한다. Dark lifecycle 상태를 중복
-  생성하지 않고 panel은 화면의 Light/Dark mode를 상속한다. shared source 승격과 runtime 반영은 이 Figma evidence와
-  별도로 검증한다.
-- Compact Web 대표 consumer는 [`Compact Web 1024 · PostMediaViewer · Open · Target`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6316-25262)이며,
-  기존 DSN-63 Wide source의 image surface와 Post thread rail을 그대로 상속한다. Full Web은 같은 Wide source가
-  확장 규칙을 소유하므로 별도 중복 screen FRAME을 만들지 않는다.
-- Figma의 어두운 fullscreen image surface, 상단 close affordance와 Web split structure를 시각 기준으로
-  사용한다. compact 원문 접기·펼치기, Action Bar와 wide Post 상세 thread의 현재 동작은 PROD-650과 runtime
-  검증이 소유한다. 이 Target의 공용 UI·component test·Storybook은 PROD-853에서 먼저 제공하고,
-  PostMediaViewer Production 반영은 PROD-849의 범위를 먼저 동기화한 뒤 별도 Product PR에서 수행한다.
-  DSN-63과 이 문서 변경은 Production 화면·runtime을 수정하지 않는다.
-- Figma 하단의 Media 파일 저장 action은 이 viewer에 포함하지 않는다. 현재 기존 Post Action Bar만 제공한다.
+- Loading·Error·Unavailable과 child overlay도 같은 HUG detail panel 위치를 사용하며, detail panel은 화면의 Light/Dark mode를 상속한다.
+- Compact 원문 접기·펼치기, Action Bar와 wide Post 상세 thread의 현재 동작은 PROD-650과 runtime 검증이 소유한다. 이 Target의 공용 UI·component test·Storybook은 PROD-853에서 먼저 제공하고, PostMediaViewer Production 반영은 PROD-849의 범위를 먼저 동기화한 뒤 별도 Product PR에서 수행한다. DSN-63과 이 문서 변경은 Production 화면·runtime을 수정하지 않는다.
+- Media 파일 저장 action은 이 viewer에 포함하지 않는다. 현재 기존 Post Action Bar만 제공한다.
 - Viewer는 일반 목록과 Post 상세의 interactive gallery에 적용한다. Reply Composer의 비대화형 Parent preview는 viewer를 열지 않는다.
 
 ## 소유권과 데이터 경계
@@ -108,12 +90,7 @@ Wide Web의 오른쪽 thread rail은 fullscreen modal 안의 별도 elevation su
 
 Viewer는 [기존 Post Action Bar](./post-action-bar.md)가 현재 제공하는 Reply, Repost, Reaction, Bookmark, More와 각 count·상태·target 계약을 그대로 재사용한다. 일반·Repost·Quote Post surface에서 기존 target routing을 유지하되 Quote를 새 Action Bar action으로 추가하지 않는다. Pure Repost의 Reply는 바깥 contentless Repost 기준으로 disabled이고, Repost·Reaction·Bookmark·More는 direct Source를 대상으로 한다. 현재 Post의 Reply는 Web 폭과 관계없이 Viewer를 닫은 뒤 배경 surface의 공용 modal을 연다. 같은 Reply availability를 사용하므로 pure Repost에는 Source Composer를 열지 않는다. Viewer 전용 action row를 만들거나 Media를 action 대상으로 바꾸지 않는다. 기존 Post 링크 복사는 유지하지만 Media 파일 URL 복사·공유·다운로드·기기 저장은 제공하지 않는다.
 
-- Mobile Figma의 [`Post action overlays and picker`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6772-10989)는
-  PostMediaViewer Open을 유지한 child overlay evidence다. Quick Reaction은 기존 adaptive placement를 사용하고,
-  현재 390×844 consumer에서는 가용 공간이 충분하므로 reaction trigger 바로 위에 열린다. Viewer 전용 강제 위치
-  설정은 추가하지 않는다. Android-baseline `390×844` 비키보드 Figma consumer는 base stage `654px`와 detail
-  `y=654`를 사용하며, 현재 Quick selector는 detail 안의 trigger를 따라 `y=726`에 놓인다. child overlay는 base
-  Media·Post의 flow나 stage·detail 위치를 다시 배치하지 않는다.
+- Quick Reaction은 기존 adaptive placement를 사용하며 Viewer 전용 강제 위치 설정은 추가하지 않는다. child overlay는 base Media·Post의 flow나 stage·detail 위치를 다시 배치하지 않는다.
 - Quick에서 Full Picker로 확장하면 Quick을 닫고 기존 Viewer 위에 Mobile sheet를 한 단계 더 올린다. Repost·More도
   기존 ActionMenu를 같은 방식으로 올리며 Media·원문·Action Bar 상태를 바꾸지 않는다. dismiss 뒤에는 같은 Viewer와
   원래 trigger로 돌아간다. 실제 nested modal back·focus·safe-area 동작은 Product runtime gate다.
@@ -121,14 +98,12 @@ Viewer는 [기존 Post Action Bar](./post-action-bar.md)가 현재 제공하는 
 ## Sensitive, loading과 오류
 
 - Sensitive Media가 가려진 동안에는 viewer 진입을 제공하지 않는다. Gallery에서 공개한 뒤에만 정상 tile이 viewer trigger가 된다.
-- [`Sensitive gating reference 6701:9407`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6701-9407)은
-  이 pre-viewer 경계의 Excluded reference이며 action-bar-only Viewer variant가 아니다. 공개 뒤 열린 Viewer는 민감
-  여부와 무관하게 작성자·원문·기존 Post Action Bar를 표시한다.
+- 공개 뒤 열린 Viewer는 민감 여부와 무관하게 작성자·원문·기존 Post Action Bar를 표시한다.
 - Viewer는 원래 Post surface에서 Content Warning을 공개한 뒤에만 열 수 있다. 열린 Viewer의 현재 Post는 원문을 공개 상태로 유지하고 Content Warning 안내와 다시 가리기 control을 표시하지 않는다. 이 Viewer 전용 표현은 다른 Post surface의 reveal 저장 상태를 변경하지 않는다.
 - Viewer가 열린 뒤 background Gallery의 Sensitive 표시 상태가 바뀌어도 Viewer session을 자동 종료하지 않는다. 현재 Post에서 선택한 Media가 사라지거나 표시할 수 없게 되면 이전 이미지를 그대로 남기지 않고 modal 안에 안전한 unavailable 상태를 표시한다.
 - PROD-650 Current의 Post 조회가 직전 결과를 다시 쓰거나, 조회 중·실패·재시도 중이거나, Post·Content·Media를 비워 돌려줘도 modal shell과 close control은 유지한다. 그 대체 표시는 안전한 한국어 상태 문구와 재시도만 제공하고 원문 오류나 권한 세부 정보를 노출하지 않는다.
 - Target의 `Loading`·`Error`·`Unavailable`은 Post 조회가 막혔거나 선택한 Media를 표시할 수 없는 상태에 각각 canonical 상태 설명을 사용한다. `Error`만 조회 `다시 시도` action을 제공하며, 세 상태 모두 navigation·counter는 렌더링하지 않는다. Compact presentation은 현재 Post detail panel을, Wide presentation은 346px context rail을 세 상태에서도 유지한다. 일반 motion의 Loading spinner와 reduced-motion의 정적 `···`는 접근성 트리에서 숨기고 상태 제목을 한 번만 보조 기술에 전달한다.
-- DSN-51 Mobile Figma에서 `Ready` surface 안의 개별 Media load 실패는 top-level `Error`가 아니다. 중앙 blocking state 대신 기존 공용 Danger Action Toast를 stage 하단에 지속 표시한다. Mobile Error consumer [`6665:55675`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6665-55675)는 [`Toast 7380:55058`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=7380-55058)의 `미디어를 불러오지 못했어요`와 `다시 시도`를 사용하며 modal chrome, 현재 index와 Post detail surface를 유지한다.
+- `Ready` surface 안의 개별 Media load 실패는 top-level `Error`가 아니다. 중앙 blocking state 대신 기존 공용 Danger Action Toast를 stage 하단에 지속 표시한다. 실패 토스트는 `미디어를 불러오지 못했어요`와 `다시 시도`를 사용하며 modal chrome, 현재 index와 Post detail surface를 유지한다.
 - PROD-650의 stage 중앙 inline fallback은 historical 표현이다. PROD-849의 Production 화면은 공용 surface의 지속 Danger Action Toast와 이미지별 재시도를 사용한다.
 - 실패한 Media는 같은 위치에서 다시 시도할 수 있고, retry는 현재 index를 바꾸지 않는다.
 - Viewer는 현재 선택 이미지의 로딩·오류·재시도 상태만 관리한다. 다른 이미지로 이동했다 돌아오거나 막혔던 조회가 복구되면 이미지를 새로 로드한다. 재방문과 조회 복구를 새 로드 기회로 취급하므로 세션 전체의 이미지별 오류 이력은 보존하지 않는다. 현재 이미지에 머무는 동안 실패 토스트는 image stage 하단에 지속 표시하며 명시적인 `다시 시도`를 제공한다. 전역 Toast slot과 분리해 다른 액션 알림이 retry를 덮어쓰지 않는다. 재시도·선택 Media 변경·차단 상태 전환과 Viewer를 떠날 때 토스트를 해제하고 기존 Toast motion을 재사용한다. 이전 요청의 늦은 완료·실패 응답은 현재 이미지를 변경하지 않는다. Post 조회 재시도와 이미지 재시도는 별개다.
@@ -146,7 +121,7 @@ Close, 이전·다음, Error `다시 시도`, 더 보기·접기는 keyboard·to
 ## PROD-849 Production 후속 검증 경계
 
 아래 자동화·runtime 항목은 PROD-849가 DSN-63 Target을 Production 화면에 이관하는 완료 기준이다.
-Figma·Storybook 정적 완료를 현재 runtime 검증이나 component 반영 증거로 사용하지 않는다.
+Storybook 정적 완료를 현재 runtime 검증이나 component 반영 증거로 사용하지 않는다.
 
 - Component·integration test는 Viewer session이 받는 화면의 Post와 Media 주인 Post와 선택 순번, 기존 Post 조회의 visibility 경계와 Media 주인 검증, Gallery에서 Viewer로의 교체와 Sensitive 권한 연결, 직전 결과 재사용·조회 중·실패·재시도와 Post·Content·Media가 비었을 때도 modal shell·close 유지, 같은 Content revision 복구 시 순번·원문 상태 유지와 이미지 새 로드, 다른 revision으로 바뀔 때 초기화와 원래 document 순번 unavailable, 이미지 주소가 바뀌면 이전 이미지를 남기지 않음, 선택 Profile·세션 전환 시 close와 진행 중 조회 폐기, 명시적 dismiss·Viewer 삭제 action·화면 이탈 종료를 확인한다. Web에서는 닫은 뒤 원래 선택 tile로 포커스를 돌려보내고 tile이 사라졌다면 Viewer를 연 목록 또는 상세 화면의 안전한 포커스 대상으로 복귀하는지 확인한다. Pure Repost Viewer의 Reply가 바깥 contentless Repost 기준으로 disabled이고 Repost·Reaction·Bookmark·More와 Media는 Source를 대상으로 하는지 검증한다. 목록·Quote·Repost·상세 표시 전환과 nested Viewer stack, Viewer 현재 Post의 Content Warning 공개 표현, 비순환 이전·다음, Alt Text·fallback과 counter, compact 원문 접기·펼치기·내용 높이 panel과 fixed Action Bar, 현재 Post Reply의 Viewer close→공용 modal 순서, Full wide bounded rail·원문 전체, route와 Viewer가 각자 가지는 추가 조회 상태·loading·error·retry와 Viewer 조회가 끝난 뒤의 끝 근접 재평가를 함께 확인한다.
 - Web runtime은 full-viewport backdrop·modal 내부 pointer 격리, 외곽 inset/radius 없음, keyboard arrow, Escape, 배경 surface 비활성화, focus trap·복귀, route·history 유지와 `<768px`·`>=768px` layout을 관찰한다. Compact에서는 짧은 원문의 content-height panel과 `clamp(192px, 32vh, 240px)` 최대 높이·낮은 viewport에서의 고정 chrome 보존·text-only scroll·Action Bar 인접 배치를 확인한다. Wide에서는 full-viewport shell·`clamp(320px, 25vw, 350px)` rail과 남은 image 폭, Action Bar의 가로 overflow 방지, 오른쪽 독립 scroll, 현재 Post Reply의 Viewer close 뒤 공용 modal open과 focus 이동·복귀, reply pagination, Action Bar·reply interaction과 child overlay layering을 함께 확인한다.
