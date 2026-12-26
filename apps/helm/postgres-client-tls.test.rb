@@ -92,6 +92,10 @@ def assert_client_identity(pod, container, env_key, expected_user, database_role
   cert_secret = sources.map { |source| source.dig('secret', 'name') }.find { |name| name.to_s.end_with?('-client-cert') }
   role = database_roles.find { |candidate| "#{candidate.dig('metadata', 'name')}-client-cert" == cert_secret }
   assert(!role.nil?, "#{label} #{cert_secret} matches no rendered DatabaseRole")
+  assert(
+    role.dig('spec', 'clientCertificate', 'enabled') == true,
+    "#{label} DatabaseRole #{role.dig('metadata', 'name')} clientCertificate.enabled is not true: no client Secret is issued, so the Pod cannot start",
+  )
   assert_equal(expected_user, role.dig('spec', 'name'), "#{label} #{env_key} DatabaseRole spec.name")
   cert_source = sources.find { |source| source.dig('secret', 'name') == cert_secret }
   assert_equal(
@@ -193,9 +197,13 @@ end
 end
 worker = workloads(dev_fcm).find { |doc| doc['metadata']['name'] == 'kosmo-worker' }
 assert(!worker.nil?, 'worker is not rendered with fcm')
-volume_names = Array(pod_spec(worker)['volumes']).map { |volume| volume['name'] }
+worker_pod = pod_spec(worker)
+volume_names = Array(worker_pod['volumes']).map { |volume| volume['name'] }
+worker_container = worker_pod.fetch('containers').find { |container| container['name'] == 'worker' }
+mount_names = Array(worker_container&.dig('volumeMounts')).map { |mount| mount['name'] }
 %w[fcm-service-account-token fcm-credentials postgres-runtime-tls postgres-fedify-queue-tls].each do |volume_name|
   assert(volume_names.include?(volume_name), "worker with fcm lacks volume #{volume_name}")
+  assert(mount_names.include?(volume_name), "worker with fcm lacks volumeMount #{volume_name}")
 end
 
 standby_docs = render(PROD_SET + CLIENT_TLS_PROD + REPLICA_SET + ['--set', 'standby=true'])
