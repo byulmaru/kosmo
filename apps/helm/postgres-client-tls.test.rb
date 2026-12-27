@@ -140,8 +140,8 @@ def developer_roles(docs)
   docs_of_kind(docs, 'DatabaseRole').select { |role| role.dig('metadata', 'name').include?('-postgres-dev-') }
 end
 
-def hba_method(cluster, tls:, database:, user:)
-  rules = Array(cluster.dig('spec', 'postgresql', 'pg_hba')).map(&:split)
+def hba_method(pg_hba, tls:, database:, user:)
+  rules = Array(pg_hba).map(&:split)
   assert(rules.all? { |rule| rule[3] == 'all' }, "this test only evaluates pg_hba rules for address all: #{rules.inspect}")
   rule = rules.find do |type, databases, users, _address, _method|
     (type == 'host' || (type == 'hostssl' && tls)) &&
@@ -221,11 +221,12 @@ mount_names = Array(worker_container&.dig('volumeMounts')).map { |mount| mount['
 end
 
 dev_cluster = docs_of_kind(defaults_dev, 'Cluster').first
+dev_cluster_hba = dev_cluster.dig('spec', 'postgresql', 'pg_hba')
 login_roles = docs_of_kind(defaults_dev, 'DatabaseRole').map { |role| role.dig('spec', 'name') }
 login_roles.product(%w[kosmo kosmo_fedify_queue]).each do |user, database|
   expected = user == 'kosmo_runtime' && database == 'kosmo' ? 'cert map=pooler' : 'cert'
-  assert_equal(expected, hba_method(dev_cluster, tls: true, database: database, user: user), "dev TLS #{user}@#{database}")
-  assert_equal('reject', hba_method(dev_cluster, tls: false, database: database, user: user), "dev plaintext #{user}@#{database}")
+  assert_equal(expected, hba_method(dev_cluster_hba, tls: true, database: database, user: user), "dev TLS #{user}@#{database}")
+  assert_equal('reject', hba_method(dev_cluster_hba, tls: false, database: database, user: user), "dev plaintext #{user}@#{database}")
 end
 assert_equal(
   ['pooler cnpg_pooler_pgbouncer kosmo_runtime'],
@@ -250,6 +251,19 @@ assert_equal(
         "#{workload['metadata']['name']} reaches the queue through the pooler: its certificate may only act as kosmo_runtime",
       )
     end
+  end
+end
+
+dev_poolers = docs_of_kind(defaults_dev, 'Pooler')
+assert(!dev_poolers.empty?, 'dev has no Pooler')
+dev_poolers.each do |pooler|
+  name = pooler.dig('metadata', 'name')
+  pgbouncer = pooler.dig('spec', 'pgbouncer')
+  assert_equal('verify-full', pgbouncer.dig('parameters', 'client_tls_sslmode'), "dev #{name} client_tls_sslmode")
+  login_roles.product(%w[kosmo kosmo_fedify_queue]).each do |user, database|
+    expected = user == 'kosmo_runtime' && database == 'kosmo' ? 'cert' : 'reject'
+    assert_equal(expected, hba_method(pgbouncer['pg_hba'], tls: true, database: database, user: user), "dev #{name} TLS #{user}@#{database}")
+    assert_equal('reject', hba_method(pgbouncer['pg_hba'], tls: false, database: database, user: user), "dev #{name} plaintext #{user}@#{database}")
   end
 end
 
@@ -278,6 +292,11 @@ end
     %w[pg_hba pg_ident].each do |key|
       assert(!rendered_cluster.dig('spec', 'postgresql').key?(key), "prod Cluster must not set #{key}")
     end
+  end
+  docs_of_kind(docs, 'Pooler').each do |pooler|
+    pgbouncer = pooler.dig('spec', 'pgbouncer')
+    assert(!pgbouncer.key?('pg_hba'), 'prod Pooler must not set pg_hba')
+    assert(!pgbouncer['parameters'].key?('client_tls_sslmode'), 'prod Pooler must not set client_tls_sslmode')
   end
 end
 
