@@ -136,6 +136,20 @@ def assert_client_tls(environment, docs)
   end
 end
 
+def developer_roles(docs)
+  docs_of_kind(docs, 'DatabaseRole').select { |role| role.dig('metadata', 'name').include?('-postgres-dev-') }
+end
+
+def hba_method(cluster, tls:, database:, user:)
+  rules = Array(cluster.dig('spec', 'postgresql', 'pg_hba')).map(&:split)
+  assert(rules.all? { |rule| rule[3] == 'all' }, "this test only evaluates pg_hba rules for address all: #{rules.inspect}")
+  rule = rules.find do |type, databases, users, _address, _method|
+    (type == 'host' || (type == 'hostssl' && tls)) &&
+      ['all', database].include?(databases) && ['all', user].include?(users)
+  end
+  rule.nil? ? 'cnpg-default-password' : rule.drop(4).join(' ')
+end
+
 defaults_dev = render(DEV_SET)
 defaults_prod = render(PROD_SET)
 assert_equal(WORKLOAD_NAMES.sort, workloads(defaults_prod).map { |doc| doc['metadata']['name'] }.sort, 'prod default workloads')
@@ -204,6 +218,67 @@ mount_names = Array(worker_container&.dig('volumeMounts')).map { |mount| mount['
 %w[fcm-service-account-token fcm-credentials postgres-runtime-tls postgres-fedify-queue-tls].each do |volume_name|
   assert(volume_names.include?(volume_name), "worker with fcm lacks volume #{volume_name}")
   assert(mount_names.include?(volume_name), "worker with fcm lacks volumeMount #{volume_name}")
+end
+
+dev_cluster = docs_of_kind(defaults_dev, 'Cluster').first
+login_roles = docs_of_kind(defaults_dev, 'DatabaseRole').map { |role| role.dig('spec', 'name') }
+login_roles.product(%w[kosmo kosmo_fedify_queue]).each do |user, database|
+  expected = user == 'kosmo_runtime' && database == 'kosmo' ? 'cert map=pooler' : 'cert'
+  assert_equal(expected, hba_method(dev_cluster, tls: true, database: database, user: user), "dev TLS #{user}@#{database}")
+  assert_equal('reject', hba_method(dev_cluster, tls: false, database: database, user: user), "dev plaintext #{user}@#{database}")
+end
+assert_equal(
+  ['pooler cnpg_pooler_pgbouncer kosmo_runtime'],
+  dev_cluster.dig('spec', 'postgresql', 'pg_ident'),
+  'dev pooler certificate may only act as kosmo_runtime',
+)
+
+[defaults_dev, dev_fcm].each do |docs|
+  workloads(docs).each do |workload|
+    pod_spec(workload).fetch('containers').each do |container|
+      env = env_map(container)
+      next unless env['PGUSER'] == 'kosmo_runtime'
+      hosts = env.values_at('PGHOST', 'PGREADHOST').compact.reject(&:empty?)
+      assert(
+        hosts.all? { |host| host.include?('-pooler-') },
+        "#{workload['metadata']['name']} connects as kosmo_runtime without the pooler: map=pooler rejects its certificate",
+      )
+      next unless env.key?('FEDIFY_QUEUE_DATABASE_URL')
+      queue_host = URI.parse(env['FEDIFY_QUEUE_DATABASE_URL']).host
+      assert(
+        !queue_host.include?('-pooler-'),
+        "#{workload['metadata']['name']} reaches the queue through the pooler: its certificate may only act as kosmo_runtime",
+      )
+    end
+  end
+end
+
+tailscale_host = docs_of_kind(defaults_dev, 'Service')
+  .map { |service| service.dig('metadata', 'annotations', 'tailscale.com/hostname') }.compact.first
+assert(!tailscale_host.nil?, 'dev has no tailscale database Service')
+assert(
+  dev_cluster.dig('spec', 'certificates', 'serverAltDNSNames').include?(tailscale_host),
+  "dev serverAltDNSNames lacks #{tailscale_host}",
+)
+
+assert(!developer_roles(defaults_dev).empty?, 'dev has no developer DatabaseRole')
+developer_roles(defaults_dev).each do |role|
+  name = role.dig('metadata', 'name')
+  assert_no_zero_fields(role)
+  assert_equal(true, role.dig('spec', 'clientCertificate', 'enabled'), "#{name} clientCertificate.enabled")
+  assert_equal(true, role.dig('spec', 'login'), "#{name} login")
+  assert_equal(['kosmo'], role.dig('spec', 'inRoles'), "#{name} inRoles")
+  assert_equal('delete', role.dig('spec', 'databaseRoleReclaimPolicy'), "#{name} must drop the role: CNPG cannot revoke its certificate")
+  assert(!role.fetch('spec').key?('passwordSecret'), "#{name} must not set passwordSecret")
+end
+
+[defaults_prod, switch_on_prod].each do |docs|
+  assert_equal([], developer_roles(docs), 'prod developer DatabaseRoles')
+  docs_of_kind(docs, 'Cluster').each do |rendered_cluster|
+    %w[pg_hba pg_ident].each do |key|
+      assert(!rendered_cluster.dig('spec', 'postgresql').key?(key), "prod Cluster must not set #{key}")
+    end
+  end
 end
 
 standby_docs = render(PROD_SET + CLIENT_TLS_PROD + REPLICA_SET + ['--set', 'standby=true'])
