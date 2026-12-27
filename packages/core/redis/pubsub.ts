@@ -10,7 +10,7 @@ type RedisListener = (message: string, channel: string) => void;
 
 type RedisSubscription = {
   readonly listener: RedisListener;
-  subscribed: Promise<unknown>;
+  subscribed: Promise<boolean>;
 };
 
 function logRedisPubSubError(error: unknown): void {
@@ -24,6 +24,7 @@ let disposed = false;
 let publisher: RedisClientType | undefined;
 let subscriber: RedisClientType | undefined;
 const redisListeners = new WeakMap<object, Map<string, RedisSubscription>>();
+const pendingUnsubscribes = new Map<string, Promise<unknown>>();
 
 function initializeRedisClients(): void {
   if (attemptedConnection || disposed) {
@@ -74,6 +75,23 @@ function unsubscribeRedisListener(topic: string, listener: RedisListener): Promi
   );
 }
 
+function removeRedisListener(topic: string, listener: RedisListener, subscribed: boolean): void {
+  if (!subscribed) {
+    void subscriber?.unsubscribe(topic, listener).catch(() => undefined);
+    return;
+  }
+  const pending: Promise<unknown> = Promise.all([
+    pendingUnsubscribes.get(topic),
+    unsubscribeRedisListener(topic, listener),
+  ]).finally(() => {
+    if (pendingUnsubscribes.get(topic) === pending) {
+      pendingUnsubscribes.delete(topic);
+    }
+  });
+  pendingUnsubscribes.set(topic, pending);
+  void pending.catch(() => undefined);
+}
+
 export const redisEventTarget: PubSubEventTarget<PubSubTopicMap> = {
   addEventListener(topic: string, callback: EventListenerOrEventListenerObject | null) {
     initializeRedisClients();
@@ -105,13 +123,18 @@ export const redisEventTarget: PubSubEventTarget<PubSubTopicMap> = {
           callback.handleEvent(event);
         }
       };
-      subscription = { listener: redisListener, subscribed: Promise.resolve() };
+      subscription = { listener: redisListener, subscribed: Promise.resolve(false) };
       listenersByTopic.set(topic, subscription);
     }
 
-    subscription.subscribed = (
-      subscriber?.subscribe(topic, subscription.listener) ?? Promise.resolve()
-    ).catch(() => undefined);
+    const { listener } = subscription;
+    const subscribe = () =>
+      (subscriber?.subscribe(topic, listener) ?? Promise.resolve()).then(
+        () => true,
+        () => false,
+      );
+    const pending = pendingUnsubscribes.get(topic);
+    subscription.subscribed = pending ? pending.then(subscribe, subscribe) : subscribe();
   },
   dispatchEvent(event: Event) {
     initializeRedisClients();
@@ -144,7 +167,7 @@ export const redisEventTarget: PubSubEventTarget<PubSubTopicMap> = {
     }
 
     void subscription.subscribed
-      .then(() => unsubscribeRedisListener(topic, subscription.listener))
+      .then((subscribed) => removeRedisListener(topic, subscription.listener, subscribed))
       .catch(() => undefined);
   },
 };
