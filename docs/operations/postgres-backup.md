@@ -4,7 +4,7 @@
 
 Production CloudNativePG Cluster는 Barman Cloud CNPG-I plugin으로 다음 경계를 유지한다.
 
-- Destination: `s3://byulmaru-cnpg-backup/kosmo-prod/` (인프라 공용 CNPG 백업 버킷, `byulmaru/infrastructure`의 `docs/backup.md`)
+- Destination: `s3://byulmaru-seoul-cnpg-backup/kosmo-prod/` (인프라 공용 CNPG 백업 버킷, `byulmaru/infrastructure`의 `docs/backup.md`)
 - 자격 증명: Secret `cnpg-backup-s3`. 인프라의 ClusterExternalSecret이 라벨 `byulmaru.co/cnpg-backup: enabled`가 붙은 namespace에 동기화한다. `kosmo-prod` 라벨은 ApplicationSet `kosmo`의 `managedNamespaceMetadata`가 붙인다.
 - WAL archive timeout: 4분(업로드·관측 시간을 포함한 RPO 5분 목표에 1분 여유)
 - Restore namespace: `kosmo-prod-restore`
@@ -93,7 +93,7 @@ spec:
     name: barman-cloud.cloudnative-pg.io
 ```
 
-`Backup` phase가 `completed`가 된 뒤 공용 버킷 `byulmaru-cnpg-backup`의 `kosmo-prod/kosmo-postgres/base/` 아래에 해당 전체 백업이 생성됐는지 확인한다. Object key나 내용을 Linear에 복사하지 않는다.
+`Backup` phase가 `completed`가 된 뒤 공용 버킷 `byulmaru-seoul-cnpg-backup`의 `kosmo-prod/kosmo-postgres/base/` 아래에 해당 전체 백업이 생성됐는지 확인한다. Object key나 내용을 Linear에 복사하지 않는다.
 
 ## 격리 PITR rehearsal
 
@@ -161,8 +161,8 @@ metadata:
   namespace: kosmo-prod-restore
 spec:
   configuration:
-    destinationPath: s3://byulmaru-cnpg-backup/kosmo-prod/
-    endpointURL: https://ax1l6f331yog.compat.objectstorage.ap-chuncheon-1.oci.customer-oci.com
+    destinationPath: s3://byulmaru-seoul-cnpg-backup/kosmo-prod/
+    endpointURL: https://ax1l6f331yog.compat.objectstorage.ap-seoul-1.oci.customer-oci.com
     s3Credentials:
       accessKeyId:
         name: cnpg-backup-s3
@@ -173,7 +173,7 @@ spec:
   instanceSidecarConfiguration:
     env:
       - name: AWS_DEFAULT_REGION
-        value: ap-chuncheon-1
+        value: ap-seoul-1
 ```
 
 ### 3. 새 Cluster를 named restore point로 복구
@@ -237,8 +237,8 @@ CNPG가 생성한 `kosmo-postgres-restore-app` Secret을 `kosmo` owner와 `kosmo
 ```sh
 kubectl --context oci delete namespace kosmo-prod-restore
 kubectl --context oci get namespace kosmo-prod
-oci os bucket get --region ap-chuncheon-1 \
-  --namespace-name ax1l6f331yog --name byulmaru-cnpg-backup \
+oci os bucket get --region ap-seoul-1 \
+  --namespace-name ax1l6f331yog --name byulmaru-seoul-cnpg-backup \
   --query 'data.name' --raw-output
 ```
 

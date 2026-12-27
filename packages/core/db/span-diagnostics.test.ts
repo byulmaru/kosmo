@@ -304,4 +304,33 @@ describe('slow query logs', () => {
     later.fake.end();
     assert.equal(later.attributeCalls[0]?.['kosmo.db.in_flight_at_start'], 0);
   });
+
+  it('keeps slow queries identifiable by summary and hash without the query text', () => {
+    const pool = poolContext('pool-identity');
+    const select =
+      'select "post"."id" from "post" inner join "profile" on "profile"."id" = "post"."author_id" where "post"."id" = $1';
+    const update = 'update "session" set "x" = $1';
+    const runSlow = (query: string) => {
+      const { fake, span } = makeSpan(false);
+      trackDatabaseSpan(span, query, pool);
+      now += 1000;
+      fake.end();
+    };
+
+    runSlow(select);
+    runSlow(select);
+    runSlow(update);
+
+    assert.equal(logs.length, 3);
+    const summaries = logs.map(({ attributes }) => attributes?.['db.query.summary']);
+    assert.deepEqual(summaries.slice(0, 2), ['SELECT post profile', 'SELECT post profile']);
+    assert.equal(summaries[2], 'UPDATE session');
+
+    const hashes = logs.map(({ attributes }) => String(attributes?.['kosmo.db.query_hash']));
+    assert.equal(hashes[0], hashes[1]);
+    assert.notEqual(hashes[0], hashes[2]);
+    for (const hash of hashes) {
+      assert.match(hash, /^[0-9a-f]{16}$/);
+    }
+  });
 });
