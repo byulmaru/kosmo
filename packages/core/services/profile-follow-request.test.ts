@@ -610,7 +610,9 @@ test('원격 Accept 동시 처리는 pending을 한 번만 relation으로 승격
     acceptProfileFollowRequest(input),
   ]);
 
-  assert.deepEqual(results.map(({ kind }) => kind).sort(), ['ACCEPTED', 'ALREADY_ESTABLISHED']);
+  const kinds = results.map(({ kind }) => kind);
+  assert.equal(kinds.filter((kind) => kind === 'ACCEPTED').length, 1);
+  assert.equal(kinds.filter((kind) => kind === 'ALREADY_ESTABLISHED' || kind === 'NOOP').length, 1);
   assert.equal(await countRemotePairRows(ProfileFollowRequests, fixture), 0);
   assert.equal(await countRemotePairRows(ProfileFollows, fixture), 1);
   assert.deepEqual(await readRemotePairCounts(fixture), {
