@@ -23,7 +23,7 @@ FCM_SET = [
   '--set', 'worker.fcm.workloadIdentityProvider=projects/1/locations/global/workloadIdentityPools/p/providers/x',
   '--set', 'worker.fcm.serviceAccountEmail=sa@demo-project.iam.gserviceaccount.com',
 ].freeze
-CLIENT_TLS_PROD = ['--set', 'postgres.clientTls.prod=true'].freeze
+CLIENT_TLS_OFF_PROD = ['--set', 'postgres.clientTls.prod=false'].freeze
 
 def assert(condition, message)
   raise message unless condition
@@ -152,22 +152,24 @@ end
 
 defaults_dev = render(DEV_SET)
 defaults_prod = render(PROD_SET)
-assert_equal(WORKLOAD_NAMES.sort, workloads(defaults_prod).map { |doc| doc['metadata']['name'] }.sort, 'prod default workloads')
-workloads(defaults_prod).each do |workload|
+switch_off_prod = render(PROD_SET + CLIENT_TLS_OFF_PROD)
+assert_equal(WORKLOAD_NAMES.sort, workloads(switch_off_prod).map { |doc| doc['metadata']['name'] }.sort, 'switch-off prod workloads')
+workloads(switch_off_prod).each do |workload|
   name = workload['metadata']['name']
   pod = pod_spec(workload)
   pod.fetch('containers').each do |container|
-    assert_equal([], tls_env_keys(container), "prod default #{name} TLS env")
+    assert_equal([], tls_env_keys(container), "switch-off prod #{name} TLS env")
   end
-  assert_equal([], tls_volumes(pod).map { |volume| volume['name'] }, "prod default #{name} TLS volumes")
+  assert_equal([], tls_volumes(pod).map { |volume| volume['name'] }, "switch-off prod #{name} TLS volumes")
 end
 
 assert_client_tls('dev default', defaults_dev)
+assert_client_tls('prod default', defaults_prod)
 
-switch_on_prod = render(PROD_SET + CLIENT_TLS_PROD + FCM_SET)
-assert_client_tls('switch-on prod', switch_on_prod)
+prod_fcm = render(PROD_SET + FCM_SET)
+assert_client_tls('prod with fcm', prod_fcm)
 
-[defaults_dev, defaults_prod, switch_on_prod].each do |docs|
+[defaults_dev, defaults_prod, prod_fcm].each do |docs|
   pooler_hosts = workloads(docs).flat_map do |workload|
     pod_spec(workload).fetch('containers').flat_map do |container|
       env_map(container).values_at('PGHOST', 'PGREADHOST').compact.select { |host| host.include?('-pooler-') }
@@ -182,7 +184,7 @@ assert_client_tls('switch-on prod', switch_on_prod)
   end
 end
 
-database_roles = docs_of_kind(switch_on_prod, 'DatabaseRole')
+database_roles = docs_of_kind(prod_fcm, 'DatabaseRole')
 owner = database_roles.find { |role| role.dig('metadata', 'name').end_with?('-postgres-owner') }
 assert(!owner.nil?, 'owner DatabaseRole is not rendered')
 %w[passwordSecret password disablePassword].each do |key|
@@ -197,7 +199,7 @@ dev_fcm = render(DEV_SET + FCM_SET)
   assert_no_zero_fields(role)
 end
 
-[switch_on_prod, dev_fcm].each do |docs|
+[prod_fcm, dev_fcm].each do |docs|
   docs_of_kind(docs, 'DatabaseRole').each do |role|
     certificate = role.dig('spec', 'clientCertificate')
     next if certificate.nil?
@@ -286,7 +288,7 @@ developer_roles(defaults_dev).each do |role|
   assert(!role.fetch('spec').key?('passwordSecret'), "#{name} must not set passwordSecret")
 end
 
-[defaults_prod, switch_on_prod].each do |docs|
+[defaults_prod, prod_fcm].each do |docs|
   assert_equal([], developer_roles(docs), 'prod developer DatabaseRoles')
   docs_of_kind(docs, 'Cluster').each do |rendered_cluster|
     %w[pg_hba pg_ident].each do |key|
@@ -300,7 +302,7 @@ end
   end
 end
 
-standby_docs = render(PROD_SET + CLIENT_TLS_PROD + REPLICA_SET + ['--set', 'standby=true'])
+standby_docs = render(PROD_SET + REPLICA_SET + ['--set', 'standby=true'])
 workloads(standby_docs).each do |workload|
   name = workload['metadata']['name']
   pod = pod_spec(workload)
