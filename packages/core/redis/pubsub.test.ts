@@ -83,6 +83,7 @@ async function createRedisProxy(redisUrl: string) {
   const target = new URL(redisUrl);
   assert.equal(target.protocol, 'redis:');
   let blocked = false;
+  let holdingReplies = false;
   let closed = false;
   const connections: RedisProxyConnection[] = [];
   const server = createServer((client) => {
@@ -112,7 +113,11 @@ async function createRedisProxy(redisUrl: string) {
     client.on('error', connection.close);
     upstream.on('error', connection.close);
     client.pipe(upstream);
-    upstream.pipe(client);
+    upstream.on('data', (data) => {
+      if (!holdingReplies) {
+        client.write(data);
+      }
+    });
   });
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
@@ -128,6 +133,9 @@ async function createRedisProxy(redisUrl: string) {
     url: proxyUrl.toString(),
     setBlocked(value: boolean) {
       blocked = value;
+    },
+    setHoldingReplies(value: boolean) {
+      holdingReplies = value;
     },
     disconnectAll() {
       for (const connection of connections) {
@@ -494,8 +502,12 @@ test(
     await waitForProxyConnectionCount(proxy, 4);
 
     const reconnectParentNext = otherLocalEvent.next();
+    proxy.setHoldingReplies(true);
+    await emptyLocalEvent.return?.();
+    await waitForSubscriberCount(redis, emptyTopic, 0);
     proxy.setBlocked(true);
     proxy.disconnectAll();
+    proxy.setHoldingReplies(false);
     await waitForProxyConnectionCount(proxy, 0);
     await waitForSubscriberCount(redis, otherChannel, 0);
     assert.equal(
@@ -519,6 +531,7 @@ test(
       waitForSubscriberCount(redis, eventChannel, 1),
       waitForSubscriberCount(redis, controlChannel, 2),
     ]);
+    await waitForSubscriberCount(redis, emptyTopic, 0);
     await assertPending(reconnectParentNext);
     assert.equal(
       observedMessages.some(
