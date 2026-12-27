@@ -142,8 +142,9 @@ end
 
 def hba_method(cluster, tls:, database:, user:)
   rules = Array(cluster.dig('spec', 'postgresql', 'pg_hba')).map(&:split)
-  rule = rules.find do |type, databases, users, address, _method|
-    address == 'all' && (type == 'host' || (type == 'hostssl' && tls)) &&
+  assert(rules.all? { |rule| rule[3] == 'all' }, "this test only evaluates pg_hba rules for address all: #{rules.inspect}")
+  rule = rules.find do |type, databases, users, _address, _method|
+    (type == 'host' || (type == 'hostssl' && tls)) &&
       ['all', database].include?(databases) && ['all', user].include?(users)
   end
   rule.nil? ? 'cnpg-default-password' : rule.drop(4).join(' ')
@@ -242,6 +243,12 @@ assert_equal(
         hosts.all? { |host| host.include?('-pooler-') },
         "#{workload['metadata']['name']} connects as kosmo_runtime without the pooler: map=pooler rejects its certificate",
       )
+      next unless env.key?('FEDIFY_QUEUE_DATABASE_URL')
+      queue_host = URI.parse(env['FEDIFY_QUEUE_DATABASE_URL']).host
+      assert(
+        !queue_host.include?('-pooler-'),
+        "#{workload['metadata']['name']} reaches the queue through the pooler: its certificate may only act as kosmo_runtime",
+      )
     end
   end
 end
@@ -259,6 +266,8 @@ developer_roles(defaults_dev).each do |role|
   name = role.dig('metadata', 'name')
   assert_no_zero_fields(role)
   assert_equal(true, role.dig('spec', 'clientCertificate', 'enabled'), "#{name} clientCertificate.enabled")
+  assert_equal(true, role.dig('spec', 'login'), "#{name} login")
+  assert_equal(['kosmo'], role.dig('spec', 'inRoles'), "#{name} inRoles")
   assert_equal('delete', role.dig('spec', 'databaseRoleReclaimPolicy'), "#{name} must drop the role: CNPG cannot revoke its certificate")
   assert(!role.fetch('spec').key?('passwordSecret'), "#{name} must not set passwordSecret")
 end
