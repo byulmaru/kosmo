@@ -1,0 +1,27 @@
+{{- if and (eq .Values.env "dev") (not .Values.postgres.replicaSource) -}}
+{{- range $developer := .Values.postgres.developers }}
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: {{ printf "%s-postgres-dev-%s" $.Release.Name $developer }}
+  labels:
+    helm.sh/chart: {{ include "kosmo.chart" $ }}
+    app.kubernetes.io/name: postgres-developer
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+    app.kubernetes.io/managed-by: {{ $.Release.Service }}
+spec:
+  cluster:
+    name: {{ include "kosmo.postgresName" $ }}
+  name: {{ $developer }}
+  login: true
+  inherit: true
+  inRoles:
+    - kosmo
+  clientCertificate:
+    enabled: true
+    duration: 2160h0m0s
+    renewBefore: 168h0m0s
+  databaseRoleReclaimPolicy: delete
+{{- end }}
+{{- end }}
