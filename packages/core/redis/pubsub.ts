@@ -66,6 +66,14 @@ function initializeRedisClients(): void {
   }
 }
 
+function unsubscribeRedisListener(topic: string, listener: RedisListener): Promise<unknown> {
+  return (subscriber?.unsubscribe(topic, listener) ?? Promise.resolve()).catch(() =>
+    !disposed && subscriber?.isOpen && !subscriber.isReady
+      ? unsubscribeRedisListener(topic, listener)
+      : undefined,
+  );
+}
+
 export const redisEventTarget: PubSubEventTarget<PubSubTopicMap> = {
   addEventListener(topic: string, callback: EventListenerOrEventListenerObject | null) {
     initializeRedisClients();
@@ -136,7 +144,7 @@ export const redisEventTarget: PubSubEventTarget<PubSubTopicMap> = {
     }
 
     void subscription.subscribed
-      .then(() => subscriber?.unsubscribe(topic, subscription.listener))
+      .then(() => unsubscribeRedisListener(topic, subscription.listener))
       .catch(() => undefined);
   },
 };
