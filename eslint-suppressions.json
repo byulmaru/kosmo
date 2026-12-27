@@ -1,0 +1,97 @@
+{
+  "apps/api/tests/integration/graphql/home-timeline-cache.test.ts": {
+    "test/no-fixed-wait": {
+      "count": 3
+    }
+  },
+  "apps/api/tests/integration/graphql/home-timeline-redis-down.test.ts": {
+    "test/no-fixed-wait": {
+      "count": 1
+    }
+  },
+  "apps/app/src/stories/components/ToastProvider.stories.tsx": {
+    "test/no-fixed-wait": {
+      "count": 1
+    }
+  },
+  "apps/app/src/stories/patterns/Posts.stories.tsx": {
+    "test/no-fixed-wait": {
+      "count": 7
+    }
+  },
+  "apps/app/src/stories/screens/Local.tests.stories.tsx": {
+    "test/no-fixed-wait": {
+      "count": 2
+    }
+  },
+  "apps/app/src/stories/screens/ProfileSettings.stories.tsx": {
+    "test/no-fixed-wait": {
+      "count": 1
+    }
+  },
+  "apps/app/src/stories/screens/ReactionPeople.tests.stories.tsx": {
+    "test/no-fixed-wait": {
+      "count": 1
+    }
+  },
+  "apps/web/e2e/auth-routes.e2e.ts": {
+    "test/no-fixed-wait": {
+      "count": 1
+    }
+  },
+  "apps/web/e2e/db-fixtures.ts": {
+    "test/no-fixed-wait": {
+      "count": 1
+    }
+  },
+  "apps/web/e2e/route-refresh.e2e.ts": {
+    "test/no-fixed-wait": {
+      "count": 1
+    }
+  },
+  "apps/worker/src/media-upload.workflow.test.ts": {
+    "test/no-fixed-wait": {
+      "count": 1
+    }
+  },
+  "apps/worker/src/post-content-reprocessing.workflow.test.ts": {
+    "test/no-fixed-wait": {
+      "count": 1
+    }
+  },
+  "apps/worker/src/quote-owner.workflow.native-database.test.ts": {
+    "test/no-fixed-wait": {
+      "count": 3
+    }
+  },
+  "apps/worker/src/temporal-test-media-endpoint.workflow.test.ts": {
+    "test/no-fixed-wait": {
+      "count": 1
+    }
+  },
+  "apps/worker/src/test-temporal-wrapper.test.ts": {
+    "test/no-fixed-wait": {
+      "count": 1
+    }
+  },
+  "packages/core/event-loop-delay.test.ts": {
+    "test/no-fixed-wait": {
+      "count": 5
+    }
+  },
+  "packages/core/redis/pubsub.test.ts": {
+    "test/no-fixed-wait": {
+      "count": 2
+    }
+  },
+  "packages/core/services/inbound-profile-follow.test.ts": {
+    "test/no-fixed-wait": {
+      "count": 1
+    }
+  },
+  "packages/fedify/src/kv-store.test.ts": {
+    "test/no-fixed-wait": {
+      "count": 1
+    }
+  }
+}
