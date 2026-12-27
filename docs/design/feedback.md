@@ -14,7 +14,7 @@ Discord 커뮤니티 운영 여부와 관계없이 앱·웹 안에서 본문과 
   Android·iOS에서는 기존 page route를 유지한다. 이는 PROD-594가 완료한 호환 계약이다.
 - Target은 전 플랫폼의 일반 피드백 진입을 overlay 또는 sheet로 통일하고 `/feedback` 직접 route를 제거하는
   것이다. Native presentation, deep link·새로고침 fallback과 기존 route 제거는 별도 Product 이슈가 소유한다.
-- DSN-51은 overlay Target과 Figma consumer를 기록하지만 route 제거, Native 구현이나 runtime 통과를 완료로
+- DSN-51은 overlay Target을 기록하지만 route 제거, Native 구현이나 runtime 통과를 완료로
   주장하지 않는다. 아래 page와 Web overlay 규칙은 별도 표시가 없으면 현재 runtime 계약이다.
 
 ## 정보 위계
@@ -72,13 +72,7 @@ Form은 draft 변경 여부와 제출 중 여부만 presentation에 알리고 ov
   준비 실패나 전송 실패·응답 시간 초과 시 오류, 재시도와 draft를 유지한다.
 - `<768px` Web은 viewport 아래 bottom sheet, `>=768px` Web은 최대 약 `600px` 너비의 중앙
   dialog를 사용한다. 중앙 dialog는 글쓰기 모달처럼 상단 48px에서 시작하며, 내용이 늘어나면 상단 위치를 유지한 채 아래로 확장한다. 최대 높이는 viewport 높이에서 96px를 뺀 값이며, 이를 넘으면 form body만 내부 scroll한다. Mobile sheet의 높이·배치는 유지한다.
-- Mobile Target evidence는 기존 [`Idle bottom sheet`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6665-56255)와
-  [`Error · Draft retained`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6773-11567)이다.
-  두 frame은 `04 Screens - Mobile`의 `01 Mobile Web exceptions`에 격리하며 Native baseline으로 세지 않는다.
-  Error consumer는 host·scrim·sheet·PageHeader를 보존하고 폼 영역만 기존 Error source
-  `1931:2409`로 교체한다. Native direct page는 현재 호환 runtime route이지 누락된 canonical screen이 아니다.
-  Native overlay/sheet와 route 제거는 Product handoff이며, dirty-close confirmation은 runtime lifecycle로
-  검증한다.
+- Native overlay/sheet와 route 제거는 Product handoff이며, dirty-close confirmation은 runtime lifecycle로 검증한다.
 - overlay는 제목과 accessible close control을 제공하고 focus를 내부로 이동·가둔다. 배경 shell은 pointer,
   keyboard와 accessibility tree 상호작용에서 차단하며 닫힌 뒤 유효한 이전 focus와 document scroll을 복원한다.
 - 비로그인 public shell에는 피드백 버튼과 overlay form을 노출하지 않는다.

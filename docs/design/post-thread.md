@@ -9,7 +9,6 @@ Post 상세 thread는 API가 제공한 조상·현재·하위 Post 순서와 직
 - `PROD-866`: canonical PostLayout·connector geometry 정렬
 - `PROD-936`: Web 액션바 주변 여백 확대와 실제 consumer 검증
 - `docs/design/colors.md`: 저강도 콘텐츠 행 경계의 `border/subtle` semantic token
-- Figma `PostLayout` 4686:12079, Center thread 4762:17631
 
 ## 렌더링과 소유권
 
@@ -70,6 +69,5 @@ Post 상세 thread는 API가 제공한 조상·현재·하위 Post 순서와 직
 - Web Light·Dark 대표 Storybook에서 구분선 x=64, mobile 목록·current connector x=40~42와 compact·full x=32~34를 확인한다.
 - Native 표시에서 목록·current connector x=40~42를 확인한다. 실기기 표시와 입력 동작 확인은
   출시 gate에 남긴다.
-- Figma `PostThreadLayout · canonical composition` 5개 상태는 목록 48px Avatar와 기존 Mobile `PostLayout`의
-  40px Avatar 중심을 모두 x=40에 두고 connector를 같은 축에 맞춘다. Figma current 표현은 20px+40px/2,
+- 목록 48px Avatar와 기존 Mobile `PostLayout`의 40px Avatar 중심을 모두 x=40에 두고 connector를 같은 축에 맞춘다.
   production Native는 16px+48px/2로 같은 중심축을 만든다.

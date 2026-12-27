@@ -1,6 +1,6 @@
 # UI Foundation 규칙
 
-이 문서는 DSN-14에서 확정한 KOSMO의 typography, spacing, radius, border width, elevation, icon, density와 UI 일관성 판정을 기록한다. 시각 정본은 Figma [`02 Typography & Layout · Production`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=1659-255)이며, 구현 전환은 아래 소유권 표를 따른다.
+이 문서는 DSN-14에서 확정한 KOSMO의 typography, spacing, radius, border width, elevation, icon, density와 UI 일관성 판정을 기록한다. 구현 전환은 아래 소유권 표를 따른다.
 
 ## Typography
 
@@ -46,16 +46,16 @@ Inset·Stack·Section 값은 `apps/app/src/theme/tokens.ts`의 `density`가 정�
 | Standard | 별도 spacing 계약이 없는 새 일반 UI의 기본값 |
 | Spacious | 명시적으로 선택한 온보딩·독립 section        |
 
-- Figma·component에 명시된 spacing 계약이 있으면 recipe보다 우선한다.
+- component에 명시된 spacing 계약이 있으면 recipe보다 우선한다.
 - Compact·Spacious는 명시적 opt-in만 허용한다. 부모, route, theme에서 자동 상속하지 않는다.
-- ProfileSwitcher처럼 연속된 선택 행은 부모 gap을 `0`으로 둔다. 행 내부 padding은 콘텐츠 높이에 맞춰 retained scale에서 선택하되 interactive target `48px` 이상을 지킨다. Figma source의 미선택 option은 vertical padding `8`과 높이 `60px`을 사용하며, divider만 vertical margin `4`를 사용한다.
+- ProfileSwitcher처럼 연속된 선택 행은 부모 gap을 `0`으로 둔다. 행 내부 padding은 콘텐츠 높이에 맞춰 retained scale에서 선택하되 interactive target `48px` 이상을 지킨다. 미선택 option은 vertical padding `8`과 높이 `60px`을 사용하며, divider만 vertical margin `4`를 사용한다.
 - breakpoint는 layout 단계만 결정한다. typography, line-height, interactive target을 함께 축소하지 않는다.
 - PostLayout의 avatar와 body처럼 의도된 도메인 geometry는 해당 component가 계속 소유한다.
 - 기존 화면에 Standard를 소급 적용하거나 Components/Screens binding을 자동 변경하지 않는다.
 
 ### 실행 가능한 시맨틱 레이아웃 recipe
 
-위 density 조합과 반복되는 부모 geometry는 아래 이름으로 공유한다. 별도 layout wrapper component나 Figma `Box`·`Stack`·`Inline` component를 만들지 않는다.
+위 density 조합과 반복되는 부모 geometry는 아래 이름으로 공유한다. 별도 layout wrapper component나 `Box`·`Stack`·`Inline` component를 만들지 않는다.
 
 각 recipe의 geometry 값은 `apps/app/src/theme/tokens.ts`의 `layoutRecipes`가 정한다.
 
@@ -101,7 +101,7 @@ Fullscreen media와 제품 고유 shadow는 일괄 치환하지 않고 아래 In
 - 기본 stroke는 `2`다. 32px 이상 outline icon이 과도하게 두꺼워 보일 때만 Design·Code owner 승인으로 `1.5`를 허용한다.
 - visual size와 interactive target은 별도다. target은 모든 플랫폼에서 같은 크기를 쓰며 최소는 WCAG 2.2 AA의 24px, 디자인 시스템 최소 interaction target은 32px다.
 - scale 밖 size·stroke는 optical correction에만 허용하며 component, 이유, platform, canonical target과 evidence를 description 또는 Inventory에 기록한다.
-- glyph identity, semantic mapping과 Figma handoff는 [icons.md](./icons.md)를 따른다.
+- glyph identity와 semantic mapping은 [icons.md](./icons.md)를 따른다.
 
 ## UI 일관성 Inventory
 
@@ -113,8 +113,8 @@ Fullscreen media와 제품 고유 shadow는 일괄 치환하지 않고 아래 In
 | `FeedbackForm`                  | 전용 유지 | `Button`, `TextArea`, `RadioGroup`·`RadioOption`은 재사용하고 canonical option presentation·state visuals는 공용 primitive, group placement와 변경 여부·전송 중 표시, 저장 요청 진행은 form이 소유 | domain migration은 DSN-21/Product                |
 | Modal·sheet·menu overlay        | 분리      | 공용 scrim·elevation·focus primitive는 공유하고 close/restore/scroll lifecycle은 각 surface가 소유                                                                                                 | primitive는 DSN-19, call-site는 DSN-21/Product   |
 | Fullscreen media                | 예외 유지 | 고정 black/white, 강한 overlay, media control geometry는 제품 전용 evidence를 유지                                                                                                                 | DSN-21/Product                                   |
-| Route loading·empty·error·retry | 분리      | `StateView`, `Skeleton`, `Button` vocabulary와 확인된 공용 row geometry는 공유하고 placeholder·pagination·복합 row geometry는 route가 소유                                                         | DSN-21, 최종 Figma evidence는 DSN-13             |
-| Shell·viewport·scroll           | 분리      | `UniversalShell`과 768/1280 단계는 공유하고 picker·drawer·route overlay의 focus/scroll은 해당 surface가 소유                                                                                       | DSN-21, 최종 Figma evidence는 DSN-13             |
+| Route loading·empty·error·retry | 분리      | `StateView`, `Skeleton`, `Button` vocabulary와 확인된 공용 row geometry는 공유하고 placeholder·pagination·복합 row geometry는 route가 소유                                                         | DSN-21, 최종 evidence는 DSN-13                   |
+| Shell·viewport·scroll           | 분리      | `UniversalShell`과 768/1280 단계는 공유하고 picker·drawer·route overlay의 focus/scroll은 해당 surface가 소유                                                                                       | DSN-21, 최종 evidence는 DSN-13                   |
 
 `전용 유지`와 `분리` 판정은 상태, 동작, lifecycle을 기준으로 한다. 시각 표현은 [design-system.md](./design-system.md)의 조합 규칙을 따르며, 필요한 표현이 기본 컴포넌트로 안 되면 화면에서 직접 만들지 않고 기본 컴포넌트를 추가하거나 확장한다.
 
@@ -141,7 +141,7 @@ Fullscreen media와 제품 고유 shadow는 일괄 치환하지 않고 아래 In
 
 ## 후속 작업 경계
 
-- DSN-14: 이 문서와 Figma Foundation 계약을 정본으로 고정한다.
+- DSN-14: 이 문서를 정본으로 고정한다.
 - DSN-18: [motion.md](./motion.md)의 motion, transition, easing, reduced-motion 계약을 정본으로 고정한다.
 - DSN-19: numeric spacing·radius·border·icon scale, 역할 typography와 Light/Dark elevation을 적용했다. 이전 token 이름은 DSN-21 consumer 이관 동안만 호환용으로 유지한다.
 - DSN-19: Button·TextField·TextArea·ModalSheet·ActionMenu·StateView·Skeleton·Toast·Avatar가 승인 foundation과 semantic color를 직접 소비한다.

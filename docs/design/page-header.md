@@ -8,8 +8,8 @@
 - `text`의 제목이 비어 있으면 같은 chrome과 최소 높이를 유지하되 의미 없는 빈 semantic heading은 노출하지 않는다. Profile loading·missing처럼 route 제목을 아직 확정할 수 없는 상태가 이 형태를 사용한다.
 - `text` 제목은 leading action 다음의 가용 폭 안에서 줄어들고 여러 줄로 reflow한다. `64px`은 고정 높이가
   아니라 최소 높이이므로, 좁은 화면이나 font scaling에서 제목을 한 줄로 자르거나 header 밖으로 넘기지 않는다.
-- 동적 Profile 표시 이름처럼 화면 chrome 높이를 한 줄로 유지해야 하는 소비처는 Figma `TextEllipsis`와 같은
-  one-line tail ellipsis 정책을 명시적으로 선택한다. 이 예외는 전체 접근성 제목을 바꾸지 않으며 일반 `text`
+- 동적 Profile 표시 이름처럼 화면 chrome 높이를 한 줄로 유지해야 하는 소비처는 one-line tail ellipsis 정책을
+  명시적으로 선택한다. 이 예외는 전체 접근성 제목을 바꾸지 않으며 일반 `text`
   제목의 기본 여러 줄 reflow를 바꾸지 않는다.
 - `brand`: Home/Local 타임라인에서 투명 브랜드 마크를 너비 `38px`로 가로 중앙에 표시한다. 좌우에 같은 `44×44px` action slot을 두는 대칭 Auto Layout을 사용해 한쪽 action만 있어도 마크의 중심이 헤더 전체 중심과 일치하게 한다. 비어 있는 우측 slot은 향후 타임라인 action 위치로 유지한다. 마크 이미지는 접근성 트리에서 숨기고 현재 타임라인 heading 하나만 노출한다. `onScrollToTop`을 받으면 마크 주변 빈 영역 전체가 hover·pressed 배경 없는 `맨 위로 이동` button이 된다.
 

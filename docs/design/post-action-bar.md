@@ -3,13 +3,13 @@
 Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 한 줄에 배치하는 공용 UI다.
 각 action은 자기 상태와 동작을 스스로 소유하고, Bar는 고정 순서와 공통 control 표현만 조립한다.
 
-## Figma geometry
+## 기하 규칙
 
-기준 source는 Figma `KOSMO` 파일의 [`PostActionControl` 3801:8494](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=3801-8494)와 [`PostActionBar` 6604:48270](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6604-48270)다. source metadata에서 27px로 측정되는 한 줄 높이는 구현과 검증에서 exact 28px 정수 계약으로 정규화한다.
+한 줄 높이는 구현과 검증에서 exact 28px 정수 계약으로 정규화한다.
 
-- `Platform=Web`은 기존 source node [`2184:3966`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=2184-3966)를 보존하며 Bar와 visual/layout control 높이가 28px이다. Web runtime의 실제 interactive rectangle은 이 row를 세로로 위아래 4px씩 덮는 36px 높이를 사용한다. `05 Screens - Web`과 [`01 Mobile Web exceptions`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=1938-880) consumer만 이 variant를 상속한다.
-- Figma `Platform=iOS`(44pt)와 `Platform=Android`(48dp) Native target variant는 2026-12-07 이전 플랫폼별 target 기준을 표현한 source이며 production 기준이 아니다. production Native는 Web과 같은 28px Bar와 slot 높이를 사용하고 투명 touch-target wrapper로 세로 확장하지 않는다. More slot은 28×28이고 나머지 action slot 너비는 50px을 유지한다. 두 값 모두 WCAG 2.2 AA 24×24를 충족한다.
-- Bar는 가용 너비를 채우고 Reply control slot의 왼쪽 경계와 More control slot의 오른쪽 경계를 본문이 사용하는 content column의 양끝에 맞춘다. 나머지 action은 그 사이를 `space-between`으로 분배한다. Figma의 302px frame은 기준 viewport의 측정값이며 production 고정 너비가 아니다.
+- Web의 Bar와 visual/layout control 높이는 28px이다. Web runtime의 실제 interactive rectangle은 이 row를 세로로 위아래 4px씩 덮는 36px 높이를 사용한다.
+- Native는 Web과 같은 28px Bar와 slot 높이를 사용하고 투명 touch-target wrapper로 세로 확장하지 않는다. More slot은 28×28이고 나머지 action slot 너비는 50px을 유지한다. 두 값 모두 WCAG 2.2 AA 24×24를 충족한다.
+- Bar는 가용 너비를 채우고 Reply control slot의 왼쪽 경계와 More control slot의 오른쪽 경계를 본문이 사용하는 content column의 양끝에 맞춘다. 나머지 action은 그 사이를 `space-between`으로 분배한다.
 - Web의 Reply, Repost, Reaction, Bookmark layout slot은 최소 50px이고 More slot은 28px이다. 실제 target은 count가 있으면 숫자 `0`도 표시값으로 취급해 `왼쪽 6px + glyph 16px + gap 4px + 렌더된 count + 오른쪽 6px`을 HUG하고, count가 없으면 28×36px이다. leading Reply target은 slot 시작점에 맞춰 target·state layer가 content column의 왼쪽 경계에서 시작하고 glyph는 그보다 6px 안쪽에 둔다. Repost·Reaction·Bookmark target은 각 slot 가운데에 유지하며 target이 50px보다 넓을 때만 slot도 함께 늘린다. More glyph는 28px target 가운데에 둔다. action 사이의 분배 여백 전체를 interactive rectangle으로 확장하거나 인접 target과 겹치게 하지 않는다.
 - Native의 Reply, Repost, Reaction, Bookmark target 너비는 각각 50px이다. Reply·Repost·Reaction의 glyph와 count 묶음은 target 가운데에 둔다. Bookmark target 안의 28px IconOnly visual과 More의 28px visual을 각각 오른쪽에 맞추고 두 target 사이 gap을 0으로 둔다. 따라서 모든 플랫폼에서 `50 + 28`인 인접 target을 만들며 hit area를 겹치지 않고 More target 오른쪽 경계를 content column 끝에 맞춘다.
 - 모든 glyph의 visual box는 16×16px, glyph와 count 사이는 4px다. count는 16px 한 줄이며 icon과 시각 중심을 맞춘다.
@@ -20,20 +20,17 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
 - Action Bar의 Reply는 외부 Composer가 정하는 `expanded`와 default·disabled만 표현한다. Reply 제출 중 spinner·입력 차단은 Composer의 `답글 게시` 버튼이 소유하며 Action Bar에 별도 pending 상태로 중복 표현하지 않는다.
 - `/bookmarks` 목록의 Bookmark action은 저장된 상태에서 파생한 `Selected`를 사용한다. Compact와 Full 모두
   같은 `PostListItem` source와 `itemSpacing=0` stack rhythm을 유지하며 선택 상태 때문에 목록 간격을 바꾸지 않는다.
-- Figma Action은 내부 상하 padding 4px을 포함한다. 2026-09-12 승인된 Web production target에서
-  일반 Text·Media 카드는 상단 12px·하단 8px을 사용한다. canonical
-  [`PostListItem` variants](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=1924-1992)의 Center
-  원본도 같은 여백으로 동기화했다. content column의 기존 4px gap 뒤 final slot 상단 8px을 더해 마지막
+- 2026-09-12 승인된 Web production target에서
+  일반 Text·Media 카드는 상단 12px·하단 8px을 사용한다. content column의 기존 4px gap 뒤 final slot 상단 8px을 더해 마지막
   presentation(본문·미디어 또는 Reaction Summary)과 Action Bar 사이를 12px로 만들고, slot 하단은 0으로
   두어 카드 하단 8px이 구분선 안쪽 간격을 단독 소유한다. Native도 28px Bar 안에 visual을 두므로 16px glyph의
   상단은 모든 플랫폼에서 6px이다. 본문과 Bar를
   overlap하지 않는다. Web Quote와 순수 Repost도 마지막 presentation부터 Bar까지 12px, Bar 아래부터
   구분선 안쪽까지 8px을 사용하고 카드 상단 8px은 유지한다. Native의 기존 세로 여백은 변경하지 않는다.
-- Figma `Size=Mobile` Text·Media·PureRepost·Quote와 Post detail의 `PostLayout`은 Action Bar slot을 HUG하고
-  Android variant(`48dp`)를 source로 둔다. production은 Native도 28px Bar를 사용한다. Reaction Summary가 나타나거나 instance가 교체되어도 세로 Auto Layout의
+- 모바일 Text·Media·PureRepost·Quote와 Post detail의 `PostLayout`은 Action Bar slot을 HUG한다. production은 Native도 28px Bar를 사용한다. Reaction Summary가 나타나거나 instance가 교체되어도 세로 Auto Layout의
   `8px` gap이 Bar를 아래로 밀며, Compact PostMediaViewer tray는 `64px` 안에 같은 Bar를 배치한다.
-- 같은 `PostListItem` source의 `Size=Mobile` Text·Media·PureRepost·Quote는 좌우 padding 16px을 사용하고,
-  shell `mobile` presentation(Web `<768px`와 Native)이 이를 사용한다. `compact`·`full` presentation은 `Size=Center` 4종의 기존 8px을 유지한다. Mobile Home [`4524:3985`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4524-3985)과 Local [`4524:4139`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4524-4139) consumer에서 같은 source 상속을 확인한다.
+- 모바일 Text·Media·PureRepost·Quote는 좌우 padding 16px을 사용하고,
+  shell `mobile` presentation(Web `<768px`와 Native)이 이를 사용한다. `compact`·`full` presentation은 Center 4종의 기존 8px을 유지한다.
 - Mobile 390 Text·Media의 content column은 Avatar·gap을 제외한 `298px`이며 Reaction Summary와 Action Bar slot이
   이 폭을 함께 채운다. Reaction Summary에 별도 314px 고정 폭을 두지 않으므로 왼쪽 치우침이나 우측 clipping 없이
   같은 column edge에 정렬되고, 표시 여부가 바뀌면 세로 Auto Layout이 하단 border를 자연스럽게 이동한다.
@@ -94,7 +91,7 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
 
 ## PostListItem surface feedback
 
-- `PROD-977`은 이 surface feedback과 Figma `State=Default|Hover|Pressed` variant를 소유한다.
+- `PROD-977`은 이 surface feedback을 소유한다.
 - `PostListItem`의 Text·Media·PureRepost·Quote는 별도 card fill 없이 semantic `backgroundCanvas`의 연속 feed 평면을 유지한다.
 - Web의 touch가 아닌 mouse·pen pointer hover에서는 카드 root 전체에 `color/state/hover`, Web pointer press와 Android·iOS touch press에서는
   넓은 surface용 `color/state/pressed-subtle` overlay를 적용한다. overlay는 `radius/md`로 둥글게 처리하고 row divider는 직선으로 유지한다.
@@ -126,11 +123,11 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
   Action Bar frame을 시작한다. Reaction Summary는 border 밖에 있고, Action Bar frame만 full-width 상·하 1px
   `borderSubtle`과 Web 상하 12px padding 사이에 둔다. Native와 MediaViewer compact presentation의 기존 상하 8px padding은 유지한다.
   Summary가 없으면 metadata 하단부터 Action Bar frame 상단
-  border까지 canonical Figma와 같은 8px을 둔다.
+  border까지 8px을 둔다.
   이 border와 padding은 thread connector용 gutter가 아니다. Reply surface가 닫힌 기본 상태에서는 빈 Composer
   wrapper를 렌더링하지 않고 Engagement 아래부터 current row 끝까지 4px을 둔다. current row 뒤에는 별도
   thread divider를 렌더링하지 않으며 current row 상단의 16px은 유지한다. Action Bar의 28px visual geometry는 바꾸지 않는다.
-- Figma `PostListItem` Center 4종과 `PostLayout` Center 3종은 이 여백을 기존 `space/8`·`space/12` 토큰으로
+- `PostListItem` Center 4종과 `PostLayout` Center 3종은 이 여백을 기존 `space/8`·`space/12` 토큰으로
   표현하고, Native 원본 여백은 바꾸지 않는다.
 - Action Bar는 본문 또는 Source presentation과 같은 content-level sibling이며 본문, 작성자, 생성 시각,
   Source preview의 실제 이동 링크나 action 버튼 안에 중첩하지 않는다.
@@ -217,9 +214,6 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
 
 ## Repost action menu
 
-- Mobile Target consumer section [`6772:10989`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6772-10989)은
-  Repost·Quote menu Light/Dark, More menu Light와 Delete confirmation Light/Dark를 기존 ActionMenu·ModalSheet
-  source로 조립한다. 이 화면 집합은 실제 메뉴 동작·focus·dismiss 완료 증거가 아니다.
 - Repost trigger는 선택 여부와 관계없이 재게시 요청을 즉시 보내지 않고 action menu를 연다.
 - 현재 Profile이 Source를 Repost하지 않았으면 메뉴에 `재게시하기`, 이미 Repost했으면 `재게시 취소`를
   표시한다. 항목을 선택하고 메뉴가 닫힌 뒤 해당 요청을 시작한다.
@@ -250,10 +244,7 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
 - 화면 순서는 `PageHeader(게시 활동) → underline TabList(재게시 | 인용) → 선택한 목록`으로 고정한다. Reaction People의 pill filter와 합치지 않는다.
 - `재게시` tab은 기존 `ProfileListItem`의 `Bio=False, Action=Follow` 계약을 사용한 Profile 목록을 표시하고 관계에 따라 `팔로우`, `팔로잉`, `요청됨` 상태를 노출한다. `인용` tab은 기존 `PostListItem`의 `Kind=Quote`를 사용한 Quote Post 목록을 표시한다. 두 목록 표현을 하나의 새 공용 표현으로 합치지 않는다.
 - Compact·Full Web에서는 기존 shell의 중앙 600px route column만 교체하며 Full Web의 `RightRail`은 유지한다. Mobile은 pushed dedicated screen을 사용하고 현재 shell 계약에 따라 `BottomTabBar`를 유지한다.
-- Target screen evidence는 [`05 Screens - Web`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6312-16233)과
-  [`04 Screens - Mobile`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6312-21917)의
-  Full·Compact·Mobile Reposts·Quotes 6개 Light FRAME이다.
-- Figma는 두 tab의 기본·선택 상태와 responsive surface를 확정한다. entry control, URL·Back fallback, 재게시·인용 목록 조회, empty·error·다음 페이지와 scroll restoration은 연결된 Production 이슈가 소유하며 이번 디자인 완료 증거에 포함하지 않는다.
+- Entry control, URL·Back fallback, 재게시·인용 목록 조회, empty·error·다음 페이지와 scroll restoration은 연결된 Production 이슈가 소유하며 이번 디자인 완료 증거에 포함하지 않는다.
 
 ## More 링크 복사 menu
 
@@ -309,9 +300,6 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
 
 ### Storybook 이관 · PROD-863
 
-- 시각·상태 근거는 [DSN-55 handoff](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4827-6858)와
-  `PostAttributionRow`의 [Center Pinned](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4821-12984)·
-  [Mobile Pinned](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=4821-12988) source다.
 - 고정 상태를 확인할 수 없으면 owner 메뉴에서 고정 action만 생략하고 Post와 나머지 메뉴 action은 유지한다. 별도 고정 상태
   재시도 action은 제공하지 않는다.
 - 고정 목록에서 해제해도 현재 표시 중인 Post가 즉시 사라질 필요는 없으므로, 완료 뒤 focus는 해당 Post의 More trigger로
@@ -365,13 +353,7 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
 - `삭제` item을 선택하면 More menu를 닫고 확인 dialog를 연다. 이 선택만으로 삭제 요청을 보내거나 화면을
   바꾸지 않는다. dialog title은 `게시글을 삭제할까요?`, 설명은 `삭제한 게시글은 복구할 수 없습니다.`,
   action은 `취소`와 `삭제`를 사용한다.
-- Figma 배치 근거는 [`Post deletion confirmation placement`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=5631-25077)다.
-  canonical [`ModalSheet`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=1882-926)의
-  content swap에 공용 [`ConfirmationContent`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=5103-15173)의
-  `Tone=Danger`, `State=Idle|Pending`을 넣고 제목·설명·action label만 삭제 문맥으로 설정한다. Web·Mobile과
-  Light·Dark 배치 표본은 source 조합 evidence이며 Production Screens consumer나 runtime 상호작용 완료를
-  뜻하지 않는다. 이 조합은 visual/layout source 계약이며 runtime semantic surface를 `Tone=Danger`에서 자동
-  파생한다는 뜻이 아니다.
+- 공용 `ConfirmationContent`는 Danger tone을 사용하고 `Idle|Pending` 상태를 가지며, 제목·설명·action label만 삭제 문맥으로 설정한다.
 - 확인 dialog는 공용 `ModalSheet`와 `ConfirmationContent` 조합을 사용한다. Web에서는 native `<dialog>`가
   `alertdialog` role과 `aria-modal`을 가진 유일한 modal surface이고, 그 안쪽 dialog 내용에는 중복
   modal semantics를 두지 않는다. Android·iOS에서는 기존 `ModalSheet`의 modal 접근성 의미를 재사용한다.
@@ -410,7 +392,7 @@ Post Action Bar는 Post의 Reply, Repost, Reaction, Bookmark와 More action을 �
 - `PROD-936`은 Home·Local·Profile·Bookmarks·상세/스레드의 공용 presentation 재사용 확인, 실제 Web 데이터·액션
   회귀 검증과 Native target·목록 inset 적용을 소유한다. Media Viewer·Notification 자체 이관과 Clipboard
   runtime 복구·공유 OpenSpec archive 소유권은 각각 기존 이슈에 유지한다.
-- `PROD-977`은 `PostListItem` 전체의 Web hover·전 플랫폼 pressed feedback, semantic token과 Figma variant를 소유한다.
+- `PROD-977`은 `PostListItem` 전체의 Web hover·전 플랫폼 pressed feedback, semantic token을 소유한다.
 - Reaction, Bookmark, More의 실제 연결과 여러 action의 최종 통합, guest 인증 진입, valid 세션의 Profile
   선택기 진입과 session error 비활성화는 각 구현 이슈와 `PROD-432`가 소유한다.
 

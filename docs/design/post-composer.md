@@ -6,14 +6,6 @@ open/close lifecycle만 추가한다. Reply 또는 Quote 전용 Composer를 별�
 
 ## 기준 source와 범위
 
-- Web modal의 시각적 출발점은 Figma `KOSMO` 파일의
-  [`ComposeModal (ComposeWidget 600w)` node 993:4057](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=993-4057)다.
-- 좁은 화면은 별도 Mobile ReplyComposer를 조립하지 않고
-  [`__MobileFullscreenComposerShell` node 5284:38074](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=5284-38074)을
-  재사용한다. Figma Target은 [`Focused · Keyboard 6665:56053`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6665-56053),
-  [`Context · Initial anchor 6665:56250`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=6665-56250)와
-  [`Parent revealed on upward scroll 7392:27994`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=7392-27994)이다.
-  Dark inheritance는 같은 reveal 조립을 재사용한 [`5884:14891`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=5884-14891)로 확인한다.
 - 일반 Post Composer가 지원하는 Plain Text 본문, Content Warning, Visibility, 글자 수, Media
   선택·업로드·미리보기·제거·재시도, Alt Text, Sensitive Media와 이미지별 AI 학습 방지 선택, validation,
   pending과 오류 상태를 그대로 재사용한다.
@@ -42,7 +34,7 @@ open/close lifecycle만 추가한다. Reply 또는 Quote 전용 Composer를 별�
 
 ## surface별 진입
 
-다음은 Figma Target의 surface 계약이며 현재 runtime 완료 상태를 뜻하지 않는다.
+다음은 surface 계약이며 현재 runtime 완료 상태를 뜻하지 않는다.
 
 - Web `≥ compact` 목록 surface에서는 Reply action이 중앙 modal dialog를 연다.
 - Compact Web Post 상세와 PostMediaViewer thread rail은 Composer를 인라인으로 펼치지 않고 같은 Reply modal을
@@ -61,11 +53,9 @@ open/close lifecycle만 추가한다. Reply 또는 Quote 전용 Composer를 별�
   viewport에 표시하지 않는다.
   사용자가 위로 스크롤했을 때만 공개 범위 행 위에 기존 `PostListItem` 기반의 비대화형 Parent가 나타난다.
   Parent Action Bar와 Post menu는 숨기고, Avatar 아래 thread line을 공개 범위 행의 위 border까지 연결해 답글
-  대상임을 표시한다. Figma reveal consumer의 Parent와 line은 각각 [`7392:28076`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=7392-28076),
-  [`7392:28091`](https://www.figma.com/design/Erj975S6vVP8PlHQius801/KOSMO?node-id=7392-28091)이다.
-  Parent의 목록용 하단 divider는 끄고, 공개 범위 행의 위 border만 Parent와 Composer의 경계로 유지한다.
+  대상임을 표시한다. Parent의 목록용 하단 divider는 끄고, 공개 범위 행의 위 border만 Parent와 Composer의 경계로 유지한다.
   본문 입력으로 focus를 옮기면 작성 영역으로 돌아오고, 원문 확인은 같은 중앙 영역을 위로 스크롤한다.
-  keyboard 전환, safe area와 focus 이동은 각 플랫폼 runtime에서 검증하며 Figma 정적 consumer나 Web
+  keyboard 전환, safe area와 focus 이동은 각 플랫폼 runtime에서 검증하며 Web
   자동화만으로 Native 검증 완료를 주장하지 않는다.
 - 어느 surface에서도 Reply 전용 제출 경로, 별도 입력 상태 또는 Post 종류를 만들지 않는다.
 
@@ -323,8 +313,7 @@ open/close lifecycle만 추가한다. Reply 또는 Quote 전용 Composer를 별�
   유지한다.
 - Content Warning 계약은 Local 입력·저장(PROD-460)과 공통 Post Composer 및 공용 reveal UI(PROD-642)가
   함께 소유한다. Android/iOS와 원격 federation runtime 검증은 별도 gate로 남는다.
-- Figma component와 screen state를 먼저 검토한 뒤 구현 계획을 확정한다. 디자인 문서나 Figma 완료만으로
-  Reply 작성 통합 또는 runtime 검증 완료를 주장하지 않는다.
+- 디자인 문서 완료만으로 Reply 작성 통합 또는 runtime 검증 완료를 주장하지 않는다.
 
 ## Product 후속 검증 기준
 

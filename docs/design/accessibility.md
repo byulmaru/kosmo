@@ -56,7 +56,7 @@ WCAG2ICT는 비규범적 W3C Group Note이며 개별 성공 기준의 Native 적
 
 ### 4. 가독성과 색상
 
-- 텍스트·아이콘·상태 표현은 적용 가능한 WCAG 2.2 A·AA 대비와 비색상 정보 전달 기준을 목표로 한다. 디자인 token이나 Figma 값이 존재한다는 사실만으로 대비를 통과한 것으로 보지 않는다.
+- 텍스트·아이콘·상태 표현은 적용 가능한 WCAG 2.2 A·AA 대비와 비색상 정보 전달 기준을 목표로 한다. 디자인 token이 존재한다는 사실만으로 대비를 통과한 것으로 보지 않는다.
 - 현재 Storybook 접근성 검사는 오류 모드로 실행하지만 `color-contrast` 규칙을 명시적으로 제외한다. 따라서 Storybook a11y 통과는 semantic·검출 가능한 일부 규칙의 증거이며 색상 대비를 포함한 전체 AA 준수 증거가 아니다. 이 문서는 해당 debt를 수정하지 않고 검증 공백으로 기록한다.
 
 ### 5. 시간과 motion
@@ -148,7 +148,7 @@ Reaction/Repost notification links use compact Web-sized geometry on iOS and And
   focus에 따른 border 두께 변화는 두지 않는다. 본문은 테두리 없이, CW는 1px 테두리 상자 안에서 `TextInput`을
   직접 쓴다. Media editor ALT는 일반 `TextArea`이므로 기본 focus 표시를 따른다. 실제 keyboard 진입·입력 위치
   식별과 selection을 검증하고 버튼·탭의 focus 표시, modal focus trap·restore는 유지한다. 이 예외는 일반
-  `TextField`나 Reply presentation에 적용하지 않는다. 구체 범위는 [figma.md](./figma.md)의 Composer 계약을 따른다.
+  `TextField`나 Reply presentation에 적용하지 않는다.
 - `MultiSelectCombobox`의 Web 결과 목록은 `role="listbox"`와 `aria-multiselectable="true"`, 각 `ListboxOption`은 `role="option"`과 `aria-selected`로 복수 선택을 전달한다. Native 결과 컨테이너는 별도 role 없이 자식 항목을 유지하고, 항목은 지원되는 `accessibilityRole="button"`과 `accessibilityState`의 `selected`·`disabled`를 사용한다. Web 전용 `listbox`·`option`을 Native legacy `accessibilityRole`에 강제 캐스팅해 전달하지 않는다. Native prop 검증과 Web 자동화는 TalkBack·VoiceOver의 실제 focus·announcement 검증을 대체하지 않는다.
 - `FollowButton`의 소비처별 geometry와 이관 상태는 [profile-hero.md](./profile-hero.md)가 소유한다.
   Web 목록·Web Profile Hero·Mobile 소비처는 모두 Default `96×40`을 사용한다. 이 기준을 Profile Hero와
@@ -194,4 +194,4 @@ PR과 이슈에는 실행한 자동화, 실제 관찰한 platform·viewport·입
 - FollowButton·뮤트/차단 해제 행 action·ConfirmationContent는 공용 높이를 사용한다. 관계 및 관리 행 action은
   `96px` 폭으로 통일한다.
   좁은 해제 버튼은 문구가 줄바꿈되지 않게 수평 padding을 제거한다. 공용 Button은 모든 플랫폼에서 size별 최소 높이를 같게 두며 consumer의 더 큰 minHeight는 유지한다.
-- Figma 원본은 변경하지 않았으며 Native의 실제 parent clipping·VoiceOver·TalkBack 검증은 별도다.
+- Native의 실제 parent clipping·VoiceOver·TalkBack 검증은 별도다.
