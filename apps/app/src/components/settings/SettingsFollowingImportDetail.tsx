@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { graphql, useLazyLoadQuery, useMutation } from 'react-relay';
+import { trackAnalytics } from '@/analytics/client';
 import { RouteBoundary, useRouteBoundary } from '@/components/RouteBoundary';
 import { useShellChrome } from '@/components/shell/ShellChromeContext';
 import { Button } from '@/components/ui/Button';
 import { StateView } from '@/components/ui/StateView';
 import { Surface } from '@/components/ui/Surface';
 import { Text } from '@/components/ui/Text';
+import { useRelayEnvironmentGeneration } from '@/relay/RelayEnvironmentBoundary';
 import { breakpoints, spacing } from '@/theme/tokens';
 import type { PayloadError } from 'relay-runtime';
 import type { SettingsFollowingImportDetailMutation } from './__generated__/SettingsFollowingImportDetailMutation.graphql';
@@ -86,6 +88,7 @@ function SettingsFollowingImportDetailContents() {
   const [csv, setCsv] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);
+  const environmentGenerationRef = useRelayEnvironmentGeneration();
   const profile = data.currentSession?.selectedProfile ?? null;
 
   if (!profile || profile.instance?.kind !== 'LOCAL') {
@@ -156,10 +159,14 @@ function SettingsFollowingImportDetailContents() {
     }
 
     setFeedback(null);
+    const requestGeneration = environmentGenerationRef?.current;
     commit({
       variables: { input: { csv } },
       onCompleted: (response, errors) => {
         if (response?.importFollowingAccounts?.accepted) {
+          if (environmentGenerationRef?.current === requestGeneration) {
+            trackAnalytics('following_import_requested', {});
+          }
           setFeedback('accepted');
           return;
         }

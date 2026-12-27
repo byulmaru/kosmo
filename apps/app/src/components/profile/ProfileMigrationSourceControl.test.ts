@@ -47,6 +47,10 @@ const mockModule = (specifier: string | URL, exports: object) =>
     exports,
   } as unknown as Parameters<typeof mock.module>[1]);
 
+const analyticsCalls: unknown[][] = [];
+mockModule('@/analytics/client', {
+  trackAnalytics: (...args: unknown[]) => analyticsCalls.push(args),
+});
 mockModule('react-native', {
   Platform: { OS: 'web' },
   StyleSheet: { create: <T>(styles: T) => styles },
@@ -101,6 +105,7 @@ before(async () => {
 });
 
 afterEach(async () => {
+  analyticsCalls.length = 0;
   mutationConfigs = [];
   profile = {
     displayName: '현재 Profile',
@@ -272,6 +277,10 @@ describe('ProfileMigrationSourceControl', () => {
     assert.equal(rendered('TextField')[0].props.value, '');
     assert.equal(rendered('Button')[0].props.accessibilityLabel, '기존 계정 등록');
     assert.equal(rendered('Button').length, 1);
+    assert.deepEqual(analyticsCalls, [
+      ['profile_migration_requested', { action: 'source_registered' }],
+      ['profile_migration_requested', { action: 'source_unregistered' }],
+    ]);
     assert.equal(
       rendered('Text').some(
         (node) =>
@@ -485,6 +494,7 @@ describe('ProfileMigrationSourceControl', () => {
     );
 
     assert.equal(rendered('TextField').length, 0);
+    assert.deepEqual(analyticsCalls, []);
     assert.equal(rendered('Button')[0].props.accessibilityLabel, '기존 계정 등록 해제');
     assert.equal(
       rendered('Text').some(

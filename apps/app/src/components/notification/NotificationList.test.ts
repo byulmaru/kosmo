@@ -100,6 +100,10 @@ const completeRead = () => {
   settleMutation?.();
 };
 
+const analyticsCalls: unknown[][] = [];
+mockModule('@/analytics/client', {
+  trackAnalytics: (...args: unknown[]) => analyticsCalls.push(args),
+});
 mockModule('expo-router', { usePathname: () => '/notifications', useSegments: () => [] });
 mockModule('react-native', {
   Platform: platform,
@@ -201,6 +205,7 @@ before(async () => {
 });
 
 afterEach(async () => {
+  analyticsCalls.length = 0;
   if (renderer) {
     await act(async () => renderer?.unmount());
     renderer = null;
@@ -256,6 +261,7 @@ describe('NotificationList native refresh', () => {
       id: 'notification-new-unread',
       readAt: null,
     });
+    assert.deepEqual(analyticsCalls, [['notifications_read', { scope: 'all' }]]);
   });
 
   it('nullable readAt projection error가 있어도 payload가 있으면 refetch한다', async () => {
@@ -285,6 +291,7 @@ describe('NotificationList native refresh', () => {
 
     assert.deepEqual(events, ['mark', 'refetch']);
     assert.equal(toasts.length, 0);
+    assert.deepEqual(analyticsCalls, []);
   });
 
   it('현재 unread가 없으면 읽음 mutation 없이 바로 refetch한다', async () => {
@@ -326,6 +333,7 @@ describe('NotificationList native refresh', () => {
 
     await act(async () => toasts[0]?.options.action?.onPress());
     assert.deepEqual(events, ['mark', 'mark']);
+    assert.deepEqual(analyticsCalls, []);
   });
 
   it('읽음 실패 뒤 현재 actor target이 사라지면 toast 재시도를 실행하지 않는다', async () => {

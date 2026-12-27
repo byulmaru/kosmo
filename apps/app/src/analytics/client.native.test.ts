@@ -114,6 +114,7 @@ describe('PostHog Native client', () => {
     analytics.trackAnalytics('profile_created', properties);
     analytics.trackAnalytics('post_created', {
       ai_prohibit_image_count: 2,
+      post_type: 'post',
       selected_profile_id: 'profile-id',
       visibility: 'DIRECT',
     });
@@ -137,6 +138,7 @@ describe('PostHog Native client', () => {
         event: 'post_created',
         properties: {
           ai_prohibit_image_count: 2,
+          post_type: 'post',
           selected_profile_id: 'profile-id',
           visibility: 'DIRECT',
         },

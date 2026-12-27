@@ -4,6 +4,7 @@ import { ConnectionHandler, ROOT_ID } from 'relay-runtime';
 import { trackAnalytics } from '@/analytics/client';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/ToastProvider';
+import { useRelayEnvironmentGeneration } from '@/relay/RelayEnvironmentBoundary';
 import { useSession } from '@/session/SessionProvider';
 import { ProfileBlockAction } from './ProfileBlockAction';
 import type { StyleProp, ViewStyle } from 'react-native';
@@ -119,6 +120,7 @@ export function FollowButton({ profile, style }: FollowButtonProps) {
   const loading = following || cancelling || unfollowing;
   const { selectedProfileId } = useSession();
   const { showToast } = useToast();
+  const environmentGenerationRef = useRelayEnvironmentGeneration();
   const data = useFragment(followButtonProfileFragment, profile);
   const viewerState = data.viewerState;
   const isFollowing = Boolean(viewerState?.follow);
@@ -152,11 +154,7 @@ export function FollowButton({ profile, style }: FollowButtonProps) {
       return;
     }
 
-    const callbacks = {
-      onCompleted: (_response: unknown, errors: ReadonlyArray<unknown> | null | undefined) =>
-        errors?.length ? showFailureToast() : undefined,
-      onError: showFailureToast,
-    };
+    const requestGeneration = environmentGenerationRef?.current;
 
     if (isFollowing) {
       const follower = viewerState.follow?.follower;
@@ -166,7 +164,7 @@ export function FollowButton({ profile, style }: FollowButtonProps) {
         typeof followerCount === 'number' && typeof followingCount === 'number';
 
       commitUnfollow({
-        ...callbacks,
+        onError: showFailureToast,
         onCompleted: (response, errors) => {
           if (errors?.length) {
             if (response?.unfollowProfile?.profileFollowId != null) {
@@ -176,6 +174,12 @@ export function FollowButton({ profile, style }: FollowButtonProps) {
             return;
           }
           invalidateHome();
+          if (
+            response?.unfollowProfile?.profileFollowId != null &&
+            environmentGenerationRef?.current === requestGeneration
+          ) {
+            trackAnalytics('follow_removed', { result: 'unfollow' });
+          }
         },
         optimisticResponse:
           follower && canOptimisticallyUnfollow
@@ -209,14 +213,27 @@ export function FollowButton({ profile, style }: FollowButtonProps) {
       if (viewerState.followRequest.id.startsWith('client:')) {
         return;
       }
+      const followRequestId = viewerState.followRequest.id;
       commitCancel({
-        ...callbacks,
+        onCompleted: (response, errors) => {
+          if (errors?.length) {
+            showFailureToast();
+            return;
+          }
+          if (
+            response.cancelProfileFollowRequest?.profileFollowRequestId === followRequestId &&
+            environmentGenerationRef?.current === requestGeneration
+          ) {
+            trackAnalytics('follow_removed', { result: 'request_cancelled' });
+          }
+        },
+        onError: showFailureToast,
         optimisticResponse: {
           cancelProfileFollowRequest: {
-            profileFollowRequestId: viewerState.followRequest.id,
+            profileFollowRequestId: followRequestId,
           },
         },
-        variables: { id: viewerState.followRequest.id },
+        variables: { id: followRequestId },
       });
     } else {
       commitFollow({

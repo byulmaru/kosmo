@@ -16,6 +16,7 @@ import { useToast } from '@/components/ui/ToastProvider';
 import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
 import { getPublicWebOrigin } from '@/config/origin';
 import { Image } from '@/lib/RemoteImage';
+import { useRelayEnvironmentGeneration } from '@/relay/RelayEnvironmentBoundary';
 import { useSession } from '@/session/SessionProvider';
 import { breakpoints, space } from '@/theme/tokens';
 import { ProfileBioPrivacyBoundary } from './ProfileBioPrivacyBoundary';
@@ -93,6 +94,7 @@ export function ProfileHero({
     }
   }, [unmuteFocusRevision]);
   const { accountId } = useSession();
+  const environmentGenerationRef = useRelayEnvironmentGeneration();
   const { showToast } = useToast();
   const { width } = useWindowDimensions();
   const data = useFragment(profileHeroFragment, profile);
@@ -165,6 +167,7 @@ export function ProfileHero({
     icon: Link2,
     label: '프로필 링크 복사',
     onSelect: () => {
+      const requestGeneration = environmentGenerationRef?.current;
       void (async () => {
         try {
           const copied = await setStringAsync(
@@ -172,6 +175,9 @@ export function ProfileHero({
           );
           if (!copied) {
             throw new Error('Clipboard did not confirm the copy.');
+          }
+          if (environmentGenerationRef?.current === requestGeneration) {
+            trackAnalytics('link_copied', { target: 'profile' });
           }
           showToast('링크를 복사했어요', { tone: 'success' });
         } catch {

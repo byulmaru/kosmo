@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useTransition } from 'react';
 import { Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { graphql, useMutation, usePaginationFragment } from 'react-relay';
+import { trackAnalytics } from '@/analytics/client';
 import { PaginationSurface } from '@/components/pagination/PaginationSurface';
 import { useAutomaticPagination } from '@/components/pagination/useAutomaticPagination';
 import { PostActionAuthenticationProvider } from '@/components/post/PostActionAuthentication';
@@ -11,6 +12,7 @@ import { Separator } from '@/components/ui/Separator';
 import { Skeleton, StateView } from '@/components/ui/StateView';
 import { useToast } from '@/components/ui/ToastProvider';
 import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
+import { useRelayEnvironmentGeneration } from '@/relay/RelayEnvironmentBoundary';
 import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
 import {
@@ -115,6 +117,7 @@ export function NotificationList({ active = true, profile }: NotificationListPro
   >(notificationListFragment, profile);
   const { getCurrentTarget, publishUnreadIds } = useNotificationReadAll();
   const { showToast } = useToast();
+  const environmentGenerationRef = useRelayEnvironmentGeneration();
   const [commitMarkRead, isMarkReadInFlight] = useMutation<NotificationListMarkReadMutation>(
     notificationListMarkReadMutation,
   );
@@ -208,11 +211,20 @@ export function NotificationList({ active = true, profile }: NotificationListPro
       return;
     }
 
+    const requestGeneration = environmentGenerationRef?.current;
     commitMarkRead({
       onCompleted: (response) => {
         if (response.markNotificationRead == null) {
           handleReadFailure();
           return;
+        }
+        if (
+          environmentGenerationRef?.current === requestGeneration &&
+          response.markNotificationRead.notifications?.some(
+            (notification) => notification.readAt != null,
+          )
+        ) {
+          trackAnalytics('notifications_read', { scope: 'all' });
         }
         refetch();
       },

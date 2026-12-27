@@ -68,6 +68,10 @@ mock.module('react-relay', {
     },
   },
 } as unknown as Parameters<typeof mock.module>[1]);
+const analyticsCalls: unknown[][] = [];
+mock.module('@/analytics/client', {
+  exports: { trackAnalytics: (...args: unknown[]) => analyticsCalls.push(args) },
+} as unknown as Parameters<typeof mock.module>[1]);
 mock.module('@/relay/RelayEnvironmentBoundary', {
   exports: { useRelayEnvironmentGeneration: () => generationRef },
 } as unknown as Parameters<typeof mock.module>[1]);
@@ -100,6 +104,7 @@ afterEach(async () => {
   }
   controller = null;
   pendingRequests = [];
+  analyticsCalls.length = 0;
   generationRef.current = 1;
   selectedProfileId = 'profile:owner-a';
 });
@@ -124,6 +129,7 @@ describe('ProfileMuteController real Relay mutation contract', () => {
     });
     await respond(pending, muteResponse('profile-mute:new', targetA));
     await request;
+    assert.deepEqual(analyticsCalls, [['profile_muted', {}]]);
 
     assert.equal(viewerStateMuteId(environment, targetA), 'profile-mute:new');
     assert.equal(environment.check(homeOperation).status, 'stale');
@@ -157,6 +163,7 @@ describe('ProfileMuteController real Relay mutation contract', () => {
     } as unknown as GraphQLResponse);
 
     assert.match(String(await rejection), /mute failure/);
+    assert.deepEqual(analyticsCalls, []);
     assert.equal(viewerStateMuteId(environment, targetA), null);
     assert.equal(environment.check(homeOperation).status, 'available');
     assert.deepEqual(connectionNodeIds(environment, getProfileMuteConnectionId(ownerA)), []);
@@ -325,6 +332,7 @@ describe('ProfileMuteController real Relay mutation contract', () => {
       ],
     });
     await request;
+    assert.deepEqual(analyticsCalls, [['profile_unmuted', {}]]);
 
     assert.equal(environment.check(homeOperation).status, 'stale');
     assert.equal(environment.getStore().getSource().get(relationId), null);
@@ -359,6 +367,7 @@ describe('ProfileMuteController real Relay mutation contract', () => {
       },
     });
     await request;
+    assert.deepEqual(analyticsCalls, []);
 
     assert.equal(environment.check(homeOperation).status, 'stale');
     assert.ok(environment.getStore().getSource().get(relationId));

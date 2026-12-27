@@ -53,6 +53,7 @@ mockModule(new URL('../shell/NavigationLink.tsx', import.meta.url), {
     onNavigate?: () => void;
   }) => createElement('NavigationLink', { href, onExternalNavigate, onNavigate }, children),
 });
+mockModule('@/config/origin', { getPublicWebOrigin: () => 'https://kosmo.example' });
 mockModule('@/analytics/client', {
   trackAnalytics: trackEvent,
 });
@@ -292,6 +293,32 @@ describe('ProfileHero 관리 메뉴 조립', () => {
       actionMenu.props.items.map((item: { key: string }) => item.key),
       ['copy-profile-link', 'mute', 'block', 'report'],
     );
+  });
+
+  it('프로필 링크 복사가 성공하면 link_copied를 기록한다', async () => {
+    fragmentData = baseProfile;
+    await act(async () => {
+      renderer = create(createElement(ProfileHero, { profile: {} as never }));
+    });
+    assert.ok(renderer);
+    const muteAction = renderer.root.find((node) => (node.type as unknown) === 'ProfileMuteAction');
+    const blockAction = muteAction.props.renderMenuItem({
+      disabled: false,
+      focusTriggerRef: { current: () => undefined },
+      item: { key: 'mute' },
+    });
+    const actionMenu = blockAction.props.renderMenuItem({
+      disabled: false,
+      focusTriggerRef: { current: () => undefined },
+      item: { key: 'block' },
+    });
+    const copy = actionMenu.props.items.find(
+      (item: { key: string }) => item.key === 'copy-profile-link',
+    );
+
+    await act(async () => copy.onSelect());
+
+    assert.deepEqual(trackEvent.mock.calls[0]?.arguments, ['link_copied', { target: 'profile' }]);
   });
 
   it('차단 해제와 신고 항목을 별도 더보기 없이 같은 메뉴에 표시한다', async () => {

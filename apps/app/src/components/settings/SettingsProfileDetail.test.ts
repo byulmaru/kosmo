@@ -50,6 +50,10 @@ let mutationConfigs: Array<{
   variables: Record<string, unknown>;
 }> = [];
 
+const analyticsCalls: unknown[][] = [];
+mock.module('@/analytics/client', {
+  exports: { trackAnalytics: (...args: unknown[]) => analyticsCalls.push(args) },
+} as unknown as Parameters<typeof mock.module>[1]);
 mock.module('react-native', {
   exports: {
     Platform: { OS: 'web' },
@@ -171,6 +175,7 @@ before(async () => {
 });
 
 afterEach(async () => {
+  analyticsCalls.length = 0;
   queryData = { currentSession: { selectedProfile: null } };
   queryFetchKeys = [];
   openProfileSwitcherCalls = 0;
@@ -244,6 +249,7 @@ describe('SettingsProfileDetail', () => {
       mutationConfigs[0]!.onCompleted({
         updateProfile: {
           profile: {
+            id: profile.id,
             followPolicy: 'OPEN',
             private: { defaultPostVisibility: 'FOLLOWERS' },
           },
@@ -255,6 +261,7 @@ describe('SettingsProfileDetail', () => {
       defaultPostVisibility: 'FOLLOWERS',
       followPolicy: 'OPEN',
     });
+    assert.deepEqual(analyticsCalls, [['profile_updated', {}]]);
     const initialFetchKey = queryFetchKeys[0];
     assert.equal(typeof initialFetchKey, 'string');
     assert.deepEqual(queryFetchKeys, [initialFetchKey, initialFetchKey, initialFetchKey]);
@@ -359,6 +366,7 @@ describe('SettingsProfileDetail', () => {
       } as never),
     );
 
+    assert.deepEqual(analyticsCalls, [['profile_deleted', {}]]);
     assert.deepEqual(resetCurrentActorCalls, [null]);
     assert.equal(deleteSelectedProfileCalls, 1);
     assert.deepEqual(writeSelectedProfileCalls, []);

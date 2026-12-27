@@ -3,10 +3,12 @@ import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { graphql, useLazyLoadQuery, useMutation } from 'react-relay';
+import { trackAnalytics } from '@/analytics/client';
 import { uploadImage as uploadImageAsset } from '@/components/media/imageUpload';
 import { asImageUploadError, ImageUploadGraphQLError } from '@/components/media/imageUploadErrors';
 import { StateView } from '@/components/ui/StateView';
 import { useToast } from '@/components/ui/ToastProvider';
+import { useRelayEnvironmentGeneration } from '@/relay/RelayEnvironmentBoundary';
 import { ProfileEditDiscardDialog } from './ProfileEditDiscardDialog';
 import { ProfileEditHeader } from './ProfileEditHeader';
 import {
@@ -194,6 +196,7 @@ export function ProfileEditRoute({ fetchKey }: { fetchKey: string }) {
 function EditableProfileRoute({ profile }: { profile: EditableProfile }) {
   const router = useRouter();
   const { showToast } = useToast();
+  const environmentGenerationRef = useRelayEnvironmentGeneration();
   const initialAvatar = createProfileEditRouteImage(profile.avatar);
   const initialHeader = createProfileEditRouteImage(profile.header);
 
@@ -400,6 +403,7 @@ function EditableProfileRoute({ profile }: { profile: EditableProfile }) {
       const headerId = profileEditImageInput(headerRef.current);
       setServerErrors(undefined);
       setSubmitState({ kind: 'saving' });
+      const requestGeneration = environmentGenerationRef?.current;
       commitUpdateProfile({
         variables: {
           input: {
@@ -428,6 +432,12 @@ function EditableProfileRoute({ profile }: { profile: EditableProfile }) {
           setValue(savedDraft);
           setCleanValue(savedDraft);
           setSubmitState({ kind: 'idle' });
+          if (
+            response.updateProfile.profile.id === profile.id &&
+            environmentGenerationRef?.current === requestGeneration
+          ) {
+            trackAnalytics('profile_updated', {});
+          }
           allowNextNavigation(() => {
             try {
               router.replace(`/${response.updateProfile.profile.relativeHandle}` as Href);
@@ -437,7 +447,14 @@ function EditableProfileRoute({ profile }: { profile: EditableProfile }) {
         onError: handleSaveFailure,
       });
     },
-    [allowNextNavigation, commitUpdateProfile, handleSaveFailure, router],
+    [
+      allowNextNavigation,
+      commitUpdateProfile,
+      environmentGenerationRef,
+      handleSaveFailure,
+      profile.id,
+      router,
+    ],
   );
 
   useEffect(() => {

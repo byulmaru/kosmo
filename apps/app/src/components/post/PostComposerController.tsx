@@ -682,6 +682,7 @@ function PostComposerContents({
         if (acceptedRequest?.id || createdPost?.id) {
           trackAnalytics('post_created', {
             ai_prohibit_image_count: aiProhibitImageCount,
+            post_type: quoteMode ? 'quote' : replyMode ? 'reply' : 'post',
             selected_profile_id: profile.id,
             visibility,
           });

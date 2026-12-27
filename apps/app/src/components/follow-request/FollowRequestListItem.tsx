@@ -2,12 +2,14 @@ import { CheckIcon, XIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { graphql, useFragment, useMutation } from 'react-relay';
+import { trackAnalytics } from '@/analytics/client';
 import { ProfileListItemContent } from '@/components/profile/ProfileListItemContent';
 import { ProfileListItemRow } from '@/components/profile/ProfileListItemRow';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { useToast } from '@/components/ui/ToastProvider';
+import { useRelayEnvironmentGeneration } from '@/relay/RelayEnvironmentBoundary';
 import { useTheme } from '@/theme/ThemeProvider';
 import { iconSizes, space } from '@/theme/tokens';
 import type { Href } from 'expo-router';
@@ -82,6 +84,7 @@ export function FollowRequestListItem({ connectionId, request }: FollowRequestLi
   const [commitReject] = useMutation<FollowRequestListItemRejectMutation>(
     rejectFollowRequestMutation,
   );
+  const environmentGenerationRef = useRelayEnvironmentGeneration();
   const [pendingAction, setPendingAction] = useState<FollowRequestAction | null>(null);
   const follower = data.follower;
   const name = follower ? follower.displayName || follower.handle : '확인할 수 없는 프로필';
@@ -101,27 +104,41 @@ export function FollowRequestListItem({ connectionId, request }: FollowRequestLi
     }
 
     setPendingAction(action);
-    const callbacks = {
-      onCompleted: (_response: unknown, errors: ReadonlyArray<unknown> | null | undefined) => {
-        if (errors?.length) {
-          handleFailure(action);
-          return;
-        }
-        setPendingAction(null);
-      },
-      onError: () => handleFailure(action),
+    const requestGeneration = environmentGenerationRef?.current;
+    const complete = (
+      result: 'accepted' | 'rejected',
+      requestId: string | null | undefined,
+      errors: ReadonlyArray<unknown> | null | undefined,
+    ) => {
+      if (errors?.length) {
+        handleFailure(action);
+        return;
+      }
+      setPendingAction(null);
+      if (requestId === data.id && environmentGenerationRef?.current === requestGeneration) {
+        trackAnalytics('follow_request_responded', { result });
+      }
     };
+    const onError = () => handleFailure(action);
 
     if (action === 'approve') {
       commitApprove({
-        ...callbacks,
+        onCompleted: (response, errors) =>
+          complete(
+            'accepted',
+            response.approveProfileFollowRequest?.profileFollowRequestId,
+            errors,
+          ),
+        onError,
         variables: { connections: [connectionId], id: data.id },
       });
       return;
     }
 
     commitReject({
-      ...callbacks,
+      onCompleted: (response, errors) =>
+        complete('rejected', response.rejectProfileFollowRequest?.profileFollowRequestId, errors),
+      onError,
       variables: { connections: [connectionId], id: data.id },
     });
   };
