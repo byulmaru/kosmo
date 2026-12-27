@@ -98,16 +98,20 @@ Static host가 실제로 응답하는지와 Store binary가 device에서 update,
 수행하는지는 별도 운영 evidence로 확인한다.
 Sentry uploader step의 성공은 실제 Native event의 OTA JavaScript symbolication 증거와 구분한다.
 
-## 다운로드 완료 로컬 알림 확인
+## 업데이트 적용 시점
 
-다운로드 완료 로컬 알림은 publish 완료 알림이 아니고 앱이 종료된 동안의 다운로드를 보장하지 않는다. 알림을 누르면 대기
-중인 update를 바로 적용하도록 앱이 재시작되며 현재 작업이 중단될 수 있다.
+Native 앱은 새로 켤 때 update를 확인하고, [`app.config.ts`](../../apps/app/app.config.ts)의
+`updates.fallbackToCacheTimeout`까지 시작 화면에서 다운로드를 기다린다. 그 안에 받으면 이번 실행에
+적용하고, 넘기면 기기에 있는 bundle로 시작한 뒤 계속 받아 다음 실행에 적용한다. 앱이 살아 있는 채
+background에서 돌아오면 확인도 적용도 하지 않는다. 다운로드 완료를 알리거나 받은 update를 적용하려고 실행 중인
+앱을 재시작하지 않으며, 강제 적용 경로는 없다.
 
-Android와 iOS의 호환 Store binary에서 기기별로 확인하고, 기존 OS 권한이 허용된 상태에서는 다운로드 후 알림이
-표시되고 탭 뒤 OTA bundle이 적용되는지 기록한다. 기존 OS 알림 설정이 차단된 경우에는 추가 권한 요청 없이 그
-설정을 따르는지 확인한다. 이미 적용된 update 또는 일치하는 대기 update가 없는 오래된 알림을 눌렀을 때 추가
-재시작이나 social navigation 없이 처리되는지도 확인한다. 로컬 알림은 canonical Notification 목록이나 unread
-count를 만들지 않는다. 이 확인은 workflow publish 성공과 별개의 Native device evidence다.
+대기 시간은 native 설정이라 이 값이 포함된 Store binary부터 적용된다. 그 전 binary가 같은 JavaScript OTA를
+받으면 기다리지 않고 시작하고, 받은 update는 다음 실행에 적용한다.
+
+Android와 iOS의 호환 Store binary에서 빠른 network의 첫 실행 적용, 느린 network의 시작 지연 상한과 다음 실행
+적용, offline 시작을 기기별로 확인해 기록한다. 이 확인은 workflow publish 성공과 별개의 Native device
+evidence다.
 
 ## 사전 조건과 credential 경계
 

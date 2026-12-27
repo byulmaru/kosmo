@@ -86,6 +86,7 @@ const config: ExpoConfig = {
       keyid: '2026-09',
     },
     enabled: true,
+    fallbackToCacheTimeout: 3000,
     requestHeaders: { 'expo-channel-name': isNativeE2E ? 'dev' : 'prod' },
     url: otaBaseUrl,
   },

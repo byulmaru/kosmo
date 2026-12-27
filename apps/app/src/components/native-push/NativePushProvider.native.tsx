@@ -1,6 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Notifications from 'expo-notifications';
-import * as Updates from 'expo-updates';
 import { useCallback, useEffect, useRef } from 'react';
 import { AppState, Platform } from 'react-native';
 import { graphql, useMutation } from 'react-relay';
@@ -21,10 +18,7 @@ import {
   readPushInstallationId,
   writePushInstallationId,
 } from './pushStorage';
-import {
-  OTA_UPDATE_NOTIFICATION_IDENTIFIER_PREFIX,
-  useNativePushNotificationResponses,
-} from './useNativePushNotificationResponses.native';
+import { useNativePushNotificationResponses } from './useNativePushNotificationResponses.native';
 import type { PropsWithChildren } from 'react';
 import type { NativePushRegisterInstallationMutation as NativePushRegisterInstallationMutationType } from './__generated__/NativePushRegisterInstallationMutation.graphql';
 import type { NativePushUnregisterInstallationMutation as NativePushUnregisterInstallationMutationType } from './__generated__/NativePushUnregisterInstallationMutation.graphql';
@@ -62,15 +56,9 @@ const NativePushUnregisterInstallationMutation = graphql`
 `;
 
 const platform = Platform.OS === 'ios' ? ('IOS' as const) : ('ANDROID' as const);
-const LAST_NOTIFIED_OTA_UPDATE_ID_KEY = '@kosmo/native-updates/last-notified-update-id';
 
 export function NativePushProvider({ children }: PropsWithChildren) {
   const session = useSession();
-  const { downloadedUpdate, isUpdatePending } = Updates.useUpdates();
-  const pendingOtaUpdateId =
-    isUpdatePending && downloadedUpdate?.type === Updates.UpdateInfoType.NEW
-      ? downloadedUpdate.updateId
-      : null;
   const sessionRef = useRef(session);
   sessionRef.current = session;
   const installationIdRef = useRef<string | null | undefined>(undefined);
@@ -259,30 +247,7 @@ export function NativePushProvider({ children }: PropsWithChildren) {
     };
   }, [session.status, syncPermissionAndToken]);
 
-  useEffect(() => {
-    if (!pendingOtaUpdateId) {
-      return;
-    }
-
-    void AsyncStorage.getItem(LAST_NOTIFIED_OTA_UPDATE_ID_KEY)
-      .then(async (lastNotifiedUpdateId) => {
-        if (lastNotifiedUpdateId === pendingOtaUpdateId) {
-          return;
-        }
-        await Notifications.scheduleNotificationAsync({
-          content: {
-            title: '업데이트가 준비되었어요.',
-            body: '누르면 앱을 재시작해 적용합니다.',
-          },
-          identifier: `${OTA_UPDATE_NOTIFICATION_IDENTIFIER_PREFIX}${pendingOtaUpdateId}`,
-          trigger: null,
-        });
-        await AsyncStorage.setItem(LAST_NOTIFIED_OTA_UPDATE_ID_KEY, pendingOtaUpdateId);
-      })
-      .catch(() => undefined);
-  }, [pendingOtaUpdateId]);
-
-  useNativePushNotificationResponses(pendingOtaUpdateId);
+  useNativePushNotificationResponses();
 
   return (
     <NativePushPermissionActionContext.Provider value={requestPermissionAndSync}>
