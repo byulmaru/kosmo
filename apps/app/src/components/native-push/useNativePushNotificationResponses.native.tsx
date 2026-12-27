@@ -1,5 +1,4 @@
 import { useRouter } from 'expo-router';
-import * as Updates from 'expo-updates';
 import { useCallback, useEffect, useRef } from 'react';
 import { AppState, Linking } from 'react-native';
 import { writeSelectedProfile } from '@/auth/selectedProfileStorage';
@@ -13,9 +12,9 @@ import {
 import { parseNativePushResponseTapTarget } from './pushPayload';
 import type { NotificationResponse } from 'expo-notifications';
 
-export const OTA_UPDATE_NOTIFICATION_IDENTIFIER_PREFIX = 'kosmo-ota-update:';
+const RETIRED_OTA_NOTIFICATION_IDENTIFIER_PREFIX = 'kosmo-ota-update:';
 
-export function useNativePushNotificationResponses(pendingOtaUpdateId: string | null) {
+export function useNativePushNotificationResponses() {
   const router = useRouter();
   const session = useSession();
   const { resetActor } = useRelayActor();
@@ -30,19 +29,11 @@ export function useNativePushNotificationResponses(pendingOtaUpdateId: string | 
   const handleNotificationResponse = useCallback(
     async (response: NotificationResponse) => {
       const request = response.notification.request;
-      const notificationIdentifier = request.identifier;
       if (
         request.trigger === null &&
-        notificationIdentifier.startsWith(OTA_UPDATE_NOTIFICATION_IDENTIFIER_PREFIX)
+        request.identifier.startsWith(RETIRED_OTA_NOTIFICATION_IDENTIFIER_PREFIX)
       ) {
         clearLastNativeNotificationResponse();
-        if (
-          pendingOtaUpdateId &&
-          notificationIdentifier ===
-            `${OTA_UPDATE_NOTIFICATION_IDENTIFIER_PREFIX}${pendingOtaUpdateId}`
-        ) {
-          await Updates.reloadAsync();
-        }
         return;
       }
 
@@ -93,7 +84,7 @@ export function useNativePushNotificationResponses(pendingOtaUpdateId: string | 
       clearLastNativeNotificationResponse();
       router.replace(envelope.href);
     },
-    [fallbackToNotifications, pendingOtaUpdateId, resetActor, router],
+    [fallbackToNotifications, resetActor, router],
   );
 
   const enqueueNotificationResponse = useCallback(
