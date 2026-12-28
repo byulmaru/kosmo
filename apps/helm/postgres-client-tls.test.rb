@@ -69,6 +69,22 @@ def tls_env_keys(container)
   env_map(container).keys.select { |name| name.end_with?('TLS_DIR') }
 end
 
+def password_secrets(container)
+  Array(container['env']).select { |entry| entry['name'].end_with?('PASSWORD') }
+    .to_h { |entry| [entry['name'], entry.dig('valueFrom', 'secretKeyRef', 'name')] }
+end
+
+def assert_password_login(docs, label)
+  workloads(docs).each do |workload|
+    pod_spec(workload).fetch('containers').each do |container|
+      env = env_map(container)
+      expected = { 'PGPASSWORD' => env['PGUSER'] == 'kosmo' ? 'kosmo-postgres-app' : 'kosmo-postgres-runtime' }
+      expected['FEDIFY_QUEUE_DATABASE_PASSWORD'] = 'kosmo-postgres-fedify-queue' if env.key?('FEDIFY_QUEUE_DATABASE_URL')
+      assert_equal(expected, password_secrets(container), "#{label} #{workload['metadata']['name']} password Secrets")
+    end
+  end
+end
+
 def tls_volumes(pod)
   Array(pod['volumes']).select { |volume| volume['name'].end_with?('-tls') }
 end
@@ -129,6 +145,7 @@ def assert_client_tls(environment, docs)
       label = "#{environment} #{name} #{container['name']}"
       expectations = tls_expectations(container)
       assert_equal(expectations.keys.sort, tls_env_keys(container).sort, "#{label} TLS_DIR env keys")
+      assert_equal({}, password_secrets(container), "#{label} password Secrets")
       expectations.each do |env_key, expected_user|
         assert_client_identity(pod, container, env_key, expected_user, database_roles, cluster_ca_secret, label)
       end
@@ -141,7 +158,7 @@ def developer_roles(docs)
 end
 
 def login_roles(docs)
-  docs_of_kind(docs, 'DatabaseRole').map { |role| role.dig('spec', 'name') }
+  docs_of_kind(docs, 'DatabaseRole').select { |role| role.dig('spec', 'login') }.map { |role| role.dig('spec', 'name') }
 end
 
 def hba_method(pg_hba, tls:, database:, user:)
@@ -166,6 +183,8 @@ workloads(switch_off_prod).each do |workload|
   end
   assert_equal([], tls_volumes(pod).map { |volume| volume['name'] }, "switch-off prod #{name} TLS volumes")
 end
+
+assert_password_login(switch_off_prod, 'switch-off prod')
 
 assert_client_tls('dev default', defaults_dev)
 assert_client_tls('prod default', defaults_prod)
@@ -196,6 +215,17 @@ assert(!owner.nil?, 'owner DatabaseRole is not rendered')
 end
 
 dev_fcm = render(DEV_SET + FCM_SET)
+
+[prod_fcm, dev_fcm].each do |docs|
+  docs_of_kind(docs, 'DatabaseRole').each do |role|
+    name = role.dig('metadata', 'name')
+    assert(!role.fetch('spec').key?('passwordSecret'), "#{name} must not read a password Secret")
+    next unless %w[kosmo_api kosmo_worker].include?(role.dig('spec', 'name'))
+    assert_no_zero_fields(role)
+    assert(!role.fetch('spec').key?('login'), "#{name} must not log in")
+    assert_equal(true, role.dig('spec', 'disablePassword'), "#{name} disablePassword")
+  end
+end
 
 %w[-postgres-owner -postgres-runtime].each do |suffix|
   role = database_roles.find { |candidate| candidate.dig('metadata', 'name').end_with?(suffix) }
@@ -310,6 +340,7 @@ standby_docs = render(PROD_SET + REPLICA_SET + ['--set', 'standby=true'])
     assert(!pgbouncer.fetch('parameters').key?('client_tls_sslmode'), 'Pooler must not require a certificate while apps send none')
   end
 end
+assert_password_login(standby_docs, 'standby')
 workloads(standby_docs).each do |workload|
   name = workload['metadata']['name']
   pod = pod_spec(workload)

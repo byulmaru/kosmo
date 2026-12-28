@@ -35,7 +35,7 @@ Accepted
   있지만 새 소비자나 쓰기를 추가하지 않는다. 기존 `selectProfile`이 바꾼 actor는 같은 Mutation의 이후 직렬
   top-level field에 반영되며, 클라이언트가 현재 선택 상태를 보유한다.
 - API, Web, Worker, Fedify consumer와 Admin application runtime은 표준 `PGHOST`, `PGPORT`, `PGUSER`,
-  `PGDATABASE`, `PGPASSWORD`와 하나의 shared non-owner runtime role을 사용하며, `PGHOST`는 transaction-mode
+  `PGDATABASE`, 클라이언트 인증서와 하나의 shared non-owner runtime role을 사용하며, `PGHOST`는 transaction-mode
   read-write CloudNativePG Pooler를 가리킨다. API, Web, Admin의 ordinary SELECT는 인증과 ACL 조회를 포함해
   replica lag를 관찰할 수 있다. 모든 write와 transaction-bound query, GraphQL Mutation의 즉시 nested response,
   durable effect가 의존하는 조회는 primary의 최신 상태를 사용한다. Fedify MessageQueue의 별도

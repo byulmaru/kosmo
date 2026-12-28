@@ -16,16 +16,8 @@ spec:
   cluster:
     name: {{ include "kosmo.postgresName" . }}
   name: kosmo_api
-  login: true
   inherit: true
-  superuser: false
-  createdb: false
-  createrole: false
-  replication: false
-  bypassrls: false
-  inRoles: []
-  passwordSecret:
-    name: {{ printf "%s-postgres-api" $releaseName }}
+  disablePassword: true
   databaseRoleReclaimPolicy: retain
 ---
 apiVersion: postgresql.cnpg.io/v1
@@ -52,8 +44,10 @@ spec:
   replication: false
   bypassrls: false
   inRoles: []
+{{- if not (include "kosmo.postgresClientTls" .) }}
   passwordSecret:
     name: {{ include "kosmo.fedifyQueueResourceName" . | quote }}
+{{- end }}
   clientCertificate:
     enabled: true
     duration: 2160h0m0s
@@ -94,16 +88,8 @@ spec:
   cluster:
     name: {{ include "kosmo.postgresName" . }}
   name: kosmo_worker
-  login: true
   inherit: true
-  superuser: false
-  createdb: false
-  createrole: false
-  replication: false
-  bypassrls: true
-  inRoles: []
-  passwordSecret:
-    name: {{ include "kosmo.workerDatabasePasswordSecretName" . }}
+  disablePassword: true
   databaseRoleReclaimPolicy: retain
 ---
 apiVersion: postgresql.cnpg.io/v1
@@ -123,8 +109,10 @@ spec:
   name: kosmo_runtime
   login: true
   inherit: true
+{{- if not (include "kosmo.postgresClientTls" .) }}
   passwordSecret:
     name: {{ include "kosmo.runtimeDatabasePasswordSecretName" . }}
+{{- end }}
   clientCertificate:
     enabled: true
     duration: 2160h0m0s

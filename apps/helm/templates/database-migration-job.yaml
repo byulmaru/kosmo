@@ -59,13 +59,8 @@ spec:
               value: kosmo
             - name: PGDATABASE
               value: kosmo
-            - name: PGPASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: {{ printf "%s-app" (include "kosmo.postgresName" .) | quote }}
-                  key: password
+{{- include "kosmo.postgresAuthEnv" (dict "root" . "roles" (list "owner")) | nindent 12 }}
 {{- if include "kosmo.postgresClientTls" . }}
-{{- include "kosmo.postgresTlsEnv" (dict "root" . "roles" (list "owner")) | nindent 12 }}
           volumeMounts:
 {{- include "kosmo.postgresTlsMounts" (dict "root" . "roles" (list "owner")) | nindent 12 }}
 {{- end }}
