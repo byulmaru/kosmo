@@ -164,7 +164,9 @@ const meta = {
     (Story) => (
       <WebPushPermissionContext.Provider
         value={{
+          deviceEnabled: true,
           permission: 'default',
+          setDeviceEnabled: async () => undefined,
           support: 'supported',
           requestPermission: async () => undefined,
         }}
@@ -240,7 +242,10 @@ export const FullMasterDetail: Story = {
       '/settings/natural-language-mute',
     );
     expect(profileEntry).not.toHaveAttribute('aria-current');
-    expect(canvas.getByRole('button', { name: '브라우저 알림 켜기' })).toBeVisible();
+    expect(within(navigation).getByRole('link', { name: '알림 설정 열기' })).toHaveAttribute(
+      'href',
+      '/settings/notifications',
+    );
     expect(canvas.getByRole('button', { name: /^게시물 기본 공개 범위: / })).toBeVisible();
     expect(canvasElement.querySelectorAll('[role="navigation"]')).toHaveLength(1);
   },

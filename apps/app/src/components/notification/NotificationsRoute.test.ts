@@ -21,6 +21,7 @@ const queryFetchPolicies: Array<'store-and-network' | 'network-only'> = [];
 let renderer: ReactTestRenderer | undefined;
 let useNotificationReadAll: typeof ReadAllHook;
 const openNavigationDrawer = mock.fn();
+const pushRoute = mock.fn();
 
 mockModule('@/relay/ActorRouteBoundary', {
   withActorRoute: (Component: unknown) => Component,
@@ -44,12 +45,13 @@ mockModule('expo-router', {
     }, [effect, isFocused]);
   },
   useIsFocused: () => isFocused,
+  useRouter: () => ({ push: pushRoute }),
 });
 mockModule('react-native-safe-area-context', {
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 });
-mockModule('lucide-react-native', { Menu: 'Menu' });
-mockModule(require.resolve('lucide-react-native'), { Menu: 'Menu' });
+mockModule('lucide-react-native', { Menu: 'Menu', Settings: 'Settings' });
+mockModule(require.resolve('lucide-react-native'), { Menu: 'Menu', Settings: 'Settings' });
 mockModule('react-relay', {
   graphql: () => ({}),
   useQueryLoader: () => {
@@ -149,6 +151,7 @@ afterEach(async () => {
   commits.length = 0;
   queryFetchPolicies.length = 0;
   openNavigationDrawer.mock.resetCalls();
+  pushRoute.mock.resetCalls();
 });
 const textContent = (node: ReactTestInstance | string): string =>
   typeof node === 'string' ? node : node.children.map(textContent).join('');
@@ -221,6 +224,21 @@ test('알림 route는 로딩 및 프로필 상태에서도 헤더를 유지하�
   );
   assert.equal(readAllButton().props.disabled, true);
   assert.equal(commits.length, 1);
+});
+
+test('알림 헤더의 설정 버튼은 알림 설정으로 이동한다', async () => {
+  isFocused = true;
+  await act(async () => {
+    renderer = create(tree());
+  });
+
+  const settings = renderer!.root.findByProps({ accessibilityLabel: '알림 설정 열기' });
+  await act(async () => settings.props.onPress());
+
+  assert.deepEqual(
+    pushRoute.mock.calls.map((call) => call.arguments),
+    [['/settings/notifications']],
+  );
 });
 
 test('알림 route는 실패 뒤 재진입과 명시적 재시도로 목록을 복구한다', async () => {

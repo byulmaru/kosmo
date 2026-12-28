@@ -1,9 +1,8 @@
-import { and, eq, inArray, isNotNull, ne } from 'drizzle-orm';
+import { and, eq, isNotNull, ne } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import {
   getDatabaseConnection,
   Instances,
-  Notifications,
   PostContents,
   PostMentions,
   Posts,
@@ -96,23 +95,6 @@ const materializeMentionCandidateIfEligible = async (
   { actorAccountId, recipientProfileId, relatedProfileId }: EligibleMentionCandidate,
   eventCollector?: NotificationEventCollector,
 ): Promise<string[]> => {
-  const existingRepresentative = await database
-    .select({ id: Notifications.id })
-    .from(Notifications)
-    .where(
-      and(
-        eq(Notifications.sourceId, postId),
-        eq(Notifications.recipientProfileId, recipientProfileId),
-        inArray(Notifications.kind, [NotificationKind.REPLY, NotificationKind.QUOTE]),
-      ),
-    )
-    .limit(1)
-    .then((rows) => rows[0]);
-
-  if (existingRepresentative) {
-    return [];
-  }
-
   return materializeNotification(
     database,
     {

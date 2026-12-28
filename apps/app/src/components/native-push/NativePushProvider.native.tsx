@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { graphql, useMutation } from 'react-relay';
 import { useSession } from '@/session/SessionProvider';
@@ -8,14 +8,16 @@ import {
   requestNativeNotificationPermission,
   subscribeToNativeFcmTokenRefresh,
 } from './nativePushClient';
-import { NativePushPermissionActionContext } from './nativePushPermissionContext';
+import { NativePushContext } from './nativePushPermissionContext';
 import {
   syncPushInstallationToken,
   unregisterDeniedPushInstallation,
 } from './pushInstallationLifecycle';
 import {
   deletePushInstallationId,
+  readDevicePushEnabled,
   readPushInstallationId,
+  writeDevicePushEnabled,
   writePushInstallationId,
 } from './pushStorage';
 import { useNativePushNotificationResponses } from './useNativePushNotificationResponses.native';
@@ -61,9 +63,10 @@ export function NativePushProvider({ children }: PropsWithChildren) {
   const session = useSession();
   const sessionRef = useRef(session);
   sessionRef.current = session;
+  const [deviceEnabled, setDeviceEnabledState] = useState(true);
   const installationIdRef = useRef<string | null | undefined>(undefined);
   const hasRunInitialPermissionSyncRef = useRef(false);
-  const tokenSyncQueueRef = useRef(Promise.resolve());
+  const installationQueueRef = useRef(Promise.resolve());
   const [commitRegister] = useMutation<NativePushRegisterInstallationMutationType>(
     NativePushRegisterInstallationMutation,
   );
@@ -137,7 +140,7 @@ export function NativePushProvider({ children }: PropsWithChildren) {
 
   const syncToken = useCallback(
     async (token: string) => {
-      if (!token || sessionRef.current.status !== 'valid') {
+      if (!token || sessionRef.current.status !== 'valid' || !(await readDevicePushEnabled())) {
         return;
       }
 
@@ -160,18 +163,40 @@ export function NativePushProvider({ children }: PropsWithChildren) {
     [registerInstallation, updateInstallation],
   );
 
-  const enqueueTokenSync = useCallback(
-    (token: string) => {
-      const next = tokenSyncQueueRef.current.then(() => syncToken(token));
-      tokenSyncQueueRef.current = next.catch(() => undefined);
-      return next;
-    },
-    [syncToken],
-  );
+  const removeInstallation = useCallback(async () => {
+    if (installationIdRef.current === undefined) {
+      installationIdRef.current = await readPushInstallationId();
+    }
+
+    const unregistered = await unregisterDeniedPushInstallation({
+      deleteInstallationId: deletePushInstallationId,
+      installationId: installationIdRef.current,
+      unregisterInstallation,
+    });
+    if (unregistered) {
+      installationIdRef.current = null;
+    }
+  }, [unregisterInstallation]);
+
+  const enqueue = useCallback((operation: () => Promise<void>) => {
+    const next = installationQueueRef.current.then(operation);
+    installationQueueRef.current = next.catch(() => undefined);
+    return next;
+  }, []);
 
   const syncPermissionAndToken = useCallback(
     async (refreshedToken?: string, requestIfUndetermined = false) => {
       if (sessionRef.current.status !== 'valid') {
+        return;
+      }
+
+      const enabled = await readDevicePushEnabled();
+      if (sessionRef.current.status !== 'valid') {
+        return;
+      }
+      setDeviceEnabledState(enabled);
+      if (!enabled) {
+        await enqueue(removeInstallation);
         return;
       }
 
@@ -186,40 +211,43 @@ export function NativePushProvider({ children }: PropsWithChildren) {
         }
       }
       if (!status.granted) {
-        if (status.status !== 'denied') {
-          return;
-        }
-
-        if (installationIdRef.current === undefined) {
-          installationIdRef.current = await readPushInstallationId();
-        }
-
-        const installationId = installationIdRef.current;
-        if (!installationId) {
-          return;
-        }
-
-        const unregistered = await unregisterDeniedPushInstallation({
-          deleteInstallationId: deletePushInstallationId,
-          installationId,
-          unregisterInstallation,
-        });
-        if (unregistered) {
-          installationIdRef.current = null;
+        if (status.status === 'denied') {
+          await enqueue(removeInstallation);
         }
         return;
       }
 
       const token = refreshedToken ?? (await getNativeFcmToken());
-      await enqueueTokenSync(token);
+      await enqueue(() => syncToken(token));
     },
-    [enqueueTokenSync, unregisterInstallation],
+    [enqueue, removeInstallation, syncToken],
   );
 
   const requestPermissionAndSync = useCallback(async () => {
     await requestNativeNotificationPermission();
+    await writeDevicePushEnabled(true);
     await syncPermissionAndToken();
   }, [syncPermissionAndToken]);
+
+  const setDeviceEnabled = useCallback(
+    async (enabled: boolean) => {
+      setDeviceEnabledState(enabled);
+      try {
+        await writeDevicePushEnabled(enabled);
+        await syncPermissionAndToken();
+      } catch (error) {
+        setDeviceEnabledState(!enabled);
+        await writeDevicePushEnabled(!enabled).catch(() => undefined);
+        throw error;
+      }
+    },
+    [syncPermissionAndToken],
+  );
+
+  const context = useMemo(
+    () => ({ deviceEnabled, requestPermissionAndSync, setDeviceEnabled }),
+    [deviceEnabled, requestPermissionAndSync, setDeviceEnabled],
+  );
 
   useEffect(() => {
     if (session.status !== 'valid') {
@@ -249,9 +277,5 @@ export function NativePushProvider({ children }: PropsWithChildren) {
 
   useNativePushNotificationResponses();
 
-  return (
-    <NativePushPermissionActionContext.Provider value={requestPermissionAndSync}>
-      {children}
-    </NativePushPermissionActionContext.Provider>
-  );
+  return <NativePushContext.Provider value={context}>{children}</NativePushContext.Provider>;
 }

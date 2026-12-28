@@ -3,6 +3,7 @@ type Account implements Node {
   id: ID!
   metadata(keys: [String!]!): [AccountMetadata!]!
   name: String!
+  notificationPreferences: [NotificationPreference!]!
   profiles: [Profile!]!
 }
 
@@ -455,6 +456,7 @@ type Mutation {
   unregisterPushInstallation(input: UnregisterPushInstallationInput!): UnregisterPushInstallationPayload!
   updateHashtagMuteRule(input: UpdateHashtagMuteRuleInput!): UpdateHashtagMuteRulePayload!
   updateNaturalLanguageMuteRule(input: UpdateNaturalLanguageMuteRuleInput!): UpdateNaturalLanguageMuteRulePayload!
+  updateNotificationPreference(input: UpdateNotificationPreferenceInput!): UpdateNotificationPreferencePayload!
   updateProfile(input: UpdateProfileInput!): UpdateProfilePayload!
   updatePushInstallation(input: UpdatePushInstallationInput!): UpdatePushInstallationPayload!
 }
@@ -498,6 +500,24 @@ type NotificationConnectionEdge {
 }
 
 union NotificationEvent = NotificationAdded
+
+enum NotificationKind {
+  FOLLOW
+  FOLLOW_REQUEST
+  MENTION
+  OPERATIONAL
+  POST_EDITED
+  QUOTE
+  REACTION
+  REPLY
+  REPOST
+}
+
+type NotificationPreference {
+  enabled: Boolean!
+  kind: NotificationKind!
+  pushEnabled: Boolean
+}
 
 type OperationalNotification implements Node & Notification {
   body: String
@@ -654,6 +674,7 @@ type Profile implements Node {
   instance: ProfileInstance
   migrationSource: Profile
   naturalLanguageMuteRules: [NaturalLanguageMuteRule!]
+  notificationPreferences: [NotificationPreference!]
   notifications(after: String, before: String, first: Int, last: Int): NotificationConnection
   outgoingProfileFollowRequests(after: String, before: String, first: Int, last: Int): ProfileOutgoingProfileFollowRequestsConnection
   pinnedPosts: [Post!]
@@ -1039,6 +1060,17 @@ input UpdateNaturalLanguageMuteRuleInput {
 
 type UpdateNaturalLanguageMuteRulePayload {
   profile: Profile!
+}
+
+input UpdateNotificationPreferenceInput {
+  enabled: Boolean
+  kind: NotificationKind!
+  profileId: ID
+  pushEnabled: Boolean
+}
+
+type UpdateNotificationPreferencePayload {
+  notificationPreference: NotificationPreference!
 }
 
 input UpdateProfileInput {

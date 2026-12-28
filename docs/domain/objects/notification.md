@@ -226,6 +226,11 @@ Post, Reply Parent Post, Quote의 direct Repost Source Post, Repost의 Source Po
   않는다.
 - Domain Block Instance에서 온 원인 객체는 새 Notification을 만들지 않는다.
 - Followee Post는 Follow Relationship의 새 Post 알림 Preference가 true일 때만 생성한다.
+- Recipient Account가 [Notification Preference](./notification-preference.md)에서 알림 받기를 끈 Type은 그
+  Account에게 생성하지 않는다. 같은 대상 Profile의 다른 Account에는 영향을 주지 않는다.
+- 같은 Post가 같은 Recipient Account와 대상 Profile에 Reply, Mention, Quote 후보를 함께 만들면 알림 받기를 끈 Type을
+  뺀 뒤 Reply, Mention, Quote 순서로 하나만 생성한다. 따라서 Reply나 Quote만 끈 Account는 자신의 대상 Profile을 멘션한
+  Reply나 Quote를 Mention으로 받는다. 대상 Profile을 함께 쓰는 Account끼리는 서로 다른 Type을 받을 수 있다.
 - Follow Request Notification은 Related Follow Request가 존재하는 동안만 유지한다.
 - Follow Request가 승인, 거절 또는 취소되면 대응하는 Follow Request Notification을 제거한다.
 - Follow Request 또는 Follow Relationship이 제거되면 이를 직접 원인으로 가진 Notification도 제거한다.
@@ -253,9 +258,9 @@ Post, Reply Parent Post, Quote의 direct Repost Source Post, Repost의 Source Po
 - Recipient가 Quote와 direct Repost Source를 각각 조회할 수 있어야 새 Quote Notification을 생성한다.
   저장된 Notification의 조회는 Recipient 권한을 따른다. Related Post와 direct Source는 현재 요청의 일반 Post 조회
   권한을 적용하며, 조회할 수 없어도 Notification이나 다른 접근 가능한 Post의 정책을 바꾸지 않는다.
-- 같은 Quote Post가 같은 대상 Profile에 Reply, Mention, Quote Notification 후보를 만들면 각 Type의 생성·Mute
-  조건을 먼저 적용하고, 최초 선택에서 남은 후보 중 Reply, Mention, Quote 순서로 한 유형을 선택해 해당 Profile의
-  수신 Account 집합에 적용한다. Account마다 서로 다른 대표 Type을 고르지 않는다. Followee Post는 독립적이다.
+- 같은 Quote Post가 같은 대상 Profile에 Reply, Mention, Quote Notification 후보를 만들면 각 Type의 생성 조건, Mute와
+  Notification Preference를 먼저 적용하고, 최초 선택에서 남은 후보 중 Reply, Mention, Quote 순서로 Recipient
+  Account마다 한 유형을 선택한다. Followee Post는 독립적이다.
 - 우선순위는 최초 대표 Notification 선택에만 적용한다. 이미 저장된 대표 Notification은 ID, Type, Read State와
   최초 읽음 시각을 유지하며, 이후 더 높은 우선순위 Type이 생성 가능해져도 추가·교체하거나 소급 생성하지 않는다.
   따라서 Quote 승인 전에 Mention 또는 Reply가 먼저 생성된 경우 승인으로 Quote Notification을 추가하거나 기존

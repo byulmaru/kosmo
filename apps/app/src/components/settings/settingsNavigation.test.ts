@@ -25,6 +25,7 @@ describe('Settings detail back navigation', () => {
       ['/settings/labs', '/settings'],
       ['/settings/natural-language-mute', '/settings'],
       ['/settings/info', '/settings'],
+      ['/settings/notifications', '/settings'],
       ['/settings/theme', '/settings'],
       ['/settings/developer', '/settings/info'],
       ['/settings/licenses', '/settings/info'],

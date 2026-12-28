@@ -21,6 +21,9 @@ Push 만료와 첫 릴리스의 in-app 설정 부재를 확정했다. PROD-912�
 거부된 권한은 로그인 때 자동 재요청하지 않도록 갱신했다. 신규 설치는 최초 로그인 때 요청하며, 기존 설치도
 다음 로그인된 앱 시작 때 권한이 미결정이면 요청한다. Guest·인증 중·Web에서는 요청하지 않는다.
 
+2026-12-28 소유자 결정으로 첫 릴리스에 두지 않았던 in-app 설정을 추가했다. Account는 Profile과 알림 Type별로 Push를
+끄고, 설치마다 Push 수신을 끌 수 있다.
+
 ## 날짜
 
 2026-09-10
@@ -39,8 +42,7 @@ installation token lifecycle을 고정하므로 앱 설정의 권한 처리와 t
 - 로그인한 Native 앱은 OS 알림 권한이 미결정이면 권한을 요청한다. 신규 설치에서는 최초 로그인 때 요청하며,
   기존 설치도 다음 로그인된 앱 시작 때 미결정이면 요청한다. Guest, 인증 진행 중, Web에서는 요청하지 않는다.
   이미 허용되거나 거부된 권한은 로그인 때 자동 재요청하지 않는다. 요청이 허용되면 FCM token을 즉시 동기화한다.
-  앱 설정의 알림 action은 권한이 미결정이면 OS 권한 요청을 시작하고, 이미 허용되거나 거부된 경우 OS 알림 설정을
-  연다. 권한을 허용한 로그인 세션은 로그인·앱 활성화와 token 갱신 때 FCM token을 동기화한다.
+  알림 설정 화면의 Push action은 권한이 미결정이면 OS 권한 요청을 시작하고, 거부된 경우 OS 알림 설정을 연다. 권한을 허용한 로그인 세션은 로그인·앱 활성화와 token 갱신 때 FCM token을 동기화한다.
 - Profile Notification Push의 title/body는 행위자와 수신 Profile의 이름·핸들, 행동 종류를 공통 정보로 구성한다.
   Reaction은 실제 Reaction emoji를 사용한다. Recipient가 조회할 수 있고 sensitive 또는 Content Warning이 아닌
   게시글 본문도 포함하며, 줄 수·줄바꿈·자름·접힘·펼침은 OS가 소유한다. 플랫폼별 별도 표시, 아바타, 수신자
@@ -89,9 +91,11 @@ installation token lifecycle을 고정하므로 앱 설정의 권한 처리와 t
 - 같은 Account가 새 registration으로 현재 active token을 다시 등록하면 기존 중복 installation을 새 등록과 함께
   원자적으로 삭제하고 새 installation ID로 등록한다. 다른 Account가 소유한 active token은 삭제하거나
   탈취하지 않고 등록을 거부한다.
-- 첫 릴리스에는 전역·알림 유형별·Profile별 in-app Push enable/disable control이나 preference 설정을
-  두지 않는다. Push 수신 여부는 OS 알림 설정으로 제어하며, 기존 Notification의 Mute·Block·visibility
-  억제 정책은 Push에도 적용한다.
+- Profile과 알림 Type별 Push 수신은 [Notification Preference](../objects/notification-preference.md)를 따르며, 전달
+  직전에 현재 값을 확인한다. 기존 Notification의 Mute·Block·visibility 억제 정책도 Push에 그대로 적용한다.
+- 이 기기의 Push 수신을 끄면 해당 installation을 해제하고, 다시 켤 때까지 로그인, 앱 활성화, token 갱신으로
+  재등록하지 않는다. 이 선택은 기기에만 저장하며 다른 설치에는 영향을 주지 않는다. 해제에 실패하면 켜진 상태를
+  유지한다. OS 또는 브라우저의 권한을 새로 허용하면 이 선택도 켜짐으로 돌아간다.
 - Profile Notification Push에 포함하는 게시글 본문은 Recipient가 조회할 수 있고 sensitive 또는 Content Warning이
   아닌 경우에만 허용한다. 이 예외는 본문에만 적용하며, 발신자·행동 종류·Recipient Profile 식별은 유지한다.
 - 앱이 foreground인 경우에도 OS 알림 배너를 표시한다. 별도의 custom in-app Push banner를 추가하지

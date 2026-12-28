@@ -5,7 +5,9 @@ import { captureHandledError } from '@/observability/sentry';
 import { useSession } from '@/session/SessionProvider';
 import {
   deletePushInstallationId,
+  readDevicePushEnabled,
   readPushInstallationId,
+  writeDevicePushEnabled,
   writePushInstallationId,
 } from './pushStorage';
 import { WebPushPermissionContext } from './webPushPermissionContext';
@@ -56,6 +58,7 @@ export function NativePushProvider({ children }: PropsWithChildren) {
   const session = useSession();
   const webPush = getPublicConfig('webPush');
   const [permission, setPermission] = useState(readBrowserNotificationPermission);
+  const [deviceEnabled, setDeviceEnabledState] = useState(true);
   const [support, setSupport] = useState<WebPushSupport>('checking');
 
   const resources = useRef<WebPushResources | null>(null);
@@ -77,16 +80,20 @@ export function NativePushProvider({ children }: PropsWithChildren) {
             return;
           }
 
-          if (readBrowserNotificationPermission() !== 'granted') {
-            commitUnregister({
-              onCompleted: () => undefined,
-              onError: () => undefined,
-              variables: { id: response.registerPushInstallation.id },
-            });
-            return;
-          }
+          const { id } = response.registerPushInstallation;
+          void readDevicePushEnabled()
+            .then((enabled) => {
+              if (enabled && readBrowserNotificationPermission() === 'granted') {
+                return writePushInstallationId(id);
+              }
 
-          void writePushInstallationId(response.registerPushInstallation.id).catch(() => undefined);
+              commitUnregister({
+                onCompleted: () => undefined,
+                onError: () => undefined,
+                variables: { id },
+              });
+            })
+            .catch(() => undefined);
         },
         onError: () => undefined,
         variables: { platform: 'WEB', token },
@@ -97,7 +104,13 @@ export function NativePushProvider({ children }: PropsWithChildren) {
 
   const syncInstallation = useCallback(
     (token: string) => {
-      const register = () => registerInstallation(token);
+      const register = () => {
+        void readDevicePushEnabled().then((enabled) => {
+          if (enabled) {
+            registerInstallation(token);
+          }
+        });
+      };
       void readPushInstallationId()
         .then((id) => {
           if (!id) {
@@ -120,25 +133,31 @@ export function NativePushProvider({ children }: PropsWithChildren) {
     [commitUpdate, registerInstallation],
   );
 
-  const unregisterInstallation = useCallback(() => {
-    void readPushInstallationId()
-      .then((id) => {
-        if (!id) {
-          return;
-        }
+  const removeInstallation = useCallback(async () => {
+    const id = await readPushInstallationId();
+    if (!id) {
+      return;
+    }
 
-        commitUnregister({
-          onCompleted: (response, errors) => {
-            if (!errors?.length && response.unregisterPushInstallation.completed) {
-              void deletePushInstallationId().catch(() => undefined);
-            }
-          },
-          onError: () => undefined,
-          variables: { id },
-        });
-      })
-      .catch(() => undefined);
+    await new Promise<void>((resolve, reject) => {
+      commitUnregister({
+        onCompleted: (response, errors) => {
+          if (errors?.length || !response.unregisterPushInstallation.completed) {
+            reject(new Error('Push installation unregister failed.'));
+            return;
+          }
+          resolve();
+        },
+        onError: reject,
+        variables: { id },
+      });
+    });
+    await deletePushInstallationId();
   }, [commitUnregister]);
+
+  const unregisterInstallation = useCallback(() => {
+    void removeInstallation().catch(() => undefined);
+  }, [removeInstallation]);
 
   useEffect(() => {
     let active = true;
@@ -170,8 +189,17 @@ export function NativePushProvider({ children }: PropsWithChildren) {
       if (nextPermission === 'denied') {
         unregisterInstallation();
       }
-      if (resources.current) {
-        void syncMessagingPermission(resources.current, nextPermission).catch(() => undefined);
+      const currentResources = resources.current;
+      if (currentResources) {
+        void readDevicePushEnabled()
+          .then((enabled) => {
+            if (!currentResources.isActive()) {
+              return;
+            }
+            setDeviceEnabledState(enabled);
+            return syncMessagingPermission(currentResources, nextPermission, enabled);
+          })
+          .catch(() => undefined);
       }
     };
 
@@ -255,9 +283,11 @@ export function NativePushProvider({ children }: PropsWithChildren) {
           .catch(() => undefined);
       });
       unsubscribeFromRegistration = messagingSdk.onRegistered(messaging, (fid) => {
-        if (active && readBrowserNotificationPermission() === 'granted') {
-          syncInstallation(fid);
-        }
+        void readDevicePushEnabled().then((enabled) => {
+          if (active && enabled && readBrowserNotificationPermission() === 'granted') {
+            syncInstallation(fid);
+          }
+        });
       });
 
       const messagingResources: WebPushResources = {
@@ -269,11 +299,18 @@ export function NativePushProvider({ children }: PropsWithChildren) {
           }),
         unregister: () => messagingSdk.unregister(messaging),
       };
+      const enabled = await readDevicePushEnabled();
+      if (!active) {
+        return;
+      }
       resources.current = messagingResources;
+      setDeviceEnabledState(enabled);
       setSupport('supported');
-      void syncMessagingPermission(messagingResources, readBrowserNotificationPermission()).catch(
-        () => undefined,
-      );
+      void syncMessagingPermission(
+        messagingResources,
+        readBrowserNotificationPermission(),
+        enabled,
+      ).catch(() => undefined);
     })().catch((error: unknown) => {
       if (active) {
         captureHandledError(error);
@@ -312,7 +349,11 @@ export function NativePushProvider({ children }: PropsWithChildren) {
         throw new Error('Web Push is unavailable.');
       }
 
-      await syncMessagingPermission(currentResources, nextPermission);
+      if (nextPermission === 'granted') {
+        await writeDevicePushEnabled(true);
+        setDeviceEnabledState(true);
+      }
+      await syncMessagingPermission(currentResources, nextPermission, true);
     },
     [unregisterInstallation],
   );
@@ -332,8 +373,46 @@ export function NativePushProvider({ children }: PropsWithChildren) {
     });
   }, [syncPermission]);
 
+  const setDeviceEnabled = useCallback(
+    async (enabled: boolean) => {
+      const currentResources = resources.current;
+      if (!currentResources?.isActive()) {
+        throw new Error('Web Push is unavailable.');
+      }
+
+      setDeviceEnabledState(enabled);
+      try {
+        await writeDevicePushEnabled(enabled);
+        if (enabled) {
+          await syncMessagingPermission(
+            currentResources,
+            readBrowserNotificationPermission(),
+            true,
+          );
+        } else {
+          await removeInstallation();
+        }
+      } catch (error) {
+        setDeviceEnabledState(!enabled);
+        await writeDevicePushEnabled(!enabled).catch(() => undefined);
+        throw error;
+      }
+
+      if (!enabled) {
+        await syncMessagingPermission(
+          currentResources,
+          readBrowserNotificationPermission(),
+          false,
+        ).catch(() => undefined);
+      }
+    },
+    [removeInstallation],
+  );
+
   return (
-    <WebPushPermissionContext.Provider value={{ permission, support, requestPermission }}>
+    <WebPushPermissionContext.Provider
+      value={{ deviceEnabled, permission, support, requestPermission, setDeviceEnabled }}
+    >
       {children}
     </WebPushPermissionContext.Provider>
   );
@@ -342,12 +421,13 @@ export function NativePushProvider({ children }: PropsWithChildren) {
 async function syncMessagingPermission(
   resources: WebPushResources,
   permission: NotificationPermission,
+  deviceEnabled: boolean,
 ): Promise<void> {
   try {
-    if (permission === 'granted') {
-      await resources.register();
-    } else if (permission === 'denied') {
+    if (permission === 'denied' || (permission === 'granted' && !deviceEnabled)) {
       await resources.unregister();
+    } else if (permission === 'granted') {
+      await resources.register();
     }
   } catch (error) {
     captureHandledError(error);

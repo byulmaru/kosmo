@@ -17,6 +17,7 @@ import {
   ProfileState,
 } from '../enums';
 import { materializeMentionNotificationIfEligible } from './mention-notification';
+import { materializeNotification } from './notification-policy';
 import {
   materializeCoordinatedNotification,
   materializeReplyNotificationIfEligible,
@@ -130,10 +131,6 @@ export const materializeQuoteNotificationIfEligible = async (
     quotePostId,
     eventCollector,
   );
-  if (replyNotification?.recipientProfileId === source.sourceProfileId) {
-    return [];
-  }
-
   await materializeMentionNotificationIfEligible(
     database,
     quotePostId,
@@ -176,16 +173,27 @@ export const materializeQuoteNotificationIfEligible = async (
     source.activatedAt !== null &&
     Temporal.Instant.compare(source.quoteCreatedAt, source.activatedAt) < 0;
 
+  const eligible = quoteIsVisible && sourceIsAvailable && quoteAuthorIsAvailable;
+  const notification = {
+    actorAccountId: source.actorAccountId,
+    kind: NotificationKind.QUOTE,
+    recipientProfileId: source.sourceProfileId,
+    relatedProfileId: source.quoteAuthorId,
+    sourceId: quotePostId,
+  };
+
+  if (replyNotification?.recipientProfileId === source.sourceProfileId) {
+    return eligible && !isPrelaunch
+      ? materializeNotification(database, notification, eventCollector)
+      : [];
+  }
+
   return materializeCoordinatedNotification(
     database,
     {
-      actorAccountId: source.actorAccountId,
-      eligible: quoteIsVisible && sourceIsAvailable && quoteAuthorIsAvailable,
-      kind: NotificationKind.QUOTE,
+      ...notification,
+      eligible,
       quotePostId: source.quotePostId,
-      recipientProfileId: source.sourceProfileId,
-      relatedProfileId: source.quoteAuthorId,
-      sourceId: quotePostId,
       suppressedOutcome: isPrelaunch
         ? QuoteNotificationJudgmentOutcome.EXCLUDED_PRELAUNCH
         : undefined,

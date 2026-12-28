@@ -19,6 +19,7 @@ createEnumRef('HashtagMuteDecision');
 createEnumRef('HashtagMuteScope');
 createEnumRef('MediaState');
 createEnumRef('MediaUsePermission');
+createEnumRef('NotificationKind');
 createEnumRef('PostState');
 createEnumRef('PostVisibility');
 createEnumRef('ProfileFollowPolicy');

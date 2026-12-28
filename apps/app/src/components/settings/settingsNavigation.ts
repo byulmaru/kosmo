@@ -25,6 +25,7 @@ export function getSettingsMenuSelection(pathname: string) {
       P.union('/settings/mute-and-block', '/settings/muted-profiles', '/settings/blocked-profiles'),
       () => 'mute-and-block' as const,
     )
+    .with('/settings/notifications', () => 'notifications' as const)
     .with('/settings/theme', () => 'theme' as const)
     .with('/settings/account-deletion', () => 'account-deletion' as const)
     .otherwise(() => undefined);

@@ -9,6 +9,7 @@ import {
   HashtagMuteRules,
   Hashtags,
   Instances,
+  NotificationPreferences,
   NotificationQuoteJudgments,
   NotificationRollouts,
   Notifications,
@@ -682,6 +683,39 @@ test('a Quote created before the fixed rollout cutoff is permanently excluded', 
       .set({ activatedAt: Temporal.Now.instant() })
       .where(eq(NotificationRollouts.key, 'QUOTE_NOTIFICATION'));
   }
+});
+
+test('a quoting reply reaches the Source Author as a Quote only when Reply is turned off', async () => {
+  const sourceAuthor = await createProfile();
+  const replyOffAccountId = accountIdsByProfile.get(sourceAuthor.id)!;
+  const defaultAccountId = await addAccountToProfile(sourceAuthor.id);
+  await db.insert(NotificationPreferences).values({
+    accountId: replyOffAccountId,
+    enabled: false,
+    kind: NotificationKind.REPLY,
+    profileId: sourceAuthor.id,
+  });
+  const quoteAuthor = await createProfile();
+  const source = await createContentPost(sourceAuthor.id);
+  const quote = await createContentPost(quoteAuthor.id, source.id);
+  await db.update(Posts).set({ replyParentId: source.id }).where(eq(Posts.id, quote.id));
+
+  await createQuoteNotification(quote.id);
+  await createQuoteNotification(quote.id);
+
+  const notifications = await db
+    .select()
+    .from(Notifications)
+    .where(eq(Notifications.sourceId, quote.id));
+  assert.equal(notifications.length, 2);
+  assert.equal(
+    notifications.find(({ recipientAccountId }) => recipientAccountId === replyOffAccountId)?.kind,
+    NotificationKind.QUOTE,
+  );
+  assert.equal(
+    notifications.find(({ recipientAccountId }) => recipientAccountId === defaultAccountId)?.kind,
+    NotificationKind.REPLY,
+  );
 });
 
 test('an existing Reply remains the representative and keeps its read state', async () => {

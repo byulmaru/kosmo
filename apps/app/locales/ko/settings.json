@@ -15,6 +15,10 @@
         "label": "일반",
         "a11yLabel": "일반 설정 열기"
       },
+      "notifications": {
+        "label": "알림",
+        "a11yLabel": "알림 설정 열기"
+      },
       "muteAndBlock": {
         "label": "뮤트 및 차단",
         "a11yLabel": "뮤트 및 차단 설정 열기"
@@ -51,32 +55,59 @@
     }
   },
   "notification": {
-    "pending": {
-      "a11yLabel": "알림 설정 중"
+    "device": {
+      "label": "이 기기에서 푸시 받기",
+      "changeFailed": "푸시 설정을 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.",
+      "undetermined": {
+        "message": "푸시 알림 받기",
+        "action": "켜기",
+        "a11yLabel": "푸시 알림 켜기"
+      },
+      "blockedByOs": {
+        "message": "푸시 알림이 꺼져 있어요",
+        "action": "기기 설정 열기"
+      },
+      "blockedByBrowser": "브라우저 설정에서 알림을 허용해 주세요"
     },
     "native": {
-      "title": "알림 설정",
-      "description": "기기의 알림 설정에서 Push 알림을 관리할 수 있어요.",
       "openSettingsFailed": "기기의 알림 설정을 열지 못했어요. 잠시 후 다시 시도해 주세요.",
-      "requestFailed": "알림 권한을 요청하지 못했어요. 잠시 후 다시 시도해 주세요.",
-      "a11yLabel": "OS 알림 설정 열기"
+      "requestFailed": "알림 권한을 요청하지 못했어요. 잠시 후 다시 시도해 주세요."
     },
     "web": {
       "installationRequired": "홈 화면에 추가한 앱에서 알림을 켜세요.",
       "unsupported": "이 브라우저는 알림을 지원하지 않아요.",
       "unavailable": "알림을 사용할 수 없어요.",
-      "blocked": {
-        "label": "알림이 차단됐어요.",
-        "description": "브라우저 설정에서 알림을 허용해 주세요."
+      "requestFailed": "브라우저 알림 권한을 요청하지 못했어요. 잠시 후 다시 시도해 주세요."
+    },
+    "preference": {
+      "title": "알림 설정",
+      "loading": "알림 설정을 불러오는 중입니다.",
+      "loadFailed": "알림 설정을 불러오지 못했어요",
+      "profileRequired": "설정할 Profile이 없어요",
+      "saveFailed": "알림 설정을 저장하지 못했어요. 다시 시도해 주세요.",
+      "allProfiles": "모든 프로필",
+      "value": {
+        "onWithPush": "켜짐, 푸시",
+        "on": "켜짐",
+        "off": "끔",
+        "always": "항상"
       },
-      "requestFailed": "브라우저 알림 권한을 요청하지 못했어요. 잠시 후 다시 시도해 주세요.",
-      "reconnect": {
-        "title": "알림 다시 연결",
-        "a11yLabel": "브라우저 알림 다시 연결"
+      "toggle": {
+        "notification": "알림",
+        "push": "푸시",
+        "notificationA11yLabel": "{kind} 알림",
+        "pushA11yLabel": "{kind} 푸시"
       },
-      "enable": {
-        "title": "알림 켜기",
-        "a11yLabel": "브라우저 알림 켜기"
+      "kind": {
+        "mention": "멘션",
+        "reply": "답글",
+        "quote": "인용",
+        "reaction": "반응",
+        "repost": "재게시",
+        "follow": "팔로우",
+        "followRequest": "팔로우 요청",
+        "postEdited": "게시글 수정",
+        "operational": "운영 알림"
       }
     }
   }

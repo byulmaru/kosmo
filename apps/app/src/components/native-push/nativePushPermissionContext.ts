@@ -1,12 +1,18 @@
 import { createContext, useContext } from 'react';
 
-export const NativePushPermissionActionContext = createContext<(() => Promise<void>) | null>(null);
+export type NativePushContextValue = {
+  deviceEnabled: boolean;
+  requestPermissionAndSync: () => Promise<void>;
+  setDeviceEnabled: (enabled: boolean) => Promise<void>;
+};
 
-export function useRequestNativePushPermissionAndSync(): () => Promise<void> {
-  const action = useContext(NativePushPermissionActionContext);
-  if (!action) {
-    throw new Error('Native push permission actions require NativePushProvider.');
+export const NativePushContext = createContext<NativePushContextValue | null>(null);
+
+export function useNativePush(): NativePushContextValue {
+  const value = useContext(NativePushContext);
+  if (!value) {
+    throw new Error('Native push actions require NativePushProvider.');
   }
 
-  return action;
+  return value;
 }

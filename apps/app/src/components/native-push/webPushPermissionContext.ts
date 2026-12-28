@@ -8,9 +8,11 @@ export type WebPushSupport =
   | 'unavailable';
 
 export type WebPushPermissionContextValue = {
+  deviceEnabled: boolean;
   permission: NotificationPermission;
   support: WebPushSupport;
   requestPermission: () => Promise<void>;
+  setDeviceEnabled: (enabled: boolean) => Promise<void>;
 };
 
 export const WebPushPermissionContext = createContext<WebPushPermissionContextValue | null>(null);

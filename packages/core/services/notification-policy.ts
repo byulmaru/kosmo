@@ -1,16 +1,28 @@
-import { and, arrayContains, eq, exists, gt, inArray, isNull, ne, or, sql } from 'drizzle-orm';
+import {
+  and,
+  arrayContains,
+  eq,
+  exists,
+  gt,
+  inArray,
+  isNull,
+  ne,
+  notExists,
+  or,
+  sql,
+} from 'drizzle-orm';
 import {
   AccountProfiles,
   HashtagMuteRules,
+  NotificationPreferences,
   Notifications,
   ProfileBlocks,
   ProfileHashtags,
   ProfileMutes,
 } from '../db';
-import { HashtagMuteScope } from '../enums';
+import { HashtagMuteScope, NotificationKind } from '../enums';
 import { profileBlockPairWhere } from '../visibility/profile-block';
 import type { DatabaseHandle } from '../db';
-import type { NotificationKind } from '../enums';
 import type { NotificationEventCollector } from '../notification/events';
 
 type MaterializeNotificationInput = {
@@ -20,6 +32,12 @@ type MaterializeNotificationInput = {
   readonly relatedProfileId: string;
   readonly sourceId: string;
 };
+
+const postNotificationKinds: readonly NotificationKind[] = [
+  NotificationKind.REPLY,
+  NotificationKind.MENTION,
+  NotificationKind.QUOTE,
+];
 
 export const materializeNotification = async (
   database: DatabaseHandle,
@@ -43,6 +61,35 @@ export const materializeNotification = async (
       and(
         eq(AccountProfiles.profileId, recipientProfileId),
         actorAccountId === null ? undefined : ne(AccountProfiles.accountId, actorAccountId),
+        notExists(
+          database
+            .select({ id: NotificationPreferences.id })
+            .from(NotificationPreferences)
+            .where(
+              and(
+                eq(NotificationPreferences.accountId, AccountProfiles.accountId),
+                eq(NotificationPreferences.profileId, AccountProfiles.profileId),
+                eq(NotificationPreferences.kind, kind),
+                eq(NotificationPreferences.enabled, false),
+              ),
+            ),
+        ),
+        postNotificationKinds.includes(kind)
+          ? notExists(
+              database
+                .select({ id: Notifications.id })
+                .from(Notifications)
+                .where(
+                  and(
+                    eq(Notifications.recipientAccountId, AccountProfiles.accountId),
+                    eq(Notifications.recipientProfileId, AccountProfiles.profileId),
+                    eq(Notifications.sourceId, sourceId),
+                    ne(Notifications.kind, kind),
+                    inArray(Notifications.kind, postNotificationKinds),
+                  ),
+                ),
+            )
+          : undefined,
       ),
     )
     .orderBy(AccountProfiles.accountId)

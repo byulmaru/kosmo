@@ -67,7 +67,13 @@ function PermissionHarness() {
   return createElement(
     WebPushPermissionContext.Provider,
     {
-      value: { permission, requestPermission, support },
+      value: {
+        deviceEnabled: true,
+        permission,
+        requestPermission,
+        setDeviceEnabled: async () => undefined,
+        support,
+      },
     },
     createElement(HomePushPermissionBanner),
   );

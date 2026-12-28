@@ -6,10 +6,10 @@ Kosmo의 인증된 설정은 `/settings`를 canonical hub로 사용하는 route 
 미리 노출하거나 구현하지 않는다.
 
 현재 승인된 설정 IA는 `프로필`, `앱`, `계정` 그룹과 마지막의 독립 `정보` entry로 구성한다. `프로필`에는
-현재 선택된 Local Profile의 신원과 기존 Profile picker를 표시하고, `일반`(`/settings/profile`), `뮤트 및 차단`,
+현재 선택된 Local Profile의 신원과 기존 Profile picker를 표시하고, `일반`(`/settings/profile`),
+`알림`(`/settings/notifications`), `뮤트 및 차단`,
 `다른 서비스에서 이전`, `스마트 필터`(`/settings/natural-language-mute`)를 둔다. 기존 Profile picker를
-재사용한다. `앱`에는 기존 테마 설정으로 바로 가는 `화면`(`/settings/theme`)과
-`알림`을 둔다. 알림은 Web의 기존 flag와 Native OS 알림 설정 action만 사용한다. `계정`에는 `별마루 ID`의 기존
+재사용한다. `앱`에는 기존 테마 설정으로 바로 가는 `화면`(`/settings/theme`)을 둔다. `계정`에는 `별마루 ID`의 기존
 외부 Account Settings 진입점과 Kosmo의 `코스모 탈퇴`를 둔다. `정보`는 그룹에 넣지 않고 `/settings/info`로 가는
 독립된 마지막 entry로 유지한다.
 
@@ -68,10 +68,9 @@ entry로 둔다. 이 진입점은 Byulmaru ID가 소유하는 기존 Account Set
 
 - Settings는 모든 control을 한 화면에 쌓는 긴 form이 아니라, 그룹과 기존 destination을 통해 detail로 이동하는
   탐색 구조를 사용한다. `/settings` root/master의 순서는 `프로필` → `앱` → `계정` → 독립 `정보` entry다.
-- `프로필` 그룹은 현재 선택된 Local Profile 신원과 기존 Profile picker를 포함하고, `일반` → `뮤트 및 차단` →
+- `프로필` 그룹은 현재 선택된 Local Profile 신원과 기존 Profile picker를 포함하고, `일반` → `알림` → `뮤트 및 차단` →
   `다른 서비스에서 이전` → `스마트 필터` 순서로 제공한다. 기존 Profile picker를 재사용한다.
-- `앱` 그룹은 `화면` → `알림` 순서다. `화면`은 현재 테마 선택값을 함께 표시하고 `/settings/theme`로 직접
-  이동한다. `알림`은 Web의 기존 flag와 Native OS 알림 설정 action을 유지한다.
+- `앱` 그룹에는 `화면`을 둔다. `화면`은 현재 테마 선택값을 함께 표시하고 `/settings/theme`로 직접 이동한다.
 - `계정` 그룹은 `별마루 ID` 외부 진입점 다음 `코스모 탈퇴` 순서다. 외부 진입점은 기존 canonical target과
   Web 새 탭·Native OS navigation 동작을 유지한다. `코스모 탈퇴`는 연결된 Profile 상태와 무관하게 표시한다.
 - `게시물 기본 공개 범위`는 `/settings/profile` 안의 Profile 설정 field이며 root의 독립 destination으로 중복
@@ -89,8 +88,6 @@ entry로 둔다. 이 진입점은 Byulmaru ID가 소유하는 기존 Account Set
   제공하고, 현재 실행에 대한 `현재 업데이트 ID`, `런타임 버전`, `실행 유형`, `생성 시각`, `업데이트 상태`를
   읽기 전용 진단 행으로 표시한다. `업데이트 확인 오류`와 `업데이트 다운로드 오류`는 실제 오류가 있을 때만
   각각 진단 행으로 표시하며 Web에서 OTA 값을 임의로 채우지 않는다.
-- 인증된 Android/iOS Native Settings의 `앱` 그룹은 `화면` 다음에 `알림` action을 제공한다. 이 action은 OS 알림
-  설정으로 이동한다. Web에서는 새 action을 만들지 않고 기존 알림 flag만 유지한다.
 - `뮤트 및 차단`은 `뮤트한 프로필`과 `차단한 프로필`을 각각 별도 destination으로 제공한다.
   Profile 관계 두 상태를 하나의 혼합 목록으로 표시하지 않는다. Profile 간 세부 action과 상태는
   [Profile Mute·Block 디자인 계약](./profile-mute-block.md)을 따른다. `/settings/natural-language-mute`는
@@ -309,6 +306,26 @@ border의 네 변을 구분선에 가리지 않고 표시한다. 기존 색상 �
 - Legacy `ThemePresetCard`와 `Profile / Theme` source는 재사용하지 않는다. 별도 preview card·Primary
   Color·저장 성공 UI를 포함하지 않으며, 현재 Settings 화면 전체가 선택 즉시 반영되는 preview다.
 
+## 알림 설정
+
+`/settings/notifications`는 선택된 Local Profile의 알림을 종류별로 정하는 화면이다. nav label은 `알림`, detail
+heading은 `알림 설정`이며 parent는 `/settings`다. 설정 목록과 `/notifications` 헤더의 톱니바퀴 action에서 연다. 저장
+규칙은 [Notification Preference](../domain/objects/notification-preference.md)를 따른다.
+
+- 맨 위에 이 기기의 Push 상태를 둔다. 권한이 있으면 `이 기기에서 푸시 받기` 스위치를, 아직 묻지 않았으면
+  `푸시 알림 받기`와 `켜기` Banner를 표시한다. OS가 거부했으면 `푸시 알림이 꺼져 있어요`와 `기기 설정 열기`를,
+  브라우저가 거부했으면 `브라우저 설정에서 알림을 허용해 주세요`를 표시한다. Web Push를 쓸 수 없는 환경에서는 기존
+  안내 문구만 보여 준다. 이 상태와 관계없이 아래 종류별 설정은 계속 바꿀 수 있다.
+- 다음에 선택된 Profile의 신원을 표시하고, `멘션`, `답글`, `인용`, `반응`, `재게시`, `팔로우`, `팔로우 요청`,
+  `게시글 수정` 행을 이 순서로 둔다. `모든 프로필` heading 아래에는 `운영 알림` 행을 둔다.
+- 행은 현재 값을 `켜짐, 푸시`, `켜짐`, `끔`으로 표시하고, 누르면 `알림`과 `푸시` 스위치가 있는 `ModalSheet`를 연다.
+  `알림`을 끄면 `푸시`는 꺼진 모습으로 잠기며, 다시 켜면 이전 `푸시` 값이 돌아온다. `운영 알림`의 `알림`은 스위치 대신
+  `항상`을 표시한다. `게시글 수정`에는 `푸시`를 두지 않는다.
+- 저장 버튼 없이 바로 저장한다. 저장하는 동안 그 종류의 스위치를 잠그고, 실패하면 이전 값으로 돌린 뒤 `Toast`로
+  알린다.
+- 선택된 Local Profile이 없으면 기존 Profile 선택 action을 표시하고, 조회 중과 조회 오류는 다른 Profile 설정과 같은
+  상태 화면을 사용한다.
+
 ## Full Web Settings workspace
 
 - `full` Web에서는 전역 Kosmo sidebar를 유지하고, settings route family에서 일반 오른쪽 레일의 Composer와
@@ -377,8 +394,8 @@ border의 네 변을 구분선에 가리지 않고 표시한다. 기존 색상 �
   destination heading을 programmatic하게 노출한다. Root의 `프로필`, `앱`, `계정` group heading도 노출한다.
   시각적으로 없는 heading을 screen reader 전용으로 반복하지 않는다.
 - Target root/master 목록의 문서·보조기술 읽기 순서는 `설정` heading → `프로필` heading → 기존 Profile picker를
-  여는 현재 Profile identity trigger → `일반` → `뮤트 및 차단` → `다른 서비스에서 이전` → `스마트 필터` → `앱` heading →
-  `화면`과 현재 선택값 → `알림` → `계정` heading → `별마루 ID` → `코스모 탈퇴` → 독립 `정보` entry다.
+  여는 현재 Profile identity trigger → `일반` → `알림` → `뮤트 및 차단` → `다른 서비스에서 이전` → `스마트 필터` → `앱` heading →
+  `화면`과 현재 선택값 → `계정` heading → `별마루 ID` → `코스모 탈퇴` → 독립 `정보` entry다.
   full Web에서는 이어서 현재 detail heading과 content를 읽는다. `/settings/profile`의 detail heading은 `일반`,
   `/settings/theme`의 detail heading은 `화면`이다. `/settings/profile` detail은 현재 Profile identity를 계속 보여
   주고 중복 `Profile 전환` button을 두지 않는다. 기존 Profile picker trigger를 사용한다.
@@ -395,8 +412,6 @@ border의 네 변을 구분선에 가리지 않고 표시한다. 기존 색상 �
   저장할 수 없는 입력에서는 `저장`이 disabled 상태임을 전달한다. 실패 상태는 alert로 전달한다.
   `/settings/developer`에서는 `개발 정보` heading 다음에 Web은 `채널`의 현재 `dev`·`prod` 값을, Native는
   `채널` selector를 읽는다. Native에서는 이어서 OTA 진단 행을 읽으며, Web에는 OTA 전용 행을 만들지 않는다.
-  Native Settings의 `앱` group에서는 `알림` OS settings action을 읽는다. Web에서는 기존 notification flag만
-  유지한다.
 - Account 진입점은 시각 label `별마루 ID`, link accessible name `별마루 ID 계정 설정 외부 서비스로 이동`,
   canonical destination `https://id.byulmaru.co`를 사용한다. 내부 진입점은 선택·현재 상태와 destination을, Profile
   control은 Kosmo 내부 기능과 현재 대상을 전달한다.

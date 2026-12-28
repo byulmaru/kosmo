@@ -17,6 +17,8 @@ mock.module('@react-native-async-storage/async-storage', {
 } as unknown as Parameters<typeof mock.module>[1]);
 
 let PUSH_INSTALLATION_ID_KEY: string;
+let readDevicePushEnabled: () => Promise<boolean>;
+let writeDevicePushEnabled: (enabled: boolean) => Promise<void>;
 let deletePushInstallationId: () => Promise<void>;
 let readPushInstallationId: () => Promise<string | null>;
 let writePushInstallationId: (id: string) => Promise<void>;
@@ -24,6 +26,8 @@ let writePushInstallationId: (id: string) => Promise<void>;
 before(async () => {
   const storageModule = await import('./pushStorage');
   PUSH_INSTALLATION_ID_KEY = storageModule.PUSH_INSTALLATION_ID_KEY;
+  readDevicePushEnabled = storageModule.readDevicePushEnabled;
+  writeDevicePushEnabled = storageModule.writeDevicePushEnabled;
   deletePushInstallationId = storageModule.deletePushInstallationId;
   readPushInstallationId = storageModule.readPushInstallationId;
   writePushInstallationId = storageModule.writePushInstallationId;
@@ -47,5 +51,15 @@ describe('native push local storage', () => {
 
     assert.equal(await readPushInstallationId(), null);
     assert.deepEqual([...values.keys()], []);
+  });
+
+  it('keeps push enabled until this device turns it off', async () => {
+    assert.equal(await readDevicePushEnabled(), true);
+
+    await writeDevicePushEnabled(false);
+    assert.equal(await readDevicePushEnabled(), false);
+
+    await writeDevicePushEnabled(true);
+    assert.equal(await readDevicePushEnabled(), true);
   });
 });

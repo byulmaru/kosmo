@@ -1,3 +1,4 @@
+import './account';
 import './follow-notification';
 import './follow-request-notification';
 import './mention-notification';

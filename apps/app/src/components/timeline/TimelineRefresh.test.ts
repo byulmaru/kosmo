@@ -84,7 +84,9 @@ function homeWithWebPush(support: WebPushSupport) {
     WebPushPermissionContext.Provider,
     {
       value: {
+        deviceEnabled: true,
         permission: 'default',
+        setDeviceEnabled: async () => undefined,
         requestPermission: async () => undefined,
         support,
       },

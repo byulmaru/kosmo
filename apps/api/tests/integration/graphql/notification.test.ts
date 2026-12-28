@@ -3583,6 +3583,81 @@ describe('Notification GraphQL Node boundary', () => {
     }
   });
 
+  test('stores notification preferences per Account and Profile and starts with everything on', async () => {
+    const auth = await createAuthenticatedSession();
+    const otherAuth = await createAuthenticatedSession();
+    await addMembership(otherAuth.account.id, auth.profile.id, AccountProfileRole.MEMBER);
+    const profileId = encodeGlobalId('Profile', auth.profile.id);
+
+    const initial = await loadNotificationPreferences(profileId, auth.token);
+    assert.equal(initial.profile.length, 8);
+    for (const preference of [...initial.profile, ...initial.account]) {
+      assert.deepEqual(preference, {
+        enabled: true,
+        kind: preference.kind,
+        pushEnabled: preference.kind === 'POST_EDITED' ? null : true,
+      });
+    }
+    assert.deepEqual(
+      initial.account.map(({ kind }) => kind),
+      ['OPERATIONAL'],
+    );
+
+    const pushOff = await updateNotificationPreference(
+      { kind: 'REACTION', profileId, pushEnabled: false },
+      auth.token,
+    );
+    assertNoGraphQLErrors(pushOff);
+    const off = await updateNotificationPreference(
+      { enabled: false, kind: 'REACTION', profileId },
+      auth.token,
+    );
+    assertNoGraphQLErrors(off);
+    assert.deepEqual(off.data?.updateNotificationPreference.notificationPreference, {
+      enabled: false,
+      kind: 'REACTION',
+      pushEnabled: false,
+    });
+    assertNoGraphQLErrors(
+      await updateNotificationPreference({ kind: 'OPERATIONAL', pushEnabled: false }, auth.token),
+    );
+
+    const changed = await loadNotificationPreferences(profileId, auth.token);
+    assert.deepEqual(
+      changed.profile.filter(({ enabled }) => !enabled).map(({ kind }) => kind),
+      ['REACTION'],
+    );
+    assert.deepEqual(changed.account, [{ enabled: true, kind: 'OPERATIONAL', pushEnabled: false }]);
+    assert.deepEqual(await loadNotificationPreferences(profileId, otherAuth.token), initial);
+  });
+
+  test('rejects notification preferences that cannot be stored', async () => {
+    const auth = await createAuthenticatedSession();
+    const stranger = await createProfile('preference-stranger');
+    const profileId = encodeGlobalId('Profile', auth.profile.id);
+
+    for (const input of [
+      { enabled: false, kind: 'OPERATIONAL' },
+      { enabled: false, kind: 'REACTION' },
+      { kind: 'OPERATIONAL', profileId, pushEnabled: false },
+      { kind: 'POST_EDITED', profileId, pushEnabled: false },
+      { kind: 'REACTION', profileId },
+    ]) {
+      const result = await updateNotificationPreference(input, auth.token);
+      assert.equal(result.errors?.[0]?.extensions?.code, 'VALIDATION', JSON.stringify(input));
+    }
+
+    const input = {
+      enabled: false,
+      kind: 'REACTION',
+      profileId: encodeGlobalId('Profile', stranger.id),
+    };
+    for (const token of [auth.token, undefined]) {
+      const result = await updateNotificationPreference(input, token);
+      assert.equal(result.errors?.[0]?.extensions?.code, 'PERMISSION_DENIED');
+    }
+  });
+
   test('returns PERMISSION_DENIED for an unauthenticated Read', async () => {
     const recipient = await createProfile('unauthenticated-recipient');
     const related = await createProfile('unauthenticated-related');
@@ -4094,6 +4169,52 @@ const createProfile = (name: string) => {
     .returning()
     .then(firstOrThrow);
 };
+
+type NotificationPreferenceNode = {
+  enabled: boolean;
+  kind: string;
+  pushEnabled: boolean | null;
+};
+
+const loadNotificationPreferences = async (profileId: string, token: string) => {
+  const result = await requestGraphQL<{
+    currentSession: { account: { notificationPreferences: NotificationPreferenceNode[] } };
+    node: { notificationPreferences: NotificationPreferenceNode[] };
+  }>(
+    `query NotificationPreferences($profileId: ID!) {
+      currentSession {
+        account { notificationPreferences { enabled kind pushEnabled } }
+      }
+      node(id: $profileId) {
+        ... on Profile { notificationPreferences { enabled kind pushEnabled } }
+      }
+    }`,
+    { profileId },
+    token,
+  );
+  assertNoGraphQLErrors(result);
+  assert.ok(result.data);
+  return {
+    account: result.data.currentSession.account.notificationPreferences,
+    profile: result.data.node.notificationPreferences,
+  };
+};
+
+const updateNotificationPreference = (
+  input: { enabled?: boolean; kind: string; profileId?: string; pushEnabled?: boolean },
+  token?: string,
+) =>
+  requestGraphQL<{
+    updateNotificationPreference: { notificationPreference: NotificationPreferenceNode };
+  }>(
+    `mutation UpdateNotificationPreference($input: UpdateNotificationPreferenceInput!) {
+      updateNotificationPreference(input: $input) {
+        notificationPreference { enabled kind pushEnabled }
+      }
+    }`,
+    { input },
+    token,
+  );
 
 const addMembership = (accountId: string, profileId: string, role: AccountProfileRole) =>
   db.insert(AccountProfiles).values({ accountId, profileId, role });

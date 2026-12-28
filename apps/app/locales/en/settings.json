@@ -15,6 +15,10 @@
         "label": "General",
         "a11yLabel": "Open general settings"
       },
+      "notifications": {
+        "label": "Notifications",
+        "a11yLabel": "Open notification settings"
+      },
       "muteAndBlock": {
         "label": "Mutes and blocks",
         "a11yLabel": "Open mute and block settings"
@@ -51,32 +55,59 @@
     }
   },
   "notification": {
-    "pending": {
-      "a11yLabel": "Setting up notifications"
+    "device": {
+      "label": "Get push on this device",
+      "changeFailed": "Couldn't change the push setting. Please try again in a moment.",
+      "undetermined": {
+        "message": "Get push notifications",
+        "action": "Turn on",
+        "a11yLabel": "Turn on push notifications"
+      },
+      "blockedByOs": {
+        "message": "Push notifications are off",
+        "action": "Open settings"
+      },
+      "blockedByBrowser": "Allow notifications in your browser settings"
     },
     "native": {
-      "title": "Notification settings",
-      "description": "You can manage push notifications in your device's notification settings.",
       "openSettingsFailed": "Couldn't open your device's notification settings. Please try again in a moment.",
-      "requestFailed": "Couldn't request notification permission. Please try again in a moment.",
-      "a11yLabel": "Open OS notification settings"
+      "requestFailed": "Couldn't request notification permission. Please try again in a moment."
     },
     "web": {
       "installationRequired": "Turn on notifications from the app you added to your home screen.",
       "unsupported": "This browser doesn't support notifications.",
       "unavailable": "Notifications are unavailable.",
-      "blocked": {
-        "label": "Notifications are blocked.",
-        "description": "Allow notifications in your browser settings."
+      "requestFailed": "Couldn't request browser notification permission. Please try again in a moment."
+    },
+    "preference": {
+      "title": "Notification settings",
+      "loading": "Loading notification settings.",
+      "loadFailed": "Couldn't load notification settings",
+      "profileRequired": "There is no profile to set up",
+      "saveFailed": "Couldn't save notification settings. Please try again.",
+      "allProfiles": "All profiles",
+      "value": {
+        "onWithPush": "On, push",
+        "on": "On",
+        "off": "Off",
+        "always": "Always on"
       },
-      "requestFailed": "Couldn't request browser notification permission. Please try again in a moment.",
-      "reconnect": {
-        "title": "Reconnect notifications",
-        "a11yLabel": "Reconnect browser notifications"
+      "toggle": {
+        "notification": "Notifications",
+        "push": "Push",
+        "notificationA11yLabel": "{kind} notifications",
+        "pushA11yLabel": "{kind} push notifications"
       },
-      "enable": {
-        "title": "Turn on notifications",
-        "a11yLabel": "Turn on browser notifications"
+      "kind": {
+        "mention": "Mentions",
+        "reply": "Replies",
+        "quote": "Quotes",
+        "reaction": "Reactions",
+        "repost": "Reposts",
+        "follow": "Follows",
+        "followRequest": "Follow requests",
+        "postEdited": "Post edits",
+        "operational": "Service notices"
       }
     }
   }
