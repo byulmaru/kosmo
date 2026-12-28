@@ -185,6 +185,13 @@ workloads(switch_off_prod).each do |workload|
 end
 
 assert_password_login(switch_off_prod, 'switch-off prod')
+role_password_secrets = docs_of_kind(switch_off_prod, 'DatabaseRole')
+  .to_h { |role| [role.dig('spec', 'name'), role.dig('spec', 'passwordSecret', 'name')] }
+assert_equal(
+  { 'kosmo_runtime' => 'kosmo-postgres-runtime', 'kosmo_fedify_queue' => 'kosmo-postgres-fedify-queue' },
+  role_password_secrets.compact,
+  'switch-off prod DatabaseRole password Secrets',
+)
 
 assert_client_tls('dev default', defaults_dev)
 assert_client_tls('prod default', defaults_prod)
