@@ -56,6 +56,15 @@ true
 {{- end -}}
 {{- end -}}
 
+{{- define "kosmo.postgresCertOnlyRules" -}}
+pg_ident:
+  - pooler cnpg_pooler_pgbouncer kosmo_runtime
+pg_hba:
+  - hostssl kosmo kosmo_runtime all cert map=pooler
+  - hostssl all all all cert
+  - host all all all reject
+{{- end -}}
+
 {{- define "kosmo.postgresTlsEnv" -}}
 {{- range $i, $role := .roles -}}
 {{- if $i -}}

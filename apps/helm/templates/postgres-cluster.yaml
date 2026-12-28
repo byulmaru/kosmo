@@ -36,13 +36,8 @@ spec:
   resources:
 {{ toYaml (ternary .Values.postgres.resources.prod .Values.postgres.resources.dev (eq .Values.env "prod")) | indent 4 }}
   postgresql:
-{{- if and (eq .Values.env "dev") (include "kosmo.postgresClientTls" .) }}
-    pg_ident:
-      - pooler cnpg_pooler_pgbouncer kosmo_runtime
-    pg_hba:
-      - hostssl kosmo kosmo_runtime all cert map=pooler
-      - hostssl all all all cert
-      - host all all all reject
+{{- if include "kosmo.postgresClientTls" . }}
+{{- include "kosmo.postgresCertOnlyRules" . | nindent 4 }}
 {{- end }}
     parameters:
       log_min_duration_statement: 1s

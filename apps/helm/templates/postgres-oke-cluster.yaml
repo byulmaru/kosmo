@@ -23,6 +23,9 @@ spec:
   resources:
 {{ toYaml .Values.postgres.resources.prod | indent 4 }}
   postgresql:
+{{- if include "kosmo.postgresClientTls" . }}
+{{- include "kosmo.postgresCertOnlyRules" . | nindent 4 }}
+{{- end }}
     parameters:
       archive_timeout: 4min
   serviceAccountName: kosmo-postgres-backup
