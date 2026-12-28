@@ -13,3 +13,21 @@ export async function writePushInstallationId(id: string): Promise<void> {
 export async function deletePushInstallationId(): Promise<void> {
   await AsyncStorage.removeItem(PUSH_INSTALLATION_ID_KEY);
 }
+
+export const DEVICE_PUSH_DISABLED_KEY = '@kosmo/push/device-disabled';
+
+export async function readDevicePushEnabled(): Promise<boolean> {
+  try {
+    return (await AsyncStorage.getItem(DEVICE_PUSH_DISABLED_KEY)) === null;
+  } catch {
+    return true;
+  }
+}
+
+export async function writeDevicePushEnabled(enabled: boolean): Promise<void> {
+  if (enabled) {
+    await AsyncStorage.removeItem(DEVICE_PUSH_DISABLED_KEY);
+  } else {
+    await AsyncStorage.setItem(DEVICE_PUSH_DISABLED_KEY, 'true');
+  }
+}

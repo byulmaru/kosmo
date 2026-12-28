@@ -371,6 +371,32 @@ export type OperationalNotificationData = {
 
 export type NotificationData = Record<string, never> | OperationalNotificationData;
 
+export const NotificationPreferences = pgTable(
+  'notification_preference',
+  {
+    id: id(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => Accounts.id, { onDelete: 'cascade' }),
+    profileId: uuid('profile_id').references(() => Profiles.id, { onDelete: 'cascade' }),
+    kind: Enum.notificationKind('kind').notNull(),
+    enabled: boolean('enabled').notNull().default(true),
+    pushEnabled: boolean('push_enabled').notNull().default(true),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    unique('notification_preference_account_profile_kind_unique')
+      .on(table.accountId, table.profileId, table.kind)
+      .nullsNotDistinct(),
+    index().on(table.profileId),
+    check(
+      'notification_preference_account_enabled_check',
+      sql`${table.profileId} IS NOT NULL OR ${table.enabled}`,
+    ),
+  ],
+);
+
 export const NotificationRollouts = pgTable('notification_rollout', {
   key: text('key').primaryKey(),
   activatedAt: datetime('activated_at').notNull(),

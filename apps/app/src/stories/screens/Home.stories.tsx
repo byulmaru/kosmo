@@ -69,7 +69,9 @@ const meta = {
     (Story) => (
       <WebPushPermissionContext.Provider
         value={{
+          deviceEnabled: true,
           permission: 'default',
+          setDeviceEnabled: async () => undefined,
           requestPermission: async () => undefined,
           support: 'unsupported',
         }}
@@ -183,7 +185,9 @@ function HomePushPermissionStory() {
   return (
     <WebPushPermissionContext.Provider
       value={{
+        deviceEnabled: true,
         permission,
+        setDeviceEnabled: async () => undefined,
         requestPermission: async () => setPermission('granted'),
         support: 'supported',
       }}

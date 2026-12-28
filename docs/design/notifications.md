@@ -103,8 +103,7 @@ Reaction/Repost의 사진을 게시글 이동 영역에서 분리한다.
   기존 설치도 다음 로그인된 앱 시작 때 미결정이면 요청한다. Guest, 인증 진행 중, Web에서는 요청하지 않는다.
   이미 허용되거나 거부된 권한은 로그인 때 자동 재요청하지 않는다. 요청이 허용되면 이 설치를 즉시 Push
   대상으로 등록한다.
-  앱 설정의 알림 action은 권한이 미결정이면 OS 권한 요청을 시작하고, 이미 허용되거나 거부된 경우 OS 알림 설정을
-  연다. 권한을 허용한 로그인 세션은 로그인·앱 활성화와 기기 토큰 갱신 때 Push 대상 등록을 동기화한다.
+  알림 설정 화면의 Push action은 권한이 미결정이면 OS 권한 요청을 시작하고, 거부된 경우 OS 알림 설정을 연다. 권한을 허용한 로그인 세션은 로그인·앱 활성화와 기기 토큰 갱신 때 Push 대상 등록을 동기화한다.
 - Profile Notification Push의 title/body는 아래 PROD-1061 공통 정보 구성 계약을 사용한다. 줄 수·줄바꿈·자름·
   접힘·펼침은 OS가 소유한다. Operational Notification은 저장된 제목·선택적 본문 계약을 따른다.
 - Follow와 FollowRequest처럼 게시글 본문이 없는 알림은 본문 미리보기를 생략한다.
@@ -115,9 +114,8 @@ Reaction/Repost의 사진을 게시글 이동 영역에서 분리한다.
   알림인지 식별할 수 있어야 한다. selected Profile만을 기준으로 Push 수신 범위를 줄이지 않는다.
 - 현재 Account에 로그인되어 있고 OS 알림을 허용한 모든 앱 설치를 Push 대상으로 한다. 가장 최근 설치 하나만
   대상으로 선택하지 않는다.
-- 첫 릴리스에는 전역·알림 유형별·Profile별 in-app Push 켜기/끄기 control이나 별도 설정을
-  두지 않는다. Push 수신 여부는 OS 알림 설정으로 제어하며, 기존 Notification의 Mute·Block·visibility
-  억제 정책은 계속 적용한다.
+- 알림 Type별 Push와 이 기기의 Push 수신은 [알림 설정](./settings.md#알림-설정)에서 켜고 끈다. 기존 Notification의
+  Mute·Block·visibility 억제 정책은 계속 적용한다.
 - 게시글 본문은 Recipient가 조회할 수 있고 sensitive 또는 Content Warning이 아닌 경우에만 Profile Notification
   Push의 title/body 정보에 포함한다. 이 예외는 본문에만 적용하며, 발신자·알림 유형·Recipient Profile 식별은
   유지한다.
@@ -176,12 +174,12 @@ Reaction/Repost의 사진을 게시글 이동 영역에서 분리한다.
 ## Web Push 권한과 표시 · PROD-1215
 
 - Web Push는 지원 조건을 충족하는 Android·Desktop browser/PWA와 iOS/iPadOS 홈 화면 앱에서 제공한다.
-- Web에서는 앱 시작·로그인 때 권한을 자동 요청하지 않는다. 사용자가 앱 설정의 알림 action을 활성화하거나
+- Web에서는 앱 시작·로그인 때 권한을 자동 요청하지 않는다. 사용자가 알림 설정의 Push `켜기`나
   Home 알림 배너의 `켜기`를 누를 때만 OS 권한 요청을 시작한다.
 - Home 알림 배너는 로그인한 사용자가 선택된 Profile의 Home을 보고 있고, 브라우저가 Web Push를 지원하며 권한이
   미결정인 경우에만 표시한다. 권한이 허용되거나 거부된 경우, 지원하지 않는 browser와 Native에서는 표시하지 않는다.
 - Home 알림 배너를 닫으면 해당 브라우저에서는 다시 표시하지 않으며, reload·로그인·선택 Profile 전환 뒤에도 유지한다.
-  앱 설정의 알림 action은 계속 사용할 수 있다.
+  알림 설정에서는 계속 켤 수 있다.
 - Foreground와 background 모두 OS 알림을 표시하며 custom in-app Push banner를 추가하지 않는다. 알림 대상,
   본문 privacy, 만료와 이동은 [Push 정책](../domain/decisions/0029-native-push-notification-policy.md)을 따른다.
 

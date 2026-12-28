@@ -1,30 +1,21 @@
 import { ChevronDownIcon } from 'lucide-react-native';
-import { useState } from 'react';
-import { Linking, Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { graphql, useFragment } from 'react-relay';
-import { getNativeNotificationPermissionStatus } from '@/components/native-push/nativePushClient';
-import { useRequestNativePushPermissionAndSync } from '@/components/native-push/nativePushPermissionContext';
-import { useWebPushPermission } from '@/components/native-push/webPushPermissionContext';
 import { ProfileListItemRow } from '@/components/profile/ProfileListItemRow';
 import { useShellChrome } from '@/components/shell/ShellChromeContext';
 import { Icon } from '@/components/ui/Icon';
-import { ListItem } from '@/components/ui/ListItem';
-import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { PressableSurface } from '@/components/ui/PressableSurface';
 import { Separator } from '@/components/ui/Separator';
 import { Text } from '@/components/ui/Text';
-import { useToast } from '@/components/ui/ToastProvider';
-import { getPublicConfig } from '@/config/public';
 import { useTranslation } from '@/i18n';
 import { useThemePreference } from '@/theme/ThemePreferenceProvider';
-import { useTheme } from '@/theme/ThemeProvider';
 import { layoutRecipes, space } from '@/theme/tokens';
-import { SettingsItem } from './SettingsItem';
 import { SettingsLinkRow } from './SettingsLinkRow';
 import type { SettingsNavigationList_profile$key } from './__generated__/SettingsNavigationList_profile.graphql';
 
 type SettingsDestination =
   | 'profile'
+  | 'notifications'
   | 'profile-migration'
   | 'mute-and-block'
   | 'theme'
@@ -125,6 +116,15 @@ export function SettingsNavigationList({
           selected={selected === 'profile'}
         />
         <SettingsLinkRow
+          accessibilityLabel={t('navigation.item.notifications.a11yLabel')}
+          density={density}
+          href="/settings/notifications"
+          label={t('navigation.item.notifications.label')}
+          primary
+          currentPage={pathname === '/settings/notifications'}
+          selected={selected === 'notifications'}
+        />
+        <SettingsLinkRow
           accessibilityLabel={t('navigation.item.muteAndBlock.a11yLabel')}
           density={density}
           href="/settings/mute-and-block"
@@ -179,13 +179,6 @@ export function SettingsNavigationList({
           currentPage={pathname === '/settings/theme'}
           selected={selected === 'theme'}
         />
-        {Platform.OS === 'web' ? (
-          getPublicConfig('webPush') ? (
-            <WebNotificationSettingsAction density={density} />
-          ) : null
-        ) : (
-          <NativeNotificationSettingsAction density={density} />
-        )}
       </View>
       <View style={styles.section}>
         <View
@@ -230,144 +223,6 @@ export function SettingsNavigationList({
         />
       </View>
     </View>
-  );
-}
-
-function NativeNotificationSettingsAction({ density }: { density: 'default' | 'compact' }) {
-  const theme = useTheme();
-  const { showToast } = useToast();
-  const requestPermissionAndSync = useRequestNativePushPermissionAndSync();
-  const { t } = useTranslation('settings');
-  const [pending, setPending] = useState(false);
-
-  const handlePress = async () => {
-    if (pending) {
-      return;
-    }
-
-    setPending(true);
-    try {
-      const permission = await getNativeNotificationPermissionStatus();
-      if (permission.granted || permission.status === 'denied') {
-        await Linking.openSettings().catch(() => {
-          showToast(t('notification.native.openSettingsFailed'), {
-            tone: 'danger',
-          });
-        });
-      } else {
-        await requestPermissionAndSync();
-      }
-    } catch {
-      showToast(t('notification.native.requestFailed'), {
-        tone: 'danger',
-      });
-    } finally {
-      setPending(false);
-    }
-  };
-
-  return (
-    <ListItem
-      accessibilityLabel={t('notification.native.a11yLabel')}
-      busy={pending}
-      density={density}
-      description={t('notification.native.description')}
-      divider
-      onPress={() => void handlePress()}
-      testID="native-notification-settings"
-      title={t('notification.native.title')}
-      trailing={
-        pending ? (
-          <LoadingIndicator
-            accessibilityLabel={t('notification.pending.a11yLabel')}
-            color={theme.foregroundSecondary}
-          />
-        ) : null
-      }
-    />
-  );
-}
-
-function WebNotificationSettingsAction({ density }: { density: 'default' | 'compact' }) {
-  const theme = useTheme();
-  const { showToast } = useToast();
-  const { permission, support, requestPermission } = useWebPushPermission();
-  const { t } = useTranslation('settings');
-  const [pending, setPending] = useState(false);
-
-  if (support === 'checking') {
-    return null;
-  }
-  if (support === 'installation-required') {
-    return <SettingsItem density={density} label={t('notification.web.installationRequired')} />;
-  }
-  if (support === 'unsupported') {
-    return <SettingsItem density={density} label={t('notification.web.unsupported')} />;
-  }
-  if (support === 'unavailable') {
-    return <SettingsItem density={density} label={t('notification.web.unavailable')} />;
-  }
-  if (permission === 'denied') {
-    return (
-      <SettingsItem
-        density={density}
-        description={t('notification.web.blocked.description')}
-        label={t('notification.web.blocked.label')}
-      />
-    );
-  }
-
-  const handlePress = () => {
-    if (pending) {
-      return;
-    }
-
-    let permissionRequest: Promise<void>;
-    try {
-      permissionRequest = requestPermission();
-    } catch {
-      showToast(t('notification.web.requestFailed'), {
-        tone: 'danger',
-      });
-      return;
-    }
-
-    setPending(true);
-    void permissionRequest
-      .catch(() => {
-        showToast(t('notification.web.requestFailed'), {
-          tone: 'danger',
-        });
-      })
-      .finally(() => setPending(false));
-  };
-
-  return (
-    <ListItem
-      accessibilityLabel={
-        permission === 'granted'
-          ? t('notification.web.reconnect.a11yLabel')
-          : t('notification.web.enable.a11yLabel')
-      }
-      busy={pending}
-      density={density}
-      divider
-      onPress={handlePress}
-      testID="web-notification-settings"
-      title={
-        permission === 'granted'
-          ? t('notification.web.reconnect.title')
-          : t('notification.web.enable.title')
-      }
-      trailing={
-        pending ? (
-          <LoadingIndicator
-            accessibilityLabel={t('notification.pending.a11yLabel')}
-            color={theme.foregroundSecondary}
-          />
-        ) : null
-      }
-    />
   );
 }
 

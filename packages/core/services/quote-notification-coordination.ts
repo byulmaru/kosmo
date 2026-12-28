@@ -104,15 +104,14 @@ export const materializeCoordinatedNotification = async (
       .select({
         notificationId: NotificationQuoteJudgments.representativeNotificationId,
         outcome: NotificationQuoteJudgments.outcome,
-        representativeKind: NotificationQuoteJudgments.representativeKind,
       })
       .from(NotificationQuoteJudgments)
       .where(judgmentCondition)
       .limit(1)
       .then((rows) => rows[0]);
     if (
-      judgment?.outcome !== QuoteNotificationJudgmentOutcome.EMITTED ||
-      judgment.representativeKind !== kind
+      judgment?.outcome !== QuoteNotificationJudgmentOutcome.EMITTED &&
+      judgment?.outcome !== QuoteNotificationJudgmentOutcome.REPRESENTED_BY_EXISTING
     ) {
       return [];
     }
@@ -150,7 +149,6 @@ export const materializeCoordinatedNotification = async (
         representativeNotificationId: representative?.id ?? null,
       })
       .where(judgmentCondition);
-    return [];
   }
 
   if (suppressedOutcome || !eligible) {
@@ -172,6 +170,10 @@ export const materializeCoordinatedNotification = async (
     },
     eventCollector,
   );
+
+  if (candidates.length > 0) {
+    return notificationIds.filter((id) => candidates.every((candidate) => candidate.id !== id));
+  }
 
   if (notificationIds.length === 0) {
     const concurrentCandidate = await quoteNotificationCandidates(
@@ -214,6 +216,10 @@ export const materializeReplyNotificationIfEligible = async (
   postId: string,
   eventCollector?: NotificationEventCollector,
 ): Promise<MaterializedReplyNotification | null> => {
+  await database.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtextextended(${`post-notification:${postId}`}, 0))`,
+  );
+
   const source = await database
     .select({
       actorAccountId: Posts.actorAccountId,

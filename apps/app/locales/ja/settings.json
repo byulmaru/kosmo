@@ -15,6 +15,10 @@
         "label": "一般",
         "a11yLabel": "一般設定を開く"
       },
+      "notifications": {
+        "label": "通知",
+        "a11yLabel": "通知設定を開く"
+      },
       "muteAndBlock": {
         "label": "ミュートとブロック",
         "a11yLabel": "ミュートとブロックの設定を開く"
@@ -51,32 +55,59 @@
     }
   },
   "notification": {
-    "pending": {
-      "a11yLabel": "通知を設定中"
+    "device": {
+      "label": "この端末でプッシュ通知を受け取る",
+      "changeFailed": "プッシュ通知の設定を変更できませんでした。しばらくしてからもう一度お試しください。",
+      "undetermined": {
+        "message": "プッシュ通知を受け取る",
+        "action": "オンにする",
+        "a11yLabel": "プッシュ通知をオンにする"
+      },
+      "blockedByOs": {
+        "message": "プッシュ通知がオフになっています",
+        "action": "端末の設定を開く"
+      },
+      "blockedByBrowser": "ブラウザの設定で通知を許可してください"
     },
     "native": {
-      "title": "通知設定",
-      "description": "端末の通知設定でプッシュ通知を管理できます。",
       "openSettingsFailed": "端末の通知設定を開けませんでした。しばらくしてからもう一度お試しください。",
-      "requestFailed": "通知の許可をリクエストできませんでした。しばらくしてからもう一度お試しください。",
-      "a11yLabel": "OSの通知設定を開く"
+      "requestFailed": "通知の許可をリクエストできませんでした。しばらくしてからもう一度お試しください。"
     },
     "web": {
       "installationRequired": "ホーム画面に追加したアプリで通知をオンにしてください。",
       "unsupported": "このブラウザは通知に対応していません。",
       "unavailable": "通知を利用できません。",
-      "blocked": {
-        "label": "通知がブロックされています。",
-        "description": "ブラウザの設定で通知を許可してください。"
+      "requestFailed": "ブラウザ通知の許可をリクエストできませんでした。しばらくしてからもう一度お試しください。"
+    },
+    "preference": {
+      "title": "通知設定",
+      "loading": "通知設定を読み込んでいます。",
+      "loadFailed": "通知設定を読み込めませんでした",
+      "profileRequired": "設定するプロフィールがありません",
+      "saveFailed": "通知設定を保存できませんでした。もう一度お試しください。",
+      "allProfiles": "すべてのプロフィール",
+      "value": {
+        "onWithPush": "オン、プッシュ",
+        "on": "オン",
+        "off": "オフ",
+        "always": "常にオン"
       },
-      "requestFailed": "ブラウザ通知の許可をリクエストできませんでした。しばらくしてからもう一度お試しください。",
-      "reconnect": {
-        "title": "通知を再接続",
-        "a11yLabel": "ブラウザ通知を再接続"
+      "toggle": {
+        "notification": "通知",
+        "push": "プッシュ",
+        "notificationA11yLabel": "{kind}の通知",
+        "pushA11yLabel": "{kind}のプッシュ通知"
       },
-      "enable": {
-        "title": "通知をオンにする",
-        "a11yLabel": "ブラウザ通知をオンにする"
+      "kind": {
+        "mention": "メンション",
+        "reply": "返信",
+        "quote": "引用",
+        "reaction": "リアクション",
+        "repost": "リポスト",
+        "follow": "フォロー",
+        "followRequest": "フォローリクエスト",
+        "postEdited": "投稿の編集",
+        "operational": "運営からのお知らせ"
       }
     }
   }

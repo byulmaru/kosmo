@@ -1,9 +1,10 @@
-import { and, eq, gt, isNull, lte, ne } from 'drizzle-orm';
+import { and, eq, gt, isNull, lte, ne, notExists, or, sql } from 'drizzle-orm';
 import { unionAll } from 'drizzle-orm/pg-core';
 import {
   AccountProfiles,
   Accounts,
   db,
+  NotificationPreferences,
   Notifications,
   Profiles,
   PushInstallations,
@@ -53,6 +54,23 @@ export const findEligiblePushInstallations = async ({
     token: PushInstallations.token,
   };
 
+  const pushAllowed = notExists(
+    db
+      .select({ id: NotificationPreferences.id })
+      .from(NotificationPreferences)
+      .where(
+        and(
+          eq(NotificationPreferences.accountId, Notifications.recipientAccountId),
+          sql`${NotificationPreferences.profileId} IS NOT DISTINCT FROM ${Notifications.recipientProfileId}`,
+          eq(NotificationPreferences.kind, Notifications.kind),
+          or(
+            eq(NotificationPreferences.enabled, false),
+            eq(NotificationPreferences.pushEnabled, false),
+          ),
+        ),
+      ),
+  );
+
   const profileNotifications = db
     .select(installationSelection)
     .from(Notifications)
@@ -77,6 +95,7 @@ export const findEligiblePushInstallations = async ({
         sessionNotExpired(),
         lte(PushInstallations.registrationEpoch, Notifications.createdAt),
         gt(Notifications.createdAt, expiryCutoff),
+        pushAllowed,
       ),
     );
 
@@ -96,6 +115,7 @@ export const findEligiblePushInstallations = async ({
         sessionNotExpired(),
         lte(PushInstallations.registrationEpoch, Notifications.createdAt),
         gt(Notifications.createdAt, expiryCutoff),
+        pushAllowed,
       ),
     );
 

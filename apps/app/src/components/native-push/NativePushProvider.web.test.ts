@@ -33,6 +33,10 @@ let webPushConfigAvailable = true;
 let supportAvailable = true;
 let supportFailure: unknown = null;
 let updateFails = false;
+let unregisterFails = false;
+let onUnregister: (() => void) | null = null;
+let storedDeviceEnabled = true;
+let webPush: ReturnType<typeof useWebPushPermission>;
 let firebaseRegistrationFailure: unknown = null;
 let firebaseUnregistrationFailure: unknown = null;
 let notificationPermissionSyncFailure: unknown = null;
@@ -97,6 +101,11 @@ const commitUpdate = (config: MutationConfig) => {
 };
 const commitUnregister = (config: MutationConfig) => {
   unregisterCalls.push(config.variables);
+  if (unregisterFails) {
+    onUnregister?.();
+    void flushMicrotasks().then(() => config.onError(new Error('unregister failed')));
+    return;
+  }
   config.onCompleted({ unregisterPushInstallation: { completed: true } });
 };
 
@@ -126,7 +135,11 @@ mock.module('./pushStorage', {
     deletePushInstallationId: async () => {
       installationId = null;
     },
+    readDevicePushEnabled: async () => storedDeviceEnabled,
     readPushInstallationId: async () => installationId,
+    writeDevicePushEnabled: async (enabled: boolean) => {
+      storedDeviceEnabled = enabled;
+    },
     writePushInstallationId: async (id: string) => {
       installationId = id;
     },
@@ -205,6 +218,9 @@ afterEach(async () => {
   supportAvailable = true;
   supportFailure = null;
   updateFails = false;
+  unregisterFails = false;
+  onUnregister = null;
+  storedDeviceEnabled = true;
   firebaseRegistrationFailure = null;
   firebaseUnregistrationFailure = null;
   notificationPermissionSyncFailure = null;
@@ -562,6 +578,112 @@ describe('Web Push provider', () => {
     assert.equal(installationId, null);
   });
 
+  it('unregisters this browser when turned off and stays off when the browser returns', async () => {
+    permission = 'granted';
+    session = { accountId: 'account-1', status: 'valid' };
+    installationId = 'installation-existing';
+    exposeBrowserGlobals();
+    await mountProvider(createElement(PermissionActionCapture));
+    const initialRegisterCount = eventOrder.filter((event) => event === 'register').length;
+
+    await act(async () => webPush.setDeviceEnabled(false));
+
+    assert.deepEqual(unregisterCalls, [{ id: 'installation-existing' }]);
+    assert.equal(eventOrder.includes('unregister'), true);
+    assert.equal(installationId, null);
+    assert.equal(webPush.deviceEnabled, false);
+
+    await act(async () => {
+      for (const listener of focusListeners) {
+        listener();
+      }
+      registeredListener?.('fid-late');
+      await flushMicrotasks();
+    });
+
+    assert.equal(eventOrder.filter((event) => event === 'register').length, initialRegisterCount);
+    assert.deepEqual(registerCalls, []);
+    assert.equal(webPush.deviceEnabled, false);
+  });
+
+  it('registers this browser again when turned back on', async () => {
+    permission = 'granted';
+    session = { accountId: 'account-1', status: 'valid' };
+    storedDeviceEnabled = false;
+    exposeBrowserGlobals();
+    await mountProvider(createElement(PermissionActionCapture));
+    assert.equal(webPush.deviceEnabled, false);
+    assert.equal(eventOrder.includes('register'), false);
+
+    await act(async () => {
+      await webPush.setDeviceEnabled(true);
+      registeredListener?.('fid-1');
+      await flushMicrotasks();
+    });
+
+    assert.equal(webPush.deviceEnabled, true);
+    assert.equal(installationId, 'installation-1');
+  });
+
+  it('ends up registered when turned back on before turning off finishes', async () => {
+    permission = 'granted';
+    session = { accountId: 'account-1', status: 'valid' };
+    installationId = 'installation-existing';
+    exposeBrowserGlobals();
+    await mountProvider(createElement(PermissionActionCapture));
+
+    await act(async () => {
+      await Promise.all([webPush.setDeviceEnabled(false), webPush.setDeviceEnabled(true)]);
+      registeredListener?.('fid-1');
+      await flushMicrotasks();
+    });
+
+    assert.equal(webPush.deviceEnabled, true);
+    assert.equal(
+      eventOrder.findLast((event) => event.includes('register')),
+      'register',
+    );
+    assert.equal(installationId, 'installation-1');
+  });
+
+  it('finishes an interrupted unregister after a reload', async () => {
+    permission = 'granted';
+    session = { accountId: 'account-1', status: 'valid' };
+    storedDeviceEnabled = false;
+    installationId = 'installation-existing';
+    exposeBrowserGlobals();
+    await mountProvider();
+
+    assert.deepEqual(unregisterCalls, [{ id: 'installation-existing' }]);
+    assert.equal(installationId, null);
+  });
+
+  it('stays on and registered when unregister fails after the browser regains focus', async () => {
+    permission = 'granted';
+    session = { accountId: 'account-1', status: 'valid' };
+    installationId = 'installation-existing';
+    unregisterFails = true;
+    onUnregister = () => {
+      for (const listener of focusListeners) {
+        listener();
+      }
+    };
+    exposeBrowserGlobals();
+    await mountProvider(createElement(PermissionActionCapture));
+
+    await act(async () => {
+      await assert.rejects(webPush.setDeviceEnabled(false), /unregister failed/);
+    });
+
+    assert.equal(webPush.deviceEnabled, true);
+    assert.equal(storedDeviceEnabled, true);
+    assert.equal(installationId, 'installation-existing');
+    assert.equal(
+      eventOrder.findLast((event) => event.includes('register')),
+      'register',
+    );
+  });
+
   it('reports Firebase unsupported status and does not create a service worker', async () => {
     session = { accountId: 'account-1', status: 'valid' };
     supportAvailable = false;
@@ -720,13 +842,14 @@ async function updateProvider(children?: ReactNode) {
 }
 
 async function flushMicrotasks() {
-  for (let index = 0; index < 8; index++) {
+  for (let index = 0; index < 24; index++) {
     await Promise.resolve();
   }
 }
 
 function PermissionActionCapture() {
   const value = useWebPushPermission();
+  webPush = value;
   permissionAction = value.requestPermission;
   supportState = value.support;
   return null;

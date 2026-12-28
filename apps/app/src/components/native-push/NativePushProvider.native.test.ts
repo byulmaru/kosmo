@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, before, describe, it, mock } from 'node:test';
 import { createElement } from 'react';
 import { act, create } from 'react-test-renderer';
+import { useNativePush } from './nativePushPermissionContext';
 import type { ReactTestRenderer } from 'react-test-renderer';
 import type { NativePushProvider as NativePushProviderComponent } from './NativePushProvider.native';
 
@@ -23,6 +24,11 @@ let permission: Permission = { granted: false, status: 'undetermined' };
 let requestedPermission: Permission = { granted: true, status: 'granted' };
 let nextPermissionRead: Promise<Permission> | null = null;
 let storedInstallationId: string | null = null;
+let storedDeviceEnabled = true;
+let unregisterFailure: Error | null = null;
+let pendingUnregister: MutationConfig | null = null;
+let holdUnregister = false;
+let nativePush: ReturnType<typeof useNativePush>;
 let appStateListener: ((state: string) => void) | null = null;
 let tokenRefreshListener: ((token: string) => void) | null = null;
 let renderer: ReactTestRenderer | null = null;
@@ -69,6 +75,15 @@ const commitUpdate = mock.fn((config: MutationConfig) => {
 });
 const commitUnregister = mock.fn((config: MutationConfig) => {
   unregisterCalls.push(config.variables);
+  if (holdUnregister) {
+    holdUnregister = false;
+    pendingUnregister = config;
+    return;
+  }
+  if (unregisterFailure) {
+    config.onError(unregisterFailure);
+    return;
+  }
   config.onCompleted({ unregisterPushInstallation: { completed: true } });
 });
 
@@ -118,7 +133,11 @@ mock.module('./pushStorage', {
     deletePushInstallationId: async () => {
       storedInstallationId = null;
     },
+    readDevicePushEnabled: async () => storedDeviceEnabled,
     readPushInstallationId: async () => storedInstallationId,
+    writeDevicePushEnabled: async (enabled: boolean) => {
+      storedDeviceEnabled = enabled;
+    },
     writePushInstallationId: async (installationId: string) => {
       storedInstallationId = installationId;
     },
@@ -147,6 +166,10 @@ afterEach(async () => {
   requestedPermission = { granted: true, status: 'granted' };
   nextPermissionRead = null;
   storedInstallationId = null;
+  storedDeviceEnabled = true;
+  unregisterFailure = null;
+  pendingUnregister = null;
+  holdUnregister = false;
   appStateListener = null;
   tokenRefreshListener = null;
   registerCalls.length = 0;
@@ -264,6 +287,103 @@ describe('native push provider permission startup', () => {
   });
 });
 
+describe('native push for this device', () => {
+  it('unregisters this device when turned off and stays off across foreground and token refresh', async () => {
+    session = { status: 'valid' };
+    permission = { granted: true, status: 'granted' };
+    await mountProvider();
+
+    await act(async () => nativePush.setDeviceEnabled(false));
+
+    assert.deepEqual(unregisterCalls, [{ id: 'installation-1' }]);
+    assert.equal(storedInstallationId, null);
+    assert.equal(nativePush.deviceEnabled, false);
+
+    await act(async () => {
+      appStateListener?.('active');
+      tokenRefreshListener?.('refreshed-token');
+      await flushMicrotasks();
+    });
+
+    assert.equal(registerCalls.length, 1);
+    assert.equal(updateCalls.length, 0);
+    assert.equal(nativePush.deviceEnabled, false);
+  });
+
+  it('does not register or prompt at startup while this device is turned off', async () => {
+    session = { status: 'valid' };
+    storedDeviceEnabled = false;
+    await mountProvider();
+
+    assert.equal(requestPermission.mock.callCount(), 0);
+    assert.equal(registerCalls.length, 0);
+    assert.equal(nativePush.deviceEnabled, false);
+  });
+
+  it('registers this device again when turned back on', async () => {
+    session = { status: 'valid' };
+    permission = { granted: true, status: 'granted' };
+    storedDeviceEnabled = false;
+    await mountProvider();
+
+    await act(async () => nativePush.setDeviceEnabled(true));
+
+    assert.deepEqual(registerCalls, [{ platform: 'IOS', token: 'initial-token' }]);
+    assert.equal(storedInstallationId, 'installation-1');
+    assert.equal(nativePush.deviceEnabled, true);
+  });
+
+  it('stays on when the server cannot unregister this device', async () => {
+    session = { status: 'valid' };
+    permission = { granted: true, status: 'granted' };
+    await mountProvider();
+    unregisterFailure = new Error('unregister failed');
+
+    await act(async () => {
+      await assert.rejects(nativePush.setDeviceEnabled(false), /unregister failed/);
+    });
+
+    assert.equal(nativePush.deviceEnabled, true);
+    assert.equal(storedDeviceEnabled, true);
+    assert.equal(storedInstallationId, 'installation-1');
+  });
+
+  it('ends up registered when turned back on before turning off finishes', async () => {
+    session = { status: 'valid' };
+    permission = { granted: true, status: 'granted' };
+    await mountProvider();
+
+    await act(async () => {
+      await Promise.all([nativePush.setDeviceEnabled(false), nativePush.setDeviceEnabled(true)]);
+    });
+
+    assert.equal(nativePush.deviceEnabled, true);
+    assert.equal(registerCalls.length, 2);
+    assert.equal(storedInstallationId, 'installation-1');
+  });
+
+  it('keeps the registration when turning off fails after the app returns to the foreground', async () => {
+    session = { status: 'valid' };
+    permission = { granted: true, status: 'granted' };
+    await mountProvider();
+    holdUnregister = true;
+
+    await act(async () => {
+      const change = nativePush.setDeviceEnabled(false);
+      await flushMicrotasks();
+      appStateListener?.('active');
+      await flushMicrotasks();
+      pendingUnregister?.onError(new Error('unregister failed'));
+      await assert.rejects(change, /unregister failed/);
+      await flushMicrotasks();
+    });
+
+    assert.equal(unregisterCalls.length, 1);
+    assert.equal(storedInstallationId, 'installation-1');
+    assert.equal(nativePush.deviceEnabled, true);
+  });
+});
+
 describe('native OTA updates', () => {
   it('does not announce a downloaded update', async () => {
     session = { status: 'valid' };
@@ -274,9 +394,14 @@ describe('native OTA updates', () => {
   });
 });
 
+function NativePushCapture() {
+  nativePush = useNativePush();
+  return null;
+}
+
 async function mountProvider() {
   await act(async () => {
-    renderer = create(createElement(NativePushProvider));
+    renderer = create(createElement(NativePushProvider, null, createElement(NativePushCapture)));
     await flushMicrotasks();
   });
 }
@@ -284,13 +409,13 @@ async function mountProvider() {
 async function updateProvider() {
   assert.ok(renderer);
   await act(async () => {
-    renderer?.update(createElement(NativePushProvider));
+    renderer?.update(createElement(NativePushProvider, null, createElement(NativePushCapture)));
     await flushMicrotasks();
   });
 }
 
 async function flushMicrotasks() {
-  for (let index = 0; index < 8; index++) {
+  for (let index = 0; index < 24; index++) {
     await Promise.resolve();
   }
 }

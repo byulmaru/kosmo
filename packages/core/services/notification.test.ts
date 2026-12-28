@@ -9,6 +9,7 @@ import {
   HashtagMuteRules,
   Hashtags,
   Instances,
+  NotificationPreferences,
   Notifications,
   pg,
   PostContents,
@@ -1289,6 +1290,34 @@ test('Reaction 알림은 source에서 Recipient와 Related 객체를 파생하�
   assert.equal(notification.recipientProfileId, recipient.id);
   assert.equal(notification.sourceId, reaction.id);
   assert.deepEqual(notification.data, {});
+});
+
+test('끈 종류의 알림은 끈 Profile에만 만들지 않는다', async () => {
+  const author = await createProfile();
+  const recipient = await createProfile();
+  const otherRecipient = await createProfile();
+  const accountId = accountIdsByProfile.get(recipient.id)!;
+  await db
+    .insert(AccountProfiles)
+    .values({ accountId, profileId: otherRecipient.id, role: AccountProfileRole.MEMBER });
+  await db.insert(NotificationPreferences).values({
+    accountId,
+    enabled: false,
+    kind: NotificationKind.REACTION,
+    profileId: recipient.id,
+  });
+  const reaction = await createReaction(author.id, recipient.id);
+  const otherReaction = await createReaction(author.id, otherRecipient.id);
+
+  assert.deepEqual(await createReactionNotification(reaction.id), []);
+  await createReactionNotification(otherReaction.id);
+
+  assert.deepEqual(await readNotifications(reaction.id), []);
+  assert.ok(
+    (await readNotifications(otherReaction.id)).some(
+      ({ recipientAccountId }) => recipientAccountId === accountId,
+    ),
+  );
 });
 
 test('Reaction 알림은 투영 전에 삭제된 Post에서 no-op이다', async () => {

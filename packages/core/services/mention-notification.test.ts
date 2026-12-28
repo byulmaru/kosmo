@@ -7,6 +7,7 @@ import {
   db,
   firstOrThrow,
   Instances,
+  NotificationPreferences,
   NotificationQuoteJudgments,
   Notifications,
   pg,
@@ -40,6 +41,7 @@ import { createReplyNotification } from './create-reply-notification';
 import { createMentionNotification } from './mention-notification';
 import { createPostPersisted } from './post-persistence';
 import { createQuoteNotification } from './quote-notification';
+import { materializeReplyNotificationIfEligible } from './quote-notification-coordination';
 
 const instanceIds: string[] = [];
 const profileIds: string[] = [];
@@ -206,6 +208,26 @@ const addAccountToProfile = async (profileId: string) => {
   });
   return account.id;
 };
+
+const turnOffNotification = (accountId: string, profileId: string, kind: NotificationKind) =>
+  db.insert(NotificationPreferences).values({ accountId, enabled: false, kind, profileId });
+
+const isWaitingForAdvisoryLock = async () => {
+  const [waiting] = await pg`
+    SELECT 1 FROM pg_locks
+    WHERE locktype = 'advisory' AND NOT granted
+      AND database = (SELECT oid FROM pg_database WHERE datname = current_database())
+  `;
+  return waiting !== undefined;
+};
+
+const readRecipientKinds = async (sourceId: string) =>
+  new Map(
+    (await readSourceNotifications(sourceId)).map(({ kind, recipientAccountId }) => [
+      recipientAccountId,
+      kind,
+    ]),
+  );
 
 const readSourceNotifications = (sourceId: string) =>
   db.select().from(Notifications).where(eq(Notifications.sourceId, sourceId));
@@ -448,6 +470,88 @@ test('a valid parent-author Reply represents only its own recipient; an ineligib
   assert.equal(fallthrough.length, 1);
   assert.equal(fallthrough[0]?.kind, NotificationKind.MENTION);
   assert.equal(fallthrough[0]?.recipientProfileId, localMentioned.id);
+});
+
+test('an Account that turned off Reply is notified of the same Post as a Mention', async () => {
+  const author = await createProfile();
+  const recipient = await createProfile();
+  const replyOffAccountId = accountIdsByProfile.get(recipient.id)!;
+  const defaultAccountId = await addAccountToProfile(recipient.id);
+  const allOffAccountId = await addAccountToProfile(recipient.id);
+  await turnOffNotification(replyOffAccountId, recipient.id, NotificationKind.REPLY);
+  await turnOffNotification(allOffAccountId, recipient.id, NotificationKind.REPLY);
+  await turnOffNotification(allOffAccountId, recipient.id, NotificationKind.MENTION);
+  const parent = await createPostForLocal(recipient.id);
+  const reply = await createPostForLocal(author.id, {
+    mentionProfileIds: [recipient.id],
+    replyParentId: parent.id,
+  });
+
+  await Promise.all([createReplyNotification(reply.id), createMentionNotification(reply.id)]);
+  await Promise.all([createReplyNotification(reply.id), createMentionNotification(reply.id)]);
+
+  const recipientKinds = await readRecipientKinds(reply.id);
+  assert.equal(recipientKinds.get(replyOffAccountId), NotificationKind.MENTION);
+  assert.equal(recipientKinds.get(defaultAccountId), NotificationKind.REPLY);
+  assert.equal((await readSourceNotifications(reply.id)).length, 2);
+});
+
+test('turning Reply off while its Notification is being stored does not add a Mention', async () => {
+  const author = await createProfile();
+  const recipient = await createProfile();
+  const parent = await createPostForLocal(recipient.id);
+  const reply = await createPostForLocal(author.id, {
+    mentionProfileIds: [recipient.id],
+    replyParentId: parent.id,
+  });
+
+  let mention: Promise<string[]> | undefined;
+  await db.transaction(async (tx) => {
+    await materializeReplyNotificationIfEligible(tx, reply.id);
+    await turnOffNotification(
+      accountIdsByProfile.get(recipient.id)!,
+      recipient.id,
+      NotificationKind.REPLY,
+    );
+    let settled = false;
+    mention = createMentionNotification(reply.id).finally(() => {
+      settled = true;
+    });
+    while (!settled && !(await isWaitingForAdvisoryLock())) {
+      await Promise.resolve();
+    }
+  });
+  assert.deepEqual(await mention, []);
+
+  assert.deepEqual(
+    (await readSourceNotifications(reply.id)).map(({ kind }) => kind),
+    [NotificationKind.REPLY],
+  );
+});
+
+test('each Account gets the first turned-on kind when a Quote also mentions the Source Author', async () => {
+  const author = await createProfile();
+  const recipient = await createProfile();
+  const quoteOffAccountId = accountIdsByProfile.get(recipient.id)!;
+  const mentionOffAccountId = await addAccountToProfile(recipient.id);
+  const allOffAccountId = await addAccountToProfile(recipient.id);
+  await turnOffNotification(quoteOffAccountId, recipient.id, NotificationKind.QUOTE);
+  await turnOffNotification(mentionOffAccountId, recipient.id, NotificationKind.MENTION);
+  await turnOffNotification(allOffAccountId, recipient.id, NotificationKind.MENTION);
+  await turnOffNotification(allOffAccountId, recipient.id, NotificationKind.QUOTE);
+  const source = await createPostForLocal(recipient.id);
+  const quote = await createPostForLocal(author.id, {
+    mentionProfileIds: [recipient.id],
+    repostSourceId: source.id,
+  });
+
+  await Promise.all([createQuoteNotification(quote.id), createMentionNotification(quote.id)]);
+  await Promise.all([createQuoteNotification(quote.id), createMentionNotification(quote.id)]);
+
+  const recipientKinds = await readRecipientKinds(quote.id);
+  assert.equal(recipientKinds.get(quoteOffAccountId), NotificationKind.MENTION);
+  assert.equal(recipientKinds.get(mentionOffAccountId), NotificationKind.QUOTE);
+  assert.equal((await readSourceNotifications(quote.id)).length, 2);
 });
 
 test('a tombstoned Reply parent does not suppress its typed Mention', async () => {

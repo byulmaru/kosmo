@@ -153,7 +153,7 @@ Notification·source 필드 권한 결정으로 대체됐다.
 ## 남은 결정
 
 현재 Post 구조는 Reply와 Quote의 동시 성립을 허용하므로 해당 구조 전제는 제거하지 않는다. Reply → Mention → Quote
-대표 순서는 대상 Profile의 수신 Account에 적용한다. Account 수신 및 자기 인용의 현재 범위는 Notification 문서를
+대표 순서는 대상 Profile의 수신 Account마다 적용하고, 그 Account가 알림을 끈 Type은 후보에서 뺀다. Account 수신 및 자기 인용의 현재 범위는 Notification 문서를
 따르며, 이미 저장된 대표 Notification은 뒤늦게 더 높은 우선순위 Type이 생성 가능해져도 보존한다. PROD-903 자체의
 제품 정책상 미결정 사항은 없다.
 Followee Post는 독립 정책을 따르며, 저장된 Notification은 존재하는 동안 Recipient 권한으로 조회하고 Related

@@ -9,6 +9,7 @@ import {
   db,
   firstOrThrow,
   Instances,
+  NotificationPreferences,
   Notifications,
   pg,
   Profiles,
@@ -448,6 +449,58 @@ test('Operational Notifications select the recipient Account installations direc
       .set({ state: AccountState.DISABLED })
       .where(eq(Accounts.id, fixture.account.id));
     assert.deepEqual(await findEligiblePushInstallations({ notificationId: notification.id }), []);
+  } finally {
+    await cleanupFixture(fixture);
+  }
+});
+
+test('Push를 끈 종류와 Profile의 알림만 전달 대상에서 제외한다', async () => {
+  const fixture = await createFixture({ profileCount: 2 });
+  const accountId = fixture.account.id;
+  const [profile, otherProfile] = fixture.profiles;
+  const [session] = fixture.sessions;
+  assert.ok(profile && otherProfile && session);
+
+  try {
+    await db.insert(PushInstallations).values({
+      accountId,
+      platform: PushInstallationPlatform.ANDROID,
+      registrationEpoch: Temporal.Now.instant().subtract({ seconds: 1 }),
+      sessionId: session.id,
+      token: `token-${crypto.randomUUID()}`,
+    });
+    await db.insert(NotificationPreferences).values([
+      { accountId, kind: NotificationKind.FOLLOW, profileId: profile.id, pushEnabled: false },
+      { accountId, kind: NotificationKind.OPERATIONAL, profileId: null, pushEnabled: false },
+    ]);
+    const createdAt = Temporal.Now.instant();
+    const muted = await insertNotification({
+      createdAt,
+      recipientAccountId: accountId,
+      recipientProfileId: profile.id,
+    });
+    const otherProfileNotification = await insertNotification({
+      createdAt,
+      recipientAccountId: accountId,
+      recipientProfileId: otherProfile.id,
+    });
+    const operational = await db
+      .insert(Notifications)
+      .values({
+        data: { href: '/settings', title: 'Scheduled maintenance' },
+        kind: NotificationKind.OPERATIONAL,
+        recipientAccountId: accountId,
+        sourceId: crypto.randomUUID(),
+      })
+      .returning()
+      .then(firstOrThrow);
+
+    assert.deepEqual(await findEligiblePushInstallations({ notificationId: muted.id }), []);
+    assert.deepEqual(await findEligiblePushInstallations({ notificationId: operational.id }), []);
+    assert.equal(
+      (await findEligiblePushInstallations({ notificationId: otherProfileNotification.id })).length,
+      1,
+    );
   } finally {
     await cleanupFixture(fixture);
   }
