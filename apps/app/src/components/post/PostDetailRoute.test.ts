@@ -53,7 +53,7 @@ mockModule('react-relay', {
             id: 'post',
             content: { id: 'content' },
             profile: { relativeHandle: '@writer' },
-            thread: {},
+            detail: {},
             state: 'PUBLISHED',
           },
   }),

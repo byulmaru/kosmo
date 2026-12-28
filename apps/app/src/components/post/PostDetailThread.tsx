@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { graphql, usePaginationFragment } from 'react-relay';
+import { graphql, useFragment, usePaginationFragment } from 'react-relay';
 import { useAutomaticPagination } from '@/components/pagination/useAutomaticPagination';
 import { PostActionAuthenticationProvider } from '@/components/post/PostActionAuthentication';
 import { PostComposerCoordinatorProvider } from '@/components/post/PostComposerCoordinator';
@@ -10,7 +10,7 @@ import { PostListItem } from '@/components/post/PostListItem';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { getShellLayout } from '../shell/shellLayout';
-import { PostThreadLayout } from './PostThreadLayout';
+import { PostThreadFrame, PostThreadRows } from './PostThreadLayout';
 import type { PropsWithChildren, ReactNode, RefObject } from 'react';
 import type {
   LayoutChangeEvent,
@@ -18,8 +18,8 @@ import type {
   ScrollViewProps,
   View as NativeView,
 } from 'react-native';
-import type { PostDetailThread_post$key } from './__generated__/PostDetailThread_post.graphql';
-import type { PostDetailThreadNextPageQuery } from './__generated__/PostDetailThreadNextPageQuery.graphql';
+import type { PostDetailConversation_post$key } from './__generated__/PostDetailConversation_post.graphql';
+import type { PostDetailConversationNextPageQuery } from './__generated__/PostDetailConversationNextPageQuery.graphql';
 import type { PostLayout_post$key } from './__generated__/PostLayout_post.graphql';
 import type { PostListItem_post$key } from './__generated__/PostListItem_post.graphql';
 import type { ReplyComposerSurface_profile$key } from './__generated__/ReplyComposerSurface_profile.graphql';
@@ -27,24 +27,20 @@ import type { PostComposerCreatedPost } from './PostComposerController';
 import type { PostListPresentation } from './postListMetrics';
 import type { PostMediaViewerHostComponent } from './PostMediaViewerContext';
 
-const PostDetailThreadFragment = graphql`
-  fragment PostDetailThread_post on Post
+const PostDetailConversationFragment = graphql`
+  fragment PostDetailConversation_post on Post
   @argumentDefinitions(count: { type: "Int", defaultValue: 20 }, cursor: { type: "String" })
-  @refetchable(queryName: "PostDetailThreadNextPageQuery") {
+  @refetchable(queryName: "PostDetailConversationNextPageQuery") {
     id
-    ...PostLayout_post @alias(as: "detail")
     replyAncestors {
       id
       ...PostListItem_post @alias(as: "listItem")
     }
     replyDescendants(first: $count, after: $cursor)
-      @connection(key: "PostDetailThread_replyDescendants") {
+      @connection(key: "PostDetailConversation_replyDescendants") {
       edges {
         node {
           id
-          replyParent {
-            id
-          }
           ...PostListItem_post @alias(as: "listItem")
         }
       }
@@ -61,12 +57,6 @@ type PostDetailFrameProps = PropsWithChildren<{
     ScrollViewProps,
     'onContentSizeChange' | 'onLayout' | 'onScroll' | 'onScrollBeginDrag' | 'scrollEventThrottle'
   >;
-}>;
-
-type ThreadRenderablePost = Readonly<{
-  detail: PostLayout_post$key | null;
-  id: string;
-  listItem: PostListItem_post$key | null;
 }>;
 
 export function PostDetailFrame({
@@ -112,86 +102,58 @@ export function PostDetailFrame({
   );
 }
 
-export function PostDetailThread({
-  active = true,
-  onCurrentPostBackgroundPress,
-  currentPostReplyAvailable,
-  currentPostReplyOnPress,
-  currentPostReplySurfaceId,
-  header,
-  identity,
-  mediaViewerHost,
-  onReplyCreated,
-  onPostDeleted,
-  post: postKey,
-  presentation = 'route',
-  preserveScrollPosition,
-  replyProfile,
-}: {
+type PostDetailThreadProps = Readonly<{
   active?: boolean;
   onCurrentPostBackgroundPress?: () => void;
   currentPostReplyAvailable?: boolean;
   currentPostReplyOnPress?: () => void;
   currentPostReplySurfaceId?: string;
+  currentDetail: PostLayout_post$key;
   header: ReactNode;
   identity: string;
   mediaViewerHost: PostMediaViewerHostComponent;
   onReplyCreated?: (post: PostComposerCreatedPost) => void;
   onPostDeleted?: () => void;
-  post: PostDetailThread_post$key;
+  currentId: string;
   presentation?: 'route' | 'viewer';
   preserveScrollPosition?: () => boolean;
   replyProfile?: ReplyComposerSurface_profile$key | null;
-}) {
-  return (
-    <PostDetailThreadContent
-      active={active}
-      onCurrentPostBackgroundPress={onCurrentPostBackgroundPress}
-      currentPostReplyAvailable={currentPostReplyAvailable}
-      currentPostReplyOnPress={currentPostReplyOnPress}
-      currentPostReplySurfaceId={currentPostReplySurfaceId}
-      header={header}
-      key={identity}
-      mediaViewerHost={mediaViewerHost}
-      onReplyCreated={onReplyCreated}
-      onPostDeleted={onPostDeleted}
-      post={postKey}
-      presentation={presentation}
-      preserveScrollPosition={preserveScrollPosition}
-      replyProfile={replyProfile}
-    />
+}> &
+  (
+    | { post: PostDetailConversation_post$key; renderConversation?: never }
+    | {
+        post?: never;
+        renderConversation: (
+          section: 'ancestors' | 'descendants',
+          render: (key: PostDetailConversation_post$key) => ReactNode,
+        ) => ReactNode;
+      }
   );
+
+type ScrollHandlers = ReturnType<typeof useAutomaticPagination>['nativeScrollProps'];
+
+export function PostDetailThread(props: PostDetailThreadProps) {
+  return <PostDetailThreadContent key={props.identity} {...props} />;
 }
 
 function PostDetailThreadContent({
-  active,
-  onCurrentPostBackgroundPress,
+  active = true,
+  currentDetail,
+  currentId,
   currentPostReplyAvailable,
   currentPostReplyOnPress,
   currentPostReplySurfaceId,
   header,
   mediaViewerHost: MediaViewerHost,
-  onReplyCreated,
+  onCurrentPostBackgroundPress,
   onPostDeleted,
-  post: postKey,
-  presentation,
+  onReplyCreated,
+  post,
+  presentation = 'route',
   preserveScrollPosition,
+  renderConversation,
   replyProfile,
-}: {
-  active: boolean;
-  onCurrentPostBackgroundPress?: () => void;
-  currentPostReplyAvailable?: boolean;
-  currentPostReplyOnPress?: () => void;
-  currentPostReplySurfaceId?: string;
-  header: ReactNode;
-  mediaViewerHost: PostMediaViewerHostComponent;
-  onReplyCreated?: (post: PostComposerCreatedPost) => void;
-  onPostDeleted?: () => void;
-  post: PostDetailThread_post$key;
-  presentation: 'route' | 'viewer';
-  preserveScrollPosition?: () => boolean;
-  replyProfile?: ReplyComposerSurface_profile$key | null;
-}) {
+}: PostDetailThreadProps) {
   const { height, width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [headerHeight, setHeaderHeight] = useState(0);
@@ -206,19 +168,33 @@ function PostDetailThreadContent({
   const initialScrollFrameRef = useRef<number | null>(null);
   const postListPresentation: PostListPresentation =
     getShellLayout(Platform.OS === 'web', width) === 'mobile' ? 'mobile' : 'wide';
-  const { data, hasNext, isLoadingNext, loadNext } = usePaginationFragment<
-    PostDetailThreadNextPageQuery,
-    PostDetailThread_post$key
-  >(PostDetailThreadFragment, postKey);
-  const { loadError, loadNextPage, nativeScrollProps } = useAutomaticPagination({
-    hasNext,
-    isLoadingNext,
-    itemCount: data.replyDescendants.edges.length,
-    loadNext,
-    pageSize: 20,
-    webDocumentActive: active,
-    webScrollTarget: presentation === 'viewer' ? 'container' : 'document',
+  const metrics = useRef({
+    height: 0,
+    contentHeight: 0,
+    currentHeight: 0,
+    currentY: undefined as number | undefined,
   });
+  const handlers = useRef<ScrollHandlers | null>(null);
+  const register = useCallback((next: ScrollHandlers) => {
+    handlers.current = next;
+    const { height, contentHeight } = metrics.current;
+    if (height > 0 && contentHeight > 0) {
+      next.onScroll({
+        nativeEvent: {
+          contentOffset: { y: nativeScrollOffsetRef.current },
+          contentSize: { height: contentHeight },
+          layoutMeasurement: { height },
+        },
+      });
+    } else if (height > 0) {
+      next.onLayout({ nativeEvent: { layout: { height } } });
+    } else if (contentHeight > 0) {
+      next.onContentSizeChange(0, contentHeight);
+    }
+    return () => {
+      handlers.current = null;
+    };
+  }, []);
   const cancelInitialScroll = useCallback(() => {
     shouldKeepCurrentInViewRef.current = false;
     lastProgrammaticScrollOffsetRef.current = null;
@@ -309,26 +285,25 @@ function PostDetailThreadContent({
   );
   const nativeLaidOut: NonNullable<ScrollViewProps['onLayout']> = useCallback(
     (event) => {
-      nativeScrollProps.onLayout?.(event);
+      metrics.current.height = event.nativeEvent.layout.height;
+      handlers.current?.onLayout(event);
       setNativeViewportHeight(event.nativeEvent.layout.height);
       scheduleInitialScroll();
     },
-    [nativeScrollProps.onLayout, scheduleInitialScroll],
+    [scheduleInitialScroll],
   );
   const nativeContentSizeChanged: NonNullable<ScrollViewProps['onContentSizeChange']> = useCallback(
     (contentWidth, contentHeight) => {
-      nativeScrollProps.onContentSizeChange?.(contentWidth, contentHeight);
+      metrics.current.contentHeight = contentHeight;
+      handlers.current?.onContentSizeChange(contentWidth, contentHeight);
       scheduleInitialScroll();
     },
-    [nativeScrollProps.onContentSizeChange, scheduleInitialScroll],
+    [scheduleInitialScroll],
   );
-  const nativeScrolled: NonNullable<ScrollViewProps['onScroll']> = useCallback(
-    (event) => {
-      nativeScrollOffsetRef.current = event.nativeEvent.contentOffset.y;
-      nativeScrollProps.onScroll?.(event);
-    },
-    [nativeScrollProps.onScroll],
-  );
+  const nativeScrolled: NonNullable<ScrollViewProps['onScroll']> = useCallback((event) => {
+    nativeScrollOffsetRef.current = event.nativeEvent.contentOffset.y;
+    handlers.current?.onScroll(event);
+  }, []);
 
   useEffect(() => {
     if (!shouldKeepCurrentInViewRef.current) {
@@ -358,6 +333,15 @@ function PostDetailThreadContent({
       ' ',
     ]);
     const cancelForKeyboardScroll = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        event.defaultPrevented ||
+        target?.isContentEditable ||
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA'
+      ) {
+        return;
+      }
       if (scrollingKeys.has(event.key)) {
         cancelInitialScroll();
       }
@@ -380,97 +364,80 @@ function PostDetailThreadContent({
       window.removeEventListener('scroll', cancelForUnexpectedScroll);
     };
   }, [cancelInitialScroll]);
-  const ancestors = data.replyAncestors
-    .filter((post) => post != null)
-    .reverse()
-    .map((post, index) => ({
-      connectedToPrevious: index > 0,
-      id: post.id,
-      post: {
-        detail: null,
-        id: post.id,
-        listItem: post.listItem,
-      } satisfies ThreadRenderablePost,
-    }));
-  const descendantEdges = data.replyDescendants.edges.filter(({ node }) => node != null);
-  const descendants = descendantEdges.map(({ node }, index) => ({
-    connectedToPrevious:
-      node.replyParent?.id === (index === 0 ? data.id : descendantEdges[index - 1]?.node.id),
-    id: node.id,
-    post: {
-      detail: null,
-      id: node.id,
-      listItem: node.listItem,
-    } satisfies ThreadRenderablePost,
-  }));
-  const current = {
-    connectedToPrevious: ancestors.length > 0,
-    id: data.id,
-    post: {
-      detail: data.detail,
-      id: data.id,
-      listItem: null,
-    } satisfies ThreadRenderablePost,
-  };
-
   const viewportHeight =
     Platform.OS === 'web'
       ? height - (getShellLayout(true, width) === 'mobile' ? insets.top : 0)
       : nativeViewportHeight;
 
-  const thread = (
-    <>
-      <PostThreadLayout<ThreadRenderablePost>
-        ancestors={ancestors}
-        current={current}
-        currentRef={currentRowRef}
-        currentSectionMinHeight={
-          presentation === 'route' ? Math.max(0, viewportHeight - headerHeight) : undefined
+  const sectionLayout = (event: LayoutChangeEvent) => {
+    if (Platform.OS !== 'web' && presentation === 'route') {
+      const { y } = event.nativeEvent.layout;
+      const previous = metrics.current.currentY;
+      metrics.current.currentY = y;
+      if (
+        previous !== undefined &&
+        y !== previous &&
+        !shouldKeepCurrentInViewRef.current &&
+        !preserveScrollPosition?.()
+      ) {
+        const offset = nativeScrollOffsetRef.current;
+        if (
+          previous + metrics.current.currentHeight > offset &&
+          previous < offset + metrics.current.height - nativeHeaderHeightRef.current
+        ) {
+          const next = Math.max(0, offset + y - previous);
+          nativeScrollOffsetRef.current = next;
+          nativeScrollRef.current?.scrollTo({ animated: false, y: next });
         }
-        descendants={descendants}
-        onCurrentLayout={scheduleInitialScroll}
-        onLayout={scheduleInitialScroll}
-        presentation={postListPresentation}
-        renderPost={({ item, role }) => (
-          <View>
-            {role === 'current' ? (
-              <PostLayout
-                contentWarningPresentation={presentation === 'viewer' ? 'revealed' : 'default'}
-                mediaPresentation={presentation === 'viewer' ? 'hidden' : 'default'}
-                onActionBarBackgroundPress={onCurrentPostBackgroundPress}
-                onDeleted={onPostDeleted}
-                onReplyPress={currentPostReplyOnPress}
-                post={requireThreadFragment(item.post.detail, 'current detail')}
-                replyAvailable={currentPostReplyAvailable}
-                replySurfacePostId={currentPostReplySurfaceId}
-              />
-            ) : (
-              <PostListItem
-                post={requireThreadFragment(item.post.listItem, `${role} list item`)}
-                presentation={postListPresentation}
-                showDivider={false}
-                showReplyAttribution={false}
-              />
-            )}
-          </View>
-        )}
-      />
-      {isLoadingNext ? (
-        <Text accessibilityLiveRegion="polite" variant="copyM">
-          답글을 더 불러오는 중입니다.
-        </Text>
-      ) : loadError ? (
-        <View accessibilityRole="alert">
-          <Text variant="copyM">답글을 더 불러오지 못했어요</Text>
-          <Text variant="copyM">이미 불러온 답글은 그대로 유지돼요.</Text>
-          <Button onPress={loadNextPage} style={styles.retryButton} tone="secondary">
-            답글 다시 불러오기
-          </Button>
-        </View>
-      ) : null}
-    </>
+      }
+    }
+    scheduleInitialScroll();
+  };
+  const ancestors = (key: PostDetailConversation_post$key) => (
+    <Ancestors post={key} presentation={postListPresentation} />
   );
-
+  const descendants = (key: PostDetailConversation_post$key) => (
+    <Replies
+      post={key}
+      presentation={postListPresentation}
+      active={active}
+      viewer={presentation === 'viewer'}
+      register={register}
+    />
+  );
+  const thread = (
+    <PostThreadFrame
+      ancestors={renderConversation ? renderConversation('ancestors', ancestors) : ancestors(post)}
+      currentId={currentId}
+      currentRef={currentRowRef}
+      currentSectionMinHeight={
+        presentation === 'route' ? Math.max(0, viewportHeight - headerHeight) : undefined
+      }
+      descendants={
+        renderConversation ? renderConversation('descendants', descendants) : descendants(post)
+      }
+      onCurrentLayout={(event) => {
+        metrics.current.currentHeight = event.nativeEvent.layout.height;
+        scheduleInitialScroll();
+      }}
+      onSectionLayout={sectionLayout}
+      onLayout={scheduleInitialScroll}
+      presentation={postListPresentation}
+    >
+      <View>
+        <PostLayout
+          contentWarningPresentation={presentation === 'viewer' ? 'revealed' : 'default'}
+          mediaPresentation={presentation === 'viewer' ? 'hidden' : 'default'}
+          onActionBarBackgroundPress={onCurrentPostBackgroundPress}
+          onDeleted={onPostDeleted}
+          onReplyPress={currentPostReplyOnPress}
+          post={currentDetail}
+          replyAvailable={currentPostReplyAvailable}
+          replySurfacePostId={currentPostReplySurfaceId}
+        />
+      </View>
+    </PostThreadFrame>
+  );
   return (
     <PostActionAuthenticationProvider>
       <PostComposerCoordinatorProvider
@@ -481,7 +448,8 @@ function PostDetailThreadContent({
         <MediaViewerHost>
           {presentation === 'viewer' ? (
             <ScrollView
-              {...nativeScrollProps}
+              onLayout={nativeLaidOut}
+              scrollEventThrottle={16}
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={styles.frame}
               onScroll={nativeScrolled}
@@ -496,7 +464,7 @@ function PostDetailThreadContent({
               header={header}
               headerRef={headerRef}
               nativeScrollProps={{
-                ...nativeScrollProps,
+                scrollEventThrottle: 16,
                 onContentSizeChange: nativeContentSizeChanged,
                 onLayout: nativeLaidOut,
                 onScroll: nativeScrolled,
@@ -514,11 +482,100 @@ function PostDetailThreadContent({
   );
 }
 
-function requireThreadFragment<T>(value: T | null | undefined, label: string): T {
-  if (!value) {
-    throw new Error(`Missing Post detail thread ${label} fragment.`);
+type ListProps = { post: PostDetailConversation_post$key; presentation: PostListPresentation };
+function listItem(
+  post: PostListItem_post$key | null | undefined,
+  presentation: PostListPresentation,
+) {
+  if (!post) {
+    throw new Error('Missing post list item');
   }
-  return value;
+  return (
+    <View>
+      <PostListItem
+        post={post}
+        presentation={presentation}
+        showDivider={false}
+        showReplyAttribution={false}
+      />
+    </View>
+  );
+}
+
+function Ancestors({ post, presentation }: ListProps) {
+  const data = useFragment(PostDetailConversationFragment, post);
+  return (
+    <PostThreadRows
+      currentId={data.id}
+      items={data.replyAncestors
+        .filter((node) => node != null)
+        .reverse()
+        .map((node, index) => ({
+          id: node.id,
+          connectedToPrevious: index > 0,
+          post: node.listItem,
+        }))}
+      role="ancestor"
+      presentation={presentation}
+      renderPost={({ item }) => listItem(item.post, presentation)}
+    />
+  );
+}
+
+function Replies({
+  post,
+  presentation,
+  active,
+  viewer,
+  register,
+}: ListProps & {
+  active: boolean;
+  viewer: boolean;
+  register: (value: ScrollHandlers) => () => void;
+}) {
+  const { data, hasNext, isLoadingNext, loadNext } = usePaginationFragment<
+    PostDetailConversationNextPageQuery,
+    PostDetailConversation_post$key
+  >(PostDetailConversationFragment, post);
+  const { loadError, loadNextPage, nativeScrollProps } = useAutomaticPagination({
+    hasNext,
+    isLoadingNext,
+    itemCount: data.replyDescendants.edges.length,
+    loadNext,
+    pageSize: 20,
+    webDocumentActive: active,
+    webScrollTarget: viewer ? 'container' : 'document',
+  });
+  useEffect(() => register(nativeScrollProps), [register, nativeScrollProps]);
+  return (
+    <>
+      <PostThreadRows
+        items={data.replyDescendants.edges
+          .filter(({ node }) => node != null)
+          .map(({ node }) => ({
+            id: node.id,
+            connectedToPrevious: false,
+            post: node.listItem,
+          }))}
+        role="descendant"
+        presentation={presentation}
+        renderPost={({ item }) => listItem(item.post, presentation)}
+      />
+      {isLoadingNext ? (
+        <Text accessibilityLiveRegion="polite" variant="copyM">
+          답글을 더 불러오는 중입니다.
+        </Text>
+      ) : loadError ? (
+        <View accessibilityRole="alert">
+          <Text variant="copyM">답글을 더 불러오지 못했어요</Text>
+          <Text variant="copyM">이미 불러온 답글은 그대로 유지돼요.</Text>
+          <Button onPress={loadNextPage} style={styles.retryButton} tone="secondary">
+            답글 다시 불러오기
+          </Button>
+        </View>
+      ) : null}
+    </>
+  );
 }
 
 const styles = StyleSheet.create({

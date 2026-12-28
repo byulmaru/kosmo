@@ -104,6 +104,7 @@ const composerFileDropCreatePostMutationObserver = fn().mockName(
   'Composer file drop create post mutation',
 );
 const postDetailQueryRequestObserver = fn().mockName('Post detail query');
+const postDetailConversationQueryRequestObserver = fn().mockName('Post detail conversation query');
 const actionBarNavigationObserver = fn().mockName('Action Bar route request');
 
 const shortPost = {
@@ -728,10 +729,56 @@ const postLayoutReactionPost = {
   viewerReactions: [],
 };
 const routeCurrentPostWithoutReactions = { ...routeCurrentPost, reactionCounts: [] };
+
+const postDetailConversationResponse = (
+  currentPost: Readonly<{ id: string }>,
+  replyAncestors: readonly Readonly<{ id: string }>[] = [],
+  replyDescendants: readonly Readonly<{ id: string }>[] = [],
+  hasNextPage = false,
+) => ({
+  data: {
+    node: {
+      ...currentPost,
+      replyAncestors,
+      replyDescendants: {
+        edges: replyDescendants.map((node) => ({ cursor: node.id, node })),
+        pageInfo: {
+          endCursor: hasNextPage ? (replyDescendants.at(-1)?.id ?? null) : null,
+          hasNextPage,
+        },
+      },
+    },
+  },
+});
+
 const routeChildPost = {
   ...post({
     bodyText: 'Child 본문',
     id: 'route-child',
+    replyParent: {
+      __typename: 'Post',
+      id: routeCurrentPost.id,
+      profile: routeCurrentPost.profile,
+    },
+  }),
+  viewerReactions: [],
+};
+const routeExistingReply = {
+  ...post({
+    bodyText: '작성 전에 이미 표시된 Reply',
+    id: 'route-existing-reply',
+    replyParent: {
+      __typename: 'Post',
+      id: routeCurrentPost.id,
+      profile: routeCurrentPost.profile,
+    },
+  }),
+  viewerReactions: [],
+};
+const routeCreatedReply = {
+  ...post({
+    bodyText: 'targeted refetch로 반영된 새 Reply',
+    id: 'route-created-reply',
     replyParent: {
       __typename: 'Post',
       id: routeCurrentPost.id,
@@ -1192,7 +1239,8 @@ const PostDetailThreadIdentityStoryQuery = graphql`
       __typename
       ... on Post {
         id
-        ...PostDetailThread_post @arguments(count: 20) @alias(as: "thread")
+        ...PostLayout_post @alias(as: "detail")
+        ...PostDetailConversation_post @arguments(count: 20) @alias(as: "thread")
       }
     }
   }
@@ -3241,6 +3289,7 @@ const meta = {
   },
   component: PostCatalog,
   excludeStories: [
+    'PostDetailConversationRetryPreservesCurrentAndDraft',
     'ActionBarPostNavigation',
     'ActionBarQuoteNavigation',
     'ActionBarRepostNavigation',
@@ -6051,22 +6100,14 @@ export const PostDetailThreadRoute: Story = {
             node: {
               ...routeCurrentPost,
               reactionCounts: routeCurrentPostReactionCounts,
-              replyAncestors: [
-                { ...routeParentPost, repostSource: routeSourcePost },
-                routeRootPost,
-              ],
-              replyDescendants: {
-                edges: [
-                  { cursor: 'route-child', node: routeChildPost },
-                  { cursor: 'route-sibling', node: routeSiblingPost },
-                  { cursor: 'route-reply-quote', node: routeReplyQuotePost },
-                  { cursor: 'route-source-null', node: routeSourceNullPost },
-                ],
-                pageInfo: { endCursor: null, hasNextPage: false },
-              },
             },
           },
         },
+        PostDetailConversationQuery: postDetailConversationResponse(
+          routeCurrentPost,
+          [{ ...routeParentPost, repostSource: routeSourcePost }, routeRootPost],
+          [routeChildPost, routeSiblingPost, routeReplyQuotePost, routeSourceNullPost],
+        ),
       },
     },
     router: {
@@ -6080,6 +6121,7 @@ export const PostDetailThreadRoute: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const thread = await canvas.findByTestId('post-thread');
+    await within(thread).findByText('Child 본문');
     const visiblePosts = expectThreadBodiesInOrder(thread, [
       'Route Root 본문',
       'Route Parent 본문',
@@ -6198,6 +6240,90 @@ export const PostDetailThreadRoute: Story = {
   ),
 };
 
+export const PostDetailConversationRetryPreservesCurrentAndDraft: Story = {
+  parameters: {
+    controls: { disable: true },
+    relay: {
+      operationResponses: {
+        PostComposerCreatePostMutation: (_selectedProfileId: string | null, variables: Variables) =>
+          acceptedCreatePostResponse(variables as PostComposerCreatePostMutation$variables),
+        PostDetailQuery: {
+          data: {
+            currentSession: {
+              __typename: 'Session',
+              id: 'session',
+              selectedProfile: composerProfile,
+            },
+            node: { ...routeCurrentPostWithoutReactions },
+          },
+        },
+        PostDetailConversationQuery: {
+          sequence: [
+            {
+              delayMs: 1000,
+              error: '답글을 불러오지 못했어요.',
+            },
+            {
+              delayMs: 700,
+              data: postDetailConversationResponse(
+                routeCurrentPostWithoutReactions,
+                [],
+                [routeChildPost, routeExistingReply, routeCreatedReply],
+              ).data,
+            },
+          ],
+        },
+      },
+    },
+    router: {
+      params: {
+        postId: routeCurrentPost.id,
+        profileHandle: routeCurrentPost.profile.relativeHandle,
+      },
+      pathname: `/${routeCurrentPost.profile.relativeHandle}/${routeCurrentPost.id}`,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const currentRow = await canvas.findByTestId('post-thread-current-route-current');
+    await userEvent.click(within(currentRow).getByRole('button', { name: '답글' }));
+    const pendingDialog = await screen.findByRole('dialog', { name: '답글 쓰기' });
+    const draft = within(pendingDialog).getByRole('textbox', { name: '답글 본문' });
+    await userEvent.type(draft, '실패 중에도 남는 draft');
+
+    await waitFor(() => expect(canvasElement).toHaveTextContent('답글을 불러오지 못했어요'));
+    expect(canvas.getByTestId('post-thread-current-route-current')).toBe(currentRow);
+    expect(canvas.queryByTestId('post-thread-item-route-child')).not.toBeInTheDocument();
+    expect(draft).toHaveValue('@kosmo 실패 중에도 남는 draft');
+
+    await userEvent.click(within(pendingDialog).getByRole('button', { name: '닫기' }));
+    const discardDialog = await screen.findByRole('alertdialog', {
+      name: '답글 작성을 취소할까요?',
+    });
+    await userEvent.click(within(discardDialog).getByRole('button', { name: '작성 취소' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '답글 쓰기' })).toBeNull());
+
+    await userEvent.click(canvas.getByRole('button', { name: '다시 시도' }));
+    await waitFor(() => expect(canvasElement).toHaveTextContent('답글을 불러오는 중입니다.'));
+    await userEvent.click(within(currentRow).getByRole('button', { name: '답글' }));
+    const recoveryDialog = await screen.findByRole('dialog', { name: '답글 쓰기' });
+    const recoveryDraft = within(recoveryDialog).getByRole('textbox', { name: '답글 본문' });
+    await userEvent.type(recoveryDraft, '복구 중에도 남는 draft');
+
+    await waitFor(() =>
+      expect(canvasElement).toHaveTextContent('targeted refetch로 반영된 새 Reply'),
+    );
+    expect(canvas.getByTestId('post-thread-current-route-current')).toBe(currentRow);
+    expect(canvas.getByTestId('post-thread-item-route-child')).toBeVisible();
+    expect(recoveryDraft).toHaveValue('@kosmo 복구 중에도 남는 draft');
+  },
+  render: () => (
+    <RelayActorBoundary>
+      <PostDetailScreen />
+    </RelayActorBoundary>
+  ),
+};
+
 export const MobilePostDetailThreadRoute: Story = {
   ...PostDetailThreadRoute,
   globals: { viewport: { isRotated: false, value: 'kosmoMobile' } },
@@ -6225,14 +6351,10 @@ export const PostDetailCurrentQuoteSourceNavigation: Story = {
             node: {
               ...withReactionViewerState(quotePost),
               reactionCounts: [],
-              replyAncestors: [],
-              replyDescendants: {
-                edges: [],
-                pageInfo: { endCursor: null, hasNextPage: false },
-              },
             },
           },
         },
+        PostDetailConversationQuery: postDetailConversationResponse(quotePost),
       },
     },
     router: {
@@ -6300,14 +6422,10 @@ export const PureRepostDetailCanonicalizesToSource: Story = {
             node: {
               ...withReactionViewerState(pureRepost),
               reactionCounts: [],
-              replyAncestors: [],
-              replyDescendants: {
-                edges: [],
-                pageInfo: { endCursor: null, hasNextPage: false },
-              },
             },
           },
         },
+        PostDetailConversationQuery: postDetailConversationResponse(pureRepost),
       },
     },
     router: {
@@ -6345,11 +6463,13 @@ export const PostDetailThreadUnavailableAncestorBoundary: Story = {
             currentSession: null,
             node: {
               ...routeBoundaryCurrentPostWithoutReactions,
-              replyAncestors: [routeVisibleParentPost],
-              replyDescendants: { edges: [], pageInfo: { endCursor: null, hasNextPage: false } },
             },
           },
         },
+        PostDetailConversationQuery: postDetailConversationResponse(
+          routeBoundaryCurrentPostWithoutReactions,
+          [routeVisibleParentPost],
+        ),
       },
     },
     router: {
@@ -6363,7 +6483,7 @@ export const PostDetailThreadUnavailableAncestorBoundary: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const thread = await canvas.findByTestId('post-thread');
-    const parentBody = within(thread).getByText('조회 가능한 직접 Parent');
+    const parentBody = await within(thread).findByText('조회 가능한 직접 Parent');
     const currentBody = within(thread).getByText('경계 Current 본문');
     expectVisibleContentInOrder([parentBody, currentBody]);
     const heading = canvas.getByRole('heading', { name: '게시글' });
@@ -6388,6 +6508,8 @@ export const PostDetailReplyTargetedRefetch: Story = {
       queryRequestObserver: (request: RequestParameters, variables: Variables) => {
         if (request.name === 'PostDetailQuery') {
           postDetailQueryRequestObserver(request, variables);
+        } else if (request.name === 'PostDetailConversationQuery') {
+          postDetailConversationQueryRequestObserver(request, variables);
         }
       },
       operationResponses: {
@@ -6406,13 +6528,25 @@ export const PostDetailReplyTargetedRefetch: Story = {
             },
             node: {
               ...routeCurrentPostWithoutReactions,
-              replyAncestors: [],
-              replyDescendants: {
-                edges: [],
-                pageInfo: { endCursor: null, hasNextPage: false },
-              },
             },
           },
+        },
+        PostDetailConversationQuery: {
+          sequence: [
+            postDetailConversationResponse(
+              routeCurrentPostWithoutReactions,
+              [],
+              [routeExistingReply],
+            ),
+            {
+              delayMs: 700,
+              data: postDetailConversationResponse(
+                routeCurrentPostWithoutReactions,
+                [],
+                [routeExistingReply, routeCreatedReply],
+              ).data,
+            },
+          ],
         },
       },
     },
@@ -6426,20 +6560,30 @@ export const PostDetailReplyTargetedRefetch: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const trigger = await canvas.findByRole('button', { name: '답글' });
+    const currentRow = await canvas.findByTestId('post-thread-current-route-current');
+    await expect(canvas.findByText('작성 전에 이미 표시된 Reply')).resolves.toBeVisible();
+    const trigger = within(currentRow).getByRole('button', { name: '답글' });
     await userEvent.click(trigger);
     const dialog = await screen.findByRole('dialog', { name: '답글 쓰기' });
     const body = within(dialog).getByRole('textbox', { name: '답글 본문' });
     await userEvent.type(body, '현재 상세에 반영할 Reply');
     const detailQueryCountBeforeSubmit = postDetailQueryRequestObserver.mock.calls.length;
+    const conversationQueryCountBeforeSubmit =
+      postDetailConversationQueryRequestObserver.mock.calls.length;
     expect(detailQueryCountBeforeSubmit).toBeGreaterThan(0);
     await userEvent.click(within(dialog).getByRole('button', { name: '답글 게시' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog', { name: '답글 쓰기' })).toBeNull());
+    expect(canvas.getByText('작성 전에 이미 표시된 Reply')).toBeVisible();
     expect(canvas.queryByText('targeted refetch로 반영된 새 Reply')).not.toBeInTheDocument();
+    await expect(canvas.findByText('targeted refetch로 반영된 새 Reply')).resolves.toBeVisible();
+    expect(canvas.getByTestId('post-thread-current-route-current')).toBe(currentRow);
     expect(trigger).toHaveFocus();
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(postDetailQueryRequestObserver).toHaveBeenCalledTimes(detailQueryCountBeforeSubmit);
+    expect(postDetailConversationQueryRequestObserver.mock.calls.length).toBeGreaterThan(
+      conversationQueryCountBeforeSubmit,
+    );
     expect(postComposerMutationRequestObserver).toHaveBeenCalledOnce();
     const submittedInput = postComposerMutationRequestObserver.mock.calls[0]?.[1]
       .input as PostComposerCreatePostInput &
@@ -6475,14 +6619,15 @@ export const PostDetailThreadShortContentAutoFills: Story = {
             currentSession: null,
             node: {
               ...routeCurrentPostWithoutReactions,
-              replyAncestors: [],
-              replyDescendants: {
-                edges: [{ cursor: paginationInitialReply.id, node: paginationInitialReply }],
-                pageInfo: { endCursor: paginationInitialReply.id, hasNextPage: true },
-              },
             },
           },
         },
+        PostDetailConversationQuery: postDetailConversationResponse(
+          routeCurrentPostWithoutReactions,
+          [],
+          [paginationInitialReply],
+          true,
+        ),
       },
       paginationResponses: [
         {
@@ -6509,7 +6654,10 @@ export const PostDetailThreadShortContentAutoFills: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.findByText('첫 다음 page Reply')).resolves.toBeVisible();
+    const current = await canvas.findByText('현재 Reply 본문');
+    const initial = await canvas.findByText('짧은 화면의 초기 Reply');
+    const next = await canvas.findByText('첫 다음 page Reply');
+    expectVisibleContentInOrder([current, initial, next]);
   },
   render: () => <PostDetailScreen />,
 };
@@ -6523,17 +6671,15 @@ export const PostDetailThreadDocumentScrollLoadsOnce: Story = {
             currentSession: null,
             node: {
               ...routeCurrentPostWithoutReactions,
-              replyAncestors: [],
-              replyDescendants: {
-                edges: paginationInitialReplies.map((node) => ({ cursor: node.id, node })),
-                pageInfo: {
-                  endCursor: paginationInitialReplies.at(-1)?.id ?? null,
-                  hasNextPage: true,
-                },
-              },
             },
           },
         },
+        PostDetailConversationQuery: postDetailConversationResponse(
+          routeCurrentPostWithoutReactions,
+          [],
+          paginationInitialReplies,
+          true,
+        ),
       },
       paginationResponses: [
         {
@@ -6575,10 +6721,12 @@ export const PostDetailThreadDocumentScrollLoadsOnce: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const storyWindow = canvasElement.ownerDocument.defaultView!;
+    const initial = await canvas.findByText(/^기존 Reply 1(?:\s|$)/);
     storyWindow.scrollTo(0, storyWindow.document.documentElement.scrollHeight);
     storyWindow.dispatchEvent(new Event('scroll'));
     storyWindow.dispatchEvent(new Event('scroll'));
-    await expect(canvas.findByText('첫 다음 page Reply')).resolves.toBeVisible();
+    const next = await canvas.findByText('첫 다음 page Reply');
+    expectVisibleContentInOrder([initial, next]);
     expect(canvas.queryByText('중복 요청이면 나타나는 Reply')).not.toBeInTheDocument();
     storyWindow.dispatchEvent(new Event('scroll'));
     storyWindow.dispatchEvent(new Event('resize'));
@@ -6598,17 +6746,15 @@ export const PostDetailThreadPageLoading: Story = {
             currentSession: defaultSession.currentSession,
             node: {
               ...routeCurrentPostWithoutReactions,
-              replyAncestors: [],
-              replyDescendants: {
-                edges: paginationInitialReplies.map((node) => ({ cursor: node.id, node })),
-                pageInfo: {
-                  endCursor: paginationInitialReplies.at(-1)?.id ?? null,
-                  hasNextPage: true,
-                },
-              },
             },
           },
         },
+        PostDetailConversationQuery: postDetailConversationResponse(
+          routeCurrentPostWithoutReactions,
+          [],
+          paginationInitialReplies,
+          true,
+        ),
       },
       paginationLoading: true,
     },
@@ -6623,6 +6769,7 @@ export const PostDetailThreadPageLoading: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const storyWindow = canvasElement.ownerDocument.defaultView!;
+    await canvas.findByText(/기존 Reply 20/);
     storyWindow.scrollTo(0, storyWindow.document.documentElement.scrollHeight);
     storyWindow.dispatchEvent(new Event('scroll'));
     const loadingText = await canvas.findByText('답글을 더 불러오는 중입니다.');
@@ -6641,17 +6788,15 @@ export const PostDetailThreadPageFailureRetries: Story = {
             currentSession: defaultSession.currentSession,
             node: {
               ...routeCurrentPostWithoutReactions,
-              replyAncestors: [],
-              replyDescendants: {
-                edges: paginationInitialReplies.map((node) => ({ cursor: node.id, node })),
-                pageInfo: {
-                  endCursor: paginationInitialReplies.at(-1)?.id ?? null,
-                  hasNextPage: true,
-                },
-              },
             },
           },
         },
+        PostDetailConversationQuery: postDetailConversationResponse(
+          routeCurrentPostWithoutReactions,
+          [],
+          paginationInitialReplies,
+          true,
+        ),
       },
       paginationResponses: [
         { error: '다음 Reply page를 불러오지 못했습니다.' },
@@ -6680,6 +6825,7 @@ export const PostDetailThreadPageFailureRetries: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const storyWindow = canvasElement.ownerDocument.defaultView!;
+    await canvas.findByText(/기존 Reply 20/);
     storyWindow.scrollTo(0, storyWindow.document.documentElement.scrollHeight);
     storyWindow.dispatchEvent(new Event('scroll'));
     await expect(canvas.findByRole('alert')).resolves.toHaveTextContent(
@@ -6702,12 +6848,19 @@ function PostDetailThreadIdentityFailureStory() {
     { postId: routeCurrentPost.id },
   );
   const post = data.node?.__typename === 'Post' ? data.node.thread : null;
+  const currentDetail = data.node?.__typename === 'Post' ? data.node.detail : null;
 
-  if (!post) {
+  if (!post || !currentDetail) {
     throw new Error('Missing Post detail thread identity story fixture.');
   }
 
-  const threadProps = { header: <Text>게시글</Text>, identity, post };
+  const threadProps = {
+    currentDetail,
+    currentId: routeCurrentPost.id,
+    header: <Text>게시글</Text>,
+    identity,
+    post,
+  };
 
   return (
     <>
@@ -6730,13 +6883,16 @@ function PostDetailThreadReplyOwnerStory() {
   );
   const replyProfile = usePostsStoryData().replyComposerProfile;
   const post = data.node?.__typename === 'Post' ? data.node.thread : null;
+  const currentDetail = data.node?.__typename === 'Post' ? data.node.detail : null;
 
-  if (!post) {
+  if (!post || !currentDetail) {
     throw new Error('Missing Post detail thread Reply owner story fixture.');
   }
 
   return (
     <PostDetailThread
+      currentDetail={currentDetail}
+      currentId={routeCurrentPost.id}
       header={<Text>게시글</Text>}
       identity="reply-owner:0"
       mediaViewerHost={PostMediaViewerHostProvider}

@@ -5,12 +5,12 @@ import * as Relay from 'react-relay';
 import { act, create } from 'react-test-renderer';
 import { Environment, Network, Observable, RecordSource, Store } from 'relay-runtime';
 import { post } from '@/stories/fixtures';
-import PostDetailThreadFragment from './__generated__/PostDetailThread_post.graphql';
+import PostDetailConversationFragment from './__generated__/PostDetailConversation_post.graphql';
 import PostMediaViewerThreadQueryNode from './__generated__/PostMediaViewerThreadQuery.graphql';
 import type { PropsWithChildren } from 'react';
 import type { ReactTestRenderer } from 'react-test-renderer';
 import type { GraphQLResponse } from 'relay-runtime';
-import type { PostDetailThread_post$key } from './__generated__/PostDetailThread_post.graphql';
+import type { PostDetailConversation_post$key } from './__generated__/PostDetailConversation_post.graphql';
 import type { PostMediaViewerThread as PostMediaViewerThreadComponent } from './PostMediaViewerThread';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -38,9 +38,9 @@ mockModule(new URL('./PostDetailThread.tsx', import.meta.url), {
     post: thread,
   }: {
     onReplyCreated: () => void;
-    post: PostDetailThread_post$key;
+    post: PostDetailConversation_post$key;
   }) => {
-    const { replyDescendants } = Relay.useFragment(PostDetailThreadFragment, thread);
+    const { replyDescendants } = Relay.useFragment(PostDetailConversationFragment, thread);
     return createElement(
       'Thread',
       { testID: 'viewer-reply-thread', replyCount: replyDescendants.edges.length },

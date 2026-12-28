@@ -9,7 +9,13 @@ import {
   setE2ESessionCookie,
 } from './db-fixtures';
 import { expect, test } from './fixtures';
-import { isGraphQLOperation, toGlobalId, waitForGraphQLOperation } from './graphql';
+import {
+  isGraphQLOperation,
+  readGraphQLOperation,
+  toGlobalId,
+  waitForGraphQLOperation,
+} from './graphql';
+import { trackGraphQLReads } from './graphql-read-gate';
 import type { Page } from '@playwright/test';
 
 test.beforeEach(async () => {
@@ -380,7 +386,7 @@ test('실제 북마크 목록은 GraphQL 삭제 오류에서 상태를 보존하
   await expect(page).toHaveURL(/\/bookmarks$/);
 });
 
-test('게시글 목록에서 상세로 이동하고 뒤로 가며 deep-link handle을 정규화한다', async ({
+test('목록에서 본 게시글은 상세 응답 전에 표시되고 뒤로 가기와 handle 교정을 유지한다', async ({
   context,
   page,
 }) => {
@@ -397,9 +403,18 @@ test('게시글 목록에서 상세로 이동하고 뒤로 가며 deep-link hand
   });
   const postId = toGlobalId('Post', post.id);
   await setE2ESessionCookie(context, viewer.token);
+  const reads = trackGraphQLReads(page);
   await page.goto('/home');
 
-  await page.getByTestId('post-list-row-body').filter({ hasText: body }).click();
+  const row = page.getByTestId('post-list-row-body').filter({ hasText: body });
+  await expect(row).toBeVisible();
+  const release = await reads.drainAndHold();
+  try {
+    await row.click();
+    await expect(page.getByTestId(`post-thread-current-${postId}`).getByText(body)).toBeVisible();
+  } finally {
+    await release();
+  }
   await expect
     .poll(() => decodeURIComponent(new URL(page.url()).pathname))
     .toBe(`/@${viewer.profile!.handle}/${postId}`);
@@ -528,11 +543,29 @@ test('Child Reply 상세의 Parent 답글은 좁은 Web에서 fullscreen Compose
   const childId = toGlobalId('Post', child.id);
 
   await setE2ESessionCookie(context, viewer.token);
-  await page.goto(`/@${viewer.profile!.handle}/${childId}`);
+  const detail = Promise.withResolvers<void>();
+  const conversation = Promise.withResolvers<void>();
+  const requested = new Set<string>();
+  await page.route('**/graphql', async (route) => {
+    const name = readGraphQLOperation(route.request().postData())?.operationName;
+    if (name === 'PostDetailQuery' || name === 'PostDetailConversationQuery') {
+      requested.add(name);
+      await (name === 'PostDetailQuery' ? detail.promise : conversation.promise);
+    }
+    await route.fallback();
+  });
   const currentPost = page.getByTestId(`post-thread-current-${childId}`).filter({ visible: true });
-  await expect(currentPost.getByText(childBody)).toBeVisible();
-
   const parentRow = page.getByTestId(`post-thread-item-${parentId}`);
+  try {
+    await page.goto(`/@${viewer.profile!.handle}/${childId}`);
+    await expect.poll(() => requested.size).toBe(2);
+    detail.resolve();
+    await expect(currentPost.getByText(childBody)).toBeVisible();
+    await expect(parentRow).toHaveCount(0);
+  } finally {
+    detail.resolve();
+    conversation.resolve();
+  }
   await expect(parentRow).toBeVisible();
   await parentRow.getByRole('button', { name: '답글' }).click();
 

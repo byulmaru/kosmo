@@ -22,6 +22,7 @@ import baseMeta, {
   ContentWarningSourcePreviewRevealInteraction as contentWarningSourcePreviewInteraction,
   LinkedSourceQuote as linkedSourceQuote,
   LinkedSourceQuoteInteraction as linkedSourceQuoteInteraction,
+  PostDetailConversationRetryPreservesCurrentAndDraft as postDetailConversationRetryPreservesCurrentAndDraft,
   ProductionMoreShareReferences as productionMoreShareReferences,
   ReactionSummaryPostNavigation as reactionSummaryPostNavigation,
   ReactionSummaryQuoteNavigation as reactionSummaryQuoteNavigation,
@@ -56,6 +57,9 @@ export const ContentWarningProductionConsumersShareRevealState: Story =
   contentWarningConsumersInteraction;
 
 export const ContentWarningPress: Story = contentWarningPress;
+
+export const PostDetailConversationRetryPreservesCurrentAndDraft: Story =
+  postDetailConversationRetryPreservesCurrentAndDraft;
 
 export const ContentWarningQuoteIndependentLifecycle: Story = contentWarningQuoteInteraction;
 

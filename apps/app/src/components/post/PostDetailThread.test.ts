@@ -13,6 +13,7 @@ import type { PostDetailThread as PostDetailThreadComponent } from './PostDetail
 let renderer: ReactTestRenderer | null = null;
 let documentScrollListener: (() => void) | null = null;
 const documentScrollListeners = new Set<() => void>();
+const keyDownListeners = new Set<(event: KeyboardEvent) => void>();
 let loadNextCalls = 0;
 let loadNextCompletions: Array<(error: Error | null) => void> = [];
 let loadNextCallsByKey: Record<string, number> = {};
@@ -40,6 +41,8 @@ globalThis.addEventListener = ((type: string, listener: EventListenerOrEventList
   if (type === 'scroll') {
     documentScrollListeners.add(listener as () => void);
     documentScrollListener = () => documentScrollListeners.forEach((callback) => callback());
+  } else if (type === 'keydown') {
+    keyDownListeners.add(listener as (event: KeyboardEvent) => void);
   }
 }) as typeof globalThis.addEventListener;
 globalThis.removeEventListener = ((type: string, listener: EventListenerOrEventListenerObject) => {
@@ -48,6 +51,8 @@ globalThis.removeEventListener = ((type: string, listener: EventListenerOrEventL
     if (documentScrollListeners.size === 0) {
       documentScrollListener = null;
     }
+  } else if (type === 'keydown') {
+    keyDownListeners.delete(listener as (event: KeyboardEvent) => void);
   }
 }) as typeof globalThis.removeEventListener;
 
@@ -69,6 +74,10 @@ mock.module('react-native', {
 mock.module('react-relay', {
   exports: {
     graphql: () => ({}),
+    useFragment: () => ({
+      id: 'post-current',
+      replyAncestors: [{ id: 'post-ancestor', listItem: { id: 'ancestor-list-item' } }],
+    }),
     usePaginationFragment: (_fragment: unknown, key: { testPaginationKey?: string }) => {
       const paginationKey = key.testPaginationKey ?? 'default';
       const [isLoadingNext, setIsLoadingNext] = useState(false);
@@ -164,6 +173,7 @@ mock.module('@/theme/tokens', {
 } as unknown as Parameters<typeof mock.module>[1]);
 
 let PostDetailThread: typeof PostDetailThreadComponent;
+const testCurrentDetail = { id: 'current-detail' } as never;
 
 before(async () => {
   ({ PostDetailThread } = await import('./PostDetailThread'));
@@ -182,6 +192,7 @@ afterEach(async () => {
   documentElement.scrollHeight = 2401;
   documentScrollListener = null;
   documentScrollListeners.clear();
+  keyDownListeners.clear();
   loadNextCalls = 0;
   loadNextCompletions = [];
   loadNextCallsByKey = {};
@@ -189,6 +200,50 @@ afterEach(async () => {
 });
 
 describe('PostDetailThread pagination', () => {
+  it('대화가 늦게 붙어도 Native 현재 행과 스크롤을 유지하고 짧은 첫 페이지를 이어서 조회한다', async () => {
+    platform.OS = 'android';
+    const scrollTo = mock.fn();
+    const screen = (ready: boolean) =>
+      createElement(PostDetailThread, {
+        mediaViewerHost: TestMediaViewerHost,
+        header: createElement('Header'),
+        identity: 'late-conversation',
+        currentId: 'post-current',
+        currentDetail: testCurrentDetail,
+        renderConversation: (_, render) => (ready ? render({} as never) : null),
+      });
+    await act(async () => {
+      renderer = create(screen(false), {
+        createNodeMock: () => ({ scrollTo, measureInWindow: () => undefined }),
+      });
+    });
+    const scroll = renderer!.root.findByProps({ testID: 'post-detail-scroll' });
+    const current = renderer!.root.findByProps({ testID: 'post-thread-current-post-current' });
+    await act(async () => {
+      scroll.props.onLayout({ nativeEvent: { layout: { height: 800 } } });
+      scroll.props.onContentSizeChange(390, 1200);
+      current.props.onLayout({ nativeEvent: { layout: { height: 300 } } });
+      current.parent!.props.onLayout({ nativeEvent: { layout: { y: 0 } } });
+      scroll.props.onScrollBeginDrag();
+      scroll.props.onScroll({
+        nativeEvent: {
+          contentOffset: { y: 60 },
+          layoutMeasurement: { height: 800 },
+          contentSize: { height: 1200 },
+        },
+      });
+    });
+    assert.equal(loadNextCalls, 0);
+    await act(async () => renderer!.update(screen(true)));
+    assert.equal(
+      renderer!.root.findByProps({ testID: 'post-thread-current-post-current' }),
+      current,
+    );
+    await act(async () => current.parent!.props.onLayout({ nativeEvent: { layout: { y: 180 } } }));
+    assert.deepEqual(scrollTo.mock.calls[0]?.arguments, [{ animated: false, y: 240 }]);
+    assert.equal(loadNextCalls, 1);
+  });
+
   it('route와 Viewer는 component 간 token 없이 각 near-end UI 요청을 시작한다', async () => {
     await renderRouteAndViewer();
 
@@ -263,6 +318,8 @@ async function renderRouteAndViewer() {
           mediaViewerHost: TestMediaViewerHost,
           header: createElement('Header'),
           identity: 'route-thread',
+          currentDetail: testCurrentDetail,
+          currentId: 'post-current',
           post: { testPaginationKey: 'route' } as never,
           presentation: 'route',
         } as never),
@@ -270,6 +327,8 @@ async function renderRouteAndViewer() {
           mediaViewerHost: TestMediaViewerHost,
           header: null,
           identity: 'viewer-thread',
+          currentDetail: testCurrentDetail,
+          currentId: 'post-current',
           post: { testPaginationKey: 'viewer' } as never,
           presentation: 'viewer',
         } as never),
@@ -286,6 +345,8 @@ async function render(presentation: 'route' | 'viewer') {
         mediaViewerHost: TestMediaViewerHost,
         header: createElement('Header'),
         identity: 'thread-identity',
+        currentDetail: testCurrentDetail,
+        currentId: 'post-current',
         post: {} as never,
         presentation,
       }),
@@ -310,6 +371,8 @@ describe('PostDetailThread Native initial target scroll', () => {
           mediaViewerHost: TestMediaViewerHost,
           header: createElement('Header'),
           identity: 'native-source',
+          currentDetail: testCurrentDetail,
+          currentId: 'post-current',
           post: {} as never,
           presentation: 'route',
         }),
@@ -408,6 +471,8 @@ describe('PostDetailThread Web initial target scroll cleanup', () => {
             mediaViewerHost: TestMediaViewerHost,
             header: createElement('Header'),
             identity: 'short-mobile-viewport',
+            currentDetail: testCurrentDetail,
+            currentId: 'post-current',
             post: {} as never,
           }),
           {
@@ -451,6 +516,8 @@ describe('PostDetailThread Web initial target scroll cleanup', () => {
           mediaViewerHost: TestMediaViewerHost,
           header: createElement('Header'),
           identity: 'viewport-offset-adjustment',
+          currentDetail: testCurrentDetail,
+          currentId: 'post-current',
           post: {} as never,
         }),
         {
@@ -478,6 +545,54 @@ describe('PostDetailThread Web initial target scroll cleanup', () => {
     assert.equal(globalThis.scrollY, 836);
   });
 
+  it('editable input의 Space 입력은 초기 positioning을 취소하지 않는다', async () => {
+    const frames: FrameRequestCallback[] = [];
+    const scrollTo = mock.fn();
+    globalThis.scrollTo = scrollTo;
+    globalThis.requestAnimationFrame = (callback) => {
+      frames.push(callback);
+      return frames.length;
+    };
+    await act(async () => {
+      renderer = create(
+        createElement(PostDetailThread, {
+          mediaViewerHost: TestMediaViewerHost,
+          header: createElement('Header'),
+          identity: 'space-input-route',
+          currentDetail: testCurrentDetail,
+          currentId: 'post-current',
+          post: {} as never,
+        }),
+        {
+          createNodeMock: (element) => ({
+            measureInWindow: (done: (...values: number[]) => void) => {
+              const current =
+                (element.props as Record<string, unknown>).testID ===
+                'post-thread-current-post-current';
+              done(0, current ? 1200 : 0, 390, current ? 200 : 64);
+            },
+          }),
+        },
+      );
+    });
+    assert.ok(frames.length > 0);
+
+    await act(async () => {
+      keyDownListeners.forEach((listener) =>
+        listener({
+          defaultPrevented: false,
+          key: ' ',
+          target: { isContentEditable: false, tagName: 'TEXTAREA' },
+        } as unknown as KeyboardEvent),
+      );
+      while (frames.length) {
+        frames.shift()!(0);
+      }
+    });
+
+    assert.equal(scrollTo.mock.callCount(), 1);
+  });
+
   for (const restorationStartsAt of ['frame', 'current measurement', 'header measurement']) {
     it(`재사용된 상세는 ${restorationStartsAt} 대기 중 시작된 history 복원을 덮지 않는다`, async () => {
       const frames: FrameRequestCallback[] = [];
@@ -497,6 +612,8 @@ describe('PostDetailThread Web initial target scroll cleanup', () => {
             mediaViewerHost: TestMediaViewerHost,
             header: createElement('Header'),
             identity: 'reused-history-route',
+            currentDetail: testCurrentDetail,
+            currentId: 'post-current',
             post: {} as never,
             preserveScrollPosition: () => preservingScrollPosition,
           }),
@@ -554,6 +671,8 @@ describe('PostDetailThread Web initial target scroll cleanup', () => {
           header: createElement('Header'),
           identity: 'history-restored-route',
           preserveScrollPosition: () => true,
+          currentDetail: testCurrentDetail,
+          currentId: 'post-current',
           post: {} as never,
         }),
         {
@@ -594,6 +713,8 @@ describe('PostDetailThread Web initial target scroll cleanup', () => {
           mediaViewerHost: TestMediaViewerHost,
           header: createElement('Header'),
           identity: 'history-restored-route',
+          currentDetail: testCurrentDetail,
+          currentId: 'post-current',
           post: {} as never,
         }),
         {
@@ -615,6 +736,8 @@ describe('PostDetailThread Web initial target scroll cleanup', () => {
           header: createElement('Header'),
           identity: 'history-restored-route',
           preserveScrollPosition: () => true,
+          currentDetail: testCurrentDetail,
+          currentId: 'post-current',
           post: {} as never,
         }),
       );
@@ -645,6 +768,8 @@ describe('PostDetailThread Web initial target scroll cleanup', () => {
           mediaViewerHost: TestMediaViewerHost,
           header: createElement('Header'),
           identity: 'web-target',
+          currentDetail: testCurrentDetail,
+          currentId: 'post-current',
           post: {} as never,
         }),
         {

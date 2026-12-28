@@ -25,7 +25,8 @@ const PostMediaViewerThreadOperation = graphql`
         content {
           id
         }
-        ...PostDetailThread_post @arguments(count: 20) @alias(as: "thread")
+        ...PostLayout_post @alias(as: "detail")
+        ...PostDetailConversation_post @arguments(count: 20) @alias(as: "conversation")
       }
     }
   }
@@ -70,10 +71,17 @@ function PostMediaViewerThreadContent({
     { fetchKey: queryIdentity, fetchPolicy: 'store-and-network' },
   );
   const post = data.node?.__typename === 'Post' ? data.node : null;
-  const thread =
-    post?.state !== 'DELETED' && post?.content?.id === contentId ? (post.thread ?? null) : null;
+  if (
+    !post ||
+    post.state === 'DELETED' ||
+    post.content?.id !== contentId ||
+    !post.detail ||
+    !post.conversation
+  ) {
+    return null;
+  }
 
-  return thread ? (
+  return (
     <PostDetailThread
       header={null}
       identity={queryIdentity}
@@ -83,11 +91,13 @@ function PostMediaViewerThreadContent({
       mediaViewerHost={mediaViewerHost}
       onPostDeleted={onPostDeleted}
       onReplyCreated={refetch}
-      post={thread}
+      currentDetail={post.detail}
+      currentId={post.id}
+      post={post.conversation}
       presentation="viewer"
       replyProfile={data.currentSession?.selectedProfile ?? null}
     />
-  ) : null;
+  );
 }
 
 function ThreadState({ loading = false, onRetry }: { loading?: boolean; onRetry?: () => void }) {
