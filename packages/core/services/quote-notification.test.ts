@@ -718,6 +718,23 @@ test('a quoting reply reaches the Source Author as a Quote only when Reply is tu
   );
 });
 
+test('a quoting reply suppressed by Profile Mute stays suppressed when retried after unmute', async () => {
+  const sourceAuthor = await createProfile();
+  const quoteAuthor = await createProfile();
+  const source = await createContentPost(sourceAuthor.id);
+  const quote = await createContentPost(quoteAuthor.id, source.id);
+  await db.update(Posts).set({ replyParentId: source.id }).where(eq(Posts.id, quote.id));
+  await db
+    .insert(ProfileMutes)
+    .values({ ownerProfileId: sourceAuthor.id, targetProfileId: quoteAuthor.id });
+
+  await createQuoteNotification(quote.id);
+  await db.delete(ProfileMutes).where(eq(ProfileMutes.ownerProfileId, sourceAuthor.id));
+  await createQuoteNotification(quote.id);
+
+  assert.equal(await db.$count(Notifications, eq(Notifications.sourceId, quote.id)), 0);
+});
+
 test('an existing Reply remains the representative and keeps its read state', async () => {
   const sourceAuthor = await createProfile();
   const quoteAuthor = await createProfile();

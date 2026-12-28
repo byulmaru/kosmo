@@ -34,6 +34,7 @@ let supportAvailable = true;
 let supportFailure: unknown = null;
 let updateFails = false;
 let unregisterFails = false;
+let onUnregister: (() => void) | null = null;
 let storedDeviceEnabled = true;
 let webPush: ReturnType<typeof useWebPushPermission>;
 let firebaseRegistrationFailure: unknown = null;
@@ -101,7 +102,8 @@ const commitUpdate = (config: MutationConfig) => {
 const commitUnregister = (config: MutationConfig) => {
   unregisterCalls.push(config.variables);
   if (unregisterFails) {
-    config.onError(new Error('unregister failed'));
+    onUnregister?.();
+    void flushMicrotasks().then(() => config.onError(new Error('unregister failed')));
     return;
   }
   config.onCompleted({ unregisterPushInstallation: { completed: true } });
@@ -217,6 +219,7 @@ afterEach(async () => {
   supportFailure = null;
   updateFails = false;
   unregisterFails = false;
+  onUnregister = null;
   storedDeviceEnabled = true;
   firebaseRegistrationFailure = null;
   firebaseUnregistrationFailure = null;
@@ -622,11 +625,16 @@ describe('Web Push provider', () => {
     assert.equal(installationId, 'installation-1');
   });
 
-  it('stays on when the server cannot unregister this browser', async () => {
+  it('stays on and registered when unregister fails after the browser regains focus', async () => {
     permission = 'granted';
     session = { accountId: 'account-1', status: 'valid' };
     installationId = 'installation-existing';
     unregisterFails = true;
+    onUnregister = () => {
+      for (const listener of focusListeners) {
+        listener();
+      }
+    };
     exposeBrowserGlobals();
     await mountProvider(createElement(PermissionActionCapture));
 
@@ -637,6 +645,10 @@ describe('Web Push provider', () => {
     assert.equal(webPush.deviceEnabled, true);
     assert.equal(storedDeviceEnabled, true);
     assert.equal(installationId, 'installation-existing');
+    assert.equal(
+      eventOrder.findLast((event) => event.includes('register')),
+      'register',
+    );
   });
 
   it('reports Firebase unsupported status and does not create a service worker', async () => {

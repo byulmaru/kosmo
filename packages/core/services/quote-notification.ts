@@ -184,7 +184,11 @@ export const materializeQuoteNotificationIfEligible = async (
 
   if (replyNotification?.recipientProfileId === source.sourceProfileId) {
     return eligible && !isPrelaunch
-      ? materializeNotification(database, notification, eventCollector)
+      ? materializeNotification(
+          database,
+          { ...notification, fallbackFrom: NotificationKind.REPLY },
+          eventCollector,
+        )
       : [];
   }
 

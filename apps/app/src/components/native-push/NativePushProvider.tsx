@@ -395,6 +395,13 @@ export function NativePushProvider({ children }: PropsWithChildren) {
       } catch (error) {
         setDeviceEnabledState(!enabled);
         await writeDevicePushEnabled(!enabled).catch(() => undefined);
+        if (!enabled) {
+          void syncMessagingPermission(
+            currentResources,
+            readBrowserNotificationPermission(),
+            true,
+          ).catch(() => undefined);
+        }
         throw error;
       }
 

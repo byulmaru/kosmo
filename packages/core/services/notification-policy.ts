@@ -7,6 +7,7 @@ import {
   inArray,
   isNull,
   ne,
+  not,
   notExists,
   or,
   sql,
@@ -27,6 +28,7 @@ import type { NotificationEventCollector } from '../notification/events';
 
 type MaterializeNotificationInput = {
   readonly actorAccountId: string | null;
+  readonly fallbackFrom?: NotificationKind;
   readonly kind: NotificationKind;
   readonly recipientProfileId: string;
   readonly relatedProfileId: string;
@@ -43,6 +45,7 @@ export const materializeNotification = async (
   database: DatabaseHandle,
   {
     actorAccountId,
+    fallbackFrom,
     kind,
     recipientProfileId,
     relatedProfileId,
@@ -54,6 +57,21 @@ export const materializeNotification = async (
     return [];
   }
 
+  const turnedOff = (preferenceKind: NotificationKind) =>
+    exists(
+      database
+        .select({ id: NotificationPreferences.id })
+        .from(NotificationPreferences)
+        .where(
+          and(
+            eq(NotificationPreferences.accountId, AccountProfiles.accountId),
+            eq(NotificationPreferences.profileId, AccountProfiles.profileId),
+            eq(NotificationPreferences.kind, preferenceKind),
+            eq(NotificationPreferences.enabled, false),
+          ),
+        ),
+    );
+
   const recipientAccountIds = await database
     .select({ id: AccountProfiles.accountId })
     .from(AccountProfiles)
@@ -61,19 +79,8 @@ export const materializeNotification = async (
       and(
         eq(AccountProfiles.profileId, recipientProfileId),
         actorAccountId === null ? undefined : ne(AccountProfiles.accountId, actorAccountId),
-        notExists(
-          database
-            .select({ id: NotificationPreferences.id })
-            .from(NotificationPreferences)
-            .where(
-              and(
-                eq(NotificationPreferences.accountId, AccountProfiles.accountId),
-                eq(NotificationPreferences.profileId, AccountProfiles.profileId),
-                eq(NotificationPreferences.kind, kind),
-                eq(NotificationPreferences.enabled, false),
-              ),
-            ),
-        ),
+        not(turnedOff(kind)),
+        fallbackFrom === undefined ? undefined : turnedOff(fallbackFrom),
         postNotificationKinds.includes(kind)
           ? notExists(
               database

@@ -216,6 +216,10 @@ export const materializeReplyNotificationIfEligible = async (
   postId: string,
   eventCollector?: NotificationEventCollector,
 ): Promise<MaterializedReplyNotification | null> => {
+  await database.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtextextended(${`post-notification:${postId}`}, 0))`,
+  );
+
   const source = await database
     .select({
       actorAccountId: Posts.actorAccountId,

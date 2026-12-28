@@ -196,7 +196,11 @@ export function NativePushProvider({ children }: PropsWithChildren) {
       }
       setDeviceEnabledState(enabled);
       if (!enabled) {
-        await enqueue(removeInstallation);
+        await enqueue(async () => {
+          if (!(await readDevicePushEnabled())) {
+            await removeInstallation();
+          }
+        });
         return;
       }
 
@@ -231,17 +235,20 @@ export function NativePushProvider({ children }: PropsWithChildren) {
 
   const setDeviceEnabled = useCallback(
     async (enabled: boolean) => {
-      setDeviceEnabledState(enabled);
-      try {
-        await writeDevicePushEnabled(enabled);
-        await syncPermissionAndToken();
-      } catch (error) {
-        setDeviceEnabledState(!enabled);
-        await writeDevicePushEnabled(!enabled).catch(() => undefined);
-        throw error;
-      }
+      const apply = async () => {
+        setDeviceEnabledState(enabled);
+        try {
+          await writeDevicePushEnabled(enabled);
+          await (enabled ? syncPermissionAndToken() : removeInstallation());
+        } catch (error) {
+          setDeviceEnabledState(!enabled);
+          await writeDevicePushEnabled(!enabled).catch(() => undefined);
+          throw error;
+        }
+      };
+      await (enabled ? apply() : enqueue(apply));
     },
-    [syncPermissionAndToken],
+    [enqueue, removeInstallation, syncPermissionAndToken],
   );
 
   const context = useMemo(

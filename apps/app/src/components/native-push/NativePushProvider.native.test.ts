@@ -26,6 +26,8 @@ let nextPermissionRead: Promise<Permission> | null = null;
 let storedInstallationId: string | null = null;
 let storedDeviceEnabled = true;
 let unregisterFailure: Error | null = null;
+let pendingUnregister: MutationConfig | null = null;
+let holdUnregister = false;
 let nativePush: ReturnType<typeof useNativePush>;
 let appStateListener: ((state: string) => void) | null = null;
 let tokenRefreshListener: ((token: string) => void) | null = null;
@@ -73,6 +75,11 @@ const commitUpdate = mock.fn((config: MutationConfig) => {
 });
 const commitUnregister = mock.fn((config: MutationConfig) => {
   unregisterCalls.push(config.variables);
+  if (holdUnregister) {
+    holdUnregister = false;
+    pendingUnregister = config;
+    return;
+  }
   if (unregisterFailure) {
     config.onError(unregisterFailure);
     return;
@@ -161,6 +168,8 @@ afterEach(async () => {
   storedInstallationId = null;
   storedDeviceEnabled = true;
   unregisterFailure = null;
+  pendingUnregister = null;
+  holdUnregister = false;
   appStateListener = null;
   tokenRefreshListener = null;
   registerCalls.length = 0;
@@ -337,6 +346,27 @@ describe('native push for this device', () => {
     assert.equal(nativePush.deviceEnabled, true);
     assert.equal(storedDeviceEnabled, true);
     assert.equal(storedInstallationId, 'installation-1');
+  });
+
+  it('keeps the registration when turning off fails after the app returns to the foreground', async () => {
+    session = { status: 'valid' };
+    permission = { granted: true, status: 'granted' };
+    await mountProvider();
+    holdUnregister = true;
+
+    await act(async () => {
+      const change = nativePush.setDeviceEnabled(false);
+      await flushMicrotasks();
+      appStateListener?.('active');
+      await flushMicrotasks();
+      pendingUnregister?.onError(new Error('unregister failed'));
+      await assert.rejects(change, /unregister failed/);
+      await flushMicrotasks();
+    });
+
+    assert.equal(unregisterCalls.length, 1);
+    assert.equal(storedInstallationId, 'installation-1');
+    assert.equal(nativePush.deviceEnabled, true);
   });
 });
 

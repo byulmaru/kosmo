@@ -41,6 +41,7 @@ import { createReplyNotification } from './create-reply-notification';
 import { createMentionNotification } from './mention-notification';
 import { createPostPersisted } from './post-persistence';
 import { createQuoteNotification } from './quote-notification';
+import { materializeReplyNotificationIfEligible } from './quote-notification-coordination';
 
 const instanceIds: string[] = [];
 const profileIds: string[] = [];
@@ -210,6 +211,15 @@ const addAccountToProfile = async (profileId: string) => {
 
 const turnOffNotification = (accountId: string, profileId: string, kind: NotificationKind) =>
   db.insert(NotificationPreferences).values({ accountId, enabled: false, kind, profileId });
+
+const isWaitingForAdvisoryLock = async () => {
+  const [waiting] = await pg`
+    SELECT 1 FROM pg_locks
+    WHERE locktype = 'advisory' AND NOT granted
+      AND database = (SELECT oid FROM pg_database WHERE datname = current_database())
+  `;
+  return waiting !== undefined;
+};
 
 const readRecipientKinds = async (sourceId: string) =>
   new Map(
@@ -484,6 +494,39 @@ test('an Account that turned off Reply is notified of the same Post as a Mention
   assert.equal(recipientKinds.get(replyOffAccountId), NotificationKind.MENTION);
   assert.equal(recipientKinds.get(defaultAccountId), NotificationKind.REPLY);
   assert.equal((await readSourceNotifications(reply.id)).length, 2);
+});
+
+test('turning Reply off while its Notification is being stored does not add a Mention', async () => {
+  const author = await createProfile();
+  const recipient = await createProfile();
+  const parent = await createPostForLocal(recipient.id);
+  const reply = await createPostForLocal(author.id, {
+    mentionProfileIds: [recipient.id],
+    replyParentId: parent.id,
+  });
+
+  let mention: Promise<string[]> | undefined;
+  await db.transaction(async (tx) => {
+    await materializeReplyNotificationIfEligible(tx, reply.id);
+    await turnOffNotification(
+      accountIdsByProfile.get(recipient.id)!,
+      recipient.id,
+      NotificationKind.REPLY,
+    );
+    let settled = false;
+    mention = createMentionNotification(reply.id).finally(() => {
+      settled = true;
+    });
+    while (!settled && !(await isWaitingForAdvisoryLock())) {
+      await Promise.resolve();
+    }
+  });
+  assert.deepEqual(await mention, []);
+
+  assert.deepEqual(
+    (await readSourceNotifications(reply.id)).map(({ kind }) => kind),
+    [NotificationKind.REPLY],
+  );
 });
 
 test('each Account gets the first turned-on kind when a Quote also mentions the Source Author', async () => {
