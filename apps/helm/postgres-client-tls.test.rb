@@ -261,16 +261,18 @@ end
   end
 end
 
-dev_poolers = docs_of_kind(defaults_dev, 'Pooler')
-assert(!dev_poolers.empty?, 'dev has no Pooler')
-dev_poolers.each do |pooler|
-  name = pooler.dig('metadata', 'name')
-  pgbouncer = pooler.dig('spec', 'pgbouncer')
-  assert_equal('verify-full', pgbouncer.dig('parameters', 'client_tls_sslmode'), "dev #{name} client_tls_sslmode")
-  login_roles(defaults_dev).product(%w[kosmo kosmo_fedify_queue]).each do |user, database|
-    expected = user == 'kosmo_runtime' && database == 'kosmo' ? 'cert' : 'reject'
-    assert_equal(expected, hba_method(pgbouncer['pg_hba'], tls: true, database: database, user: user), "dev #{name} TLS #{user}@#{database}")
-    assert_equal('reject', hba_method(pgbouncer['pg_hba'], tls: false, database: database, user: user), "dev #{name} plaintext #{user}@#{database}")
+{ 'dev' => [defaults_dev, 1], 'prod' => [defaults_prod, 2] }.each do |environment, (docs, pooler_count)|
+  poolers = docs_of_kind(docs, 'Pooler')
+  assert_equal(pooler_count, poolers.size, "#{environment} Pooler count")
+  poolers.each do |pooler|
+    name = "#{environment} #{pooler.dig('metadata', 'name')}"
+    pgbouncer = pooler.dig('spec', 'pgbouncer')
+    assert_equal('verify-full', pgbouncer.dig('parameters', 'client_tls_sslmode'), "#{name} client_tls_sslmode")
+    login_roles(docs).product(%w[kosmo kosmo_fedify_queue]).each do |user, database|
+      expected = user == 'kosmo_runtime' && database == 'kosmo' ? 'cert' : 'reject'
+      assert_equal(expected, hba_method(pgbouncer['pg_hba'], tls: true, database: database, user: user), "#{name} TLS #{user}@#{database}")
+      assert_equal('reject', hba_method(pgbouncer['pg_hba'], tls: false, database: database, user: user), "#{name} plaintext #{user}@#{database}")
+    end
   end
 end
 
@@ -295,17 +297,17 @@ end
 
 [defaults_prod, prod_fcm].each do |docs|
   assert_equal([], developer_roles(docs), 'prod developer DatabaseRoles')
-  docs_of_kind(docs, 'Pooler').each do |pooler|
-    pgbouncer = pooler.dig('spec', 'pgbouncer')
-    assert(!pgbouncer.key?('pg_hba'), 'prod Pooler must not set pg_hba')
-    assert(!pgbouncer['parameters'].key?('client_tls_sslmode'), 'prod Pooler must not set client_tls_sslmode')
-  end
 end
 
 standby_docs = render(PROD_SET + REPLICA_SET + ['--set', 'standby=true'])
 [switch_off_prod, standby_docs].each do |docs|
   docs_of_kind(docs, 'Cluster').each do |cluster|
     assert(!cluster.dig('spec', 'postgresql').key?('pg_hba'), 'Cluster must accept passwords while apps send no certificate')
+  end
+  docs_of_kind(docs, 'Pooler').each do |pooler|
+    pgbouncer = pooler.dig('spec', 'pgbouncer')
+    assert(!pgbouncer.key?('pg_hba'), 'Pooler must accept passwords while apps send no certificate')
+    assert(!pgbouncer.fetch('parameters').key?('client_tls_sslmode'), 'Pooler must not require a certificate while apps send none')
   end
 end
 workloads(standby_docs).each do |workload|

@@ -25,7 +25,7 @@ spec:
       max_client_conn: {{ $.Values.postgres.pooler.maxClientConnections | quote }}
       default_pool_size: {{ $.Values.postgres.pooler.defaultPoolSize | quote }}
       server_reset_query: "DISCARD ALL"
-{{- if and (eq $.Values.env "dev") (include "kosmo.postgresClientTls" $) }}
+{{- if include "kosmo.postgresClientTls" $ }}
       client_tls_sslmode: verify-full
     pg_hba:
       - hostssl kosmo kosmo_runtime all cert
