@@ -2054,29 +2054,42 @@ function startTlsRequestServer(): Promise<TlsRequestServer> {
   });
 }
 
-test('PG_TLS_DIR 파일이 없으면 마이그레이션 연결이 TLS 인증서 파일 오류로 실패한다', async () => {
+test('PGPASSWORD 없이 PG_TLS_DIR 인증서로 연결하고 파일이 없으면 파일 오류로 실패한다', async () => {
   const server = await startTlsRequestServer();
   const validMigrations = await migrationFolder('20260712000001_missing_tls_files', 'SELECT 1;');
   const missingTlsDirectory = join(tmpdir(), `kosmo-missing-tls-${randomUUID()}`);
-  const previousTlsDirectory = process.env.PG_TLS_DIR;
-  process.env.PG_TLS_DIR = missingTlsDirectory;
+  const environment = {
+    DATABASE_URL: undefined,
+    PGHOST: '127.0.0.1',
+    PGPORT: String(server.port),
+    PGDATABASE: 'db',
+    PGUSER: 'kosmo',
+    PGPASSWORD: undefined,
+    PG_TLS_DIR: missingTlsDirectory,
+  };
+  const previousEnvironment = Object.keys(environment).map(
+    (name) => [name, process.env[name]] as const,
+  );
+  const setEnvironment = (entries: readonly (readonly [string, string | undefined])[]) => {
+    for (const [name, value] of entries) {
+      if (value === undefined) {
+        delete process.env[name];
+      } else {
+        process.env[name] = value;
+      }
+    }
+  };
+  setEnvironment(Object.entries(environment));
 
   try {
-    const error = await runDatabaseMigrations({
-      databaseUrl: `postgres://kosmo@127.0.0.1:${server.port}/db`,
-      migrationsFolder: validMigrations,
-    }).then(
+    const error = await runDatabaseMigrations({ migrationsFolder: validMigrations }).then(
       () => undefined,
       (failure: unknown) => failure,
     );
     assert.ok(error, 'migration should reject when a TLS file is missing');
     assert.ok(errorCodes(error).includes('ENOENT'), `unexpected error: ${String(error)}`);
   } finally {
-    if (previousTlsDirectory === undefined) {
-      delete process.env.PG_TLS_DIR;
-    } else {
-      process.env.PG_TLS_DIR = previousTlsDirectory;
-    }
+    setEnvironment(previousEnvironment);
 
     await server.close();
     await rm(validMigrations, { force: true, recursive: true });

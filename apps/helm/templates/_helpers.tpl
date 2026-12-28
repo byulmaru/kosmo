@@ -65,13 +65,23 @@ pg_hba:
   - host all all all reject
 {{- end -}}
 
-{{- define "kosmo.postgresTlsEnv" -}}
+{{- define "kosmo.postgresAuthEnv" -}}
+{{- $clientTls := include "kosmo.postgresClientTls" .root -}}
+{{- $passwordSecrets := dict "runtime" (include "kosmo.runtimeDatabasePasswordSecretName" .root) "fedify-queue" (include "kosmo.fedifyQueueResourceName" .root) "owner" (printf "%s-app" (include "kosmo.postgresName" .root)) -}}
 {{- range $i, $role := .roles -}}
 {{- if $i -}}
 {{ "\n" }}
 {{- end -}}
+{{- if $clientTls -}}
 - name: {{ if eq $role "fedify-queue" }}FEDIFY_QUEUE_DATABASE_TLS_DIR{{ else }}PG_TLS_DIR{{ end }}
   value: /etc/kosmo/postgres-{{ $role }}
+{{- else -}}
+- name: {{ if eq $role "fedify-queue" }}FEDIFY_QUEUE_DATABASE_PASSWORD{{ else }}PGPASSWORD{{ end }}
+  valueFrom:
+    secretKeyRef:
+      name: {{ get $passwordSecrets $role | quote }}
+      key: password
+{{- end -}}
 {{- end -}}
 {{- end -}}
 

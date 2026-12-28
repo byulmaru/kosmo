@@ -50,11 +50,6 @@ spec:
           env:
             - name: PORT
               value: "8080"
-            - name: PGPASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: {{ include "kosmo.runtimeDatabasePasswordSecretName" . | quote }}
-                  key: password
             - name: PGHOST
               value: {{ include "kosmo.postgresPoolerName" . | quote }}
             - name: PGREADHOST
@@ -69,9 +64,7 @@ spec:
               value: {{ .Values.temporal.frontendAddress | quote }}
             - name: TEMPORAL_NAMESPACE
               value: {{ include "kosmo.temporalNamespaceName" . | quote }}
-{{- if include "kosmo.postgresClientTls" . }}
-{{- include "kosmo.postgresTlsEnv" (dict "root" . "roles" (list "runtime")) | nindent 12 }}
-{{- end }}
+{{- include "kosmo.postgresAuthEnv" (dict "root" . "roles" (list "runtime")) | nindent 12 }}
           startupProbe:
             httpGet:
               path: /healthz

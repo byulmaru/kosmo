@@ -383,7 +383,7 @@ export async function runDatabaseMigrations({
   migrationsFolder?: string;
 } = {}): Promise<void> {
   if (!databaseUrl) {
-    const requiredEnvironment = ['PGHOST', 'PGPORT', 'PGDATABASE', 'PGUSER', 'PGPASSWORD'];
+    const requiredEnvironment = ['PGHOST', 'PGPORT', 'PGDATABASE', 'PGUSER'];
     const missingEnvironment = requiredEnvironment.filter((name) => !process.env[name]);
 
     if (missingEnvironment.length > 0) {
