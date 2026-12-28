@@ -28,8 +28,8 @@ source를 변경하지 않는다.
 
 - 현재 dispatch target full SHA(입력 SHA 또는 preflight가 확정한 최신 `main`), 성공한 canonical main Docker Build run, `sha-<target SHA>` GHCR tag와 조회·고정한 immutable digest, workflow ref를 Helm render와 대조한다.
 - 최신 Backup/WAL archive 상태, PostgreSQL Cluster Ready 상태, active `kosmo` owner connection drain과 API·Web·Worker·Fedify readiness를 확인한다.
-- 같은 Cluster의 generated `<cluster>-app` Secret으로 비밀값을 출력하지 않는 read-only 연결 probe를 실행해 `session_user=current_user=kosmo`인지 확인한다. 이 probe가 실패하면 sync를 시작하지 않는다.
-- Migration Job이 `PGUSER=kosmo`와 같은 Cluster의 `<cluster>-app` Secret `password`를 사용하고, usable `kosmo_migration` login/consumer, migration-database Secret/VaultStaticSecret, `DATABASE_MIGRATION_ROLE`와 `SET ROLE`이 렌더되지 않는지 확인한다. CNPG inline `ensure: absent` 선언은 role 재생성 방지를 위해 허용한다.
+- `<release>-postgres-owner-client-cert` Secret의 `tls.crt`가 `CN=kosmo`이고 만료되지 않았는지 확인한다. 다르면 sync를 시작하지 않는다. DB는 비밀번호만으로 접속을 받지 않으므로 `<cluster>-app` Secret으로 연결을 시험하지 않는다. 개인키는 조회하거나 출력하지 않는다. 실제 owner 연결은 Migration Job이 확인하고, 연결에 실패하면 SQL과 wave 2·wave 3을 실행하지 않는다.
+- Migration Job이 `PGUSER=kosmo`와 같은 Cluster의 `<cluster>-app` Secret `password`, owner 클라이언트 인증서를 사용하고, usable `kosmo_migration` login/consumer, migration-database Secret/VaultStaticSecret, `DATABASE_MIGRATION_ROLE`와 `SET ROLE`이 렌더되지 않는지 확인한다. CNPG inline `ensure: absent` 선언은 role 재생성 방지를 위해 허용한다.
 - Active workload가 `kosmo_runtime`를 사용하고 owner Secret을 참조하지 않는지 확인한다. replicas=0 historical owner ReplicaSet 목록은 기록하되 삭제하거나 revision history를 축소하지 않는다.
 
 Role cleanup 전에는 비밀값 없이 다음 catalog 조건을 확인한다. 모든 count가 `0`이고 membership 조회가
