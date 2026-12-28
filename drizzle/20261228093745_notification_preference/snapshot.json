@@ -6483,7 +6483,7 @@
       "table": "media"
     },
     {
-      "value": "(\"kind\" = 'OPERATIONAL') = (\"profile_id\" IS NULL) AND (\"kind\" <> 'OPERATIONAL' OR \"enabled\")",
+      "value": "(\"kind\"::text = 'OPERATIONAL') = (\"profile_id\" IS NULL) AND (\"kind\"::text <> 'OPERATIONAL' OR \"enabled\")",
       "name": "notification_preference_operational_check",
       "entityType": "checks",
       "schema": "public",

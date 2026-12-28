@@ -392,7 +392,7 @@ export const NotificationPreferences = pgTable(
     index().on(table.profileId),
     check(
       'notification_preference_operational_check',
-      sql`(${table.kind} = 'OPERATIONAL') = (${table.profileId} IS NULL) AND (${table.kind} <> 'OPERATIONAL' OR ${table.enabled})`,
+      sql`(${table.kind}::text = 'OPERATIONAL') = (${table.profileId} IS NULL) AND (${table.kind}::text <> 'OPERATIONAL' OR ${table.enabled})`,
     ),
   ],
 );

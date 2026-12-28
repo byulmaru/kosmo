@@ -8,7 +8,7 @@ CREATE TABLE "notification_preference" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "notification_preference_account_profile_kind_unique" UNIQUE NULLS NOT DISTINCT("account_id","profile_id","kind"),
-	CONSTRAINT "notification_preference_operational_check" CHECK (("kind" = 'OPERATIONAL') = ("profile_id" IS NULL) AND ("kind" <> 'OPERATIONAL' OR "enabled"))
+	CONSTRAINT "notification_preference_operational_check" CHECK (("kind"::text = 'OPERATIONAL') = ("profile_id" IS NULL) AND ("kind"::text <> 'OPERATIONAL' OR "enabled"))
 );
 --> statement-breakpoint
 CREATE INDEX "notification_preference_profile_id_index" ON "notification_preference" ("profile_id");--> statement-breakpoint
