@@ -1539,6 +1539,8 @@ export const OperationalReadBeforeNavigation: Story = {
     await userEvent.tab();
     await expect(readAllButton).toHaveFocus();
     await userEvent.tab();
+    await expect(canvas.getByRole('button', { name: '알림 설정 열기' })).toHaveFocus();
+    await userEvent.tab();
     await expect(link).toHaveFocus();
     await userEvent.keyboard('{Enter}');
 
