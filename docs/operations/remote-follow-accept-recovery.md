@@ -94,27 +94,11 @@ pnpm --filter @kosmo/fedify exec tsx scripts/prepare-follow-accept-payload.ts < 
 }
 ```
 
-기존 승인된 port-forward의 로컬 포트를 `LOCAL_PORT`에 지정하고 아래 명령을 실행합니다. Vault가 운영 환경 변수를 주입하며, Postgres와 queue 연결은 해당 로컬 포트를 경유합니다.
+운영 DB는 클라이언트 인증서로만 접속할 수 있으므로, 인증서와 운영 환경 변수를 이미 가진 worker Pod 안에서 실행합니다.
 
 ```sh
-node scripts/vault-run.mjs --env prod -- node --input-type=module -e '
-import { spawnSync } from "node:child_process";
-const port = process.argv[1];
-const queueUrl = new URL(process.env.FEDIFY_QUEUE_DATABASE_URL);
-queueUrl.hostname = "127.0.0.1";
-queueUrl.port = port;
-const env = {
-  ...process.env,
-  PGHOST: "127.0.0.1",
-  PGPORT: port,
-  FEDIFY_QUEUE_DATABASE_URL: queueUrl.href,
-};
-delete env.PGREADHOST;
-delete env.PGREADPORT;
-const child = spawnSync("./packages/fedify/node_modules/.bin/tsx", ["packages/fedify/scripts/resend-approved-follow-accept.ts"], { env, stdio: "inherit" });
-if (child.error) throw child.error;
-process.exit(child.status ?? 1);
-' "$LOCAL_PORT" <<'JSON'
+kubectl exec -i -n kosmo-prod deploy/kosmo-worker -c worker -- \
+  sh -c 'cd /app/apps/worker && exec node --import tsx /app/packages/fedify/scripts/resend-approved-follow-accept.ts' <<'JSON'
 {"profileFollowId":"<current-row-id>","followerProfileId":"<remote-profile-id>","followeeProfileId":"<local-profile-id>"}
 JSON
 ```
