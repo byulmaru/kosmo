@@ -62,6 +62,7 @@ export function NativePushProvider({ children }: PropsWithChildren) {
   const [support, setSupport] = useState<WebPushSupport>('checking');
 
   const resources = useRef<WebPushResources | null>(null);
+  const deviceChangeRef = useRef(Promise.resolve());
   const [commitRegister] = useMutation<WebPushRegisterInstallationMutationType>(
     WebPushRegisterInstallationMutation,
   );
@@ -159,6 +160,20 @@ export function NativePushProvider({ children }: PropsWithChildren) {
     void removeInstallation().catch(() => undefined);
   }, [removeInstallation]);
 
+  const enqueueDeviceChange = useCallback((operation: () => Promise<void>) => {
+    const change = deviceChangeRef.current.then(operation);
+    deviceChangeRef.current = change.catch(() => undefined);
+    return change;
+  }, []);
+
+  const removeDisabledInstallation = useCallback(() => {
+    void enqueueDeviceChange(async () => {
+      if (!(await readDevicePushEnabled())) {
+        await removeInstallation();
+      }
+    }).catch(() => undefined);
+  }, [enqueueDeviceChange, removeInstallation]);
+
   useEffect(() => {
     let active = true;
     let unsubscribeFromMessages: () => void = () => {};
@@ -197,6 +212,9 @@ export function NativePushProvider({ children }: PropsWithChildren) {
               return;
             }
             setDeviceEnabledState(enabled);
+            if (!enabled) {
+              removeDisabledInstallation();
+            }
             return syncMessagingPermission(currentResources, nextPermission, enabled);
           })
           .catch(() => undefined);
@@ -305,6 +323,9 @@ export function NativePushProvider({ children }: PropsWithChildren) {
       }
       resources.current = messagingResources;
       setDeviceEnabledState(enabled);
+      if (!enabled) {
+        removeDisabledInstallation();
+      }
       setSupport('supported');
       void syncMessagingPermission(
         messagingResources,
@@ -330,7 +351,14 @@ export function NativePushProvider({ children }: PropsWithChildren) {
         document.removeEventListener('visibilitychange', syncPermissionFromBrowser);
       }
     };
-  }, [session.accountId, session.status, syncInstallation, unregisterInstallation, webPush]);
+  }, [
+    removeDisabledInstallation,
+    session.accountId,
+    session.status,
+    syncInstallation,
+    unregisterInstallation,
+    webPush,
+  ]);
 
   const syncPermission = useCallback(
     async (nextPermission: NotificationPermission) => {
@@ -374,46 +402,47 @@ export function NativePushProvider({ children }: PropsWithChildren) {
   }, [syncPermission]);
 
   const setDeviceEnabled = useCallback(
-    async (enabled: boolean) => {
-      const currentResources = resources.current;
-      if (!currentResources?.isActive()) {
-        throw new Error('Web Push is unavailable.');
-      }
+    (enabled: boolean) =>
+      enqueueDeviceChange(async () => {
+        const currentResources = resources.current;
+        if (!currentResources?.isActive()) {
+          throw new Error('Web Push is unavailable.');
+        }
 
-      setDeviceEnabledState(enabled);
-      try {
-        await writeDevicePushEnabled(enabled);
-        if (enabled) {
+        setDeviceEnabledState(enabled);
+        try {
+          await writeDevicePushEnabled(enabled);
+          if (enabled) {
+            await syncMessagingPermission(
+              currentResources,
+              readBrowserNotificationPermission(),
+              true,
+            );
+          } else {
+            await removeInstallation();
+          }
+        } catch (error) {
+          setDeviceEnabledState(!enabled);
+          await writeDevicePushEnabled(!enabled).catch(() => undefined);
+          if (!enabled) {
+            void syncMessagingPermission(
+              currentResources,
+              readBrowserNotificationPermission(),
+              true,
+            ).catch(() => undefined);
+          }
+          throw error;
+        }
+
+        if (!enabled) {
           await syncMessagingPermission(
             currentResources,
             readBrowserNotificationPermission(),
-            true,
-          );
-        } else {
-          await removeInstallation();
-        }
-      } catch (error) {
-        setDeviceEnabledState(!enabled);
-        await writeDevicePushEnabled(!enabled).catch(() => undefined);
-        if (!enabled) {
-          void syncMessagingPermission(
-            currentResources,
-            readBrowserNotificationPermission(),
-            true,
+            false,
           ).catch(() => undefined);
         }
-        throw error;
-      }
-
-      if (!enabled) {
-        await syncMessagingPermission(
-          currentResources,
-          readBrowserNotificationPermission(),
-          false,
-        ).catch(() => undefined);
-      }
-    },
-    [removeInstallation],
+      }),
+    [enqueueDeviceChange, removeInstallation],
   );
 
   return (

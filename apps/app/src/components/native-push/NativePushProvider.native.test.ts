@@ -348,6 +348,20 @@ describe('native push for this device', () => {
     assert.equal(storedInstallationId, 'installation-1');
   });
 
+  it('ends up registered when turned back on before turning off finishes', async () => {
+    session = { status: 'valid' };
+    permission = { granted: true, status: 'granted' };
+    await mountProvider();
+
+    await act(async () => {
+      await Promise.all([nativePush.setDeviceEnabled(false), nativePush.setDeviceEnabled(true)]);
+    });
+
+    assert.equal(nativePush.deviceEnabled, true);
+    assert.equal(registerCalls.length, 2);
+    assert.equal(storedInstallationId, 'installation-1');
+  });
+
   it('keeps the registration when turning off fails after the app returns to the foreground', async () => {
     session = { status: 'valid' };
     permission = { granted: true, status: 'granted' };

@@ -67,6 +67,7 @@ export function NativePushProvider({ children }: PropsWithChildren) {
   const installationIdRef = useRef<string | null | undefined>(undefined);
   const hasRunInitialPermissionSyncRef = useRef(false);
   const installationQueueRef = useRef(Promise.resolve());
+  const deviceChangeRef = useRef(Promise.resolve());
   const [commitRegister] = useMutation<NativePushRegisterInstallationMutationType>(
     NativePushRegisterInstallationMutation,
   );
@@ -246,7 +247,9 @@ export function NativePushProvider({ children }: PropsWithChildren) {
           throw error;
         }
       };
-      await (enabled ? apply() : enqueue(apply));
+      const change = deviceChangeRef.current.then(() => (enabled ? apply() : enqueue(apply)));
+      deviceChangeRef.current = change.catch(() => undefined);
+      await change;
     },
     [enqueue, removeInstallation, syncPermissionAndToken],
   );

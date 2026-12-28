@@ -625,6 +625,39 @@ describe('Web Push provider', () => {
     assert.equal(installationId, 'installation-1');
   });
 
+  it('ends up registered when turned back on before turning off finishes', async () => {
+    permission = 'granted';
+    session = { accountId: 'account-1', status: 'valid' };
+    installationId = 'installation-existing';
+    exposeBrowserGlobals();
+    await mountProvider(createElement(PermissionActionCapture));
+
+    await act(async () => {
+      await Promise.all([webPush.setDeviceEnabled(false), webPush.setDeviceEnabled(true)]);
+      registeredListener?.('fid-1');
+      await flushMicrotasks();
+    });
+
+    assert.equal(webPush.deviceEnabled, true);
+    assert.equal(
+      eventOrder.findLast((event) => event.includes('register')),
+      'register',
+    );
+    assert.equal(installationId, 'installation-1');
+  });
+
+  it('finishes an interrupted unregister after a reload', async () => {
+    permission = 'granted';
+    session = { accountId: 'account-1', status: 'valid' };
+    storedDeviceEnabled = false;
+    installationId = 'installation-existing';
+    exposeBrowserGlobals();
+    await mountProvider();
+
+    assert.deepEqual(unregisterCalls, [{ id: 'installation-existing' }]);
+    assert.equal(installationId, null);
+  });
+
   it('stays on and registered when unregister fails after the browser regains focus', async () => {
     permission = 'granted';
     session = { accountId: 'account-1', status: 'valid' };

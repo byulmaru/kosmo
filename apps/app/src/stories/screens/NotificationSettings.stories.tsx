@@ -181,11 +181,6 @@ export const TurnOffReaction: Story = {
         profileId: 'notification-settings-profile',
       },
     });
-    await waitFor(() =>
-      expect(screen.getByRole('switch', { name: '반응 푸시' })).toHaveAttribute(
-        'aria-disabled',
-        'true',
-      ),
-    );
+    await waitFor(() => expect(screen.getByRole('switch', { name: '반응 푸시' })).toBeDisabled());
   },
 };
