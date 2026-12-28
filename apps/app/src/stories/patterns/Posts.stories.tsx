@@ -62,15 +62,7 @@ import {
 import appleTouchIconUrl from '../../../public/apple-touch-icon.png?url';
 import appIconUrl from '../../../public/icon-192.png?url';
 import ogDefaultUrl from '../../../public/og-default.png?url';
-import {
-  longBody,
-  post,
-  profile,
-  profileSelectionSessionResponses,
-  profileWithPosts,
-  shellQuery,
-  timeline,
-} from '../fixtures';
+import { longBody, post, profile, profileWithPosts, shellQuery, timeline } from '../fixtures';
 import {
   checkActionBarCancelledPresses,
   checkActionBarScrollCancelledPress,
@@ -6240,21 +6232,21 @@ export const PostDetailThreadRoute: Story = {
   ),
 };
 
+const detailComposerSession = shellQuery({
+  profiles: [composerProfile],
+  selectedProfile: composerProfile,
+});
+
 export const PostDetailConversationRetryPreservesCurrentAndDraft: Story = {
   parameters: {
     controls: { disable: true },
     relay: {
       operationResponses: {
-        PostComposerCreatePostMutation: (_selectedProfileId: string | null, variables: Variables) =>
-          acceptedCreatePostResponse(variables as PostComposerCreatePostMutation$variables),
+        SessionProviderQuery: { data: detailComposerSession },
         PostDetailQuery: {
           data: {
-            currentSession: {
-              __typename: 'Session',
-              id: 'session',
-              selectedProfile: composerProfile,
-            },
-            node: { ...routeCurrentPostWithoutReactions },
+            currentSession: detailComposerSession.currentSession,
+            node: routeCurrentPostWithoutReactions,
           },
         },
         PostDetailConversationQuery: {
@@ -6317,11 +6309,7 @@ export const PostDetailConversationRetryPreservesCurrentAndDraft: Story = {
     expect(canvas.getByTestId('post-thread-item-route-child')).toBeVisible();
     expect(recoveryDraft).toHaveValue('@kosmo 복구 중에도 남는 draft');
   },
-  render: () => (
-    <RelayActorBoundary>
-      <PostDetailScreen />
-    </RelayActorBoundary>
-  ),
+  render: () => <PostDetailScreen />,
 };
 
 export const MobilePostDetailThreadRoute: Story = {
@@ -6513,22 +6501,14 @@ export const PostDetailReplyTargetedRefetch: Story = {
         }
       },
       operationResponses: {
-        ...profileSelectionSessionResponses({
-          currentSession: defaultSession.currentSession,
-          me: { ...defaultSession.me, profiles: [defaultStoryProfile, composerProfile] },
-        }),
-        PostComposerCreatePostMutation: (_selectedProfileId: string | null, variables: Variables) =>
-          acceptedCreatePostResponse(variables as PostComposerCreatePostMutation$variables),
+        SessionProviderQuery: { data: detailComposerSession },
+        PostComposerCreatePostMutation: {
+          data: { createPost: { post: { id: routeCreatedReply.id }, request: null } },
+        },
         PostDetailQuery: {
           data: {
-            currentSession: {
-              __typename: 'Session',
-              id: 'session',
-              selectedProfile: composerProfile,
-            },
-            node: {
-              ...routeCurrentPostWithoutReactions,
-            },
+            currentSession: detailComposerSession.currentSession,
+            node: routeCurrentPostWithoutReactions,
           },
         },
         PostDetailConversationQuery: {
@@ -6598,7 +6578,7 @@ export const PostDetailReplyTargetedRefetch: Story = {
     });
     expect(submittedInput).not.toHaveProperty('repostSourceId');
     const success = await screen.findByRole('alert');
-    expect(success).toHaveTextContent('게시 요청을 접수했어요');
+    expect(success).toHaveTextContent('답글을 게시했어요');
     expect(trackAnalytics).toHaveBeenCalledTimes(1);
     expect(trackAnalytics).toHaveBeenCalledWith('post_created', {
       ai_prohibit_image_count: 0,
