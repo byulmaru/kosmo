@@ -74,7 +74,12 @@ def password_secrets(container)
     .to_h { |entry| [entry['name'], entry.dig('valueFrom', 'secretKeyRef', 'name')] }
 end
 
+def synced_secrets(docs)
+  docs_of_kind(docs, 'VaultStaticSecret').map { |secret| secret.dig('spec', 'destination', 'name') }.sort
+end
+
 def assert_password_login(docs, label)
+  assert_equal(%w[env kosmo-postgres-fedify-queue kosmo-postgres-runtime], synced_secrets(docs), "#{label} synced Secrets")
   workloads(docs).each do |workload|
     pod_spec(workload).fetch('containers').each do |container|
       env = env_map(container)
@@ -127,6 +132,7 @@ end
 def assert_client_tls(environment, docs)
   cluster = docs_of_kind(docs, 'Cluster').first
   assert(!cluster.nil?, "#{environment} render has no Cluster")
+  assert_equal(%w[env], synced_secrets(docs), "#{environment} synced Secrets")
   cluster_ca_secret = "#{cluster.dig('metadata', 'name')}-ca"
   database_roles = docs_of_kind(docs, 'DatabaseRole')
 
