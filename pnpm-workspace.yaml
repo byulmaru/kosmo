@@ -37,8 +37,6 @@ minimumReleaseAgeExclude:
   - '@vitest/snapshot@4.1.12'
   - '@vitest/spy@4.1.12'
   - '@vitest/utils@4.1.12'
-  # Allow only the requested Fedify security releases past the release-age gate.
-  - '@fedify/postgres@2.4.0'
   # Allow only the cross-spawn security release past the seven-day age gate (Windows command/argument injection).
   - cross-spawn@7.1.0
   # Allow only the websocket-driver security release past the seven-day age gate (DoS and message corruption).
