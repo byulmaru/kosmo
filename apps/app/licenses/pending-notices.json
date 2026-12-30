@@ -34,15 +34,6 @@
     ]
   },
   {
-    "package": "boolbase@1.0.0",
-    "license": "ISC",
-    "reason": "No published copyright notice was found in the package metadata or reviewed upstream source/archive.",
-    "evidenceUrls": [
-      "https://www.npmjs.com/package/boolbase/v/1.0.0",
-      "https://github.com/fb55/boolbase"
-    ]
-  },
-  {
     "package": "client-only@0.0.1",
     "license": "MIT",
     "reason": "No published copyright notice was found in the package metadata or reviewed upstream source/archive.",

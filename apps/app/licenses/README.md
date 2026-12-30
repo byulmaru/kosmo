@@ -1,6 +1,6 @@
 # App license notices
 
-Thirteen package versions remain recorded in `pending-notices.json` because no published copyright notice was found in their reviewed package metadata or upstream sources. This is a source-retrieval gap, not a legal review or a conclusion about license compliance.
+Twelve package versions remain recorded in `pending-notices.json` because no published copyright notice was found in their reviewed package metadata or upstream sources. This is a source-retrieval gap, not a legal review or a conclusion about license compliance.
 
 Follow up with the package maintainers or an authoritative source for each exact version. Add the verified original license and copyright text to the supplemental license files, then remove the resolved version from `pending-notices.json`.
 
