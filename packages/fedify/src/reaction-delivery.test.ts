@@ -13,12 +13,15 @@ import {
   ProfileState,
 } from '@kosmo/core/enums';
 import { eq } from 'drizzle-orm';
-import type { Context, SenderKeyPair } from '@fedify/fedify';
+import type { Context } from '@fedify/fedify';
 import type { Recipient } from '@fedify/vocab';
 import type * as CoreDb from '@kosmo/core/db';
 import type * as CoreSeed from '@kosmo/core/db/seed';
 import type { federation as Federation } from './federation';
-import type { localOutboundFederation as LocalOutboundFederation } from './local-outbound-federation';
+import type {
+  LocalOutboundContextData,
+  localOutboundFederation as LocalOutboundFederation,
+} from './local-outbound-federation';
 import type * as ReactionDelivery from './reaction-delivery';
 
 const publicOrigin = 'http://127.0.0.1:4173';
@@ -87,7 +90,7 @@ describe('Reaction delivery', () => {
   test('Quick와 Full Type을 저장 projection에서 stable identity의 Like 또는 EmojiReact로 직렬화한다', async () => {
     const target = await createDeliveryFixture();
     const context = createContextFixture();
-    mock.method(federation, 'createContext', () => context.context);
+    mock.method(localOutboundFederation, 'createContext', () => context.context);
     const cases = [
       { activityClass: Like, id: '019f6f67-2222-7777-8888-123456789a01', type: '❤️' },
       { activityClass: EmojiReact, id: '019f6f67-2222-7777-8888-123456789a02', type: '🥹' },
@@ -137,7 +140,7 @@ describe('Reaction delivery', () => {
       assert.equal(call.recipient.id?.href, target.actorUri);
       assert.equal(call.recipient.inboxId?.href, target.inboxUri);
       assert.equal(call.recipient.endpoints?.sharedInbox?.href, target.sharedInboxUri);
-      assertSenderKeys(call.sender, `${publicOrigin}/ap/actor/${target.senderProfileId}`);
+      assert.deepEqual(call.sender, { identifier: target.senderProfileId });
       assert.deepEqual(call.options, {
         orderingKey: `${publicOrigin}/ap/reaction/${reaction.id}`,
         preferSharedInbox: true,
@@ -152,7 +155,7 @@ describe('Reaction delivery', () => {
   test('삭제된 snapshot으로 exact Undo를 같은 ordering key로 직렬화한다', async () => {
     const target = await createDeliveryFixture();
     const context = createContextFixture();
-    mock.method(federation, 'createContext', () => context.context);
+    mock.method(localOutboundFederation, 'createContext', () => context.context);
     const reaction = await db
       .insert(Reactions)
       .values({
@@ -205,7 +208,7 @@ describe('Reaction delivery', () => {
     const target = await createDeliveryFixture({ senderInstanceId: senderInstance.id });
     const context = createContextFixture(senderOrigin);
     const contextOrigins: string[] = [];
-    mock.method(federation, 'createContext', (origin: URL) => {
+    mock.method(localOutboundFederation, 'createContext', (origin: URL) => {
       contextOrigins.push(origin.origin);
       return context.context;
     });
@@ -221,7 +224,7 @@ describe('Reaction delivery', () => {
         call.activity.actorId?.href,
         `${senderOrigin}/ap/actor/${target.senderProfileId}`,
       );
-      assertSenderKeys(call.sender, `${senderOrigin}/ap/actor/${target.senderProfileId}`);
+      assert.deepEqual(call.sender, { identifier: target.senderProfileId });
       assert.equal(call.options?.orderingKey, `${senderOrigin}/ap/reaction/${reaction.id}`);
     }
     assert.equal(context.calls[0]?.activity.id?.href, `${senderOrigin}/ap/reaction/${reaction.id}`);
@@ -235,7 +238,7 @@ describe('Reaction delivery', () => {
     const target = await createDeliveryFixture();
     const sent: unknown[] = [];
     const recordActivityJsonLd = async (
-      _keys: readonly SenderKeyPair[],
+      _keys: unknown,
       _inboxes: unknown,
       _activity: unknown,
       options: { activityJsonLd: unknown },
@@ -243,7 +246,6 @@ describe('Reaction delivery', () => {
       sent.push(options.activityJsonLd);
     };
     type SendActivityTarget = { sendActivity: typeof recordActivityJsonLd };
-    mock.method(federation as unknown as SendActivityTarget, 'sendActivity', recordActivityJsonLd);
     mock.method(
       localOutboundFederation as unknown as SendActivityTarget,
       'sendActivity',
@@ -278,7 +280,7 @@ describe('Reaction delivery', () => {
   test('FOLLOWERS Post는 create의 최신 접근만 확인하고 Undo 철회는 유지한다', async () => {
     const target = await createDeliveryFixture({ visibility: PostVisibility.FOLLOWERS });
     const context = createContextFixture();
-    mock.method(federation, 'createContext', () => context.context);
+    mock.method(localOutboundFederation, 'createContext', () => context.context);
     const reaction = await createReaction(target, '❤️');
 
     await sendReaction(reaction.id);
@@ -305,7 +307,7 @@ describe('Reaction delivery', () => {
 
   test('unsupported Type과 없거나 malformed인 저장 projection은 전송하지 않는다', async () => {
     const context = createContextFixture();
-    mock.method(federation, 'createContext', () => context.context);
+    mock.method(localOutboundFederation, 'createContext', () => context.context);
 
     const unsupported = await createDeliveryFixture();
     await assert.rejects(
@@ -449,16 +451,8 @@ interface SendActivityCall {
     | { readonly orderingKey?: string; readonly preferSharedInbox?: boolean }
     | undefined;
   readonly recipient: Recipient;
-  readonly sender: readonly SenderKeyPair[];
+  readonly sender: { readonly identifier: string };
 }
-
-const assertSenderKeys = (sender: readonly SenderKeyPair[], actorUri: string) => {
-  assert.equal(sender.length, 2);
-  assert.equal(sender[0]?.keyId.href, `${actorUri}#main-key`);
-  assert.equal(sender[1]?.keyId.href, `${actorUri}#key-2`);
-  assert.ok(sender[0]?.privateKey instanceof CryptoKey);
-  assert.ok(sender[1]?.privateKey instanceof CryptoKey);
-};
 
 const createContextFixture = (canonicalOrigin = publicOrigin) => {
   const calls: SendActivityCall[] = [];
@@ -466,14 +460,14 @@ const createContextFixture = (canonicalOrigin = publicOrigin) => {
     canonicalOrigin,
     getActorUri: (identifier: string) => new URL(`/ap/actor/${identifier}`, canonicalOrigin),
     sendActivity: async (
-      sender: readonly SenderKeyPair[],
+      sender: { readonly identifier: string },
       recipient: Recipient,
       activity: Activity,
       options?: { orderingKey?: string; preferSharedInbox?: boolean },
     ) => {
       calls.push({ activity, options, recipient, sender });
     },
-  } as unknown as Context<void>;
+  } as unknown as Context<LocalOutboundContextData>;
 
   return { calls, context };
 };

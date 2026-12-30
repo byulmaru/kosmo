@@ -20,9 +20,7 @@ import {
 import { reactionTypeSchema } from '@kosmo/core/validation';
 import { and, eq, inArray, isNotNull, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
-import { federation } from './federation';
-import { ensureDrizzleLocalProfileActor } from './local-actor-store';
-import type { SenderKeyPair } from '@fedify/fedify';
+import { localOutboundFederation } from './local-outbound-federation';
 import type { Recipient } from '@fedify/vocab';
 
 const SenderProfiles = alias(Profiles, 'outbound_reaction_sender_profile');
@@ -49,10 +47,10 @@ type ReactionRecipient = Recipient & {
 type ReactionProjection = {
   readonly actorUri: URL;
   readonly canonicalOrigin: string;
+  readonly localInstanceId: string;
   readonly objectUri: URL;
   readonly reaction: OutboundReaction;
   readonly recipient: ReactionRecipient;
-  readonly senderKeys: SenderKeyPair[];
 };
 
 const toHttpUrl = (value: string, label: string): URL => {
@@ -65,12 +63,6 @@ const toHttpUrl = (value: string, label: string): URL => {
 
 const getReactionActivityUri = (canonicalOrigin: string, reactionId: string): URL =>
   new URL(`/ap/reaction/${reactionId}`, canonicalOrigin);
-
-const toSenderKeys = (actorUri: URL, keyPairs: readonly CryptoKeyPair[]): SenderKeyPair[] =>
-  keyPairs.map(({ privateKey }, index) => ({
-    keyId: new URL(index === 0 ? '#main-key' : `#key-${index + 1}`, actorUri),
-    privateKey,
-  }));
 
 const loadReactionProjection = async (
   reaction: OutboundReaction,
@@ -144,18 +136,11 @@ const loadReactionProjection = async (
     'ActivityPub Reaction sender origin',
   ).origin;
   const actorUri = new URL(`/ap/actor/${reaction.profileId}`, canonicalOrigin);
-  const sender = await ensureDrizzleLocalProfileActor({
-    actorUri,
-    localInstanceId: row.senderInstanceId,
-    profileId: reaction.profileId,
-  });
-  if (!sender) {
-    return undefined;
-  }
 
   return {
     actorUri,
     canonicalOrigin,
+    localInstanceId: row.senderInstanceId,
     objectUri: toHttpUrl(row.objectUri, 'ActivityPub Reaction object'),
     reaction,
     recipient: {
@@ -165,7 +150,6 @@ const loadReactionProjection = async (
       id: toHttpUrl(row.actorUri, 'ActivityPub Reaction recipient'),
       inboxId: toHttpUrl(row.actorInboxUri, 'ActivityPub Reaction inbox'),
     },
-    senderKeys: toSenderKeys(actorUri, sender.keyPairs),
   };
 };
 
@@ -203,13 +187,20 @@ export const sendReaction = async (reactionId: string): Promise<void> => {
     return;
   }
 
-  const context = federation.createContext(new URL(projection.canonicalOrigin), undefined);
+  const context = localOutboundFederation.createContext(new URL(projection.canonicalOrigin), {
+    localInstanceId: projection.localInstanceId,
+  });
   const activity = createReactionActivity(projection);
   const orderingKey = getReactionActivityUri(projection.canonicalOrigin, reaction.id).href;
-  await context.sendActivity(projection.senderKeys, projection.recipient, activity, {
-    orderingKey,
-    preferSharedInbox: true,
-  });
+  await context.sendActivity(
+    { identifier: projection.reaction.profileId },
+    projection.recipient,
+    activity,
+    {
+      orderingKey,
+      preferSharedInbox: true,
+    },
+  );
 };
 
 export const sendReactionUndo = async (snapshot: ReactionDeliverySnapshot): Promise<void> => {
@@ -225,7 +216,9 @@ export const sendReactionUndo = async (snapshot: ReactionDeliverySnapshot): Prom
     return;
   }
 
-  const context = federation.createContext(new URL(projection.canonicalOrigin), undefined);
+  const context = localOutboundFederation.createContext(new URL(projection.canonicalOrigin), {
+    localInstanceId: projection.localInstanceId,
+  });
   const originalActivity = createReactionActivity(projection);
   if (!originalActivity.id) {
     throw new TypeError('ActivityPub Reaction must have an ID.');
@@ -238,8 +231,13 @@ export const sendReactionUndo = async (snapshot: ReactionDeliverySnapshot): Prom
     tos: [projection.recipient.id],
   });
 
-  await context.sendActivity(projection.senderKeys, projection.recipient, activity, {
-    orderingKey: originalActivity.id.href,
-    preferSharedInbox: true,
-  });
+  await context.sendActivity(
+    { identifier: projection.reaction.profileId },
+    projection.recipient,
+    activity,
+    {
+      orderingKey: originalActivity.id.href,
+      preferSharedInbox: true,
+    },
+  );
 };
