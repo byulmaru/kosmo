@@ -25,6 +25,8 @@ metadata:
     app.kubernetes.io/managed-by: {{ .Release.Service }}
 spec:
   replicas: {{ ternary 0 (get .Values.fedify.consumer.replicas .Values.env) (not (empty .Values.postgres.replicaSource)) }}
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/name: fedify-consumer

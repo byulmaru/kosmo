@@ -725,8 +725,8 @@ importers:
         specifier: 2.4.7
         version: 2.4.7(@fedify/fedify@2.4.7)
       '@fedify/postgres':
-        specifier: 2.4.0
-        version: 2.4.0(@fedify/fedify@2.4.7)(postgres@4.3.0)
+        specifier: 2.4.7
+        version: 2.4.7(@fedify/fedify@2.4.7)(postgres@4.3.0)
       '@fedify/vocab':
         specifier: 2.4.7
         version: 2.4.7
@@ -1941,10 +1941,10 @@ packages:
     peerDependencies:
       '@fedify/fedify': ^2.4.7
 
-  '@fedify/postgres@2.4.0':
-    resolution: {integrity: sha512-U4E0GKiEXvmpcNk6/97jGhzt+JxxjALlkH0+OPwgcQ6eatVSLKzvVyJ/8a2wRUHHIkgCFo7LO9tLZ+x7GGqxXg==}
+  '@fedify/postgres@2.4.7':
+    resolution: {integrity: sha512-bD+MBbYuUBAt4blZ+z9y9hr57mjNL7jMU/zAMtsrQcsfHj1Cb/rdJ55GdZrELYLbGlPp7CmnR+HLRmA97iqmfA==}
     peerDependencies:
-      '@fedify/fedify': ^2.4.0
+      '@fedify/fedify': ^2.4.7
       postgres: ^3.4.7
 
   '@fedify/uri-template@2.4.7':
@@ -11364,7 +11364,7 @@ snapshots:
       '@fedify/vocab-runtime': 2.4.7
       temporal-polyfill: 1.0.5
 
-  '@fedify/postgres@2.4.0(@fedify/fedify@2.4.7)(postgres@4.3.0)':
+  '@fedify/postgres@2.4.7(@fedify/fedify@2.4.7)(postgres@4.3.0)':
     dependencies:
       '@fedify/fedify': 2.4.7
       '@logtape/logtape': 2.4.3

@@ -12,7 +12,7 @@
   "dependencies": {
     "@fedify/fedify": "^2.4.7",
     "@fedify/interaction-controls": "2.4.7",
-    "@fedify/postgres": "2.4.0",
+    "@fedify/postgres": "2.4.7",
     "@fedify/vocab": "2.4.7",
     "@kosmo/core": "workspace:*",
     "@logtape/logtape": "2.4.3",
