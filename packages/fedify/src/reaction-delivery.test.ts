@@ -2,7 +2,8 @@ import '@kosmo/core/polyfill';
 
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, mock, test } from 'node:test';
-import { EmojiReact, Like, Undo } from '@fedify/vocab';
+import { verifyObject } from '@fedify/fedify';
+import { Activity, EmojiReact, Like, Undo } from '@fedify/vocab';
 import {
   InstanceKind,
   InstanceState,
@@ -12,11 +13,15 @@ import {
   ProfileState,
 } from '@kosmo/core/enums';
 import { eq } from 'drizzle-orm';
-import type { Context, SenderKeyPair } from '@fedify/fedify';
-import type { Activity, Recipient } from '@fedify/vocab';
+import type { Context } from '@fedify/fedify';
+import type { Recipient } from '@fedify/vocab';
 import type * as CoreDb from '@kosmo/core/db';
 import type * as CoreSeed from '@kosmo/core/db/seed';
 import type { federation as Federation } from './federation';
+import type {
+  LocalOutboundContextData,
+  localOutboundFederation as LocalOutboundFederation,
+} from './local-outbound-federation';
 import type * as ReactionDelivery from './reaction-delivery';
 
 const publicOrigin = 'http://127.0.0.1:4173';
@@ -29,6 +34,7 @@ let federation: typeof Federation;
 let firstOrThrow: typeof CoreDb.firstOrThrow;
 let Instances: typeof CoreDb.Instances;
 let localInstanceId: string;
+let localOutboundFederation: typeof LocalOutboundFederation;
 let pg: typeof CoreDb.pg;
 let Posts: typeof CoreDb.Posts;
 let ProfileFollows: typeof CoreDb.ProfileFollows;
@@ -66,6 +72,7 @@ describe('Reaction delivery', () => {
     } = await import('@kosmo/core/db'));
     const { seedDatabase } = (await import('@kosmo/core/db/seed')) as typeof CoreSeed;
     ({ federation } = await import('./federation'));
+    ({ localOutboundFederation } = await import('./local-outbound-federation'));
     ({ sendReaction, sendReactionUndo } = await import('./reaction-delivery'));
 
     const { localInstance } = await seedDatabase({ publicOrigin });
@@ -83,7 +90,7 @@ describe('Reaction delivery', () => {
   test('Quick와 Full Type을 저장 projection에서 stable identity의 Like 또는 EmojiReact로 직렬화한다', async () => {
     const target = await createDeliveryFixture();
     const context = createContextFixture();
-    mock.method(federation, 'createContext', () => context.context);
+    mock.method(localOutboundFederation, 'createContext', () => context.context);
     const cases = [
       { activityClass: Like, id: '019f6f67-2222-7777-8888-123456789a01', type: '❤️' },
       { activityClass: EmojiReact, id: '019f6f67-2222-7777-8888-123456789a02', type: '🥹' },
@@ -133,7 +140,7 @@ describe('Reaction delivery', () => {
       assert.equal(call.recipient.id?.href, target.actorUri);
       assert.equal(call.recipient.inboxId?.href, target.inboxUri);
       assert.equal(call.recipient.endpoints?.sharedInbox?.href, target.sharedInboxUri);
-      assertSenderKeys(call.sender, `${publicOrigin}/ap/actor/${target.senderProfileId}`);
+      assert.deepEqual(call.sender, { identifier: target.senderProfileId });
       assert.deepEqual(call.options, {
         orderingKey: `${publicOrigin}/ap/reaction/${reaction.id}`,
         preferSharedInbox: true,
@@ -148,7 +155,7 @@ describe('Reaction delivery', () => {
   test('삭제된 snapshot으로 exact Undo를 같은 ordering key로 직렬화한다', async () => {
     const target = await createDeliveryFixture();
     const context = createContextFixture();
-    mock.method(federation, 'createContext', () => context.context);
+    mock.method(localOutboundFederation, 'createContext', () => context.context);
     const reaction = await db
       .insert(Reactions)
       .values({
@@ -201,7 +208,7 @@ describe('Reaction delivery', () => {
     const target = await createDeliveryFixture({ senderInstanceId: senderInstance.id });
     const context = createContextFixture(senderOrigin);
     const contextOrigins: string[] = [];
-    mock.method(federation, 'createContext', (origin: URL) => {
+    mock.method(localOutboundFederation, 'createContext', (origin: URL) => {
       contextOrigins.push(origin.origin);
       return context.context;
     });
@@ -217,7 +224,7 @@ describe('Reaction delivery', () => {
         call.activity.actorId?.href,
         `${senderOrigin}/ap/actor/${target.senderProfileId}`,
       );
-      assertSenderKeys(call.sender, `${senderOrigin}/ap/actor/${target.senderProfileId}`);
+      assert.deepEqual(call.sender, { identifier: target.senderProfileId });
       assert.equal(call.options?.orderingKey, `${senderOrigin}/ap/reaction/${reaction.id}`);
     }
     assert.equal(context.calls[0]?.activity.id?.href, `${senderOrigin}/ap/reaction/${reaction.id}`);
@@ -227,10 +234,53 @@ describe('Reaction delivery', () => {
     );
   });
 
+  test('Like·EmojiReact·Undo의 Object Integrity Proof를 공개된 actor 문서의 키로 검증할 수 있다', async () => {
+    const target = await createDeliveryFixture();
+    const sent: unknown[] = [];
+    const recordActivityJsonLd = async (
+      _keys: unknown,
+      _inboxes: unknown,
+      _activity: unknown,
+      options: { activityJsonLd: unknown },
+    ) => {
+      sent.push(options.activityJsonLd);
+    };
+    type SendActivityTarget = { sendActivity: typeof recordActivityJsonLd };
+    mock.method(
+      localOutboundFederation as unknown as SendActivityTarget,
+      'sendActivity',
+      recordActivityJsonLd,
+    );
+    for (const type of ['❤️', '🎉']) {
+      const reaction = await createReaction(target, type);
+      await sendReaction(reaction.id);
+      await sendReactionUndo(toDeliverySnapshot(reaction));
+    }
+    assert.equal(sent.length, 4);
+
+    const actorUri = `${publicOrigin}/ap/actor/${target.senderProfileId}`;
+    const actorResponse = await federation.fetch(
+      new Request(actorUri, { headers: { accept: 'application/activity+json' } }),
+      { contextData: undefined },
+    );
+    assert.equal(actorResponse.status, 200);
+    const actorDocument: unknown = await actorResponse.json();
+    const documentLoader = async (url: string) => {
+      const documentUrl = new URL(url);
+      documentUrl.hash = '';
+      assert.equal(documentUrl.href, actorUri);
+      return { contextUrl: null, document: actorDocument, documentUrl: actorUri };
+    };
+    for (const json of sent) {
+      const verified = await verifyObject(Activity, json, { documentLoader });
+      assert.ok(verified, String((json as { type?: unknown }).type));
+    }
+  });
+
   test('FOLLOWERS Post는 create의 최신 접근만 확인하고 Undo 철회는 유지한다', async () => {
     const target = await createDeliveryFixture({ visibility: PostVisibility.FOLLOWERS });
     const context = createContextFixture();
-    mock.method(federation, 'createContext', () => context.context);
+    mock.method(localOutboundFederation, 'createContext', () => context.context);
     const reaction = await createReaction(target, '❤️');
 
     await sendReaction(reaction.id);
@@ -257,7 +307,7 @@ describe('Reaction delivery', () => {
 
   test('unsupported Type과 없거나 malformed인 저장 projection은 전송하지 않는다', async () => {
     const context = createContextFixture();
-    mock.method(federation, 'createContext', () => context.context);
+    mock.method(localOutboundFederation, 'createContext', () => context.context);
 
     const unsupported = await createDeliveryFixture();
     await assert.rejects(
@@ -401,16 +451,8 @@ interface SendActivityCall {
     | { readonly orderingKey?: string; readonly preferSharedInbox?: boolean }
     | undefined;
   readonly recipient: Recipient;
-  readonly sender: readonly SenderKeyPair[];
+  readonly sender: { readonly identifier: string };
 }
-
-const assertSenderKeys = (sender: readonly SenderKeyPair[], actorUri: string) => {
-  assert.equal(sender.length, 2);
-  assert.equal(sender[0]?.keyId.href, `${actorUri}#main-key`);
-  assert.equal(sender[1]?.keyId.href, `${actorUri}#key-2`);
-  assert.ok(sender[0]?.privateKey instanceof CryptoKey);
-  assert.ok(sender[1]?.privateKey instanceof CryptoKey);
-};
 
 const createContextFixture = (canonicalOrigin = publicOrigin) => {
   const calls: SendActivityCall[] = [];
@@ -418,14 +460,14 @@ const createContextFixture = (canonicalOrigin = publicOrigin) => {
     canonicalOrigin,
     getActorUri: (identifier: string) => new URL(`/ap/actor/${identifier}`, canonicalOrigin),
     sendActivity: async (
-      sender: readonly SenderKeyPair[],
+      sender: { readonly identifier: string },
       recipient: Recipient,
       activity: Activity,
       options?: { orderingKey?: string; preferSharedInbox?: boolean },
     ) => {
       calls.push({ activity, options, recipient, sender });
     },
-  } as unknown as Context<void>;
+  } as unknown as Context<LocalOutboundContextData>;
 
   return { calls, context };
 };
