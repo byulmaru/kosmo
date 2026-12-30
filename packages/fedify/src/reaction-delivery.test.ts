@@ -2,7 +2,8 @@ import '@kosmo/core/polyfill';
 
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, mock, test } from 'node:test';
-import { EmojiReact, Like, Undo } from '@fedify/vocab';
+import { verifyObject } from '@fedify/fedify';
+import { Activity, EmojiReact, Like, Undo } from '@fedify/vocab';
 import {
   InstanceKind,
   InstanceState,
@@ -13,10 +14,11 @@ import {
 } from '@kosmo/core/enums';
 import { eq } from 'drizzle-orm';
 import type { Context, SenderKeyPair } from '@fedify/fedify';
-import type { Activity, Recipient } from '@fedify/vocab';
+import type { Recipient } from '@fedify/vocab';
 import type * as CoreDb from '@kosmo/core/db';
 import type * as CoreSeed from '@kosmo/core/db/seed';
 import type { federation as Federation } from './federation';
+import type { localOutboundFederation as LocalOutboundFederation } from './local-outbound-federation';
 import type * as ReactionDelivery from './reaction-delivery';
 
 const publicOrigin = 'http://127.0.0.1:4173';
@@ -29,6 +31,7 @@ let federation: typeof Federation;
 let firstOrThrow: typeof CoreDb.firstOrThrow;
 let Instances: typeof CoreDb.Instances;
 let localInstanceId: string;
+let localOutboundFederation: typeof LocalOutboundFederation;
 let pg: typeof CoreDb.pg;
 let Posts: typeof CoreDb.Posts;
 let ProfileFollows: typeof CoreDb.ProfileFollows;
@@ -66,6 +69,7 @@ describe('Reaction delivery', () => {
     } = await import('@kosmo/core/db'));
     const { seedDatabase } = (await import('@kosmo/core/db/seed')) as typeof CoreSeed;
     ({ federation } = await import('./federation'));
+    ({ localOutboundFederation } = await import('./local-outbound-federation'));
     ({ sendReaction, sendReactionUndo } = await import('./reaction-delivery'));
 
     const { localInstance } = await seedDatabase({ publicOrigin });
@@ -225,6 +229,50 @@ describe('Reaction delivery', () => {
       context.calls[1]?.activity.id?.href,
       `${senderOrigin}/ap/reaction/${reaction.id}#undo`,
     );
+  });
+
+  test('Like·EmojiReact·Undo의 Object Integrity Proof를 공개된 actor 문서의 키로 검증할 수 있다', async () => {
+    const target = await createDeliveryFixture();
+    const sent: unknown[] = [];
+    const recordActivityJsonLd = async (
+      _keys: readonly SenderKeyPair[],
+      _inboxes: unknown,
+      _activity: unknown,
+      options: { activityJsonLd: unknown },
+    ) => {
+      sent.push(options.activityJsonLd);
+    };
+    type SendActivityTarget = { sendActivity: typeof recordActivityJsonLd };
+    mock.method(federation as unknown as SendActivityTarget, 'sendActivity', recordActivityJsonLd);
+    mock.method(
+      localOutboundFederation as unknown as SendActivityTarget,
+      'sendActivity',
+      recordActivityJsonLd,
+    );
+    for (const type of ['❤️', '🎉']) {
+      const reaction = await createReaction(target, type);
+      await sendReaction(reaction.id);
+      await sendReactionUndo(toDeliverySnapshot(reaction));
+    }
+    assert.equal(sent.length, 4);
+
+    const actorUri = `${publicOrigin}/ap/actor/${target.senderProfileId}`;
+    const actorResponse = await federation.fetch(
+      new Request(actorUri, { headers: { accept: 'application/activity+json' } }),
+      { contextData: undefined },
+    );
+    assert.equal(actorResponse.status, 200);
+    const actorDocument: unknown = await actorResponse.json();
+    const documentLoader = async (url: string) => {
+      const documentUrl = new URL(url);
+      documentUrl.hash = '';
+      assert.equal(documentUrl.href, actorUri);
+      return { contextUrl: null, document: actorDocument, documentUrl: actorUri };
+    };
+    for (const json of sent) {
+      const verified = await verifyObject(Activity, json, { documentLoader });
+      assert.ok(verified, String((json as { type?: unknown }).type));
+    }
   });
 
   test('FOLLOWERS Post는 create의 최신 접근만 확인하고 Undo 철회는 유지한다', async () => {
