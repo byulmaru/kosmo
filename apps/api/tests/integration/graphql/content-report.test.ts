@@ -24,6 +24,7 @@ import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import type * as CoreDb from '@kosmo/core/db';
 import type * as CoreSeed from '@kosmo/core/db/seed';
+import type * as CoreCredential from '@kosmo/core/session/credential';
 import type { deriveContext as DeriveContext, Env } from '../../../src/context';
 import type { yoga as YogaRouter } from '../../../src/graphql';
 
@@ -51,6 +52,7 @@ let ProfileFollows: typeof CoreDb.ProfileFollows;
 let Posts: typeof CoreDb.Posts;
 let Profiles: typeof CoreDb.Profiles;
 let Sessions: typeof CoreDb.Sessions;
+let hashSessionToken: typeof CoreCredential.hashSessionToken;
 let seedDatabase: typeof CoreSeed.seedDatabase;
 let deriveContext: typeof DeriveContext;
 let yoga: typeof YogaRouter;
@@ -98,6 +100,7 @@ before(async () => {
     Profiles,
     Sessions,
   } = await import('@kosmo/core/db'));
+  ({ hashSessionToken } = await import('@kosmo/core/session/credential'));
   ({ seedDatabase } = await import('@kosmo/core/db/seed'));
   ({ deriveContext } = await import('../../../src/context'));
   ({ yoga } = await import('../../../src/graphql'));
@@ -725,7 +728,7 @@ test('Inactive accounts and revoked sessions cannot submit reports', async (t) =
   await db
     .update(Sessions)
     .set({ state: SessionState.REVOKED })
-    .where(eq(Sessions.token, auth.token));
+    .where(eq(Sessions.tokenHash, hashSessionToken(auth.token)));
   const result = await submitReport(auth.profile.id, 'PROFILE', auth.token);
   assert.equal(result.data, null);
   assert.equal(result.errors?.length, 1);
@@ -953,7 +956,7 @@ const createAuthenticatedSession = async ({
     accountId: account.id,
     activeProfileId: selectProfile ? profile.id : null,
     state: SessionState.ACTIVE,
-    token,
+    tokenHash: hashSessionToken(token),
   });
   return { account, handle, profile, token };
 };

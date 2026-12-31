@@ -7,6 +7,7 @@ import { ACCOUNT_DELETION_WORKFLOW_TYPE } from '@kosmo/core/temporal/workflows';
 import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import type * as CoreDb from '@kosmo/core/db';
+import type * as CoreCredential from '@kosmo/core/session/credential';
 import type * as TemporalClient from '@kosmo/core/temporal/client';
 import type { deriveContext as DeriveContext, Env } from '../../../src/context';
 import type { yoga as YogaRouter } from '../../../src/graphql';
@@ -21,6 +22,7 @@ let db: typeof CoreDb.db;
 let firstOrThrow: typeof CoreDb.firstOrThrow;
 let pg: typeof CoreDb.pg;
 let Sessions: typeof CoreDb.Sessions;
+let hashSessionToken: typeof CoreCredential.hashSessionToken;
 let temporalClient: typeof TemporalClient.temporalClient;
 let deriveContext: typeof DeriveContext;
 let yoga: typeof YogaRouter;
@@ -34,6 +36,7 @@ type GraphQLResult<T> = {
 before(async () => {
   process.env.NODE_ENV = 'production';
   ({ Accounts, db, firstOrThrow, pg, Sessions } = await import('@kosmo/core/db'));
+  ({ hashSessionToken } = await import('@kosmo/core/session/credential'));
   ({ temporalClient } = await import('@kosmo/core/temporal/client'));
   ({ deriveContext } = await import('../../../src/context'));
   ({ yoga } = await import('../../../src/graphql'));
@@ -61,17 +64,18 @@ const createFixture = async () => {
     })
     .returning()
     .then(firstOrThrow);
+  const token = `token-${suffix}`;
   const session = await db
     .insert(Sessions)
     .values({
       accountId: account.id,
       state: SessionState.ACTIVE,
-      token: `token-${suffix}`,
+      tokenHash: hashSessionToken(token),
     })
     .returning()
     .then(firstOrThrow);
 
-  return { account, session };
+  return { account, session: { ...session, token } };
 };
 
 const cleanup = async (fixture: Awaited<ReturnType<typeof createFixture>>) => {

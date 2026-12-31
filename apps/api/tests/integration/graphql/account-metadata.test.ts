@@ -7,6 +7,7 @@ import { encodeGlobalId } from '@kosmo/core/global-id';
 import { sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import type * as CoreDb from '@kosmo/core/db';
+import type * as CoreCredential from '@kosmo/core/session/credential';
 import type { deriveContext as DeriveContext, Env } from '../../../src/context';
 import type { yoga as YogaRouter } from '../../../src/graphql';
 
@@ -22,6 +23,7 @@ let db: typeof CoreDb.db;
 let firstOrThrow: typeof CoreDb.firstOrThrow;
 let pg: typeof CoreDb.pg;
 let Sessions: typeof CoreDb.Sessions;
+let hashSessionToken: typeof CoreCredential.hashSessionToken;
 let deriveContext: typeof DeriveContext;
 let yoga: typeof YogaRouter;
 let app: Hono<Env>;
@@ -39,6 +41,7 @@ type Metadata = {
 before(async () => {
   process.env.NODE_ENV = 'production';
   ({ Accounts, db, firstOrThrow, pg, Sessions } = await import('@kosmo/core/db'));
+  ({ hashSessionToken } = await import('@kosmo/core/session/credential'));
   ({ deriveContext } = await import('../../../src/context'));
   ({ yoga } = await import('../../../src/graphql'));
 
@@ -274,7 +277,11 @@ const createSession = async () => {
   const token = `token-${suffix}`;
   await db
     .insert(Sessions)
-    .values({ accountId: account.id, state: SessionState.ACTIVE, token })
+    .values({
+      accountId: account.id,
+      state: SessionState.ACTIVE,
+      tokenHash: hashSessionToken(token),
+    })
     .returning()
     .then(firstOrThrow);
 

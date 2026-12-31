@@ -20,6 +20,7 @@ import {
   SessionState,
 } from '../enums';
 import { NotFoundError } from '../error';
+import { hashSessionToken } from '../session/credential';
 import { followProfile } from './profile-follow.test-helpers';
 import type { RedisClientType } from '@redis/client';
 
@@ -89,7 +90,7 @@ test('disableProfile은 profile lifecycle과 active session 정리를 소유한�
       activeProfileId: profile.id,
       oidcSessionKey: suffix,
       state: SessionState.ACTIVE,
-      token: suffix,
+      tokenHash: hashSessionToken(suffix),
     })
     .returning()
     .then(firstOrThrow);

@@ -15,6 +15,7 @@ import { and, eq, ne } from 'drizzle-orm';
 import { Hono } from 'hono';
 import type * as CoreDb from '@kosmo/core/db';
 import type * as CoreSeed from '@kosmo/core/db/seed';
+import type * as CoreCredential from '@kosmo/core/session/credential';
 import type { deriveContext as DeriveContext, Env } from '../../../src/context';
 import type { yoga as YogaRouter } from '../../../src/graphql';
 
@@ -30,6 +31,7 @@ let NaturalLanguageMuteRules: typeof CoreDb.NaturalLanguageMuteRules;
 let pg: typeof CoreDb.pg;
 let Profiles: typeof CoreDb.Profiles;
 let Sessions: typeof CoreDb.Sessions;
+let hashSessionToken: typeof CoreCredential.hashSessionToken;
 let seedDatabase: typeof CoreSeed.seedDatabase;
 let deriveContext: typeof DeriveContext;
 let yoga: typeof YogaRouter;
@@ -63,6 +65,7 @@ describe('GraphQL Natural Language Mute Rule', () => {
       Profiles,
       Sessions,
     } = await import('@kosmo/core/db'));
+    ({ hashSessionToken } = await import('@kosmo/core/session/credential'));
     ({ seedDatabase } = await import('@kosmo/core/db/seed'));
 
     await truncateDatabase();
@@ -320,17 +323,18 @@ const createAuthenticatedSession = async (role: AccountProfileRole) => {
     .then(firstOrThrow);
   const profile = await createProfile(`viewer-${crypto.randomUUID()}`);
   await db.insert(AccountProfiles).values({ accountId: account.id, profileId: profile.id, role });
+  const token = `token-${crypto.randomUUID()}`;
   const session = await db
     .insert(Sessions)
     .values({
       accountId: account.id,
       activeProfileId: profile.id,
       state: SessionState.ACTIVE,
-      token: `token-${crypto.randomUUID()}`,
+      tokenHash: hashSessionToken(token),
     })
     .returning()
     .then(firstOrThrow);
-  return { account, profile, session, token: session.token };
+  return { account, profile, session, token };
 };
 
 const resetFixtures = async () => {

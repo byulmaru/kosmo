@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { Accounts, db, firstOrThrow, Sessions } from '@kosmo/core/db';
 import { AccountState, SessionState } from '@kosmo/core/enums';
+import { hashSessionToken } from '@kosmo/core/session/credential';
 import { eq } from 'drizzle-orm';
 import {
   createE2EPost,
@@ -626,7 +627,7 @@ for (const initialAccountState of [undefined, AccountState.DISABLED] as const) {
         oidcSessionKey: Sessions.oidcSessionKey,
       })
       .from(Sessions)
-      .where(eq(Sessions.token, token))
+      .where(eq(Sessions.tokenHash, hashSessionToken(token)))
       .then((sessions) => sessions[0]);
 
     expect(session).toBeDefined();

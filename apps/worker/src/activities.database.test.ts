@@ -45,6 +45,7 @@ import type {
   deletePost as DeletePost,
   repostPost as RepostPost,
 } from '@kosmo/core/services';
+import type { hashSessionToken as HashSessionToken } from '@kosmo/core/session/credential';
 import type { temporalClient as TemporalClient } from '@kosmo/core/temporal/client';
 import type {
   MediaUploadWorkflowInput,
@@ -117,6 +118,7 @@ let finalizeMediaUploadActivity: typeof FinalizeMediaUploadActivity;
 let prepareMediaUploadActivity: typeof PrepareMediaUploadActivity;
 let reprocessLocalPostContentActivity: typeof ReprocessLocalPostContentActivity;
 let temporalClient: typeof TemporalClient;
+let hashSessionToken: typeof HashSessionToken;
 let activityTestAccountId: string | undefined;
 let activityTestAccountPromise: Promise<string> | undefined;
 
@@ -166,6 +168,7 @@ before(async () => {
     await import('./activities/media-upload'));
   ({ reprocessLocalPostContentActivity } = await import('./activities/post-content-reprocessing'));
   ({ temporalClient } = await import('@kosmo/core/temporal/client'));
+  ({ hashSessionToken } = await import('@kosmo/core/session/credential'));
   ({ repostPost } = await import('@kosmo/core/services'));
   const { createPostPersisted, deletePostPersisted } = await import('@kosmo/core/post/persistence');
   createCorePost = createPostPersisted;
@@ -538,7 +541,7 @@ test('Account deletion Activity는 ACTIVE Profile이 있으면 아무것도 변�
           .select({ state: Sessions.state })
           .from(Sessions)
           .where(eq(Sessions.accountId, fixture.account.id))
-          .orderBy(Sessions.token)
+          .orderBy(Sessions.id)
       ).map(({ state }) => state),
       [SessionState.ACTIVE, SessionState.ACTIVE, SessionState.REVOKED],
     );
@@ -636,7 +639,7 @@ test('Account deletion Activity는 연결된 Profile이 없어도 계정과 인�
           .select({ state: Sessions.state })
           .from(Sessions)
           .where(eq(Sessions.accountId, fixture.account.id))
-          .orderBy(Sessions.token)
+          .orderBy(Sessions.id)
       ).map(({ state }) => state),
       [SessionState.REVOKED, SessionState.REVOKED, SessionState.REVOKED],
     );
@@ -737,7 +740,7 @@ test('Account deletion Activity는 모든 Profile이 DISABLED면 계정과 인�
           .select({ state: Sessions.state })
           .from(Sessions)
           .where(eq(Sessions.accountId, fixture.account.id))
-          .orderBy(Sessions.token)
+          .orderBy(Sessions.id)
       ).map(({ state }) => state),
       [SessionState.REVOKED, SessionState.REVOKED, SessionState.REVOKED],
     );
@@ -1757,18 +1760,18 @@ const createAccountDeletionFixture = async ({
         accountId: account.id,
         activeProfileId: profiles[0]?.id,
         state: SessionState.ACTIVE,
-        token: `current-${suffix}`,
+        tokenHash: hashSessionToken(`current-${suffix}`),
       },
       {
         accountId: account.id,
         activeProfileId: profiles[0]?.id,
         state: SessionState.ACTIVE,
-        token: `other-${suffix}`,
+        tokenHash: hashSessionToken(`other-${suffix}`),
       },
       {
         accountId: account.id,
         state: SessionState.REVOKED,
-        token: `revoked-${suffix}`,
+        tokenHash: hashSessionToken(`revoked-${suffix}`),
       },
     ])
     .returning();

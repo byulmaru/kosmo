@@ -3,6 +3,7 @@ import '@kosmo/core/polyfill';
 import { serve } from '@hono/node-server';
 import { Accounts, db, firstOrThrow, Instances, pg, Sessions } from '@kosmo/core/db';
 import { AccountState, InstanceKind, InstanceState, SessionState } from '@kosmo/core/enums';
+import { hashSessionToken } from '@kosmo/core/session/credential';
 import * as Sentry from '@sentry/node';
 import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
@@ -55,7 +56,11 @@ const account = await db
   .then(firstOrThrow);
 const session = await db
   .insert(Sessions)
-  .values({ accountId: account.id, state: SessionState.ACTIVE, token: authToken })
+  .values({
+    accountId: account.id,
+    state: SessionState.ACTIVE,
+    tokenHash: hashSessionToken(authToken),
+  })
   .returning()
   .then(firstOrThrow);
 

@@ -27,6 +27,7 @@ import {
   PushInstallationPlatform,
   SessionState,
 } from '../enums';
+import { hashSessionToken } from '../session/credential';
 import { findEligiblePushInstallations, invalidatePushInstallation } from './push-installation';
 import { revokeCurrentSession } from './session';
 
@@ -37,7 +38,7 @@ after(async () => {
 type Fixture = {
   readonly account: typeof Accounts.$inferSelect;
   readonly profiles: readonly (typeof Profiles.$inferSelect)[];
-  readonly sessions: readonly (typeof Sessions.$inferSelect)[];
+  readonly sessions: readonly (typeof Sessions.$inferSelect & { readonly token: string })[];
   readonly instance: typeof Instances.$inferSelect;
 };
 
@@ -87,16 +88,24 @@ const createFixture = async ({
       role: AccountProfileRole.OWNER,
     })),
   );
+  const tokens = Array.from({ length: sessionCount }, (_, index) => `${suffix}-${index}`);
   const sessions = await db
     .insert(Sessions)
     .values(
-      Array.from({ length: sessionCount }, (_, index) => ({
+      tokens.map((token) => ({
         accountId: account.id,
         state: SessionState.ACTIVE,
-        token: `${suffix}-${index}`,
+        tokenHash: hashSessionToken(token),
       })),
     )
-    .returning();
+    .returning()
+    .then((rows) =>
+      rows.map((row) => {
+        const token = tokens.find((candidate) => hashSessionToken(candidate) === row.tokenHash);
+        assert.ok(token);
+        return { ...row, token };
+      }),
+    );
 
   return { account, instance, profiles, sessions };
 };
@@ -342,7 +351,7 @@ test('shared Profile delivery follows the saved recipient Account and current me
       .values({
         accountId: recipientAccount.id,
         state: SessionState.ACTIVE,
-        token: `token-${suffix}`,
+        tokenHash: hashSessionToken(`token-${suffix}`),
       })
       .returning()
       .then(firstOrThrow);

@@ -48,8 +48,9 @@ kosmo의 현재 PostgreSQL/Drizzle 기반 도메인 저장 모델, ID 생성 규
 #### Scenario: 세션 저장
 
 - **WHEN** 로그인 세션이 생성된다
-- **THEN** 시스템은 `session.account_id`, 선택적 `session.application_id`, 선택적 `session.active_profile_id`, 선택적 `session.oidc_session_key`, 고유한 `session.token`, 세션 상태, 발급 시각, 마지막 사용 시각을 저장한다
+- **THEN** 시스템은 `session.account_id`, 선택적 `session.application_id`, 선택적 `session.active_profile_id`, 선택적 `session.oidc_session_key`, token을 해시한 고유한 `session.token_hash`, 세션 상태, 발급 시각, 마지막 사용 시각을 저장한다
 - **AND** `session.account_id`는 `account.id`를 참조해야 한다
+- **AND** 평문 token은 저장하지 않는다
 
 ### Requirement: OAuth 애플리케이션 저장
 

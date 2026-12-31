@@ -35,6 +35,7 @@ import { captureHomeCacheSpans, homeCacheSpans } from './home-cache-spans';
 import type * as CoreDb from '@kosmo/core/db';
 import type * as HomeTimelineCache from '@kosmo/core/home-timeline/cache';
 import type * as NaturalLanguageMuteCache from '@kosmo/core/home-timeline/natural-language-mute-cache';
+import type * as CoreCredential from '@kosmo/core/session/credential';
 import type * as CoreRedis from '../../../../../packages/core/redis/client';
 import type {
   Context as ApiContext,
@@ -67,6 +68,7 @@ let ProfileFollows: typeof CoreDb.ProfileFollows;
 let ProfileMutes: typeof CoreDb.ProfileMutes;
 let Profiles: typeof CoreDb.Profiles;
 let Sessions: typeof CoreDb.Sessions;
+let hashSessionToken: typeof CoreCredential.hashSessionToken;
 let cacheHomeTimelinePage: typeof HomeTimelineCache.cacheHomeTimelinePage;
 let cacheNaturalLanguageMuteDecision: typeof NaturalLanguageMuteCache.cacheNaturalLanguageMuteDecision;
 let fanoutHomeTimelinePost: typeof HomeTimelineCache.fanoutHomeTimelinePost;
@@ -193,6 +195,7 @@ before(async () => {
     Profiles,
     Sessions,
   } = await import('@kosmo/core/db'));
+  ({ hashSessionToken } = await import('@kosmo/core/session/credential'));
   ({
     cacheHomeTimelinePage,
     fanoutHomeTimelinePost,
@@ -2529,13 +2532,14 @@ test(
       profileId: activeProfile.id,
       role: AccountProfileRole.MEMBER,
     });
+    const activeToken = `home-token-${crypto.randomUUID()}`;
     const activeSession = await db
       .insert(Sessions)
       .values({
         accountId: viewer.account.id,
         activeProfileId: activeProfile.id,
         state: SessionState.ACTIVE,
-        token: `home-token-${crypto.randomUUID()}`,
+        tokenHash: hashSessionToken(activeToken),
       })
       .returning()
       .then(firstOrThrow);
@@ -2682,7 +2686,7 @@ test(
         token: viewer.token,
         selectedProfileId: selectedProfile.id,
       });
-      const activeSessionSubscription = await subscribe({ token: activeSession.token });
+      const activeSessionSubscription = await subscribe({ token: activeToken });
       const defaultProfileEvent = defaultProfileSubscription.readEvent();
       const selectedProfileEvent = selectedProfileSubscription.readEvent();
       const activeSessionPostEvent = activeSessionSubscription.readEvent();
@@ -2863,13 +2867,14 @@ test(
       profileId: otherProfile.id,
       role: AccountProfileRole.MEMBER,
     });
-    const secondSession = await db
+    const secondToken = `home-token-${crypto.randomUUID()}`;
+    await db
       .insert(Sessions)
       .values({
         accountId: owner.account.id,
         activeProfileId: owner.profile.id,
         state: SessionState.ACTIVE,
-        token: `home-token-${crypto.randomUUID()}`,
+        tokenHash: hashSessionToken(secondToken),
       })
       .returning()
       .then(firstOrThrow);
@@ -2904,7 +2909,7 @@ test(
 
     try {
       const profileAOnFirstSession = await subscribe(owner.token, owner.profile.id);
-      const profileAOnSecondSession = await subscribe(secondSession.token, owner.profile.id);
+      const profileAOnSecondSession = await subscribe(secondToken, owner.profile.id);
       const profileBOnFirstSession = await subscribe(owner.token, otherProfile.id);
       const firstEvents = Promise.all([
         profileAOnFirstSession(),
@@ -3154,18 +3159,19 @@ async function createAuth(instanceId = localInstanceId): Promise<Auth> {
     profileId: profile.id,
     role: AccountProfileRole.OWNER,
   });
+  const token = `home-token-${suffix}`;
   const session = await db
     .insert(Sessions)
     .values({
       accountId: account.id,
       activeProfileId: profile.id,
       state: SessionState.ACTIVE,
-      token: `home-token-${suffix}`,
+      tokenHash: hashSessionToken(token),
     })
     .returning()
     .then(firstOrThrow);
 
-  return { account, profile, session, token: session.token };
+  return { account, profile, session, token };
 }
 
 async function createProfile(handlePrefix: string, instanceId = localInstanceId) {

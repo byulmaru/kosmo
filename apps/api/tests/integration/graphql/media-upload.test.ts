@@ -31,6 +31,7 @@ import { createStagingR2Fixture } from './staging-r2.fixture';
 import type { TestContext } from 'node:test';
 import type * as CoreDb from '@kosmo/core/db';
 import type { encodeGlobalId as EncodeGlobalId } from '@kosmo/core/global-id';
+import type * as CoreCredential from '@kosmo/core/session/credential';
 import type { deriveContext as DeriveContext, Env } from '../../../src/context';
 import type { yoga as YogaRouter } from '../../../src/graphql';
 
@@ -50,6 +51,7 @@ let Media: typeof CoreDb.Media;
 let pg: typeof CoreDb.pg;
 let Profiles: typeof CoreDb.Profiles;
 let Sessions: typeof CoreDb.Sessions;
+let hashSessionToken: typeof CoreCredential.hashSessionToken;
 let deriveContext: typeof DeriveContext;
 let yoga: typeof YogaRouter;
 let encodeGlobalId: typeof EncodeGlobalId;
@@ -67,6 +69,7 @@ describe('Local Media upload GraphQL 경계', () => {
 
     ({ AccountProfiles, Accounts, db, firstOrThrow, Instances, Media, pg, Profiles, Sessions } =
       await import('@kosmo/core/db'));
+    ({ hashSessionToken } = await import('@kosmo/core/session/credential'));
     const { seedDatabase } = await import('@kosmo/core/db/seed');
 
     await truncateDatabase();
@@ -195,8 +198,13 @@ describe('Local Media upload GraphQL 경계', () => {
     assert.ok(stored);
     assert.equal(stored.accountId, auth.account.id);
     assert.equal(
-      (await db.select().from(Sessions).where(eq(Sessions.token, auth.token)).then(firstOrThrow))
-        .activeProfileId,
+      (
+        await db
+          .select()
+          .from(Sessions)
+          .where(eq(Sessions.tokenHash, hashSessionToken(auth.token)))
+          .then(firstOrThrow)
+      ).activeProfileId,
       auth.profile.id,
     );
 
@@ -1168,7 +1176,7 @@ const createSession = async (accountId: string, profileId: string | null) => {
     accountId,
     activeProfileId: profileId,
     state: SessionState.ACTIVE,
-    token,
+    tokenHash: hashSessionToken(token),
   });
   return token;
 };

@@ -21,6 +21,7 @@ import { normalizeHandle } from '@kosmo/core/utils';
 import { and, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import type * as CoreDb from '@kosmo/core/db';
+import type * as CoreCredential from '@kosmo/core/session/credential';
 import type { Env } from '../../../src/context';
 
 const publicOrigin = 'http://127.0.0.1:4173';
@@ -37,6 +38,7 @@ let PostContents: typeof CoreDb.PostContents;
 let Posts: typeof CoreDb.Posts;
 let Profiles: typeof CoreDb.Profiles;
 let Sessions: typeof CoreDb.Sessions;
+let hashSessionToken: typeof CoreCredential.hashSessionToken;
 let app: Hono<Env>;
 let localInstanceId: string;
 
@@ -59,6 +61,7 @@ describe('GraphQL Repost', () => {
       Profiles,
       Sessions,
     } = await import('@kosmo/core/db'));
+    ({ hashSessionToken } = await import('@kosmo/core/session/credential'));
     const { seedDatabase } = await import('@kosmo/core/db/seed');
 
     await truncateDatabase();
@@ -639,7 +642,7 @@ const createAuthenticatedSession = async ({
     accountId: account.id,
     activeProfileId: activeProfile ? profile.id : null,
     state: SessionState.ACTIVE,
-    token,
+    tokenHash: hashSessionToken(token),
   });
 
   return { account, profile, token };

@@ -20,6 +20,7 @@ import { eq, ne } from 'drizzle-orm';
 import { Hono } from 'hono';
 import type * as CoreDb from '@kosmo/core/db';
 import type * as CoreServices from '@kosmo/core/services';
+import type * as CoreCredential from '@kosmo/core/session/credential';
 import type { deriveContext as deriveContextFunction, Env } from '../../../src/context';
 
 const publicOrigin = 'http://127.0.0.1:4173';
@@ -39,6 +40,7 @@ let Posts: typeof CoreDb.Posts;
 let Profiles: typeof CoreDb.Profiles;
 let Reactions: typeof CoreDb.Reactions;
 let Sessions: typeof CoreDb.Sessions;
+let hashSessionToken: typeof CoreCredential.hashSessionToken;
 let createCorePost: typeof CoreServices.createPost;
 let repostPost: typeof CoreServices.repostPost;
 let app: Hono<Env>;
@@ -68,6 +70,7 @@ describe('GraphQL Reaction', () => {
       Reactions,
       Sessions,
     } = await import('@kosmo/core/db'));
+    ({ hashSessionToken } = await import('@kosmo/core/session/credential'));
     const { seedDatabase } = await import('@kosmo/core/db/seed');
 
     await truncateDatabase();
@@ -1246,7 +1249,7 @@ const createAuthenticatedSession = async ({
       accountId: account.id,
       activeProfileId: activeProfile ? profile.id : null,
       state: SessionState.ACTIVE,
-      token,
+      tokenHash: hashSessionToken(token),
     })
     .returning()
     .then(firstOrThrow);

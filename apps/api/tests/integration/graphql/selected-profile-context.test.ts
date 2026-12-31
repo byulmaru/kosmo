@@ -15,6 +15,7 @@ import { encodeGlobalId } from '@kosmo/core/global-id';
 import { eq, inArray } from 'drizzle-orm';
 import { Hono } from 'hono';
 import type * as CoreDb from '@kosmo/core/db';
+import type * as CoreCredential from '@kosmo/core/session/credential';
 import type { deriveContext as DeriveContext, Env } from '../../../src/context';
 import type { yoga as YogaRouter } from '../../../src/graphql';
 
@@ -29,6 +30,7 @@ let Instances: typeof CoreDb.Instances;
 let pg: typeof CoreDb.pg;
 let Profiles: typeof CoreDb.Profiles;
 let Sessions: typeof CoreDb.Sessions;
+let hashSessionToken: typeof CoreCredential.hashSessionToken;
 let deriveContext: typeof DeriveContext;
 let yoga: typeof YogaRouter;
 let app: Hono<Env>;
@@ -46,6 +48,7 @@ before(async () => {
   process.env.NODE_ENV = 'production';
   ({ AccountProfiles, Accounts, db, firstOrThrow, Instances, pg, Profiles, Sessions } =
     await import('@kosmo/core/db'));
+  ({ hashSessionToken } = await import('@kosmo/core/session/credential'));
   ({ deriveContext } = await import('../../../src/context'));
   ({ yoga } = await import('../../../src/graphql'));
 
@@ -143,20 +146,21 @@ test('selected-profile extension is request-local and falls back for unauthorize
     { accountId: account.id, profileId: invisibleProfile.id, role: AccountProfileRole.OWNER },
     { accountId: otherAccount.id, profileId: otherProfile.id, role: AccountProfileRole.OWNER },
   ]);
+  const token = `selected-profile-token-${suffix}`;
   const session = await db
     .insert(Sessions)
     .values({
       accountId: account.id,
       activeProfileId: fallbackProfile.id,
       state: SessionState.ACTIVE,
-      token: `selected-profile-token-${suffix}`,
+      tokenHash: hashSessionToken(token),
     })
     .returning()
     .then(firstOrThrow);
 
   try {
     const selected = await requestCurrentSession(
-      session.token,
+      token,
       encodeGlobalId('Profile', selectedProfile.id),
     );
     assert.equal(selected.errors, undefined, JSON.stringify(selected.errors));
@@ -165,7 +169,7 @@ test('selected-profile extension is request-local and falls back for unauthorize
     });
 
     const crossAccount = await requestCurrentSession(
-      session.token,
+      token,
       encodeGlobalId('Profile', otherProfile.id),
     );
     assert.equal(crossAccount.errors, undefined, JSON.stringify(crossAccount.errors));
@@ -174,7 +178,7 @@ test('selected-profile extension is request-local and falls back for unauthorize
     });
 
     const invisible = await requestCurrentSession(
-      session.token,
+      token,
       encodeGlobalId('Profile', invisibleProfile.id),
     );
     assert.equal(invisible.errors, undefined, JSON.stringify(invisible.errors));
@@ -182,7 +186,7 @@ test('selected-profile extension is request-local and falls back for unauthorize
       id: encodeGlobalId('Profile', fallbackProfile.id),
     });
 
-    const malformed = await requestCurrentSession(session.token, 'not-a-profile-id');
+    const malformed = await requestCurrentSession(token, 'not-a-profile-id');
     assert.equal(malformed.errors, undefined, JSON.stringify(malformed.errors));
     assert.deepEqual(malformed.data?.currentSession?.selectedProfile, {
       id: encodeGlobalId('Profile', fallbackProfile.id),

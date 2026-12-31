@@ -8,6 +8,7 @@ import * as Sentry from '@sentry/node';
 import { eq, inArray, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import type * as CoreDb from '@kosmo/core/db';
+import type * as CoreCredential from '@kosmo/core/session/credential';
 import type { deriveContext as DeriveContext, Env } from '../../../src/context';
 import type { yoga as YogaRouter } from '../../../src/graphql';
 
@@ -20,6 +21,7 @@ let firstOrThrow: typeof CoreDb.firstOrThrow;
 let pg: typeof CoreDb.pg;
 let PushInstallations: typeof CoreDb.PushInstallations;
 let Sessions: typeof CoreDb.Sessions;
+let hashSessionToken: typeof CoreCredential.hashSessionToken;
 let deriveContext: typeof DeriveContext;
 let yoga: typeof YogaRouter;
 let app: Hono<Env>;
@@ -76,6 +78,7 @@ before(async () => {
   process.env.SENTRY_RELEASE = 'push-installation-test';
   ({ Accounts, db, firstOrThrow, pg, PushInstallations, Sessions } =
     await import('@kosmo/core/db'));
+  ({ hashSessionToken } = await import('@kosmo/core/session/credential'));
   ({ deriveContext } = await import('../../../src/context'));
   ({ yoga } = await import('../../../src/graphql'));
 
@@ -111,12 +114,17 @@ const createSession = async () => {
     .values({ displayName: suffix, oidcSubject: suffix, state: AccountState.ACTIVE })
     .returning()
     .then(firstOrThrow);
+  const token = `token-${suffix}`;
   const session = await db
     .insert(Sessions)
-    .values({ accountId: account.id, state: SessionState.ACTIVE, token: `token-${suffix}` })
+    .values({
+      accountId: account.id,
+      state: SessionState.ACTIVE,
+      tokenHash: hashSessionToken(token),
+    })
     .returning()
     .then(firstOrThrow);
-  return { account, session };
+  return { account, session: { ...session, token } };
 };
 
 const cleanup = async (accountIds: string[]) => {
@@ -350,12 +358,13 @@ test('만료된 Session이 남긴 token은 다른 Account가 등록할 수 있�
 test('Account 소유권·동일 Account 다른 Session 관리와 token 이동을 검증한다', async () => {
   const owner = await createSession();
   const other = await createSession();
+  const ownerOtherToken = `token-${crypto.randomUUID()}`;
   const ownerOtherSession = await db
     .insert(Sessions)
     .values({
       accountId: owner.account.id,
       state: SessionState.ACTIVE,
-      token: `token-${crypto.randomUUID()}`,
+      tokenHash: hashSessionToken(ownerOtherToken),
     })
     .returning()
     .then(firstOrThrow);
@@ -441,7 +450,7 @@ test('Account 소유권·동일 Account 다른 Session 관리와 token 이동을
         PushInstallationPlatform.ANDROID,
         'owner-token-refresh',
       ),
-      ownerOtherSession.token,
+      ownerOtherToken,
     );
     assert.deepEqual(crossSessionUpdate, {
       data: { updatePushInstallation: { completed: true } },
@@ -474,7 +483,7 @@ test('Account 소유권·동일 Account 다른 Session 관리와 token 이동을
 
     const moved = await request<RegisterResult>(
       registerMutation(PushInstallationPlatform.ANDROID, 'owner-token-refresh'),
-      ownerOtherSession.token,
+      ownerOtherToken,
     );
     const movedId = decodeInstallationId(moved);
     assert.notEqual(movedId, installationId);
