@@ -16,6 +16,7 @@ import { and, eq, ne } from 'drizzle-orm';
 import { Hono } from 'hono';
 import type * as CoreDb from '@kosmo/core/db';
 import type * as CoreSeed from '@kosmo/core/db/seed';
+import type * as CoreCredential from '@kosmo/core/session/credential';
 import type { deriveContext as DeriveContext, Env } from '../../../src/context';
 import type { yoga as YogaRouter } from '../../../src/graphql';
 
@@ -36,6 +37,7 @@ let HashtagMuteRules: typeof CoreDb.HashtagMuteRules;
 
 let Profiles: typeof CoreDb.Profiles;
 let Sessions: typeof CoreDb.Sessions;
+let hashSessionToken: typeof CoreCredential.hashSessionToken;
 let seedDatabase: typeof CoreSeed.seedDatabase;
 let deriveContext: typeof DeriveContext;
 let yoga: typeof YogaRouter;
@@ -69,6 +71,7 @@ describe('GraphQL Hashtag Mute Rule', () => {
       Profiles,
       Sessions,
     } = await import('@kosmo/core/db'));
+    ({ hashSessionToken } = await import('@kosmo/core/session/credential'));
     ({ seedDatabase } = await import('@kosmo/core/db/seed'));
 
     await truncateDatabase();
@@ -481,7 +484,7 @@ const createAuthenticatedSession = async (role: AccountProfileRole = AccountProf
       accountId: account.id,
       activeProfileId: profile.id,
       state: SessionState.ACTIVE,
-      token,
+      tokenHash: hashSessionToken(token),
     })
     .returning()
     .then(firstOrThrow);

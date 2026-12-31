@@ -18,6 +18,7 @@ import { normalizeHandle } from '@kosmo/core/utils';
 import { eq, ne } from 'drizzle-orm';
 import { Hono } from 'hono';
 import type * as CoreDb from '@kosmo/core/db';
+import type * as CoreCredential from '@kosmo/core/session/credential';
 import type { Env } from '../../../src/context';
 
 const publicOrigin = 'http://127.0.0.1:4173';
@@ -34,6 +35,7 @@ let Posts: typeof CoreDb.Posts;
 let ProfileFollows: typeof CoreDb.ProfileFollows;
 let Profiles: typeof CoreDb.Profiles;
 let Sessions: typeof CoreDb.Sessions;
+let hashSessionToken: typeof CoreCredential.hashSessionToken;
 let app: Hono<Env>;
 let localInstanceId: string;
 
@@ -56,6 +58,7 @@ describe('GraphQL Post Repost Source', () => {
       Profiles,
       Sessions,
     } = await import('@kosmo/core/db'));
+    ({ hashSessionToken } = await import('@kosmo/core/session/credential'));
     const { seedDatabase } = await import('@kosmo/core/db/seed');
 
     await truncateDatabase();
@@ -301,7 +304,7 @@ describe('GraphQL Post Repost Source', () => {
       accountId: account.id,
       activeProfileId: sourceAuthor.id,
       state: SessionState.ACTIVE,
-      token,
+      tokenHash: hashSessionToken(token),
     });
 
     const query = `query ApprovedQuoteSourceVisibility($id: ID!) {

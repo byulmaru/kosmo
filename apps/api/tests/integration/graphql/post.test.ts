@@ -43,6 +43,7 @@ import {
 } from './temporal-test-helpers';
 import type * as CoreDb from '@kosmo/core/db';
 import type { encodeGlobalId as EncodeGlobalId } from '@kosmo/core/global-id';
+import type * as CoreCredential from '@kosmo/core/session/credential';
 import type { localOutboundFederation as LocalOutboundFederation } from '../../../../../packages/fedify/src/local-outbound-federation';
 import type { projectLocalPostNote as ProjectLocalPostNote } from '../../../../../packages/fedify/src/local-post-note';
 import type { deriveContext as DeriveContext, Env } from '../../../src/context';
@@ -74,6 +75,7 @@ let ProfileBlocks: typeof CoreDb.ProfileBlocks;
 let Posts: typeof CoreDb.Posts;
 let Profiles: typeof CoreDb.Profiles;
 let Sessions: typeof CoreDb.Sessions;
+let hashSessionToken: typeof CoreCredential.hashSessionToken;
 let deriveContext: typeof DeriveContext;
 let yoga: typeof YogaRouter;
 let encodeGlobalId: typeof EncodeGlobalId;
@@ -113,6 +115,7 @@ describe('Post Reply GraphQL 경계', () => {
       Profiles,
       Sessions,
     } = await import('@kosmo/core/db'));
+    ({ hashSessionToken } = await import('@kosmo/core/session/credential'));
     const { seedDatabase } = await import('@kosmo/core/db/seed');
 
     await truncateDatabase();
@@ -942,8 +945,13 @@ describe('Post Reply GraphQL 경계', () => {
     );
     assert.equal(result.data?.createPost.post.visibility, PostVisibility.FOLLOWERS);
     assert.equal(
-      (await db.select().from(Sessions).where(eq(Sessions.token, auth.token)).then(firstOrThrow))
-        .activeProfileId,
+      (
+        await db
+          .select()
+          .from(Sessions)
+          .where(eq(Sessions.tokenHash, hashSessionToken(auth.token)))
+          .then(firstOrThrow)
+      ).activeProfileId,
       auth.profile.id,
     );
 
@@ -1749,7 +1757,7 @@ describe('Post Reply GraphQL 경계', () => {
       accountId: owner.account.id,
       activeProfileId: anotherProfile.id,
       state: SessionState.ACTIVE,
-      token: anotherProfileToken,
+      tokenHash: hashSessionToken(anotherProfileToken),
     });
 
     for (const token of [owner.token, anotherProfileToken]) {
@@ -4144,7 +4152,7 @@ const createAuthenticatedSession = async ({
     accountId: account.id,
     activeProfileId: activeProfile ? profile.id : null,
     state: SessionState.ACTIVE,
-    token,
+    tokenHash: hashSessionToken(token),
   });
   return { account, profile, token };
 };

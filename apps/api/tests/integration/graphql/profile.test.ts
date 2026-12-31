@@ -37,6 +37,7 @@ import { waitForProfileFollowWorkflows } from './temporal-test-helpers';
 import type * as CoreDb from '@kosmo/core/db';
 import type * as CoreSeed from '@kosmo/core/db/seed';
 import type * as CoreServices from '@kosmo/core/services';
+import type * as CoreCredential from '@kosmo/core/session/credential';
 import type { handleInboundCreate as HandleInboundCreate } from '../../../../../packages/fedify/src/inbound-create';
 import type { handleInboundDelete as HandleInboundDelete } from '../../../../../packages/fedify/src/inbound-delete';
 import type { deriveContext as DeriveContext, Env } from '../../../src/context';
@@ -71,6 +72,7 @@ let PostMentions: typeof CoreDb.PostMentions;
 let PostContents: typeof CoreDb.PostContents;
 let Posts: typeof CoreDb.Posts;
 let Sessions: typeof CoreDb.Sessions;
+let hashSessionToken: typeof CoreCredential.hashSessionToken;
 let seedDatabase: typeof CoreSeed.seedDatabase;
 let createPost: typeof CoreServices.createPost;
 let generateProfilePinKey: typeof CoreServices.generateProfilePinKey;
@@ -126,6 +128,7 @@ describe('GraphQL remote profile boundary', () => {
       Posts,
       Sessions,
     } = await import('@kosmo/core/db'));
+    ({ hashSessionToken } = await import('@kosmo/core/session/credential'));
     ({ seedDatabase } = await import('@kosmo/core/db/seed'));
     ({ createPost, generateProfilePinKey } = await import('@kosmo/core/services'));
     ({ handleInboundCreate } = await import('../../../../../packages/fedify/src/inbound-create'));
@@ -2295,13 +2298,14 @@ describe('GraphQL remote profile boundary', () => {
         role: AccountProfileRole.OWNER,
       },
     ]);
+    const otherToken = `token-${crypto.randomUUID()}`;
     const otherSession = await db
       .insert(Sessions)
       .values({
         accountId: auth.account.id,
         activeProfileId: auth.profile.id,
         state: SessionState.ACTIVE,
-        token: `token-${crypto.randomUUID()}`,
+        tokenHash: hashSessionToken(otherToken),
       })
       .returning()
       .then(firstOrThrow);
@@ -7076,7 +7080,7 @@ const createAuthenticatedSession = async ({
       accountId: account.id,
       activeProfileId: selectedProfile ? profile.id : null,
       state: SessionState.ACTIVE,
-      token,
+      tokenHash: hashSessionToken(token),
     })
     .returning()
     .then(firstOrThrow);

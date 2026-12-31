@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -495,6 +495,98 @@ test('고정글 순서 키 Backfill은 기존 유효 순서와 키를 보존하�
     await control.end({ timeout: 5 });
     await rm(baseMigrations, { force: true, recursive: true });
     await rm(backfillMigrations, { force: true, recursive: true });
+  }
+});
+
+const sessionTokenStopName = '20261231021001_session_token_plaintext_stop';
+const sessionTokenStopBaseMigration: MigrationFixture = {
+  name: '20261231021000_session_token_plaintext_stop_base',
+  sql: `
+    CREATE TABLE session (
+      id uuid PRIMARY KEY DEFAULT uuidv7(),
+      token text NOT NULL UNIQUE,
+      token_hash text UNIQUE
+    );
+  `,
+};
+
+async function sessionTokenStopMigrationFolders() {
+  const migrationSql = await readFile(
+    new URL(`../../../drizzle/${sessionTokenStopName}/migration.sql`, import.meta.url),
+    'utf8',
+  );
+  return [
+    await migrationFolder(sessionTokenStopBaseMigration.name, sessionTokenStopBaseMigration.sql),
+    await migrationFolder([
+      sessionTokenStopBaseMigration,
+      { name: sessionTokenStopName, sql: migrationSql },
+    ]),
+  ] as const;
+}
+
+test('session token 평문 중단 Migration은 token_hash를 채우고 평문 token 없는 쓰기를 허용한다', async () => {
+  const [baseMigrations, stopMigrations] = await sessionTokenStopMigrationFolders();
+  const control = postgres(databaseUrl, { max: 1 });
+  const hashOnlyTokenId = '30000000-0000-7000-8000-000000000001';
+  const existingHashId = '30000000-0000-7000-8000-000000000002';
+  const oldWriterId = '30000000-0000-7000-8000-000000000003';
+  const newWriterAId = '30000000-0000-7000-8000-000000000004';
+  const newWriterBId = '30000000-0000-7000-8000-000000000005';
+  const hashOnlyToken = 'legacy-plaintext-token';
+  const existingHash = 'a'.repeat(64);
+  const oldWriterToken = 'old-writer-token';
+  const newWriterAHash = 'b'.repeat(64);
+  const newWriterBHash = 'c'.repeat(64);
+  const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
+
+  try {
+    await control.unsafe(
+      'DROP SCHEMA IF EXISTS drizzle CASCADE; DROP SCHEMA IF EXISTS public CASCADE;',
+    );
+    await control.unsafe('CREATE SCHEMA public;');
+    await runDatabaseMigrations({ databaseUrl, migrationsFolder: baseMigrations });
+    await control`
+      INSERT INTO session (id, token, token_hash) VALUES
+        (${hashOnlyTokenId}, ${hashOnlyToken}, null),
+        (${existingHashId}, 'existing-plaintext-token', ${existingHash})
+    `;
+
+    await runDatabaseMigrations({ databaseUrl, migrationsFolder: stopMigrations });
+
+    const [hashOnly] = await control<{ token: string | null; tokenHash: string | null }[]>`
+      SELECT token, token_hash AS "tokenHash" FROM session WHERE id = ${hashOnlyTokenId}
+    `;
+    assert.equal(hashOnly?.token, hashOnlyToken);
+    assert.equal(hashOnly?.tokenHash, sha256(hashOnlyToken));
+
+    const [existing] = await control<{ tokenHash: string | null }[]>`
+      SELECT token_hash AS "tokenHash" FROM session WHERE id = ${existingHashId}
+    `;
+    assert.equal(existing?.tokenHash, existingHash);
+
+    await control`
+      INSERT INTO session (id, token, token_hash)
+      VALUES (${oldWriterId}, ${oldWriterToken}, ${sha256(oldWriterToken)})
+    `;
+
+    await control`
+      INSERT INTO session (id, token_hash) VALUES
+        (${newWriterAId}, ${newWriterAHash}),
+        (${newWriterBId}, ${newWriterBHash})
+    `;
+    const [inserted] = await control<{ count: number }[]>`
+      SELECT count(*)::int AS count FROM session
+      WHERE id IN (${newWriterAId}, ${newWriterBId}) AND token IS NULL
+    `;
+    assert.equal(inserted?.count, 2);
+  } finally {
+    await control.unsafe(
+      'DROP SCHEMA IF EXISTS drizzle CASCADE; DROP SCHEMA IF EXISTS public CASCADE;',
+    );
+    await control.unsafe('CREATE SCHEMA public;');
+    await control.end({ timeout: 5 });
+    await rm(baseMigrations, { force: true, recursive: true });
+    await rm(stopMigrations, { force: true, recursive: true });
   }
 });
 

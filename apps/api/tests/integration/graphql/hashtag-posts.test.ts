@@ -21,6 +21,7 @@ import { Hono } from 'hono';
 import type * as CoreDb from '@kosmo/core/db';
 import type * as CoreSeed from '@kosmo/core/db/seed';
 import type * as CoreServices from '@kosmo/core/services';
+import type * as CoreCredential from '@kosmo/core/session/credential';
 import type { deriveContext as DeriveContext, Env } from '../../../src/context';
 import type { yoga as YogaRouter } from '../../../src/graphql';
 
@@ -40,6 +41,7 @@ let Posts: typeof CoreDb.Posts;
 let ProfileMutes: typeof CoreDb.ProfileMutes;
 let Profiles: typeof CoreDb.Profiles;
 let Sessions: typeof CoreDb.Sessions;
+let hashSessionToken: typeof CoreCredential.hashSessionToken;
 let pg: typeof CoreDb.pg;
 let seedDatabase: typeof CoreSeed.seedDatabase;
 let createPost: typeof CoreServices.createPost;
@@ -100,6 +102,7 @@ describe('GraphQL Hashtag posts', () => {
       Sessions,
       pg,
     } = await import('@kosmo/core/db'));
+    ({ hashSessionToken } = await import('@kosmo/core/session/credential'));
     ({ seedDatabase } = await import('@kosmo/core/db/seed'));
     ({ createPost } = await import('@kosmo/core/services'));
 
@@ -432,7 +435,7 @@ describe('GraphQL Hashtag posts', () => {
     await db
       .update(Sessions)
       .set({ activeProfileId: otherSelectedProfile.id })
-      .where(eq(Sessions.token, auth.token));
+      .where(eq(Sessions.tokenHash, hashSessionToken(auth.token)));
     const otherProfilePage = await requestGraphQL<HashtagPostsData>(
       postsQuery,
       { first: 2, id: globalId('Hashtag', hashtag.id) },
@@ -580,7 +583,7 @@ const createAuthenticatedSession = async () => {
     accountId: account.id,
     activeProfileId: profile.id,
     state: SessionState.ACTIVE,
-    token,
+    tokenHash: hashSessionToken(token),
   });
 
   return { accountId: account.id, profile, token };

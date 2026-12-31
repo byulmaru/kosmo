@@ -2,7 +2,6 @@ import '@kosmo/core/polyfill';
 
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
 import { after, mock, test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { and, eq, inArray, sql } from 'drizzle-orm';
@@ -86,7 +85,7 @@ test('신규 OIDC Account와 ACTIVE Session을 생성한다', async () => {
   assert.equal(account.state, AccountState.ACTIVE);
   assert.equal(sessions.length, 1);
   assert.equal(sessions[0]?.state, SessionState.ACTIVE);
-  assert.equal(sessions[0]?.token, token);
+  assert.equal(sessions[0]?.tokenHash, hashSessionToken(token));
 });
 
 test('기존 Active Account는 표시 이름을 갱신하고 새 Session을 생성한다', async () => {
@@ -103,9 +102,9 @@ test('기존 Active Account는 표시 이름을 갱신하고 새 Session을 생�
   assert.deepEqual(
     (await loadSessions(account.id)).map((session) => ({
       state: session.state,
-      token: session.token,
+      tokenHash: session.tokenHash,
     })),
-    [{ state: SessionState.ACTIVE, token }],
+    [{ state: SessionState.ACTIVE, tokenHash: hashSessionToken(token) }],
   );
 });
 
@@ -149,7 +148,7 @@ for (const profileState of [ProfileState.DISABLED, ProfileState.ACTIVE]) {
       .values({
         accountId: account.id,
         state: SessionState.REVOKED,
-        token: `revoked-${suffix}`,
+        tokenHash: hashSessionToken(`revoked-${suffix}`),
       })
       .returning()
       .then(firstOrThrow);
@@ -165,13 +164,15 @@ for (const profileState of [ProfileState.DISABLED, ProfileState.ACTIVE]) {
 
       const persistedAccount = await loadAccount(identity.oidcSubject);
       const sessions = await loadSessions(account.id);
-      const rejoinedSession = sessions.find((session) => session.token === token);
+      const rejoinedSession = sessions.find(
+        (session) => session.tokenHash === hashSessionToken(token),
+      );
       const revokedSession = sessions.find((session) => session.id === oldSession.id);
       assert.equal(persistedAccount.id, account.id);
       assert.equal(persistedAccount.displayName, identity.displayName);
       assert.equal(persistedAccount.featureFlags[0], 'retained-test-flag');
       assert.equal(persistedAccount.state, AccountState.ACTIVE);
-      assert.notEqual(token, oldSession.token);
+      assert.notEqual(hashSessionToken(token), oldSession.tokenHash);
       assert.equal(sessions.length, 2);
       assert.equal(revokedSession?.state, SessionState.REVOKED);
       assert.equal(rejoinedSession?.state, SessionState.ACTIVE);
@@ -232,13 +233,14 @@ const createFixture = async ({
     .values({ displayName: suffix, oidcSubject: suffix, state: accountState })
     .returning()
     .then(firstOrThrow);
+  const token = `token-${suffix}`;
   const session = await db
     .insert(Sessions)
-    .values({ accountId: account.id, state: sessionState, token: `token-${suffix}` })
+    .values({ accountId: account.id, state: sessionState, tokenHash: hashSessionToken(token) })
     .returning()
     .then(firstOrThrow);
 
-  return { account, session };
+  return { account, session: { ...session, token } };
 };
 
 const cleanup = async (accountIds: string[]) => {
@@ -329,7 +331,7 @@ test('현재 Active Session만 폐기하고 같은 Account의 다른 Session을 
     .values({
       accountId: account.id,
       state: SessionState.ACTIVE,
-      token: `other-${crypto.randomUUID()}`,
+      tokenHash: hashSessionToken(`other-${crypto.randomUUID()}`),
     })
     .returning()
     .then(firstOrThrow);
@@ -566,7 +568,7 @@ test('post-commit event 오류가 폐기 성공을 실패로 바꾸지 않는다
   }
 });
 
-test('OIDC Session은 평문 token과 함께 token의 SHA-256 해시를 저장한다', async () => {
+test('OIDC Session은 평문 token을 저장하지 않고 token의 SHA-256 해시만 저장한다', async () => {
   const identity = createIdentity();
 
   const token = await createOidcSession(identity);
@@ -574,14 +576,18 @@ test('OIDC Session은 평문 token과 함께 token의 SHA-256 해시를 저장�
   const account = await loadAccount(identity.oidcSubject);
   try {
     const [session] = await loadSessions(account.id);
+    const [stored] = await db.execute<{ row: string }>(sql`
+      SELECT to_jsonb(s)::text AS row FROM session s WHERE s.account_id = ${account.id}
+    `);
     assert.equal(session?.tokenHash, createHash('sha256').update(token).digest('hex'));
-    assert.equal(session?.tokenHash, hashSessionToken(token));
+    assert.ok(stored);
+    assert.equal(stored.row.includes(token), false);
   } finally {
     await cleanup([account.id]);
   }
 });
 
-test('token 해시가 일치하면 평문 token 컬럼과 무관하게 현재 Session을 폐기한다', async () => {
+test('token 해시가 일치하면 현재 Session을 폐기한다', async () => {
   const { account, session } = await createFixture();
   const presented = `presented-${crypto.randomUUID()}`;
 
@@ -624,7 +630,7 @@ test('저장된 token 해시를 token으로 제시해도 Session을 폐기하지
   }
 });
 
-test('token 해시가 없는 366일 전 Session도 현재 Session 폐기는 허용한다', async () => {
+test('token 해시가 있는 366일 전 Session도 현재 Session 폐기는 허용한다', async () => {
   const { account, session } = await createFixture();
 
   try {
@@ -639,24 +645,29 @@ test('token 해시가 없는 366일 전 Session도 현재 Session 폐기는 허�
   }
 });
 
-test('backfill migration은 token_hash가 없는 Session에 token의 SHA-256 해시를 채운다', async () => {
-  const { account, session } = await createFixture();
-  const backfill = await readFile(
-    new URL(
-      '../../../drizzle/20261222051217_session_token_hash_backfill/migration.sql',
-      import.meta.url,
-    ),
-    'utf8',
-  );
+test('tokenHash가 없는 Session은 현재 Session 폐기 대상으로 찾지 못한다', async () => {
+  const suffix = crypto.randomUUID();
+  const account = await db
+    .insert(Accounts)
+    .values({ displayName: suffix, oidcSubject: suffix, state: AccountState.ACTIVE })
+    .returning()
+    .then(firstOrThrow);
+  const session = await db
+    .insert(Sessions)
+    .values({ accountId: account.id, state: SessionState.ACTIVE })
+    .returning()
+    .then(firstOrThrow);
 
   try {
-    await db.execute(sql.raw(backfill));
-
-    const [row] = await db
-      .select({ tokenHash: Sessions.tokenHash })
-      .from(Sessions)
-      .where(eq(Sessions.id, session.id));
-    assert.equal(row?.tokenHash, hashSessionToken(session.token));
+    const result = await revokeCurrentSession({ token: `legacy-${suffix}` });
+    assert.equal(result.status, 'ALREADY_UNAUTHENTICATED');
+    await result.postCommit();
+    assert.equal(
+      (
+        await db.select({ state: Sessions.state }).from(Sessions).where(eq(Sessions.id, session.id))
+      )[0]?.state,
+      SessionState.ACTIVE,
+    );
   } finally {
     await cleanup([account.id]);
   }

@@ -8,6 +8,7 @@ import { encodeGlobalId } from '@kosmo/core/global-id';
 import { eq, inArray, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import type * as CoreDb from '@kosmo/core/db';
+import type * as CoreCredential from '@kosmo/core/session/credential';
 import type { deriveContext as DeriveContext, Env } from '../../../src/context';
 import type { yoga as YogaRouter } from '../../../src/graphql';
 
@@ -19,6 +20,7 @@ let db: typeof CoreDb.db;
 let firstOrThrow: typeof CoreDb.firstOrThrow;
 let pg: typeof CoreDb.pg;
 let Sessions: typeof CoreDb.Sessions;
+let hashSessionToken: typeof CoreCredential.hashSessionToken;
 let deriveContext: typeof DeriveContext;
 let yoga: typeof YogaRouter;
 let app: Hono<Env>;
@@ -31,6 +33,7 @@ type GraphQLResult<T> = {
 before(async () => {
   process.env.NODE_ENV = 'production';
   ({ Accounts, db, firstOrThrow, pg, Sessions } = await import('@kosmo/core/db'));
+  ({ hashSessionToken } = await import('@kosmo/core/session/credential'));
   ({ deriveContext } = await import('../../../src/context'));
   ({ yoga } = await import('../../../src/graphql'));
 
@@ -59,12 +62,13 @@ const createSession = async ({
     .values({ displayName: suffix, oidcSubject: suffix, state: accountState })
     .returning()
     .then(firstOrThrow);
+  const token = `token-${suffix}`;
   const session = await db
     .insert(Sessions)
-    .values({ accountId: account.id, state: sessionState, token: `token-${suffix}` })
+    .values({ accountId: account.id, state: sessionState, tokenHash: hashSessionToken(token) })
     .returning()
     .then(firstOrThrow);
-  return { account, session };
+  return { account, session: { ...session, token } };
 };
 
 const cleanup = async (accountIds: string[]) => {
@@ -216,12 +220,13 @@ test('GraphQL mutation에는 Session ID 입력이 없고 malformed Authorization
 
 test('동시 GraphQL 폐기는 한 Session만 Revoked로 수렴한다', async () => {
   const { account, session } = await createSession();
+  const otherToken = `other-${crypto.randomUUID()}`;
   const other = await db
     .insert(Sessions)
     .values({
       accountId: account.id,
       state: SessionState.ACTIVE,
-      token: `other-${crypto.randomUUID()}`,
+      tokenHash: hashSessionToken(otherToken),
     })
     .returning()
     .then(firstOrThrow);
@@ -270,7 +275,7 @@ test('발급 후 364일 Session은 인증하고 366일 Session은 거부한다',
   }
 });
 
-test('token 해시가 일치하면 평문 token 컬럼과 무관하게 인증한다', async () => {
+test('tokenHash가 presented token의 SHA-256과 일치하면 인증한다', async () => {
   const { account, session } = await createSession();
   const presented = `presented-${crypto.randomUUID()}`;
 
@@ -296,6 +301,18 @@ test('저장된 token 해시를 Bearer token으로 제시하면 인증하지 않
     await db.update(Sessions).set({ tokenHash: stored }).where(eq(Sessions.id, session.id));
 
     assert.deepEqual(await currentSessionId(stored), { data: { currentSession: null } });
+  } finally {
+    await cleanup([account.id]);
+  }
+});
+
+test('tokenHash가 NULL인 ACTIVE Session은 인증하지 않는다', async () => {
+  const { account, session } = await createSession();
+
+  try {
+    await db.update(Sessions).set({ tokenHash: null }).where(eq(Sessions.id, session.id));
+
+    assert.deepEqual(await currentSessionId(session.token), { data: { currentSession: null } });
   } finally {
     await cleanup([account.id]);
   }

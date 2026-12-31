@@ -171,7 +171,6 @@ export const createOidcSession = async (
       accountId: account.id,
       activeProfileId: activeProfile?.id ?? null,
       state: SessionState.ACTIVE,
-      token,
       tokenHash: hashSessionToken(token),
     });
     return token;

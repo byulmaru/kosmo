@@ -39,6 +39,7 @@ import {
   postContentDocumentFromText,
   postContentDocumentFromTextAndMedia,
 } from '@kosmo/core/post-content/server';
+import { hashSessionToken } from '@kosmo/core/session/credential';
 import { temporalClient } from '@kosmo/core/temporal/client';
 import { executeProfileFollowPairTransition } from '@kosmo/core/temporal/follow-command';
 import { postQuoteOwnerWorkflow } from '@kosmo/core/temporal/post-quote-owner';
@@ -293,7 +294,7 @@ export async function createE2ESession(options: CreateE2ESessionOptions = {}) {
       activeProfileId: profile?.id ?? null,
       oidcSessionKey: `e2e-oidc-session-${suffix}`,
       state: options.sessionState ?? SessionState.ACTIVE,
-      token,
+      tokenHash: hashSessionToken(token),
     })
     .returning()
     .then(firstOrThrow);

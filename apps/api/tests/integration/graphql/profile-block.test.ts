@@ -29,6 +29,7 @@ import { and, eq, inArray, ne } from 'drizzle-orm';
 import { Hono } from 'hono';
 import type * as CoreDb from '@kosmo/core/db';
 import type * as CoreSeed from '@kosmo/core/db/seed';
+import type * as CoreCredential from '@kosmo/core/session/credential';
 import type { deriveContext as DeriveContext, Env } from '../../../src/context';
 import type { yoga as YogaRouter } from '../../../src/graphql';
 
@@ -53,6 +54,7 @@ let ProfileFollows: typeof CoreDb.ProfileFollows;
 let Profiles: typeof CoreDb.Profiles;
 let Reactions: typeof CoreDb.Reactions;
 let Sessions: typeof CoreDb.Sessions;
+let hashSessionToken: typeof CoreCredential.hashSessionToken;
 let seedDatabase: typeof CoreSeed.seedDatabase;
 let deriveContext: typeof DeriveContext;
 let yoga: typeof YogaRouter;
@@ -98,6 +100,7 @@ describe('GraphQL Profile Block', () => {
       Reactions,
       Sessions,
     } = await import('@kosmo/core/db'));
+    ({ hashSessionToken } = await import('@kosmo/core/session/credential'));
     ({ seedDatabase } = await import('@kosmo/core/db/seed'));
 
     await truncateDatabase();
@@ -2166,18 +2169,19 @@ const createAuthenticatedSession = async (profile?: ProfileRow) => {
     profileId: selectedProfile.id,
     role: AccountProfileRole.OWNER,
   });
+  const token = `token-${crypto.randomUUID()}`;
   const session = await db
     .insert(Sessions)
     .values({
       accountId: account.id,
       activeProfileId: selectedProfile.id,
       state: SessionState.ACTIVE,
-      token: `token-${crypto.randomUUID()}`,
+      tokenHash: hashSessionToken(token),
     })
     .returning()
     .then(firstOrThrow);
 
-  return { account, profile: selectedProfile, session, token: session.token };
+  return { account, profile: selectedProfile, session, token };
 };
 
 const resetFixtures = async () => {

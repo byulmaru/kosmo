@@ -19,6 +19,7 @@ import { eq, inArray } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { captureHomeCacheSpans, homeCacheSpans } from './home-cache-spans';
 import type * as CoreDb from '@kosmo/core/db';
+import type * as CoreCredential from '@kosmo/core/session/credential';
 import type { deriveContext as DeriveContext, Env } from '../../../src/context';
 import type { yoga as YogaRouter } from '../../../src/graphql';
 
@@ -36,6 +37,7 @@ let Posts: typeof CoreDb.Posts;
 let PostContents: typeof CoreDb.PostContents;
 let Profiles: typeof CoreDb.Profiles;
 let Sessions: typeof CoreDb.Sessions;
+let hashSessionToken: typeof CoreCredential.hashSessionToken;
 let deriveContext: typeof DeriveContext;
 let yoga: typeof YogaRouter;
 let app: Hono<Env>;
@@ -67,6 +69,7 @@ before(async () => {
     Profiles,
     Sessions,
   } = await import('@kosmo/core/db'));
+  ({ hashSessionToken } = await import('@kosmo/core/session/credential'));
   ({ deriveContext } = await import('../../../src/context'));
   ({ yoga } = await import('../../../src/graphql'));
 
@@ -117,7 +120,7 @@ before(async () => {
       accountId,
       activeProfileId: profileId,
       state: SessionState.ACTIVE,
-      token,
+      tokenHash: hashSessionToken(token),
     })
     .returning()
     .then(firstOrThrow);
