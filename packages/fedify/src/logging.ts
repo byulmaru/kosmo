@@ -1,22 +1,25 @@
-import { configureSync, getConfig, getConsoleSink, getJsonLinesFormatter } from '@logtape/logtape';
+import {
+  configureSync,
+  getConfig,
+  getConsoleSink,
+  getJsonLinesFormatter,
+  getThrottlingFilter,
+  withFilter,
+} from '@logtape/logtape';
 import { getSentrySink } from '@logtape/sentry';
 import { DrizzleQueryError } from 'drizzle-orm';
 import type { Sink } from '@logtape/logtape';
 import type { SentryNamespace } from '@logtape/sentry';
 
 const inboxCategory = ['fedify', 'federation', 'inbox'];
-const queueCategory = ['fedify', 'postgres', 'mq'];
 
 const withoutQueryParams = (error: Error): Error => {
-  const safeError = new Error(error.message);
-  safeError.name = error.name;
-  safeError.stack = error.stack;
+  let { message } = error;
   if (error instanceof DrizzleQueryError) {
-    const code = error.cause && 'code' in error.cause ? String(error.cause.code) : 'unknown';
-    safeError.message = `Failed query: ${error.query} (${code})`;
-    safeError.stack = error.stack?.replace(error.message, () => safeError.message);
+    message = `Failed query: ${error.query} (${(error.cause as { code?: string } | undefined)?.code})`;
   }
-  return safeError;
+  const stack = error.stack?.replace(error.message, () => message);
+  return Object.assign(new Error(message), { name: error.name, stack });
 };
 
 const withSafeError =
@@ -24,8 +27,7 @@ const withSafeError =
   (record) => {
     const { error } = record.properties;
     if (!(error instanceof Error)) {
-      sink(record);
-      return;
+      return sink(record);
     }
     const safeError = withoutQueryParams(error);
     sink({
@@ -48,7 +50,16 @@ export const configureFedifyInboxLogging = (sentry: SentryNamespace): void => {
       json,
       sentry: sentrySink,
       queueJson: withSafeError(json),
-      queueSentry: withSafeError(sentrySink),
+      queueSentry: withSafeError(
+        withFilter(
+          sentrySink,
+          getThrottlingFilter({
+            limit: 1,
+            windowMs: 600_000,
+            key: ({ message }) => message.join(''),
+          }),
+        ),
+      ),
     },
     filters: {
       sampleInfo: (record) => record.level !== 'info' || Math.random() < 0.01,
@@ -62,7 +73,7 @@ export const configureFedifyInboxLogging = (sentry: SentryNamespace): void => {
         lowestLevel: 'info',
       },
       {
-        category: queueCategory,
+        category: ['fedify', 'postgres', 'mq'],
         sinks: ['queueJson', 'queueSentry'],
         lowestLevel: 'warning',
       },

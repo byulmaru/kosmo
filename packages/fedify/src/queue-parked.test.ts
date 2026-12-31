@@ -5,7 +5,6 @@ import { createServer } from 'node:http';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import postgres from 'postgres';
-import type { AddressInfo } from 'node:net';
 
 const databaseUrl = process.env.DATABASE_URL;
 
@@ -25,7 +24,7 @@ test(
   async () => {
     const reserved = createServer().listen(0, '127.0.0.1');
     await once(reserved, 'listening');
-    const { port } = reserved.address() as AddressInfo;
+    const { port } = reserved.address() as { port: number };
     reserved.close();
     await once(reserved, 'close');
 
@@ -36,9 +35,7 @@ test(
     assert.ok(fedifyQueue);
 
     const parked = async (): Promise<number | undefined> => {
-      const text = await fetch(`http://127.0.0.1:${port}/metrics`).then((response) =>
-        response.text(),
-      );
+      const text = await (await fetch(`http://127.0.0.1:${port}/metrics`)).text();
       const value = text.match(/^kosmo_fedify_queue_parked(?:\{[^}]*\})? (\d+)$/m)?.[1];
       return value === undefined ? undefined : Number(value);
     };
@@ -72,12 +69,8 @@ test(
       failing = false;
       await sql`UPDATE fedify_message_v2 SET lease_until = statement_timestamp()`;
       const recovered = await sql`
-      UPDATE fedify_message_v2
-      SET failed_attempts = NULL, lease_until = NULL
-      WHERE failed_attempts >= 10
-        AND lease_token IS NULL
-        AND lease_until <= statement_timestamp()
-    `;
+        UPDATE fedify_message_v2 SET failed_attempts = NULL, lease_until = NULL
+        WHERE failed_attempts >= 10 AND lease_token IS NULL AND lease_until <= statement_timestamp()`;
       assert.equal(recovered.count, 1);
 
       await waitFor(async () => handled === 1);

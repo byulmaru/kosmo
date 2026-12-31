@@ -106,7 +106,7 @@ Production Web BFF의 Fedify inbox listener가 처리한 inbound ActivityPub 실
 
 Fedify inbox의 LogTape record는 공식 Sentry sink에도 전달된다. 따라서 sink에 도달한 기록은 Sentry Logs에 남고 `error`·`fatal` 기록은 기본 동작으로 Sentry Issue도 만든다. 애플리케이션은 LogTape `message`와 `properties`를 재작성·정제하거나 error/fatal Issue를 억제하지 않는다. 이 동작은 Kosmo inbound observation reporter의 Issue capture 정책과 별개다. 표의 Issue capture는 그 reporter가 `captureException`을 호출하는 경우만 설명하며, Inbox 인증 거절 등 예상된 실패도 Fedify native record가 Sentry Logs로 전달될 수 있다. Web BFF typed listener의 내부 오류는 기존 reporter를 통해 계속 1회 capture하며, Fedify consumer는 이 앱 reporter를 사용하지 않는다.
 
-Fedify 큐(`fedify.postgres.mq`)의 LogTape record는 warning 이상만 pod 로그와 Sentry에 전달한다. 큐 처리 오류에는 SQL 인자로 개인정보나 키가 실릴 수 있으므로, inbox와 달리 오류의 이름, 메시지, stack만 남기고 Drizzle 오류는 인자를 뺀 SQL과 오류 코드로 바꾼다. DB 장애 때 같은 polling 오류가 이어지면 Sentry SDK의 기본 중복 제거가 event를 하나로 묶고, Sentry Logs에는 매번 남는다.
+Fedify 큐(`fedify.postgres.mq`)의 LogTape record는 warning 이상만 pod 로그와 Sentry에 전달한다. 큐 처리 오류에는 SQL 인자로 개인정보나 키가 실릴 수 있으므로, inbox와 달리 오류의 이름, 메시지, stack만 남기고 Drizzle 오류는 인자를 뺀 SQL과 오류 코드로 바꾼다. DB 장애 때 polling 오류가 쏟아지지 않도록 문구가 같은 큐 기록은 프로세스마다 일정 시간에 한 번만 Sentry에 보내고(`packages/fedify/src/logging.ts`), pod 로그에는 모두 남긴다.
 
 오류 분류의 경계는 다음과 같다.
 

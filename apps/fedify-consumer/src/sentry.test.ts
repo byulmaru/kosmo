@@ -177,7 +177,10 @@ test('sends Fedify inbox and queue LogTape records to Sentry without query param
         for (let index = 0; index < 5; index += 1) {
           queueLogger.error('Error while polling for messages ({trigger}); will retry on next trigger: {error}', {
             trigger: 'interval',
-            error: new Error('polling-marker'),
+            error: Object.assign(new Error('polling-marker'), {
+              stack: 'Error: polling-marker\\n    at poll' + index + ' (/app/mq.ts:1:1)',
+              detail: 'private-marker',
+            }),
           });
         }
         const queryError = await db
