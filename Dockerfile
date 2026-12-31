@@ -45,6 +45,8 @@ RUN names=$(pnpm config get allowBuilds --json | node -e 'const m=JSON.parse(req
   && test -n "$names" \
   && pnpm rebuild --pending $names
 
+RUN pnpm rebuild --pending
+
 # pnpm install --ignore-scripts skips this package-name bin link, but app builds invoke it.
 RUN test -e apps/app/node_modules/.bin/relay-compiler \
   || ln -s ../relay-compiler/cli.js apps/app/node_modules/.bin/relay-compiler
