@@ -54,6 +54,16 @@
           "expr": "max by (namespace) (fedify_queue_depth{fedify_queue_role=\"shared\", fedify_queue_backend=\"PostgresMessageQueue\", fedify_queue_depth_state=\"delayed\", namespace=\"$namespace\"})",
           "legendFormat": "Delayed",
           "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "max by (namespace) (kosmo_fedify_queue_parked{namespace=\"$namespace\"})",
+          "legendFormat": "Parked",
+          "refId": "C"
         }
       ],
       "title": "Queue depth",
