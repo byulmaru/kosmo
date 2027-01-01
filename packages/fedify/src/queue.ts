@@ -7,6 +7,8 @@ import type { Sql } from 'postgres';
 const queueDatabaseUrl = process.env.FEDIFY_QUEUE_DATABASE_URL?.trim();
 const queueSql: Sql | undefined = queueDatabaseUrl
   ? postgres(queueDatabaseUrl, {
+      max: 3,
+      idle_timeout: 30,
       password: process.env.FEDIFY_QUEUE_DATABASE_PASSWORD,
       ...postgresTls(process.env.FEDIFY_QUEUE_DATABASE_TLS_DIR),
     })
