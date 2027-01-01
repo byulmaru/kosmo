@@ -41,7 +41,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "max by (namespace) (fedify_queue_depth{fedify_queue_role=\"shared\", fedify_queue_backend=\"PostgresMessageQueue\", fedify_queue_depth_state=\"ready\", namespace=\"$namespace\"})",
+          "expr": "max by (namespace) (fedify_queue_depth{fedify_queue_role=\"shared\", fedify_queue_backend=~\"PostgresMessageQueue|ParallelMessageQueue\", fedify_queue_depth_state=\"ready\", namespace=\"$namespace\"})",
           "legendFormat": "Ready",
           "refId": "A"
         },
@@ -51,7 +51,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "max by (namespace) (fedify_queue_depth{fedify_queue_role=\"shared\", fedify_queue_backend=\"PostgresMessageQueue\", fedify_queue_depth_state=\"delayed\", namespace=\"$namespace\"})",
+          "expr": "max by (namespace) (fedify_queue_depth{fedify_queue_role=\"shared\", fedify_queue_backend=~\"PostgresMessageQueue|ParallelMessageQueue\", fedify_queue_depth_state=\"delayed\", namespace=\"$namespace\"})",
           "legendFormat": "Delayed",
           "refId": "B"
         },
@@ -109,7 +109,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "sum by (namespace) (fedify_queue_task_in_flight{fedify_queue_backend=\"PostgresMessageQueue\", job=\"fedify-consumer\", namespace=\"$namespace\"})",
+          "expr": "sum by (namespace) (fedify_queue_task_in_flight{fedify_queue_backend=~\"PostgresMessageQueue|ParallelMessageQueue\", job=\"fedify-consumer\", namespace=\"$namespace\"})",
           "legendFormat": "In flight",
           "refId": "A"
         }
