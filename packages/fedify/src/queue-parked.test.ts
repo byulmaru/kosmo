@@ -33,6 +33,7 @@ test(
     const { fedifyQueue, closeFedifyQueue } = await import('./queue');
     const { startFedifyMetrics, closeFedifyMetrics } = await import('./metrics');
     assert.ok(fedifyQueue);
+    assert.ok(fedifyQueue.getDepth);
 
     const parked = async (): Promise<number | undefined> => {
       const text = await (await fetch(`http://127.0.0.1:${port}/metrics`)).text();

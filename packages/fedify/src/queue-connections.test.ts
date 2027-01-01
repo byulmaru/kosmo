@@ -27,12 +27,13 @@ test(
 
       const { fedifyQueue, fedifyKv, closeFedifyQueue } = await import('./queue');
       assert.ok(fedifyQueue);
+      assert.ok(fedifyQueue.getDepth);
       assert.ok(fedifyKv);
 
       try {
         const openConnections = async (): Promise<number> => (await countClients()) - baseline;
 
-        await fedifyQueue.initialize();
+        await fedifyQueue.getDepth();
 
         let peak = 0;
         let sampling = true;
