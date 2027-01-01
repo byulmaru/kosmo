@@ -28,8 +28,6 @@ const {
   createSession,
   discovery,
   federationFetch,
-  postCommit,
-  revokeSession,
   setInboundObservabilityReporter,
 } = vi.hoisted(() => ({
   authorizationCodeGrant: vi.fn<typeof oidcAuthorizationCodeGrant>(),
@@ -39,13 +37,6 @@ const {
     vi.fn<(identity: { displayName: string; oidcSubject: string }) => Promise<string>>(),
   discovery: vi.fn<typeof oidcDiscovery>(),
   federationFetch: vi.fn<typeof federation.fetch>(),
-  postCommit: vi.fn<() => Promise<void>>(),
-  revokeSession: vi.fn<
-    (input: { token?: string }) => Promise<{
-      postCommit: () => Promise<void>;
-      status: 'REVOKED' | 'ALREADY_UNAUTHENTICATED';
-    }>
-  >(),
   setInboundObservabilityReporter: vi.fn(),
 }));
 
@@ -57,7 +48,6 @@ vi.mock('openid-client', async (importOriginal) => ({
 
 vi.mock('@kosmo/core/services', () => ({
   createOidcSession: createSession,
-  revokeCurrentSession: revokeSession,
 }));
 
 vi.mock('@kosmo/fedify', () => ({
@@ -129,8 +119,6 @@ beforeEach(() => {
       }) as unknown as Awaited<ReturnType<typeof oidcAuthorizationCodeGrant>>,
   );
   createSession.mockResolvedValue('kosmo-session-token');
-  postCommit.mockResolvedValue(undefined);
-  revokeSession.mockResolvedValue({ postCommit, status: 'REVOKED' });
   federationFetch.mockImplementation(async (request, options) => {
     if (!options.onNotFound) {
       throw new Error('Missing federation fallback');
@@ -369,6 +357,9 @@ describe('browser login', () => {
 
 describe('Web logout BFF', () => {
   test('revoke가 확정되면 same-origin response에서 session cookie를 제거한다', async () => {
+    fetch.mockResolvedValueOnce(
+      Response.json({ data: { revokeCurrentSession: { completed: true } } }),
+    );
     const response = await app.request('https://kos.moe/logout', {
       headers: {
         cookie: 'kosmo_session=cookie-token',
@@ -386,39 +377,10 @@ describe('Web logout BFF', () => {
     expect(response.headers.get('set-cookie')).toContain('HttpOnly');
     expect(response.headers.get('set-cookie')).toContain('SameSite=Lax');
     expect(response.headers.get('set-cookie')).toContain('Secure');
-    expect(revokeSession).toHaveBeenCalledWith({ token: 'cookie-token' });
-    expect(postCommit).toHaveBeenCalledOnce();
-  });
-
-  test('기다리던 post-commit이 끝난 뒤에 cookie를 제거하고 성공을 반환한다', async () => {
-    const postCommitStarted = Promise.withResolvers<void>();
-    const postCommitRelease = Promise.withResolvers<void>();
-    postCommit.mockImplementationOnce(async () => {
-      postCommitStarted.resolve();
-      await postCommitRelease.promise;
-    });
-    let responseSettled = false;
-
-    const responsePromise = Promise.resolve(
-      app.request('https://kos.moe/logout', {
-        headers: {
-          cookie: 'kosmo_session=cookie-token',
-          origin: 'https://kos.moe',
-        },
-        method: 'POST',
-      }),
-    );
-    void responsePromise.then(() => {
-      responseSettled = true;
-    });
-
-    await postCommitStarted.promise;
-    expect(responseSettled).toBe(false);
-
-    postCommitRelease.resolve();
-    const response = await responsePromise;
-    expect(response.status).toBe(204);
-    expect(response.headers.get('set-cookie')).toContain('Max-Age=0');
+    const [url, init] = fetch.mock.calls[0] ?? [];
+    expect(String(url)).toBe('https://api.example/graphql');
+    expect(new Headers(init?.headers).get('authorization')).toBe('Bearer cookie-token');
+    expect(init?.body).toContain('revokeCurrentSession');
   });
 
   test('cookie가 없어도 이미 인증 불가한 성공으로 처리한다', async () => {
@@ -428,7 +390,7 @@ describe('Web logout BFF', () => {
     });
 
     expect(response.status).toBe(204);
-    expect(revokeSession).toHaveBeenCalledWith({ token: undefined });
+    expect(fetch).not.toHaveBeenCalled();
     expect(response.headers.get('set-cookie')).toContain('Max-Age=0');
   });
 
@@ -449,7 +411,7 @@ describe('Web logout BFF', () => {
 
     expect(response.status).toBe(403);
     expect(response.headers.get('set-cookie')).toBeNull();
-    expect(revokeSession).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   test('POST 이외 method는 허용하지 않는다', async () => {
@@ -460,11 +422,30 @@ describe('Web logout BFF', () => {
 
     expect(response.status).toBe(405);
     expect(response.headers.get('allow')).toBe('POST');
-    expect(revokeSession).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
   });
 
-  test('revoke 결과가 불명확하면 cookie를 제거하지 않고 500을 반환한다', async () => {
-    revokeSession.mockRejectedValueOnce(new Error('database unavailable'));
+  test.each([
+    {
+      name: 'API 연결 실패',
+      respond: async () => {
+        throw new TypeError('fetch failed');
+      },
+    },
+    {
+      name: 'API HTTP 오류',
+      respond: async () => new Response('unavailable', { status: 503 }),
+    },
+    {
+      name: 'HTTP 200 GraphQL 오류',
+      respond: async () => Response.json({ data: null, errors: [{ message: 'Unexpected error' }] }),
+    },
+    {
+      name: '폐기 미확정',
+      respond: async () => Response.json({ data: { revokeCurrentSession: { completed: false } } }),
+    },
+  ])('$name이면 cookie를 제거하지 않고 500을 반환한다', async ({ respond }) => {
+    fetch.mockImplementationOnce(respond);
 
     const response = await app.request('https://kos.moe/logout', {
       headers: {

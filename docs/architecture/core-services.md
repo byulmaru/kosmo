@@ -62,8 +62,8 @@ policy와 현재 상태를 transaction 경계에서 검증한다.
 
 current-session logout은 이 규칙의 의도적인 예외다. missing 또는 terminal Session credential은 검증된
 Session identity를 만들 수 없지만, 로그아웃은 이 상태를 DB·네트워크 오류처럼 결과를 확정하지 못한 실패와
-구분해야 한다. GraphQL과 Web BFF가 같은 판정을 공유하도록 transport-neutral logout action이 raw Kosmo
-Session credential 확인과 조건부 revoke를 함께 소유한다. 이 예외는 다른 인증 action의 caller·actor 검증
+구분해야 한다. Web BFF는 로그아웃을 API의 GraphQL mutation에 맡기고, 이 mutation이 부르는 logout action이
+raw Kosmo Session credential 확인과 조건부 revoke를 함께 소유한다. 이 예외는 다른 인증 action의 caller·actor 검증
 책임을 core로 옮기는 근거가 아니다.
 
 ## Actor와 caller별 조건
