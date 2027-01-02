@@ -27,7 +27,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  TF_STATE_NAMESPACE: ${{ vars.TF_STATE_NAMESPACE }}
   TF_IN_AUTOMATION: 'true'
   TF_PLAN_ARTIFACT: terraform-plan
   TF_REGISTRY_CLIENT_TIMEOUT: '60'
@@ -45,56 +44,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
-      - &oci_state_auth
-        name: Authenticate to OCI Object Storage
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
-        env:
-          OCI_IDENTITY_DOMAIN_URL: ${{ vars.OCI_IDENTITY_DOMAIN_URL }}
-          OCI_OIDC_CLIENT_ID: ${{ vars.OCI_OIDC_CLIENT_ID }}
-          OCI_OIDC_CLIENT_SECRET: ${{ secrets.OCI_OIDC_CLIENT_SECRET }}
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
-          script: |
-            const { generateKeyPairSync } = require('node:crypto');
-            const { mkdtempSync, writeFileSync } = require('node:fs');
-            const { join } = require('node:path');
-            const { OCI_IDENTITY_DOMAIN_URL, OCI_OIDC_CLIENT_ID, OCI_OIDC_CLIENT_SECRET, RUNNER_TEMP } = process.env;
-            const domain = new URL(OCI_IDENTITY_DOMAIN_URL);
-            if (domain.protocol !== 'https:' || !domain.hostname.endsWith('.identity.oraclecloud.com')) {
-              throw new Error('Expected an OCI Identity Domain HTTPS URL');
-            }
-            const jwt = await core.getIDToken();
-            core.setSecret(jwt);
-            const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
-            const credentials = Buffer.from(`${OCI_OIDC_CLIENT_ID}:${OCI_OIDC_CLIENT_SECRET}`).toString('base64');
-            core.setSecret(credentials);
-            const response = await fetch(new URL('/oauth2/v1/token', domain), {
-              method: 'POST',
-              headers: { authorization: `Basic ${credentials}` },
-              redirect: 'error',
-              signal: AbortSignal.timeout(30000),
-              body: new URLSearchParams({
-                grant_type: 'urn:ietf:params:oauth:grant-type:token-exchange',
-                requested_token_type: 'urn:oci:token-type:oci-rpst',
-                subject_token_type: 'jwt',
-                subject_token: jwt,
-                public_key: publicKey.export({ type: 'spki', format: 'der' }).toString('base64'),
-                res_type: 'githubactions',
-                rpst_exp: '60',
-              }),
-            });
-            if (!response.ok) throw new Error(`OCI token exchange failed (${response.status})`);
-            const { token } = await response.json();
-            if (!token) throw new Error('OCI token exchange returned no RPST');
-            core.setSecret(token);
-            const directory = mkdtempSync(join(RUNNER_TEMP, 'oci-rpst-'));
-            const privateKeyPath = join(directory, 'private.pem');
-            const tokenPath = join(directory, 'rpst');
-            writeFileSync(privateKeyPath, privateKey.export({ type: 'pkcs8', format: 'pem' }), { mode: 0o600 });
-            writeFileSync(tokenPath, token, { mode: 0o600 });
-            core.exportVariable('OCI_RESOURCE_PRINCIPAL_VERSION', '2.2');
-            core.exportVariable('OCI_RESOURCE_PRINCIPAL_RPST', tokenPath);
-            core.exportVariable('OCI_RESOURCE_PRINCIPAL_PRIVATE_PEM', privateKeyPath);
-            core.exportVariable('OCI_RESOURCE_PRINCIPAL_REGION', 'ap-chuncheon-1');
+          role-to-assume: ${{ secrets.AWS_TF_STATE_PLAN_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_TF_STATE_REGION }}
+          mask-aws-account-id: true
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
@@ -156,7 +111,13 @@ jobs:
 
       - name: Terraform init
         working-directory: ${{ env.TF_ROOT }}
-        run: terraform init -input=false -backend-config="namespace=${TF_STATE_NAMESPACE}"
+        env:
+          AWS_TF_STATE_BUCKET: ${{ secrets.AWS_TF_STATE_BUCKET }}
+          AWS_TF_STATE_REGION: ${{ vars.AWS_TF_STATE_REGION }}
+        run: |
+          terraform init -input=false \
+            -backend-config="bucket=${AWS_TF_STATE_BUCKET}" \
+            -backend-config="region=${AWS_TF_STATE_REGION}"
 
       - name: Terraform validate
         working-directory: ${{ env.TF_ROOT }}
@@ -288,7 +249,12 @@ jobs:
         with:
           ref: ${{ github.sha }}
 
-      - *oci_state_auth
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_TF_STATE_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_TF_STATE_REGION }}
+          mask-aws-account-id: true
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
@@ -310,7 +276,13 @@ jobs:
 
       - name: Terraform init
         working-directory: ${{ env.TF_ROOT }}
-        run: terraform init -input=false -backend-config="namespace=${TF_STATE_NAMESPACE}"
+        env:
+          AWS_TF_STATE_BUCKET: ${{ secrets.AWS_TF_STATE_BUCKET }}
+          AWS_TF_STATE_REGION: ${{ vars.AWS_TF_STATE_REGION }}
+        run: |
+          terraform init -input=false \
+            -backend-config="bucket=${AWS_TF_STATE_BUCKET}" \
+            -backend-config="region=${AWS_TF_STATE_REGION}"
 
       - name: Download reviewed Terraform plan
         if: ${{ github.event_name == 'push' }}

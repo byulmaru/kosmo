@@ -33,11 +33,11 @@ mise install
 gcloud auth login
 ```
 
-GitHub Actions는 OCI OIDC로 공용 state를 읽고 기존 Google OIDC로 Firebase와 IAM에 접근한다.
+GitHub Actions는 AWS OIDC로 공용 state를 읽고 기존 Google OIDC로 Firebase와 IAM에 접근한다.
 
 ## 검증과 적용
 
-OCI 관리자 초기 등록으로 `kosmo/terraform.tfstate`와 잠금 파일에 대한 CI 접근을 설정한다.
+AWS 관리자가 `byulmaru/infrastructure`의 절차로 `kosmo/terraform.tfstate`와 잠금 파일에 대한 CI 역할을 등록하고, 저장소에 secret `AWS_TF_STATE_BUCKET`, `AWS_TF_STATE_PLAN_ROLE_ARN`, `AWS_TF_STATE_ROLE_ARN`과 variable `AWS_TF_STATE_REGION`을 넣는다.
 
 GCP 리소스를 적용한 뒤 store Environment와 변수는 각 workflow의 bootstrap 절차에 따라 GitHub에서 직접 관리한다. `terraform-apply` Environment는 `main`만 허용한다. Terraform workflow의 repository 변수 `GCP_TERRAFORM_PROVIDER`, `GCP_TERRAFORM_SERVICE_ACCOUNT`는 각 Terraform output을 기준으로 설정한다. Production GitHub 설정은 [Production release 운영](../../docs/operations/production-release.md)의 첫 전환 절차에서 적용하고 live API로 검증한다.
 
@@ -99,9 +99,9 @@ Worker는 서비스 계정 key 없이 OKE ServiceAccount token을 Workload Ident
 
 그 뒤 `apps/terraform/**` 또는 Terraform workflow가 바뀐 PR에서는 GCP/Firebase/IAM/WIF plan을 실행해 PR comment와 artifact로 남긴다. Plan artifact는 저장소의 Actions 보존 기간만큼 유지하며 apply는 병합된 PR head와 일치하는 미만료 artifact만 선택한다.
 
-PR이 `main`에 병합되면 현재 main에서 plan을 새로 만들고, configuration, variables, 실제 action이 `no-op`이 아닌 resource changes, output changes와 checks가 reviewed plan과 같은지 확인한다. 이 JSON 비교는 sensitive value의 차이를 보존한다. plan이 다르면 current plan을 자동 적용하지 않고 중단하며, 같으면 reviewed saved plan을 그대로 apply하므로 Terraform의 native stale-plan 검증도 유지된다. 여러 Terraform PR이 같은 merge queue 배치에 포함되어 plan이 달라지면 즉시 apply하지 않고 실패한다. 비교용 JSON은 로그나 artifact에 남기지 않고 job 안에서 삭제한다. plan과 apply는 각각 OCI backend와 GCP 서비스 계정을 사용한다.
+PR이 `main`에 병합되면 현재 main에서 plan을 새로 만들고, configuration, variables, 실제 action이 `no-op`이 아닌 resource changes, output changes와 checks가 reviewed plan과 같은지 확인한다. 이 JSON 비교는 sensitive value의 차이를 보존한다. plan이 다르면 current plan을 자동 적용하지 않고 중단하며, 같으면 reviewed saved plan을 그대로 apply하므로 Terraform의 native stale-plan 검증도 유지된다. 여러 Terraform PR이 같은 merge queue 배치에 포함되어 plan이 달라지면 즉시 apply하지 않고 실패한다. 비교용 JSON은 로그나 artifact에 남기지 않고 job 안에서 삭제한다. plan과 apply는 각각 S3 backend와 GCP 서비스 계정을 사용한다.
 
-Terraform workflow는 `main`에서만 `workflow_dispatch` 수동 recovery를 허용한다. 수동 실행은 기존 Apply job에서 선택한 `github.sha`를 checkout하고, main ref guard와 OCI·Google 인증·Terraform 초기화 뒤 `terraform apply -auto-approve`를 한 번 직접 실행한다. 별도 Manual Plan job, `needs`, `terraform plan`, saved plan 파일, artifact 전달과 SHA metadata 검증은 사용하지 않으며 Terraform Apply 자체의 내부 계획 계산을 사용한다. PR Plan은 기존처럼 Environment 없이 실행하고, push 경로는 병합된 PR의 reviewed plan과 현재 plan을 비교한 뒤 reviewed saved plan을 적용하는 기존 계약을 유지한다.
+Terraform workflow는 `main`에서만 `workflow_dispatch` 수동 recovery를 허용한다. 수동 실행은 기존 Apply job에서 선택한 `github.sha`를 checkout하고, main ref guard와 AWS·Google 인증·Terraform 초기화 뒤 `terraform apply -auto-approve`를 한 번 직접 실행한다. 별도 Manual Plan job, `needs`, `terraform plan`, saved plan 파일, artifact 전달과 SHA metadata 검증은 사용하지 않으며 Terraform Apply 자체의 내부 계획 계산을 사용한다. PR Plan은 기존처럼 Environment 없이 실행하고, push 경로는 병합된 PR의 reviewed plan과 현재 plan을 비교한 뒤 reviewed saved plan을 적용하는 기존 계약을 유지한다.
 
 외부 기여자의 PR workflow는 기여 이력과 무관하게 저장소 관리자의 실행 승인을 받아야 한다. Repository의 Actions 설정에서 fork pull request 승인 정책을 `all_external_contributors`로 직접 관리하며, 조직 구성원의 PR만 자동 실행한다.
 
@@ -115,7 +115,7 @@ Terraform CI용 `kosmo-terraform` WIF provider는 `repository_id`, `repository_o
 
 ## State backend
 
-OCI 춘천의 조직 공용 비공개 버킷 `byulmaru-terraform-state`에 `kosmo/terraform.tfstate`로 저장한다. GitHub Actions가 OCI OIDC로 인증하고 Terraform OCI backend가 잠금 파일을 관리한다. Credential, state와 plan 파일은 커밋하지 않는다.
+조직 공용 비공개 S3 버킷에 `kosmo/terraform.tfstate`로 저장하고, S3 잠금 파일로 동시 실행을 막는다. PR 역할은 state를 읽고 잠그기만 하고 `terraform-apply` Environment의 역할만 state를 쓴다. 역할은 state가 없으면 403으로 멈추므로 빈 state로 계획하지 않는다. Credential, state와 plan 파일은 커밋하지 않는다.
 
 ## Rotation과 revocation
 
