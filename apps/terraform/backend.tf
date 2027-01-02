@@ -1,8 +1,7 @@
 terraform {
-  backend "oci" {
-    auth   = "ResourcePrincipal"
-    bucket = "byulmaru-terraform-state"
-    key    = "kosmo/terraform.tfstate"
-    region = "ap-chuncheon-1"
+  backend "s3" {
+    key          = "kosmo/terraform.tfstate"
+    encrypt      = true
+    use_lockfile = true
   }
 }
