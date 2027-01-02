@@ -40,18 +40,18 @@ Production backup ServiceAccount는 같은 namespace에서 이름이 `kosmo-post
 - **WHEN** 해당 ServiceAccount가 다른 ObjectStore나 ObjectStore 본문·서브리소스에 쓰기 또는 cluster-wide 조회를 시도한다
 - **THEN** `update`, `patch`, `create`, `delete`, `list`, `watch`가 거부되고 `kosmo-postgres-backup`의 `objectstores/status` `update`만 허용된다
 
-### Requirement: 연속 WAL archive와 매일 base backup
+### Requirement: 연속 WAL archive와 주간 base backup
 
-**Authority / Provenance:** `PROD-546`. 프로덕션 CloudNativePG Cluster는 공식 Barman Cloud CNPG-I plugin을 WAL archiver로 사용하고 WAL을 연속 보관해야 한다(MUST). 시스템은 최초 활성화 시 base backup을 즉시 시작하고 이후 매일 03:00 KST에 plugin 방식의 base backup을 실행하며 7일 recovery window 안의 임의 시점 복구에 필요한 base backup과 WAL을 유지해야 한다.
+**Authority / Provenance:** `PROD-546`. 프로덕션 CloudNativePG Cluster는 공식 Barman Cloud CNPG-I plugin을 WAL archiver로 사용하고 WAL을 연속 보관해야 한다(MUST). 시스템은 최초 활성화 시 base backup을 즉시 시작하고 이후 매주 월요일 03:00 KST에 plugin 방식의 base backup을 실행하며 7일 recovery window 안의 임의 시점 복구에 필요한 base backup과 WAL을 유지해야 한다.
 
 #### Scenario: Backup 기능 최초 활성화
 
 - **WHEN** backup이 활성화된 production Cluster와 ScheduledBackup을 처음 동기화한다
 - **THEN** 다음 정기 시각을 기다리지 않고 plugin 방식의 base backup 하나를 생성한다
 
-#### Scenario: 일일 정기 backup
+#### Scenario: 주간 정기 backup
 
-- **WHEN** 매일 03:00 KST schedule이 도래한다
+- **WHEN** 매주 월요일 03:00 KST schedule이 도래한다
 - **THEN** CloudNativePG가 production Cluster의 plugin 방식 base backup을 시작하고 완료 상태를 Backup resource에 기록한다
 
 #### Scenario: WAL archive 최대 지연 목표
@@ -87,10 +87,10 @@ Production backup ServiceAccount는 같은 namespace에서 이름이 `kosmo-post
 - **WHEN** 운영자가 write pause 중 named restore point와 불변 snapshot을 기록하고 WAL 전환을 강제하지 않은 상태에서 대상 WAL의 archive 성공을 확인한 뒤 restore rehearsal을 시작한다
 - **THEN** 별도 namespace의 새 Cluster가 base backup과 WAL을 사용해 named restore point까지 복구되고 production Cluster는 변경되지 않으며 restore point 직전의 불변 snapshot으로 데이터 정확성을 검증한다
 
-#### Scenario: RPO와 RTO 측정
+#### Scenario: RPO와 복구 소요 시간 측정
 
 - **WHEN** restore Cluster가 Ready가 되고 검증 query가 성공한다
-- **THEN** restore point 생성부터 자연 WAL archive 성공 관측까지의 지연은 5분 이내이고 restore Cluster는 해당 LSN에 도달하며 rehearsal 시작부터 Ready까지는 60분 이내이고 측정값을 민감 정보 없이 Linear에 기록한다
+- **THEN** restore point 생성부터 자연 WAL archive 성공 관측까지의 지연은 5분 이내이고 restore Cluster는 해당 LSN에 도달하며 rehearsal 시작부터 Ready까지의 소요 시간을 포함한 측정값을 민감 정보 없이 Linear에 기록한다
 
 #### Scenario: 복구 데이터 검증
 

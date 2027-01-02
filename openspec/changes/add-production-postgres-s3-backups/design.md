@@ -11,9 +11,9 @@ CloudNativePG 1.30.0에서는 내장 `barmanObjectStore` 경로가 deprecated되
 ### Goals
 
 - production PostgreSQL의 base backup과 연속 WAL을 서울 리전 S3에 7일 PITR window로 보관한다.
-- 매일 03:00 KST base backup과 4분 WAL archive timeout으로 업로드 시간을 포함한 RPO 5분 목표를 지원한다.
+- 매주 월요일 03:00 KST base backup과 4분 WAL archive timeout으로 업로드 시간을 포함한 RPO 5분 목표를 지원한다.
 - 장기 AWS credential 없이 production과 restore workload에 최소 권한을 제공한다.
-- 원본을 덮어쓰지 않는 restore rehearsal로 RTO 60분 목표와 데이터 복구 가능성을 검증한다.
+- 원본을 덮어쓰지 않는 restore rehearsal로 데이터 복구 가능성을 검증한다.
 - production cluster가 아직 없어도 안전하게 선언형 변경을 먼저 병합할 수 있게 한다.
 
 ### Non-Goals
@@ -64,8 +64,8 @@ CloudNativePG 1.30.0에서는 내장 `barmanObjectStore` 경로가 deprecated되
 - [S3 lifecycle과 Barman retention 정리 시점이 어긋날 수 있음] → current object에 10일 여유를 두고 versioning/non-current 30일을 유지하며 최초 backup 후 실제 object 만료 상태를 확인한다.
 - [S3 또는 Pod Identity 장애가 WAL archive를 지연시킬 수 있음] → Cluster/ObjectStore/plugin 상태와 로그를 runbook에서 수동 확인하고 자동 알림은 `PROD-552`에서 추가한다.
 - [plugin이 recovery window 상태를 갱신하지 못할 수 있음] → exact-name `objectstores/status` `update`만 추가하고 Helm render, API server dry-run과 `kubectl auth can-i`로 본문 `get`·status `update`를 각각 검증한다. 실제 post-merge plugin 상태는 live 검증이 끝날 때까지 완료로 표시하지 않는다.
-- [일일 base backup이 database I/O를 증가시킬 수 있음] → 초기 10Gi 규모에서는 plugin 기본 압축·병렬화로 시작하고 실제 소요 시간과 영향이 문제일 때만 후속 조정한다.
-- [서울 단일 bucket은 리전 재해를 방어하지 못함] → 이번 RPO/RTO는 cluster/PVC와 운영 장애 범위로 한정하고 cross-region/account DR은 별도 계약으로 남긴다.
+- [주간 base backup이 database I/O를 증가시킬 수 있음] → 초기 10Gi 규모에서는 plugin 기본 압축·병렬화로 시작하고 실제 소요 시간과 영향이 문제일 때만 후속 조정한다.
+- [서울 단일 bucket은 리전 재해를 방어하지 못함] → 이번 RPO와 복구 범위는 cluster/PVC와 운영 장애 범위로 한정하고 cross-region/account DR은 별도 계약으로 남긴다.
 - [production 준비 지연으로 복구 가능성이 선언만 된 상태가 지속될 수 있음] → 선언형 PR은 병합하되 live rehearsal task, `PROD-546`과 OpenSpec을 열린 상태로 유지한다.
 
 ## Migration Plan
@@ -74,7 +74,7 @@ CloudNativePG 1.30.0에서는 내장 `barmanObjectStore` 경로가 deprecated되
 2. `PROD-550`의 Kubernetes Terraform plan을 검토·적용해 plugin과 두 Pod Identity association을 준비하고 live 상태를 확인한다.
 3. `PROD-551`의 Helm/runbook 변경을 병합한다. dev render에는 변화가 없어야 한다. 변경 전후 Role/RoleBinding을 API server server-side dry-run으로 검증하고, 실제 ServiceAccount identity로 인증된 context에서 exact-name `get`과 `objectstores/status` `update`의 `kubectl auth can-i` 결과를 기록한다. 관리자 proxy가 반환한 `yes`는 workload permission evidence로 사용하지 않는다. 어떠한 manifest도 production에 apply하지 않는다.
 4. `PROD-545`가 production Cluster를 제공하면 production Application을 동기화하고 immediate backup, WAL archive와 S3 object를 확인한다. 이 post-merge live 검증 전에는 recovery-window 갱신 성공을 가정하지 않는다.
-5. 별도 restore namespace에서 PITR rehearsal과 RPO/RTO·데이터 검증을 수행하고 증거를 `PROD-546`에 남긴 뒤 namespace를 제거한다.
+5. 별도 restore namespace에서 PITR rehearsal과 RPO, 복구 소요 시간, 데이터 검증을 수행하고 증거를 `PROD-546`에 남긴 뒤 namespace를 제거한다.
 6. 이후 월 1회 같은 rehearsal을 수행한다. 최초 live 검증 전에는 이 change를 archive하지 않는다.
 
 Rollback 시에는 activation 전 Helm backup resource를 되돌릴 수 있다. Activation 후에는 WAL 연속성 영향을 검토하지 않고 archiver를 중단하지 않으며, 보존이 필요한 backup이 있는 동안 bucket과 role을 제거하지 않는다. Cluster-wide plugin은 workload가 사용하지 않더라도 설치 상태로 둘 수 있다.

@@ -123,7 +123,7 @@ metadata:
     app.kubernetes.io/instance: {{ .Release.Name }}
     app.kubernetes.io/managed-by: {{ .Release.Service }}
 spec:
-  schedule: "0 0 18 * * *"
+  schedule: "0 0 18 * * SUN"
   backupOwnerReference: self
   cluster:
     name: {{ include "kosmo.postgresName" . }}

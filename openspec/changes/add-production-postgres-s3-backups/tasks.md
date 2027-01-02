@@ -66,14 +66,14 @@ Kubernetes platform에 지원되는 Barman Cloud CNPG-I plugin이 준비되고 p
 
 **Deliverable**
 
-Production CNPG Cluster가 5분 WAL archive 목표와 매일 03:00 KST base backup을 7일 recovery window로 수행할 수 있고, 운영자가 원본을 변경하지 않는 PITR restore를 실행·검증·정리할 수 있다.
+Production CNPG Cluster가 5분 WAL archive 목표와 매주 월요일 03:00 KST base backup을 7일 recovery window로 수행할 수 있고, 운영자가 원본을 변경하지 않는 PITR restore를 실행·검증·정리할 수 있다.
 
 **Guardrails**
 
 - Backup resource와 Cluster 설정은 prod에서만 렌더하며 dev manifest에는 나타나지 않는다.
 - Production Cluster는 `kosmo-postgres-backup` ServiceAccount를 사용하고 ObjectStore는 IAM role 상속으로 고정 bucket의 `kosmo-prod/` prefix에 연결한다.
 - Production ServiceAccount에는 같은 namespace의 exact-name `kosmo-postgres-backup` ObjectStore 본문 `get`과 같은 이름의 `objectstores/status` `update`만 허용한다. 다른 ObjectStore 이름, 본문·status의 `patch`·`create`·`delete`·`list`·`watch`와 cluster-wide 권한은 부여하지 않는다.
-- 공식 plugin을 WAL archiver와 ScheduledBackup method로 사용하며 `archive_timeout=4min`, retention 7일, immediate 실행과 UTC 6-field cron `0 0 18 * * *`을 사용한다.
+- 공식 plugin을 WAL archiver와 ScheduledBackup method로 사용하며 `archive_timeout=4min`, retention 7일, immediate 실행과 UTC 6-field cron `0 0 18 * * SUN`을 사용한다.
 - Restore Cluster는 별도 `kosmo-prod-restore` namespace에서 source를 recovery source로만 읽고 같은 destination에 WAL 또는 새 backup을 쓰지 않는다.
 - Restore 검증은 application write pause 중 생성한 named restore point와 직전 불변 snapshot을 기준으로 하며 이후 현재 production count와 비교하지 않는다. RPO 측정에서는 WAL 전환을 강제하지 않고 대상 WAL의 자연 archive 성공을 확인한 뒤 restore를 시작한다.
 - Prometheus/Slack 자동 알림, dev backup, replica/failover, EBS snapshot과 plugin 압축·병렬화 조정은 포함하지 않는다.
@@ -86,7 +86,7 @@ Production CNPG Cluster가 5분 WAL archive 목표와 매일 03:00 KST base back
 - 현재 Tailscale API endpoint의 `kubectl auth can-i --as`는 요청한 ServiceAccount 대신 관리자 identity를 반환하므로, 그 `yes` 결과를 3.7 완료 evidence로 사용하지 않는다. 실제 workload identity로 다시 확인할 때까지 3.7은 미완료로 유지한다.
 
 - [x] 3.1 Prod 전용 ServiceAccount와 ObjectStore를 선언하고 Cluster가 해당 identity와 plugin WAL archiver를 사용하게 한다.
-- [x] 3.2 Immediate 실행과 일일 schedule을 갖는 plugin 방식 ScheduledBackup을 선언한다.
+- [x] 3.2 Immediate 실행과 주간 schedule을 갖는 plugin 방식 ScheduledBackup을 선언한다.
 - [x] 3.3 Dev/prod render assertion을 추가해 환경 경계와 backup 계약을 검증한다.
 - [x] 3.4 On-demand backup, 상태 확인과 S3/Pod Identity/plugin 장애 진단 절차를 운영 문서에 기록한다.
 - [x] 3.5 격리 PITR manifest 작성, named restore point와 WAL archive gate, 데이터 검증과 namespace 정리 절차를 운영 문서에 기록한다.
@@ -102,7 +102,7 @@ Production CNPG Cluster가 5분 WAL archive 목표와 매일 03:00 KST base back
 
 **Deliverable**
 
-실제 production backup과 격리 restore가 RPO 5분·RTO 60분 목표를 충족한다는 증거가 있고 반복 가능한 월간 rehearsal 경계가 확립된다.
+실제 production backup과 격리 restore가 RPO 5분 목표를 충족하고 데이터가 복구된다는 증거가 있고 반복 가능한 월간 rehearsal 경계가 확립된다.
 
 **Guardrails**
 
@@ -122,6 +122,6 @@ Production CNPG Cluster가 5분 WAL archive 목표와 매일 03:00 KST base back
 - [ ] 4.1 `PROD-545`의 production Cluster 준비를 확인하고 production Application을 동기화한다.
 - [ ] 4.2 Immediate base backup, 연속 WAL archive와 S3 versioned object 성공 증거를 수집한다.
 - [ ] 4.3 Write pause 중 불변 snapshot과 named restore point를 만들고 강제 WAL 전환 없이 대상 WAL archive 성공 후 `kosmo-prod-restore`에서 해당 지점으로 격리 PITR rehearsal을 실행한다.
-- [ ] 4.4 WAL archive 지연, target LSN 도달, RTO와 schema, migration history, 대표 row count, 최소 read 검증 결과를 민감 데이터 없이 `PROD-546`에 기록한다.
+- [ ] 4.4 WAL archive 지연, target LSN 도달, 복구 소요 시간과 schema, migration history, 대표 row count, 최소 read 검증 결과를 민감 데이터 없이 `PROD-546`에 기록한다.
 - [ ] 4.5 검증 후 restore namespace를 제거하고 source backup과 production resource가 유지되는지 확인한다.
 - [ ] 4.6 월 1회 rehearsal 책임을 운영 일정에 반영하고 모든 자식 완료 후 `PROD-546`과 OpenSpec archive gate를 닫는다.

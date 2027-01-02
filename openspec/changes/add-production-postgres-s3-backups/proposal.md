@@ -6,7 +6,7 @@
 
 - Terraform으로 서울 리전의 프로덕션 PostgreSQL 전용 S3 bucket과 최소 권한 EKS Pod Identity role을 관리한다.
 - CloudNativePG 1.30.0에 공식 Barman Cloud CNPG-I plugin을 설치하고 production·restore ServiceAccount에 단기 AWS 자격 증명을 연결한다.
-- production Cluster가 연속 WAL archive와 매일 03:00 KST base backup을 수행하고 7일 recovery window를 유지하게 한다.
+- production Cluster가 연속 WAL archive와 매주 월요일 03:00 KST base backup을 수행하고 7일 recovery window를 유지하게 한다.
 - 별도 restore namespace에서 PITR 복구를 반복 검증하는 runbook과 최초 출시 전·월 1회 검증 책임을 정의한다.
 - backup·WAL 실패의 자동 Prometheus/Slack 알림은 `PROD-552`로 분리하고 이 변경은 수동 상태·로그 확인만 제공한다.
 
