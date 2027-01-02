@@ -543,6 +543,36 @@ export async function createE2EPost(options: CreateE2EPostOptions) {
   return post;
 }
 
+type AddE2EPostRevisionOptions = {
+  body: string;
+  contentWarning?: string;
+  createdAt: string;
+  postId: string;
+};
+
+export async function addE2EPostRevision(options: AddE2EPostRevisionOptions) {
+  const createdAt = Temporal.Instant.from(options.createdAt);
+
+  return db.transaction(async (tx) => {
+    const content = await tx
+      .insert(PostContents)
+      .values({
+        createdAt,
+        document: postContentDocumentFromText(options.body.trim(), options.contentWarning ?? null),
+        postId: options.postId,
+      })
+      .returning()
+      .then(firstOrThrow);
+
+    return await tx
+      .update(Posts)
+      .set({ currentContentId: content.id, lastEditedAt: createdAt })
+      .where(eq(Posts.id, options.postId))
+      .returning()
+      .then(firstOrThrow);
+  });
+}
+
 export async function setE2ESessionCookie(context: BrowserContext, token: string) {
   const origin = new URL(webOrigin);
 
