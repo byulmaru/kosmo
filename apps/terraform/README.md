@@ -97,11 +97,11 @@ Web 클라이언트의 푸시 등록은 FID 기반 설치 API와 Worker의 FCM W
 
 Worker는 서비스 계정 key 없이 OKE ServiceAccount token을 Workload Identity Federation으로 교환해 `firebase-fcm-sender`로 FCM에 인증한다. 이 identity는 GitHub Actions WIF pool이나 Firebase native config identity와 공유하지 않는다.
 
-그 뒤 `apps/terraform/**` 또는 Terraform workflow가 바뀐 PR에서는 GCP/Firebase/IAM/WIF plan을 실행해 PR comment와 artifact로 남긴다. Plan artifact는 저장소의 Actions 보존 기간만큼 유지하며 apply는 병합된 PR head와 일치하는 미만료 artifact만 선택한다.
+그 뒤 `apps/terraform/**` 또는 Terraform workflow가 바뀐 PR에서는 GCP/Firebase/IAM/WIF plan을 실행해 PR comment와 artifact로 남긴다. Artifact에는 텍스트 plan과 정규화한 plan의 SHA-256 digest가 들어가며 저장된 plan 파일은 넘기지 않는다. Plan artifact는 저장소의 Actions 보존 기간만큼 유지하며 apply는 병합된 PR head와 일치하는 미만료 artifact만 선택한다.
 
-PR이 `main`에 병합되면 현재 main에서 plan을 새로 만들고, configuration, variables, 실제 action이 `no-op`이 아닌 resource changes, output changes와 checks가 reviewed plan과 같은지 확인한다. 이 JSON 비교는 sensitive value의 차이를 보존한다. plan이 다르면 current plan을 자동 적용하지 않고 중단하며, 같으면 reviewed saved plan을 그대로 apply하므로 Terraform의 native stale-plan 검증도 유지된다. 여러 Terraform PR이 같은 merge queue 배치에 포함되어 plan이 달라지면 즉시 apply하지 않고 실패한다. 비교용 JSON은 로그나 artifact에 남기지 않고 job 안에서 삭제한다. plan과 apply는 각각 OCI backend와 GCP 서비스 계정을 사용한다.
+PR이 `main`에 병합되면 현재 main에서 plan을 새로 만들고, 그 plan의 digest가 reviewed digest와 같은지 확인한다. digest에 들어가는 항목은 `plan-digest.sh`가 정하며 sensitive value의 차이도 반영한다. digest가 다르면 current plan을 자동 적용하지 않고 중단하며, 같으면 새로 만든 current plan(`current.tfplan`)을 apply한다. 여러 Terraform PR이 같은 merge queue 배치에 포함되어 plan이 달라지면 즉시 apply하지 않고 실패한다. plan과 apply는 각각 OCI backend와 GCP 서비스 계정을 사용한다.
 
-Terraform workflow는 `main`에서만 `workflow_dispatch` 수동 recovery를 허용한다. 수동 실행은 기존 Apply job에서 선택한 `github.sha`를 checkout하고, main ref guard와 OCI·Google 인증·Terraform 초기화 뒤 `terraform apply -auto-approve`를 한 번 직접 실행한다. 별도 Manual Plan job, `needs`, `terraform plan`, saved plan 파일, artifact 전달과 SHA metadata 검증은 사용하지 않으며 Terraform Apply 자체의 내부 계획 계산을 사용한다. PR Plan은 기존처럼 Environment 없이 실행하고, push 경로는 병합된 PR의 reviewed plan과 현재 plan을 비교한 뒤 reviewed saved plan을 적용하는 기존 계약을 유지한다.
+Terraform workflow는 `main`에서만 `workflow_dispatch` 수동 recovery를 허용한다. 수동 실행은 기존 Apply job에서 선택한 `github.sha`를 checkout하고, main ref guard와 OCI·Google 인증·Terraform 초기화 뒤 `terraform apply -auto-approve`를 한 번 직접 실행한다. 별도 Manual Plan job, `needs`, `terraform plan`, saved plan 파일, artifact 전달과 SHA metadata 검증은 사용하지 않으며 Terraform Apply 자체의 내부 계획 계산을 사용한다. PR Plan은 기존처럼 Environment 없이 실행하고, push 경로는 reviewed digest와 현재 main plan의 digest가 같을 때만 현재 main plan을 적용한다.
 
 외부 기여자의 PR workflow는 기여 이력과 무관하게 저장소 관리자의 실행 승인을 받아야 한다. Repository의 Actions 설정에서 fork pull request 승인 정책을 `all_external_contributors`로 직접 관리하며, 조직 구성원의 PR만 자동 실행한다.
 
