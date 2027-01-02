@@ -19,6 +19,9 @@ spec:
     name: {{ printf "%s-web" .Release.Name | trunc 63 | trimSuffix "-" }}
   minReplicas: {{ .Values.autoscaling.minReplicas }}
   maxReplicas: {{ .Values.autoscaling.maxReplicas }}
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 40
   metrics:
     - type: Resource
       resource:
