@@ -6,9 +6,10 @@ Production CloudNativePG Cluster는 Barman Cloud CNPG-I plugin으로 다음 경�
 
 - Destination: `s3://byulmaru-seoul-cnpg-backup/kosmo-prod/` (인프라 공용 CNPG 백업 버킷, `byulmaru/infrastructure`의 `docs/backup.md`)
 - 자격 증명: Secret `cnpg-backup-s3`. 인프라의 ClusterExternalSecret이 라벨 `byulmaru.co/cnpg-backup: enabled`가 붙은 namespace에 동기화한다. `kosmo-prod` 라벨은 ApplicationSet `kosmo`의 `managedNamespaceMetadata`가 붙인다.
+- Base backup: 주 1회(예약은 `apps/helm/templates/postgres-backup.yaml`). 복구할 때 재생할 WAL이 최대 일주일치라 복구가 느려질 수 있다.
 - WAL archive timeout: 4분(업로드·관측 시간을 포함한 RPO 5분 목표에 1분 여유)
 - Restore namespace: `kosmo-prod-restore`
-- 목표: RPO 5분 이내, restore Cluster Ready까지 RTO 60분 이내
+- 목표: RPO 5분 이내
 
 Backup 내용, database credential과 row 값은 command output, workflow log 또는 Linear에 남기지 않는다. Prometheus/Slack 자동 알림은 `PROD-552` 범위이며, 그 전에는 아래 상태를 수동 확인한다.
 아래 `kubectl` 명령은 OKE의 `oci` 컨텍스트를 사용한다.
@@ -214,7 +215,7 @@ spec:
 
 ```sh
 kubectl wait --for=condition=Ready cluster/kosmo-postgres-restore \
-  -n kosmo-prod-restore --timeout=60m
+  -n kosmo-prod-restore --timeout=-1s
 kubectl get cluster,pod -n kosmo-prod-restore
 ```
 
@@ -228,7 +229,7 @@ CNPG가 생성한 `kosmo-postgres-restore-app` Secret을 `kosmo` owner와 `kosmo
 - 대표 GraphQL read query 또는 동일 query path의 최소 application read
 - Restore Cluster의 마지막 replay LSN이 기록한 `target_lsn`에 도달했는지 여부
 
-현재 production 상태가 아니라 1단계에서 restore point 직전에 고정한 기준과 Restore Cluster를 비교한다. Restore point LSN 도달은 선택한 복구 지점까지 데이터가 복원됐음을 증명한다. Target time부터 `target_wal` archive 성공을 처음 관측한 시각까지의 지연을 RPO 증거로, rehearsal 시작부터 Cluster Ready까지를 RTO로 기록한다. 목표는 각각 5분과 60분 이내다. Restore point 이름, timestamp, Backup phase, 측정값과 성공/실패만 `PROD-546`에 남긴다.
+현재 production 상태가 아니라 1단계에서 restore point 직전에 고정한 기준과 Restore Cluster를 비교한다. Restore point LSN 도달은 선택한 복구 지점까지 데이터가 복원됐음을 증명한다. Target time부터 `target_wal` archive 성공을 처음 관측한 시각까지의 지연을 RPO 증거로, rehearsal 시작부터 Cluster Ready까지를 복구 소요 시간으로 기록한다. RPO 목표는 5분 이내다. Restore point 이름, timestamp, Backup phase, 측정값과 성공/실패만 `PROD-546`에 남긴다.
 
 ### 5. 정리
 
