@@ -44,76 +44,127 @@ export function PostThreadLayout<TPost>({
   presentation,
   renderPost,
 }: PostThreadLayoutProps<TPost>): React.ReactElement {
-  const metrics = postListMetrics[presentation];
-  const rows = [
-    ...ancestors.map((item) => ({ item, role: 'ancestor' as const })),
-    { item: current, role: 'current' as const },
-    ...descendants.map((item) => ({ item, role: 'descendant' as const })),
-  ];
+  return (
+    <PostThreadFrame
+      currentId={current.id}
+      currentRef={currentRef}
+      currentSectionMinHeight={currentSectionMinHeight}
+      onCurrentLayout={onCurrentLayout}
+      onLayout={onLayout}
+      presentation={presentation}
+      ancestors={
+        <PostThreadRows
+          items={ancestors}
+          role="ancestor"
+          presentation={presentation}
+          currentId={current.connectedToPrevious ? current.id : undefined}
+          renderPost={renderPost}
+        />
+      }
+      descendants={
+        <PostThreadRows
+          items={descendants}
+          role="descendant"
+          presentation={presentation}
+          renderPost={renderPost}
+        />
+      }
+    >
+      {renderPost({ item: current, role: 'current' })}
+    </PostThreadFrame>
+  );
+}
 
-  const renderedRows = rows.map(({ item, role }, index) => {
-    const previous = rows[index - 1];
-    const next = rows[index + 1];
-    const connectsFromPrevious =
-      role !== 'descendant' && item.connectedToPrevious && previous !== undefined;
-    const connectsToNext = role === 'ancestor' && next?.item.connectedToPrevious === true;
-    const renderedPost = renderPost({ item, role });
-
-    return (
-      <View
-        key={item.id}
-        aria-current={role === 'current' ? true : undefined}
-        onLayout={role === 'current' ? onCurrentLayout : undefined}
-        ref={role === 'current' ? currentRef : undefined}
-        role={role === 'current' ? 'article' : undefined}
-        style={styles.row}
-        testID={
-          role === 'current' ? `post-thread-current-${item.id}` : `post-thread-item-${item.id}`
-        }
-      >
-        {connectsFromPrevious ? (
-          <PostThreadConnector
-            style={[
-              role === 'current' ? styles.currentConnectorBefore : styles.listConnectorBefore,
-              { left: metrics.connectorLeft },
-            ]}
-            testID={`post-thread-connector-${previous.item.id}-${item.id}-before`}
-          />
-        ) : null}
-        {connectsToNext ? (
-          <PostThreadConnector
-            style={[styles.listConnectorAfter, { left: metrics.connectorLeft }]}
-            testID={`post-thread-connector-${item.id}-${next.item.id}-after`}
-          />
-        ) : null}
-        {role === 'current' ? (
-          <View style={[styles.currentContent, { paddingLeft: metrics.inset }]}>
-            {renderedPost}
+export function PostThreadFrame({
+  ancestors,
+  children,
+  currentId,
+  currentRef,
+  currentSectionMinHeight,
+  descendants,
+  onCurrentLayout,
+  onSectionLayout,
+  onLayout,
+  presentation,
+}: Pick<
+  PostThreadLayoutProps<unknown>,
+  'currentRef' | 'currentSectionMinHeight' | 'onCurrentLayout' | 'onLayout' | 'presentation'
+> & {
+  onSectionLayout?: (event: LayoutChangeEvent) => void;
+  ancestors: React.ReactNode;
+  children: React.ReactNode;
+  currentId: string;
+  descendants: React.ReactNode;
+}) {
+  return (
+    <View accessibilityLabel="Reply thread" onLayout={onLayout} testID="post-thread">
+      {ancestors}
+      <View onLayout={onSectionLayout} style={{ minHeight: currentSectionMinHeight }}>
+        <View
+          aria-current
+          onLayout={onCurrentLayout}
+          ref={currentRef}
+          role="article"
+          style={styles.row}
+          testID={`post-thread-current-${currentId}`}
+        >
+          <View
+            style={[styles.currentContent, { paddingLeft: postListMetrics[presentation].inset }]}
+          >
+            {children}
           </View>
-        ) : (
-          renderedPost
-        )}
-        {index < rows.length - 1 && role !== 'current' ? (
+        </View>
+        {descendants}
+      </View>
+    </View>
+  );
+}
+
+export function PostThreadRows<TPost>({
+  currentId,
+  items,
+  presentation,
+  renderPost,
+  role,
+}: Pick<PostThreadLayoutProps<TPost>, 'presentation' | 'renderPost'> & {
+  currentId?: string;
+  items: ReadonlyArray<PostThreadItem<TPost>>;
+  role: 'ancestor' | 'descendant';
+}) {
+  const left = postListMetrics[presentation].connectorLeft;
+  return items.map((item, index) => {
+    const previous = items[index - 1];
+    const next = items[index + 1];
+    const nextId = next ? (next.connectedToPrevious ? next.id : undefined) : currentId;
+    return (
+      <View key={item.id} style={styles.row} testID={`post-thread-item-${item.id}`}>
+        {role === 'ancestor' && item.connectedToPrevious && previous ? (
+          <PostThreadConnector
+            style={[styles.listConnectorBefore, { left }]}
+            testID={`post-thread-connector-${previous.id}-${item.id}-before`}
+          />
+        ) : null}
+        {role === 'ancestor' && nextId ? (
+          <PostThreadConnector
+            style={[styles.listConnectorAfter, { left }]}
+            testID={`post-thread-connector-${item.id}-${nextId}-after`}
+          />
+        ) : null}
+        {renderPost({ item, role })}
+        {next || role === 'ancestor' ? (
           <View style={styles.divider} testID={`post-thread-divider-${item.id}`}>
             <Separator />
           </View>
         ) : null}
+        {!next && currentId ? (
+          <PostThreadConnector
+            style={[styles.currentConnectorBefore, { left }]}
+            testID={`post-thread-connector-${item.id}-${currentId}-before`}
+          />
+        ) : null}
       </View>
     );
   });
-
-  return (
-    <View accessibilityLabel="Reply thread" onLayout={onLayout} testID="post-thread">
-      {renderedRows.slice(0, ancestors.length)}
-      {currentSectionMinHeight === undefined ? (
-        renderedRows.slice(ancestors.length)
-      ) : (
-        <View style={{ minHeight: currentSectionMinHeight }}>
-          {renderedRows.slice(ancestors.length)}
-        </View>
-      )}
-    </View>
-  );
 }
 
 const styles = StyleSheet.create({
@@ -134,6 +185,6 @@ const styles = StyleSheet.create({
   },
   currentConnectorBefore: {
     height: spacing.lg - spacing.xs,
-    top: 0,
+    bottom: spacing.xs - spacing.lg,
   },
 });
