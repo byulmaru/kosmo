@@ -793,6 +793,7 @@ describe('runtime routing', () => {
     '/@kosmo/followers',
     '/@kosmo/following',
     '/@kosmo/AaCx-8WAcbyBDtHc8M8Xg1Bvc3Q/reactions',
+    '/@kosmo/AaCx-8WAcbyBDtHc8M8Xg1Bvc3Q/history',
   ])('serves the public route %s without navigation headers', async (path) => {
     for (const accept of [
       undefined,

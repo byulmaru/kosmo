@@ -1,6 +1,6 @@
 # Post 수정 표시
 
-작성자가 Post를 수정해 새 revision이 생기면 목록 카드와 상세 화면에 수정 사실을 표시한다. 마지막 수정 시각은 [ADR 0033](../domain/decisions/0033-author-post-content-edit-update-note.md)이 정의하며, 과거 revision 목록이나 수정 이력은 표시하지 않는다.
+작성자가 Post를 수정해 새 revision이 생기면 목록 카드와 상세 화면에 수정 사실을 표시한다. 마지막 수정 시각은 [ADR 0033](../domain/decisions/0033-author-post-content-edit-update-note.md)이 정의하며, 과거 revision 목록은 상세 화면의 `마지막 수정` 줄에서 여는 수정 이력 화면에서만 보여준다.
 
 ## 목록 카드
 
@@ -15,6 +15,17 @@
 - 날짜와 시각은 구분자 없이 공백으로 잇는다.
 - 상세 화면의 작성 시각 meta 줄은 기존 형식을 유지한다.
 - compact presentation에서는 작성 시각 줄과 같은 조건으로 표시하지 않는다.
+
+## 수정 이력 화면
+
+- 진입점은 상세 화면의 `마지막 수정` 줄이다. 목록 카드의 `*`는 링크가 아니다.
+- 화면 제목은 `수정 이력`이다.
+- 최신 revision이 위에 오고, 각 항목은 그 revision이 저장된 시각을 표시한다.
+- 각 항목은 본문 전체를 보여준다. 내용 경고는 항목마다 접혀 있고, 펼침 상태도 항목마다 독립이다.
+- 이미지는 썸네일로 보여주며 뷰어로 열지 않는다. 민감 이미지는 현재 게시글과 같이 가린다.
+- 과거 revision의 이미지 Alt Text는 현재 Media의 값을 보여준다.
+- 목록을 끝까지 불러온 뒤 가장 오래된 항목에 `최초 작성`을 붙인다.
+- revision 사이의 차이(diff)는 보여주지 않는다. 어떤 revision이 목록에 남는지와 원격 Post의 이력 범위, 시각은 [ADR 0036](../domain/decisions/0036-post-content-revision-history.md)을 따른다. 원격 Post도 같은 화면을 쓴다.
 
 ## 검증 경계
 

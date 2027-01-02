@@ -87,6 +87,7 @@ Web에서는 `SearchToolbar`를 화면 본문에, Android/iOS에서는 `PageHead
 - `<768px` 모바일 Web `/notifications`와 `/settings` root: 각 route가 메뉴 버튼과 텍스트 제목을 표시한다. 알림 route는 `모두 읽음`과 알림 설정 trailing action도 소유한다. Settings category·detail route는 기존 부모 경로로 돌아가는 action과 현재 제목을 표시한다. 로딩·오류·빈 결과 전환 중에도 헤더를 유지한다.
 - `<768px` 모바일 Web 게시글 상세: route가 sticky `게시글` 헤더를 소유한다. 로그인 사용자는 기존 뒤로가기를, 비로그인 사용자는 방문자 메뉴를 사용한다. 본문 정렬은 실제 route 헤더 높이를 기준으로 한다.
 - Android/iOS의 알림·게시글 상세·프로필·설정과 compact/full Web: route가 기존 텍스트·뒤로가기 `PageHeader`를 소유한다. Web에서는 본문 chrome으로, Android/iOS에서는 Native Stack header로 표시하며 앱 셸은 별도 menu-only header를 추가하지 않는다. leading action이 없는 Native header는 drawer trigger를 기본으로 사용하고, route가 뒤로가기를 지정하면 그 action을 유지한다. `/notifications`는 같은 Native header에 `모두 읽음`과 알림 설정 trailing action도 소유한다.
+- `/@handle/:postId/history` 수정 이력: route가 뒤로가기와 `수정 이력` 제목의 `PageHeader`를 소유하며 loading, 조회 오류, 삭제 상태에서도 유지한다.
 - `/profile-edit`: route가 뒤로가기·제목·저장 action을 공용 `PageHeader` 안에 함께 배치하며 loading, 조회 오류, 권한 거부 상태에서도 같은 제목·뒤로가기 header를 유지하고 저장은 disabled로 표시한다. Web에서는 inline sticky header가 route top safe-area inset을 offset으로 사용하고, mobile Web shell은 fallback header를 생략한 채 route top inset을 한 번 제공한다. Android/iOS에서는 같은 구성을 viewport 전체 폭의 Native Stack header에 표시하고 `PageHeader`가 safe-area inset을 처리한다. 편집 surface의 최대 폭은 `600px`로 유지된다.
 - Mobile/compact/full Web과 Android/iOS의 `/[profileHandle]/followers`·`following`은 각 독립 route가
   `~님의 팔로워`·`~님의 팔로잉` PageHeader와 바로 아래 관계 TabList를 소유하며 ProfileHero를 표시하지 않는다.

@@ -279,14 +279,26 @@ export function PostLayout({
           </Text>
         ) : null}
         {!compact && post.lastEditedAt ? (
-          <Text
-            style={styles.meta}
-            testID="post-layout-edited-meta"
-            tone="secondary"
-            variant="copyS"
+          <NavigationLink
+            href={`/${post.profile.relativeHandle}/${post.id}/history` as const}
+            push={Platform.OS !== 'web'}
           >
-            {`마지막 수정 ${formatPostEditedDate(post.lastEditedAt)}`}
-          </Text>
+            <PressableSurface
+              accessibilityRole="link"
+              feedback="none"
+              onPress={(event) => event.stopPropagation()}
+              style={styles.editedLink}
+            >
+              <Text
+                style={styles.meta}
+                testID="post-layout-edited-meta"
+                tone="secondary"
+                variant="copyS"
+              >
+                {`마지막 수정 ${formatPostEditedDate(post.lastEditedAt)}`}
+              </Text>
+            </PressableSurface>
+          </NavigationLink>
         ) : null}
         <View style={styles.engagement} testID="post-layout-engagement">
           <PostActionSurface
@@ -353,6 +365,11 @@ const styles = StyleSheet.create({
   moreButton: {
     alignSelf: 'flex-start',
     flexShrink: 0,
+    justifyContent: 'center',
+    minHeight: 44,
+  },
+  editedLink: {
+    alignSelf: 'flex-end',
     justifyContent: 'center',
     minHeight: 44,
   },
