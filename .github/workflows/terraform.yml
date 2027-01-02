@@ -172,9 +172,11 @@ jobs:
           set -euo pipefail
 
           terraform show -no-color terraform.tfplan > terraform.tfplan.txt
+          plan_digest="$(./plan-digest.sh terraform.tfplan)"
           {
             echo "TF_PLAN_EVENT_NAME=${GITHUB_EVENT_NAME}"
             echo "TF_PLAN_COMMIT_SHA=${GITHUB_SHA}"
+            echo "TF_PLAN_DIGEST=${plan_digest}"
             if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
               echo "TF_PLAN_PR_NUMBER=${{ github.event.pull_request.number }}"
               echo "TF_PLAN_HEAD_SHA=${{ github.event.pull_request.head.sha }}"
@@ -188,7 +190,7 @@ jobs:
             echo
             echo "- Commit: \`${GITHUB_SHA}\`"
             echo "- Workflow run: [${GITHUB_RUN_ID}](${plan_url})"
-            echo "- Apply: main will apply this saved plan with Terraform's native stale-plan validation"
+            echo "- Apply: main creates a fresh plan and applies it only when it matches this reviewed plan"
             echo
             echo "<details>"
             echo "<summary>terraform show -no-color terraform.tfplan</summary>"
@@ -232,7 +234,7 @@ jobs:
             echo
             echo "- Commit: \`${PR_HEAD_SHA}\`"
             echo "- Workflow run: [${GITHUB_RUN_ID}](${plan_url})"
-            echo "- Apply: main will apply this reviewed saved plan with Terraform's native stale-plan validation"
+            echo "- Apply: main creates a fresh plan and applies it only when it matches this reviewed plan"
             echo "- Artifact retention: ${GITHUB_RETENTION_DAYS} days; rerun this plan before merging if it expires"
             echo
             echo "<details open>"
@@ -260,7 +262,6 @@ jobs:
         with:
           name: ${{ env.TF_PLAN_ARTIFACT }}
           path: |
-            apps/terraform/terraform.tfplan
             apps/terraform/terraform.tfplan.txt
             apps/terraform/plan.env
           if-no-files-found: error
@@ -370,11 +371,18 @@ jobs:
             exit 1
           fi
 
+          planned_digest="$(plan_env TF_PLAN_DIGEST)"
+          if [[ ! "${planned_digest}" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "Downloaded plan metadata has no valid digest; rerun the Terraform PR plan before merging." >&2
+            exit 1
+          fi
+
           {
             echo "TF_PLAN_SOURCE_EVENT=${planned_event_name}"
             echo "TF_PLAN_SOURCE_COMMIT=${planned_commit_sha}"
             echo "TF_PLAN_SOURCE_RUN_ID=${plan_run_id}"
             echo "TF_PLAN_SOURCE_URL=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${plan_run_id}"
+            echo "TF_PLAN_REVIEWED_DIGEST=${planned_digest}"
           } >> "${GITHUB_ENV}"
 
       - name: Compare reviewed and current Terraform plans
@@ -383,32 +391,10 @@ jobs:
         run: |
           set -euo pipefail
 
-          cleanup_plan_comparison() {
-            rm -f current.tfplan current.tfplan.txt current.tfplan.json reviewed.tfplan.json
-          }
-          trap cleanup_plan_comparison EXIT
-
-          normalize_plan() {
-            terraform show -json "$1" \
-              | jq -S '
-                  {
-                    configuration,
-                    variables,
-                    resource_changes: [
-                      (.resource_changes // [])[]
-                      | select(.change.actions != ["no-op"])
-                    ],
-                    output_changes,
-                    checks
-                  }
-                ' > "$2"
-          }
-
           terraform plan -input=false -out=current.tfplan
-          normalize_plan terraform.tfplan reviewed.tfplan.json
-          normalize_plan current.tfplan current.tfplan.json
+          current_digest="$(./plan-digest.sh current.tfplan)"
 
-          if ! cmp -s reviewed.tfplan.json current.tfplan.json; then
+          if [[ "${current_digest}" != "${TF_PLAN_REVIEWED_DIGEST}" ]]; then
             terraform show -no-color current.tfplan > current.tfplan.txt
             {
               echo "## Terraform plan mismatch"
@@ -434,7 +420,7 @@ jobs:
             echo "## Terraform apply"
             echo
             echo "The current main plan matches the reviewed plan from \`${TF_PLAN_SOURCE_EVENT}\` commit \`${TF_PLAN_SOURCE_COMMIT}\`."
-            echo "Applying that reviewed saved plan."
+            echo "Applying the current main plan."
             echo "Terraform will perform its native stale-plan validation before changing infrastructure."
             echo "- Plan workflow run: [${TF_PLAN_SOURCE_RUN_ID}](${TF_PLAN_SOURCE_URL})"
           } >> "${GITHUB_STEP_SUMMARY}"
@@ -447,5 +433,5 @@ jobs:
           if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
             terraform apply -auto-approve
           else
-            terraform apply -auto-approve terraform.tfplan
+            terraform apply -auto-approve current.tfplan
           fi
